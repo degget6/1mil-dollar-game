@@ -42,6 +42,7 @@ namespace Night
             Ui.Img(Ui.Box(r, "kills", TR, new Vector2(-140, -318), new Vector2(250, 62), C), "brush_line", Pal.Hex("#14121f", .72f)); Ui.Icon(r, "icon_skull", TR, new Vector2(-200, -318), 46); kills = Ui.Text(r, "0", 34, Pal.Cream, TR, new Vector2(-98, -318), new Vector2(150, 44), TextAlignmentOptions.Left, true);
             Ui.Img(Ui.Box(r, "coins", TR, new Vector2(-140, -388), new Vector2(250, 62), C), "brush_line", Pal.Hex("#14121f", .72f)); coinIcon = Ui.Icon(r, "icon_coin", TR, new Vector2(-200, -388), 46); coins = Ui.Text(r, "0", 34, Pal.Yellow, TR, new Vector2(-98, -388), new Vector2(150, 44), TextAlignmentOptions.Left, true);
             for (int i = 0; i < 4; i++) { shopPins.Add(Ui.Icon(mask, i < 3 ? ShopIcon[i] : "icon_door", C, Vector2.zero, i < 3 ? 34 : 44)); arrows.Add(new Arrow(r, i < 3 ? ShopIcon[i] : "icon_door", i < 3 ? "Крамниця" : "Двері")); }
+            bossArrow = new Arrow(r, "icon_skull", "Бос");
             for (int i = 0; i < S.B.skills.Length; i++) { var ic = Ui.Icon(r, "icon_" + S.B.skills[i].icon, BL, new Vector2(54 + i * 68, 58), 62); skillIcons.Add(ic); skillLv.Add(Ui.Text(ic.transform, "", 24, Pal.Yellow, BR, new Vector2(-8, 10), new Vector2(40, 30), bold: true)); }
             questBox = Ui.Box(r, "quest", C, Vector2.zero, Vector2.one * 90, C); questArrow = Ui.Icon(questBox, "icon_arrow", C, Vector2.zero, 50, Pal.Yellow); Ui.Img(Ui.Box(questBox, "back", C, new Vector2(0, -62), new Vector2(170, 64), C), "brush_line", Pal.Hex("#14121f", .7f)); questT = Ui.Text(questBox, "", 24, Pal.Cream, C, new Vector2(0, -62), new Vector2(200, 56), bold: true);
             bossBox = Ui.Box(r, "boss", T, new Vector2(0, -150), new Vector2(900, 76)); bossBar = Bar(bossBox, T, new Vector2(0, -34), new Vector2(880, 34), Pal.Danger, out var gb); gb.gameObject.SetActive(false); bossT = Ui.Text(bossBox, "Мер", 30, Pal.Cream, T, new Vector2(0, -14), new Vector2(500, 36), bold: true);
@@ -50,7 +51,7 @@ namespace Night
             hintBox = Ui.Box(r, "hint", B, new Vector2(0, 72), new Vector2(880, 76), C); Ui.Img(Ui.Fill(hintBox, "line"), "panel", Color.white, true); hintKey = Ui.Text(hintBox, "", 28, Pal.Yellow, new Vector2(0, .5f), new Vector2(136, 0), new Vector2(180, 44), bold: true); hint = Ui.Text(hintBox, "", 26, Pal.Cream, C, new Vector2(118, 0), new Vector2(630, 44), TextAlignmentOptions.Left);
             hintsDone = g.Testing ? 0 : PlayerPrefs.GetInt("hints2", 0);
         }
-        static readonly string[] ShopIcon = { "icon_shop_bolt", "icon_shop_flame", "icon_shop_moon" }; readonly List<Image> shopPins = new List<Image>(); readonly List<Arrow> arrows = new List<Arrow>(); Image coinIcon; TextMeshProUGUI coins; int coinsShown = -1; float coinPop;
+        static readonly string[] ShopIcon = { "icon_shop_bolt", "icon_shop_flame", "icon_shop_moon" }; readonly List<Image> shopPins = new List<Image>(); readonly List<Arrow> arrows = new List<Arrow>(); Arrow bossArrow; Image coinIcon; TextMeshProUGUI coins; int coinsShown = -1; float coinPop;
         // An icon with an arrow at the edge of the screen: where to go and how far.
         class Arrow
         {
@@ -224,6 +225,8 @@ namespace Night
                 bool on = i < 3 ? i < s.Map.Shops.Count : s.DoorOpen; shopPins[i].gameObject.SetActive(on); if (!on) { arrows[i].Set(false, default); continue; }
                 Vector2 to = Turn((i < 3 ? s.Map.Shops[i].Pos : s.DoorPos) - mp, yaw); shopPins[i].rectTransform.anchoredPosition = Vector2.ClampMagnitude(to / zoom * 214, 90); bool can = i == 3 || s.CanAfford(i); shopPins[i].color = can ? Color.white : new Color(.62f, .6f, .7f, .9f); shopPins[i].transform.localScale = Vector3.one * (can ? 1 + .12f * Mathf.Sin(Time.unscaledTime * 5) : .8f); arrows[i].Set(want == "hud" && (i == 3 || i == nearShop) && to.magnitude > 7, to, i * 34, i == 3 && nearShop >= 0 ? arrows[nearShop] : null);
             }
+            // the boss is easy to lose behind the crowd: point at him while he is out of the picture
+            Vector2 chief = s.BossIndex >= 0 ? Turn(s.E[s.BossIndex].Pos - mp, yaw) : default; bossArrow.Set(want == "hud" && s.BossIndex >= 0 && chief.magnitude > 5 && (chief.magnitude > 22 || chief.y < Mathf.Abs(chief.x)), chief, 0, nearShop >= 0 ? arrows[nearShop] : null);
             bool q = s.QuestStage > 0; questBox.gameObject.SetActive(q && want == "hud"); mapPin.gameObject.SetActive(q);
             if (q)
             {
