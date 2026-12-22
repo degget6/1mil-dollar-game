@@ -2,7 +2,7 @@
 // Premultiplied output: alpha 0 adds light, alpha 1 covers.
 Shader "Night/Tree"
 {
-    Properties { [PerRendererData] _MainTex("Sprite", 2D) = "white" {} _Mode("0 disc, 1 paths, 2 picture, 3 light, 4 aim, 5 burst", Float) = 0 _State("0 locked, 1 poor, 2 can, 3 own", Float) = 3 _Hot("light of the sides", Vector) = (1,1,1,1) }
+    Properties { [PerRendererData] _MainTex("Sprite", 2D) = "white" {} _Mode("0 disc, 1 paths, 2 picture, 3 light, 4 aim, 5 burst, 6 ranks", Float) = 0 _State("0 locked, 1 poor, 2 can, 3 own", Float) = 3 _Hot("light of the sides", Vector) = (1,1,1,1) }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" "PreviewType"="Plane" "CanUseSpriteAtlas"="True" }
@@ -82,10 +82,20 @@ Shader "Night/Tree"
                 else { float w = frac(t * .16 + (i.pos.x - i.pos.y) * .0002), sh = smoothstep(.09, 0, abs((q.x + q.y) * .3 - (w * 5 - 2.5))); c += (c * .6 + .08) * sh * .7; }
                 c += e * smoothstep(.72, 1, r) * (_State > 2.5 ? .55 : _State > 1.5 ? .3 : 0); c *= 1 - .55 * smoothstep(.8, 1, r) * (_State > 2.5 ? .4 : 1); return float4(c * m, m) * i.col.a;
             }
+            // uv.z: number of ranks + 16 * state (0 locked, 1 waits, 2 next can be bought, 3 finished), uv.w: ranks taken. One unit is a unit of a small medallion.
+            float4 Gauge(I i)
+            {
+                float2 q = i.uv.xy * 2 - 1; float r = length(q) * 49, aa = fwidth(r), look = floor(i.uv.z / 16 + .01), n = round(i.uv.z - look * 16), fill = i.uv.w, t = _NightUi, dr = abs(r - 39) - 4.2; float3 gold = lerp(L(float3(1, .62, .14)), L(float3(1, .9, .48)), smoothstep(-.9, .9, q.y)), ink = L(float3(.07, .05, .13));
+                if (look > 2.5) { float g = pow(saturate(cos(atan2(q.y, q.x) - t * 1.3)), 24), b = smoothstep(aa, -aa, dr), k = smoothstep(aa, -aa, dr - 1.8); return float4(lerp(ink, gold * (1 + .25 * sin(r * 1.1)) + g * .8, b) * k, k) * i.col.a; }
+                float th = frac((210 - degrees(atan2(q.y, q.x))) / 360) * 360; if (th > 300) th -= 360; float s = 240 / n, k = clamp(floor(th / s), 0, n - 1), al = (abs(th - (k + .5) * s) - s * .5) * .01745 * r + 1.9; float2 o = float2(dr, al) + 1.6; float sd = length(max(o, 0)) + min(max(o.x, o.y), 0) - 1.6;
+                float on = step(th / s, fill) * step(.001, fill), next = look > 1.5 ? step(abs(k - floor(fill + .01)), .1) : 0; float3 slot = L(float3(.36, .32, .5)) * (look < .5 ? .45 : 1); slot = lerp(slot, L(float3(1, .95, .85)), next * (.3 + .3 * sin(t * 4)));
+                float body = smoothstep(aa, -aa, sd), casing = smoothstep(aa, -aa, sd - 2.2); return float4(lerp(ink, lerp(slot, gold * 1.1, on), body) * casing, casing) * i.col.a;
+            }
             float4 F(I i) : SV_Target
             {
+                if (_Mode > 5.5) return Gauge(i);
                 if (_Mode < .5) return Disc(i); if (_Mode < 1.5) return Path(i); if (_Mode < 2.5) return Picture(i); float t = _NightUi;
-                if (_Mode < 3.5) { float4 x = tex2D(_MainTex, i.uv.xy); float p = _State > .5 ? .62 + .38 * sin(t * 4) : 1; return float4(i.col.rgb * x.a * i.col.a * p, 0); }
+                if (_Mode < 3.5) { float4 x = tex2D(_MainTex, i.uv.xy); float p = _State > .5 ? .78 + .22 * sin(t * 4) : 1; return float4(i.col.rgb * x.a * i.col.a * p, 0); }
                 float2 q = i.uv.xy * 2 - 1; float r = length(q);
                 if (_Mode < 4.5) { float a = atan2(q.y, q.x), aa = fwidth(r), z = frac(a / 6.2832 * 4 + t * .12), seg = smoothstep(.1, .13, z) * smoothstep(.9, .87, z), b = smoothstep(.86 - aa, .86, r) * smoothstep(.93 + aa, .93, r), g = exp(-abs(r - .895) * 26) * .5; return float4(i.col.rgb * (b * seg * 1.3 + g * (.75 + .25 * sin(t * 5))), b * seg * .5) * i.col.a; }
                 float k = i.col.a, rr = 1 - pow(1 - k, 3), ring = exp(-pow((r - rr * .92) * lerp(9, 22, k), 2)) * (1 - k), ray = pow(N(q / max(r, .001) * 6 + 9 - k * 2) , 3) * smoothstep(rr + .05, rr * .3, r) * (1 - k) * 2.2, core = exp(-r * r * 22) * pow(1 - k, 3) * 2.5; return float4((i.col.rgb * (ring * 1.6 + ray) + core) * smoothstep(1, .9, r), 0);
