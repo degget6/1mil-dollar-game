@@ -12,7 +12,7 @@ namespace Night
     {
         public enum St { Title, Play, Paused, Grid }
         public Camera Cam; public St State; public Sim Sim; public CameraRig Rig; public Hud Hud; public Texture2D MapTexture; public float EndAge; public bool Leaving; public bool Testing => probe != null;
-        HeroView hero; CrowdView crowd; FxView fx; static bool skipTitle; float leaveT; bool leaveSkip; Probe probe;
+        HeroView hero; readonly MenuHero menuHero = new MenuHero(); CrowdView crowd; FxView fx; static bool skipTitle; float leaveT; bool leaveSkip; Probe probe;
 
         Vector2 spawn; static readonly Vector2 MenuSpot = new Vector2(-3, 52); const float MoonYaw = 0; // the city generator puts the moon at the end of the north avenue
         void Awake()
@@ -79,7 +79,7 @@ namespace Night
             if (State == St.Title) { Sim.Yaw = MoonYaw + 182; Sim.Pos = MenuSpot; } else if (over && EndAge > .5f) Rig.Yaw += real * 14;
             bool free = State != St.Play || (Sim.Phase != Phase.Running && !(over && EndAge < 1.9f)); if (probe == null) { Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
         }
-        void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (State == St.Title) Rig.Portrait(Time.unscaledTime, MoonYaw); else Rig.Update(State == St.Play ? real : 0); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); Hud.Update(real); if (probe == null || !probe.Measuring) Resolution(Time.unscaledDeltaTime); probe?.Frame(this, crowd.Drawn); }
+        void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (State == St.Title) Rig.Portrait(Time.unscaledTime, MoonYaw); else Rig.Update(State == St.Play ? real : 0); menuHero.Update(State == St.Title, hero.Root, Cam, real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); Hud.Update(real); if (probe == null || !probe.Measuring) Resolution(Time.unscaledDeltaTime); probe?.Frame(this, crowd.Drawn); }
 
         // Keeps the picture smooth on a Retina screen: at most 1200 lines inside, fewer while frames are slow. The interface stays sharp.
         float slow, scaleAge, scale = 1; readonly FrameTiming[] ft = new FrameTiming[1];
