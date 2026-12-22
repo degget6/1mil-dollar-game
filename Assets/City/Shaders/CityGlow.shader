@@ -33,12 +33,12 @@ Shader "Night/CityGlow"
             }
             half4 F(I i) : SV_Target
             {
-                float k; float3 c = i.col;
+                float k; float3 c = i.col; float side = ddx(i.a.x);
                 if (i.a.z < 0.5)
                 {
                     float2 g = SAMPLE_TEXTURE2D(_Glyphs, sampler_Glyphs, i.a.xy).rg;
                     float core = smoothstep(0.35, 0.6, g.r);
-                    c = c * (core * 1.25 + g.g * 0.55) + core * 0.22 * dot(c, 0.33); k = 1;
+                    c = c * (core * 1.25 + g.g * 0.55) + core * 0.22 * dot(c, 0.33); k = step(0, side); // from behind letters would read backwards
                 }
                 else if (i.a.z < 1.5) { float r = saturate(1 - length(i.a.xy)); k = r * r * r * 0.72; }
                 else if (i.a.z < 2.5)

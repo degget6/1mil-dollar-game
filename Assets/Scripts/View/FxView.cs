@@ -171,7 +171,7 @@ namespace Night
             {
                 Vector3 p = W(f.Pos); if (Vector3.Dot(p - cam.position, cam.forward) < 0) continue; float k = Mathf.Clamp01(f.T * 5) * Mathf.Clamp01((f.Max - f.T) * 2);
                 for (int i = 0; i < 4; i++) { float an = i * 2.4f + f.Pos.x * 5, q = i == 0 ? 0 : f.R * .62f; Fire(p + new Vector3(Mathf.Sin(an) * q, 0, Mathf.Cos(an) * q), .42f, (i == 0 ? 1.15f : .8f) * (.6f + .4f * k), an, k); }
-                b[2].Add(Matrix4x4.TRS(p + Vector3.up * .3f, Q, Vector3.one * f.R * 1.3f), Glow(Pal.Fire, .3f * k));
+                b[2].Add(Matrix4x4.TRS(p + Vector3.up * .3f, Q, Vector3.one * f.R * 1.3f), Glow(Pal.Fire, .3f * k / (1 + .08f * s.Fires.Count))); // a long trail must not burn out to white
             }
             int lit = 0; for (int i = 0; i < s.EN && lit < 40; i++) { ref var e = ref s.E[i]; if (e.Burn <= 0 && e.Stun <= 0) continue; Vector3 p = W(e.Pos, 1.5f * e.Scale + (e.Lift > 0 ? .7f : 0)); if (Vector3.Dot(p - cam.position, cam.forward) < 1) continue; lit++; if (e.Burn > 0) { Fire(p - Vector3.up * .55f * e.Scale, .36f * e.Scale, .85f * e.Scale, e.Id * .37f, Mathf.Min(1, e.Burn * 3)); if (Random.value < dt * 3) Burst(add, p, 1, Pal.Fire, 1, .13f, .5f, Vector3.up); } if (e.Stun > 0 && Random.value < dt * 9) Burst(add, p, 1, Pal.Bolt, 2.5f, .11f, .25f); }
             if (!alive) return;
