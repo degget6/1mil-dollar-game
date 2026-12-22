@@ -96,10 +96,15 @@ namespace Night.City
         }
         static void Rails(params Vector2[] p)
         {
-            for (int i = 0; i + 1 < p.Length; i++)
+            int n = p.Length; bool ring = p[0] == p[n - 1]; Vector2 Side(int i) { var d = (p[i + 1] - p[i]).normalized; return new Vector2(d.y, -d.x); }
+            Vector2 Joint(int i) // both rails meet exactly on the bisector, so curves have no steps
             {
-                Vector2 d = (p[i + 1] - p[i]).normalized, s = new Vector2(d.y, -d.x) * 0.72f;
-                foreach (float q in new[] { -1f, 1f }) { Strip(p[i] + s * q - d * 0.03f, p[i + 1] + s * q + d * 0.03f, 0.22f, 0.010f, C("#20262f"), 4); Strip(p[i] + s * q - d * 0.03f, p[i + 1] + s * q + d * 0.03f, 0.08f, 0.020f, C("#7d8791"), 4); }
+                Vector2 a = i > 0 ? Side(i - 1) : ring ? Side(n - 2) : Side(0), b = i < n - 1 ? Side(i) : ring ? Side(0) : Side(n - 2), m = (a + b).normalized; return m * 0.72f / Vector2.Dot(m, a);
+            }
+            for (int i = 0; i + 1 < n; i++) foreach (float q in new[] { -1f, 1f })
+            {
+                Vector2 a = p[i] + Joint(i) * q, b = p[i + 1] + Joint(i + 1) * q, d = (b - a).normalized * 0.006f;
+                Strip(a - d, b + d, 0.22f, 0.010f, C("#20262f"), 4); Strip(a - d, b + d, 0.08f, 0.020f, C("#7d8791"), 4);
             }
         }
 
@@ -195,7 +200,7 @@ namespace Night.City
             foreach (float x in new[] { -6f, -3.6f, 3.6f, 6f }) foreach (float z in new[] { -24f, 24f }) { Bollard(V2(x, z)); Bollard(V2(z, x)); }
             foreach (float s in new[] { -1f, 1f }) { Zebra(V2(0, s * 29), V2(0, 1), 4); Zebra(V2(s * 29, 0), V2(1, 0), 4); }
             foreach (float q in new[] { -1f, 1f }) foreach (float s in new[] { -1f, 1f }) { TrafficLight(V2(s * 8.6f, q * 34.2f), q > 0 ? 180 : 0, s > 0 ? 2 : 0); TrafficLight(V2(q * 34.2f, s * 8.6f), q > 0 ? 270 : 90, s > 0 ? 0 : 1); }
-            var loop = new List<Vector2>(); for (int c = 0; c < 4; c++) for (int k = 0; k <= 5; k++) { float a = (c * 90 + k * 18) * Mathf.Deg2Rad; var cc = new Vector2(c == 0 || c == 3 ? 23 : -23, c < 2 ? 23 : -23); loop.Add(cc + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 6); }
+            var loop = new List<Vector2>(); for (int c = 0; c < 4; c++) for (int k = 0; k <= 10; k++) { float a = (c * 90 + k * 9) * Mathf.Deg2Rad; var cc = new Vector2(c == 0 || c == 3 ? 23 : -23, c < 2 ? 23 : -23); loop.Add(cc + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 6); }
             loop.Add(loop[0]); Rails(loop.ToArray()); Rails(V2(29, 1.9f), V2(118.5f, 1.9f)); Rails(V2(29, -1.9f), V2(118.5f, -1.9f));
             for (int k = 0; k < 4; k++) { var f = Dir(k * 90); var s = new Vector2(f.y, -f.x); foreach (float t in new[] { -26f, -15f, 15f, 26f }) StreetLamp(f * 33.6f + s * t, k * 90 + 180, 1); }
             foreach (var (x, z, yaw, c, t) in new[] { (-27.2f, 14f, 0f, "#2f7f86", 1), (-27.2f, -12f, 0f, "#e8b02c", 3), (13f, 31.6f, 90f, "#b8322f", 0), (-18f, -31.6f, 90f, "#4a5fae", 2), (31.6f, 16f, 0f, "#e8b02c", 3) }) Car(V2(x, z), yaw, c, t, t == 3 && z < 0);
