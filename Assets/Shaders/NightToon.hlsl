@@ -65,9 +65,9 @@ float3 NightLit(float3 albedo, float3 pos, float3 n, float3 v, float4 shadowCoor
     float3 col = albedo * (1 + (brush - 0.5) * 0.22) * (amb + sun.color * band + lamp);
     float3 hv = normalize(sun.direction + v);
     float spec = smoothstep(0.90, 0.95, pow(saturate(dot(n, hv)), 4) + (brush - 0.5) * 0.05);
-    float fres = pow(1 - saturate(dot(n, v)), 3);
-    col += gloss * (spec * sun.color * 0.7 * smoothstep(0.25, 0.75, sh) + smoothstep(0.35, 0.55, fres) * (amb * 0.5 + lamp * 0.35));
-    col += rimAmount * smoothstep(0.35, 0.5, fres * (0.4 + 0.6 * saturate(ndl))) * sun.color * 0.55;
+    float fres = pow(1 - saturate(dot(n, v)), 2); // wide and soft, a thin rim breaks into dots
+    col += gloss * (spec * sun.color * 0.7 * smoothstep(0.25, 0.75, sh) + smoothstep(0.2, 0.75, fres) * (amb * 0.45 + lamp * 0.35));
+    col += rimAmount * smoothstep(0.22, 0.62, fres * (0.35 + 0.65 * saturate(ndl))) * sun.color * 0.38;
     return col;
 }
 #endif

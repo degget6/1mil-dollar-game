@@ -48,7 +48,7 @@ namespace Night
             else probe?.Choices(real);
             if (over) { if (EndAge == 0) { AudioHub.Song("music_menu"); AudioHub.Play(Sim.Phase == Phase.Won ? "win" : "lose", .9f, 1, 0); } EndAge += real; }
             fx.Consume(); hero.Update(dt);
-            if (State == St.Title) Sim.Yaw = MoonYaw + 158; else if (over && EndAge > .5f) Rig.Yaw += real * 14;
+            if (State == St.Title) Sim.Yaw = MoonYaw + 196; else if (over && EndAge > .5f) Rig.Yaw += real * 14;
             bool free = State != St.Play || (Sim.Phase != Phase.Running && !(over && EndAge < 1.9f)); if (probe == null) { Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
         }
         void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (State == St.Title) Rig.Portrait(Time.unscaledTime, MoonYaw); else Rig.Update(real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); Hud.Update(real); probe?.Frame(this, crowd.Drawn); }
