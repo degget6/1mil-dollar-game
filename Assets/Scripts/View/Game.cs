@@ -154,7 +154,7 @@ namespace Night
         public static bool NoCrowd;
         bool Perf(float real)
         {
-            if (pc < 0) { if (g.Sim.EN < 280 && this.real < 60) return false; pc = 0; pt = 0; for (int i = 0; i < Cases.Length; i++) { cpu.Add(new List<float>()); gpu.Add(new List<float>()); all.Add(new List<float>()); } }
+            if (pc < 0) { if (g.Sim.EN < 140 && this.real < 60) return false; pc = 0; pt = 0; for (int i = 0; i < Cases.Length; i++) { cpu.Add(new List<float>()); gpu.Add(new List<float>()); all.Add(new List<float>()); } }
             var rp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; int k = pc % Cases.Length; if (pt == 0) Apply(rp, k); pt += real; FrameTimingManager.CaptureFrameTimings();
             if (pt > .35f) { all[k].Add(real * 1000); if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { cpu[k].Add((float)ft[0].cpuMainThreadFrameTime); gpu[k].Add((float)ft[0].gpuFrameTime); } }
             if (pt < 1) return true; pt = 0; if (++pc < Cases.Length * 6) return true; // six short rounds, so a busy moment on the Mac hits every case alike
