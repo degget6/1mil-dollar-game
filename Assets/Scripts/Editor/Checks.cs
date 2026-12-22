@@ -22,9 +22,10 @@ namespace Night.EditorTools
                 for (int j = 0; j < map.H; j++) Need2((map.Flags[j * map.W] & 1) != 0 && (map.Flags[j * map.W + map.W - 1] & 1) != 0, "side edge closed"); for (int i = 0; i < map.W; i++) Need2((map.Flags[i] & 1) != 0 && (map.Flags[(map.H - 1) * map.W + i] & 1) != 0, "end edge closed"); Need(true, "map edges are closed");
                 // run and dash into walls in every direction, at a bad frame rate and top speed: nobody may leave the city
                 var wr = new Rng(11); int bad = 0; for (int k = 0; k < 4000; k++) { var from = map.Places[k % map.Places.Count]; var wp = from; var dir = Quaternion.Euler(0, 0, wr.F() * 360) * Vector2.up; for (int t = 0; t < 60; t++) { map.Move(ref wp, (Vector2)dir * (45 * .034f), b.hero.radius); if (!map.Free(wp)) { bad++; break; } } } Need(bad == 0, "nobody passes through a wall, even at 45 m/s");
-                // shops: with enough coins every node can be bought, each in its own shop, and a poor hero buys nothing
+                // shops: one circle in every shop, nodes only in order, a poor hero buys nothing
                 if (map.Shops.Count > 0) { Need(map.Shops.Count == 3 && map.Shops.All(p => seen[flow.NearestWalk(p.Pos)]), "three shops, all reachable"); Need(map.Door.Pos != default && seen[flow.NearestWalk(map.DoorPos)], "the door is reachable"); }
-                s.Phase = Phase.Shop; s.ShopIndex = 0; Need(!s.Buy("l1"), "no coins, no purchase"); s.Pay(99999); Need(!s.Buy("f1") && !s.Buy("l11"), "a shop sells only its element, in order"); int guard = 0; bool any = true; while (any && guard++ < 99) { any = false; for (int k = 0; k < 3; k++) { s.ShopIndex = k; foreach (var n in b.nodes) if (s.Buy(n.id)) any = true; } } Need(s.Nodes.Count == b.nodes.Length, "all sword nodes can be bought"); s.LeaveShop();
+                s.Phase = Phase.Shop; s.ShopIndex = 0; Need(!s.Buy("l1"), "no coins, no purchase"); s.Pay(99999); Need(!s.Buy("l11") && !s.Buy("x4"), "nodes go in order"); int guard = 0; bool any = true; while (any && guard++ < 99) { any = false; foreach (var n in b.nodes) if (s.Buy(n.id)) any = true; } Need(s.Nodes.Count == b.nodes.Length && b.nodes.Length == 49, "all 48 sword nodes can be bought in one shop"); s.LeaveShop();
+                Jumps(b, map, flow); Swords(b, map, flow);
                 // cards apply, win, lose, dash costs stamina, i-frames
                 s.Phase = Phase.Running; s.LevelPoints = 1; s.Tick(.02f, default); Need(s.Phase == Phase.Cards && s.Cards.Count == 3, "level gives three cards"); s.Pick(0); Need(s.Phase == Phase.Running, "picking a card resumes the run");
                 float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); Need(s.Stamina < st, "dash costs stamina"); float hp = s.Hp; s.Hurt(10, default); Need(s.Hp == hp, "no damage during the dash");
@@ -37,6 +38,44 @@ namespace Night.EditorTools
             }
             catch (Exception e) { Debug.LogException(e); Debug.Log("NIGHT " + e.Message); EditorApplication.Exit(1); }
         }
+        // The jump: over a slam and a bench, never through a house, never out of the city.
+        static void Jumps(Balance b, CityMap map, Flow flow)
+        {
+            var hop = new Input2 { Jump = true, Move = Vector2.up }; var run = new Input2 { Move = Vector2.up };
+            float Cross(byte wall, bool jump) { var m = TestMap.Make(); m.Stamp(new Vector2(0, 3), new Vector2(8, 1), 0, wall); var h = new Sim(b, m, 3); for (int k = 0; k < 90; k++) { h.SafeT = 9; h.Tick(.02f, jump && h.Pos.y > 1.2f && h.Grounded && h.Pos.y < 2.5f ? hop : run); } return h.Pos.y; }
+            Need(Cross(CityMap.Blocked, false) < 2.6f && Cross(CityMap.Blocked, true) > 4, "she jumps over a bench but cannot run through it"); Need(Cross(CityMap.Blocked | CityMap.Tall, true) < 2.6f, "she cannot jump over a house");
+            var s = new Sim(b, map, 5, flow); float st = s.Stamina, top = 0; s.Tick(.02f, new Input2 { Jump = true }); Need(s.Stamina < st && !s.Grounded && s.Events.Exists(e => e.Kind == Ev.Jump), "jump costs stamina"); float flight = .02f; while (!s.Grounded && flight < 3) { top = Mathf.Max(top, s.Air); s.Tick(.01f, default); flight += .01f; } Need(top > 1.5f && top < 2 && flight > .55f && flight < .8f && s.Events.Exists(e => e.Kind == Ev.Land), $"a jump is {top:0.00} m high and {flight:0.00} s long");
+            s = new Sim(b, map, 5, flow); s.Tick(.02f, new Input2 { Jump = true }); while (!s.High) s.Tick(.02f, default); float hp = s.Hp; foreach (int by in new[] { 0, 1, 2, 4, 5, 6 }) s.Hurt(5, default, by); Need(s.Hp == hp, "low blows and a slam pass under a jump"); s.Hurt(5, default, 7); Need(s.Hp < hp, "a charging boss does not"); while (!s.Grounded) s.Tick(.02f, default); s.HurtT = 0; hp = s.Hp; s.Hurt(5, default, 4); Need(s.Hp < hp, "a slam hits her on the ground");
+            var r = new Rng(21); int bad = 0, yard = 0, over = 0; Sim q = null; Vector2 dir = Vector2.up;
+            for (int k = 0; k < 4000; k++)
+            {
+                if (k % 50 == 0) { q = new Sim(b, map, k, flow); if (k % 100 == 0) q.Give("w4"); q.S[(int)Stat.MaxHp] = 1e9f; }
+                Vector2 at; do at = new Vector2(map.Origin.x + r.F() * map.W * CityMap.Cell, map.Origin.y + r.F() * map.H * CityMap.Cell); while (!flow.Lands(at, b.hero.radius));
+                q.Pos = at; q.Phase = Phase.Running; q.Hp = 1e9f; q.Stamina = 1e4f; float dt = k % 2 == 0 ? 1 / 60f : .034f; float a = r.F() * 6.28f; dir = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+                for (int t = 0; t < 70 && q.Phase == Phase.Running && (t < 40 || !q.Grounded); t++)
+                {
+                    q.Tick(dt, new Input2 { Move = dir, Jump = t == 1 || r.F() < .1f, Dash = r.F() < .05f, Sprint = k % 3 == 0 }); byte f = map.At(q.Pos.x, q.Pos.y);
+                    if ((f & CityMap.Tall) != 0 || q.Grounded && (f & CityMap.Blocked) != 0) bad++; else if ((f & CityMap.Blocked) != 0) over++; if (q.Events.Exists(e => e.Kind == Ev.Land) && !flow.Lands(q.Pos, .3f)) yard++; q.Events.Clear(); q.Stamina = 1e4f;
+                }
+            }
+            Need(bad == 0 && yard == 0 && over > 500, $"4000 random jumps and dashes: in walls {bad}, in closed yards {yard}, moments over low things {over}");
+        }
+        // Every node by itself, every element whole and everything together: no exceptions, no broken numbers.
+        static void Swords(Balance b, CityMap map, Flow flow)
+        {
+            var sets = b.nodes.Where(n => n.branch > 0).Select(n => new[] { n.id }).Concat(Enumerable.Range(1, 5).Select(e => b.nodes.Where(n => n.branch == e).Select(n => n.id).ToArray())).Append(b.nodes.Select(n => n.id).ToArray()).ToArray(); int events = 0; var seen = new System.Collections.Generic.HashSet<Ev>();
+            foreach (var set in sets)
+            {
+                var s = new Sim(b, map, 12, flow, set.Length > 1 ? 2 : 0); foreach (var id in set) s.Give(id); var bot = new Bot(s, 1, 4); float len = set.Length > 1 ? 40 : 12; s.Time = s.Lv.length - len / 2; s.S[(int)Stat.MaxHp] = 1e6f;
+                for (float t = 0; t < len; t += .034f)
+                {
+                    s.Hp = 1e6f; var i = bot.Step(.034f); i.Jump |= (int)(t * 3) % 4 == 0; s.Tick(.034f, i); events += s.Events.Count; foreach (var e in s.Events) seen.Add(e.Kind); s.Events.Clear();
+                    Need2(Fine(s.Pos) && !float.IsNaN(s.Hp) && !float.IsNaN(s.Air), "NaN hero, sword " + string.Join(",", set)); for (int k = 0; k < s.EN; k++) Need2(Fine(s.E[k].Pos) && !float.IsNaN(s.E[k].Hp), "NaN zombie, sword " + string.Join(",", set)); foreach (var p in s.Shots) Need2(Fine(p.Pos), "NaN shot");
+                }
+            }
+            Need(new[] { Ev.Gust, Ev.WindBlade, Ev.Tornado, Ev.Hurricane, Ev.Jump, Ev.Land, Ev.Bolt, Ev.Pull, Ev.Sky, Ev.Eclipse }.All(seen.Contains), $"{sets.Length} swords played without broken numbers, {events} events");
+        }
+        static bool Fine(Vector2 v) => !float.IsNaN(v.x) && !float.IsNaN(v.y) && Mathf.Abs(v.x) < 1000 && Mathf.Abs(v.y) < 1000;
         static void Need2(bool ok, string what) { if (!ok) throw new Exception("CHECK FAILED: " + what); }
     }
 }
