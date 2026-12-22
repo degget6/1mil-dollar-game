@@ -144,7 +144,7 @@ namespace Night
         bool still; float after;
         public void Place()
         {
-            var s = g.Sim; if (second) return; float d = Num("-danger", -1), m = Num("-door", -1); bot.LeaveAt = Num("-leave", Bot.ByFeel); if (d >= 0) s.Total = s.Time = d * s.Lv.rise * 60; if (m < 0) return;
+            var s = g.Sim; if (second) return; float d = Num("-danger", -1), m = Num("-door", -1); bot.LeaveAt = Num("-leave", win ? 0 : Bot.ByFeel); if (d >= 0) s.Total = s.Time = d * s.Lv.rise * 60; if (m < 0) return;
             Vector2 out_ = s.Map.Door.Pos == default ? (s.Map.Spawn - s.DoorPos).normalized : -new Vector2(Mathf.Sin(s.Map.Door.Yaw * Mathf.Deg2Rad), Mathf.Cos(s.Map.Door.Yaw * Mathf.Deg2Rad)); still = true; s.Pos = s.DoorPos + out_ * m; s.Face = -out_; s.Yaw = g.Rig.Yaw = Mathf.Atan2(-out_.x, -out_.y) * Mathf.Rad2Deg;
         }
         public void Drive(float real, float dt)
