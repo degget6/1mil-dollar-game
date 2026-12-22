@@ -16,7 +16,7 @@ namespace Night
             if (a.hero) { root = Object.Instantiate(a.hero).transform; anim = root.GetComponentInChildren<Animation>(); }
             else { var g = new GameObject("Hero"); g.AddComponent<MeshFilter>().sharedMesh = Shapes.Capsule("#f0b01e", "#ffffff"); g.AddComponent<MeshRenderer>().sharedMaterial = a.toonBold; root = g.transform; }
             root.name = "Hero"; rends = root.GetComponentsInChildren<Renderer>(); skins = root.GetComponentsInChildren<SkinnedMeshRenderer>();
-            foreach (var k in skins) { k.updateWhenOffscreen = true; k.quality = SkinQuality.Bone4; }
+            foreach (var k in skins) { k.updateWhenOffscreen = true; k.quality = SkinQuality.Bone4; k.forceMatrixRecalculationPerRender = Application.isBatchMode; } // test pictures are drawn before Unity poses the meshes: without this her sword is one picture late there
             foreach (var k in skins)
             {
                 var o = new GameObject("See through").AddComponent<SkinnedMeshRenderer>(); o.transform.SetParent(k.transform, false); o.sharedMesh = k.sharedMesh; o.bones = k.bones; o.rootBone = k.rootBone; o.updateWhenOffscreen = true;
@@ -52,7 +52,7 @@ namespace Night
         void Fly()
         {
             if (!anim) return; if (anim["Jump"] && (s.AirV > 0 || !anim["Fall"])) { Play("Jump", .05f); return; } if (anim["Fall"]) { Play("Fall", .12f); return; }
-            var st = anim["Run"]; if (st == null) return; Play("Run", .07f); st.speed = 0; st.normalizedTime = Mathf.Lerp(.24f, .47f, Mathf.InverseLerp(5, -6, s.AirV));
+            var st = anim["Run"]; if (st == null) return; Play("Run", .07f); st.speed = 0; st.normalizedTime = Mathf.Lerp(.24f, .47f, Mathf.InverseLerp(8, -9, s.AirV));
         }
         void Play(string n, float fade) { if (!anim || current == n || anim[n] == null) return; current = n; anim.CrossFade(n, fade); }
         public void On(Event e)
@@ -71,7 +71,7 @@ namespace Night
             street = Mathf.Lerp(street, h, 1 - Mathf.Exp(-18 * Time.unscaledDeltaTime)); high = s.Phase == Phase.Lost || s.Phase == Phase.Won ? Mathf.MoveTowards(high, 0, dt * 7) : s.Air; p.y = street + high; bool air = !s.Grounded; // kerbs are smoothed, the jump itself is not
             float turn = Mathf.DeltaAngle(facing, s.Yaw); facing = s.Yaw; lean = Mathf.Lerp(lean, Mathf.Clamp(-turn * .6f, -14, 14), 1 - Mathf.Exp(-10 * dt));
             for (float left = Mathf.Min(dt, .1f); left > 0; left -= .01f) { float k = Mathf.Min(left, .01f); springV += (-420 * spring - 24 * springV) * k; spring += springV * k; } spring = Mathf.Clamp(spring, -.2f, .16f); root.localScale = new Vector3(size.x * (1 - spring * .55f), size.y * (1 + spring), size.z * (1 - spring * .55f));
-            tilt = Mathf.Lerp(tilt, air && s.DashT <= 0 ? Mathf.Clamp(-s.AirV * 1.1f, -7, 9) * Mathf.Clamp01(s.Vel.magnitude / 5) : 0, 1 - Mathf.Exp(-14 * dt)); spinT = Mathf.MoveTowards(spinT, 0, dt / .34f); landT -= dt;
+            tilt = Mathf.Lerp(tilt, air && s.DashT <= 0 ? Mathf.Clamp(-s.AirV * .8f, -7, 8) * Mathf.Clamp01(s.Vel.magnitude / 5) : 0, 1 - Mathf.Exp(-14 * dt)); spinT = Mathf.MoveTowards(spinT, 0, dt / .34f); landT -= dt;
             root.SetPositionAndRotation(p, Quaternion.Euler(tilt, s.Yaw + 360 * spinT * spinT, lean * Mathf.Clamp01(s.Vel.magnitude / 6)));
             if (s.Phase == Phase.Lost) Play("Death", .1f); else if (s.Phase == Phase.Won) Play("Victory", .25f);
             else if (s.DashT > 0) Play("Dash", .04f);

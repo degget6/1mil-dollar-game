@@ -5,7 +5,7 @@ namespace Night
     // Orbit camera behind the hero. Walls are read from the city grid, so it never needs physics.
     public class CameraRig
     {
-        public readonly Camera Cam; readonly Sim s; public float Yaw, Pitch = 17, Shake, Kick; float dist = 7, seed, lift, steep = 66, boss, crowd, looked; Vector3 focus; public static float Sens = 1; float rise, dip = 9, dipBy; public void Land(float v) { dip = 0; dipBy = Mathf.Clamp(v * .016f, .05f, .17f); }
+        public readonly Camera Cam; readonly Sim s; public float Yaw, Pitch = 17, Shake, Kick; float dist = 7, seed, lift, steep = 66, boss, crowd, looked; Vector3 focus; public static float Sens = 1; float rise, dip = 9, dipBy; public void Land(float v) { dip = 0; dipBy = Mathf.Clamp(v * .011f, .05f, .17f); }
         public const float IntroLength = 3.2f; public float IntroT; Vector2 star; // the Mayor's entrance
         public CameraRig(Camera c, Sim sim) { Cam = c; s = sim; focus = Focus(); }
         Vector3 Focus() => new Vector3(s.Pos.x, 1.75f, s.Pos.y);

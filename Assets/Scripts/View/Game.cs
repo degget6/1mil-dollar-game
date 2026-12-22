@@ -121,7 +121,7 @@ namespace Night
         }
     }
 
-    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..2] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart]
+    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..2] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-jump: she jumps during the burst, twice]
     // A bot plays, screenshots and frame times go to the folder. Never active in a normal launch.
     public class Probe
     {
@@ -142,7 +142,7 @@ namespace Night
         public void Drive(float real, float dt)
         {
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-perf") >= 0 && Perf(real)) return;
-            int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { if (god) g.Sim.Hp = 1e6f; g.Sim.Tick(speed * dt / n, bot.Step(speed * dt / n)); }
+            int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { if (god) g.Sim.Hp = 1e6f; if (Array.IndexOf(Environment.GetCommandLineArgs(), "-roles") >= 0) for (int q = 0; q < g.Sim.EN; q++) if (g.Sim.E[q].Type < 2) { g.Sim.E[q].Role = g.Sim.E[q].Id % 4; g.Sim.E[q].Guard = 50; } /*TMP*/ var press = bot.Step(speed * dt / n); press.Jump |= hop && i == 0; g.Sim.Tick(speed * dt / n, press); } hop = false;
             if (win && !second)
             {   // -win: through all three cities; the bot only has to land one hit on every boss, at the end she falls
                 var q = g.Sim; if (q.BossIndex >= 0) { if ((bossT += real) > 6) q.E[q.BossIndex].Hp = 1; } else bossT = 0; if (q.Stage > 0 && !q.BossCame && q.Time > 6 && q.Time < q.Lv.length - 4) q.Time = q.Lv.length - 4; if (q.LastStage && q.BossDead) { q.PhoenixUsed = true; q.Hp = 0; } if (stageSeen != q.Stage) { stageSeen = q.Stage; next = this.real + 2; } if (q.DoorOpen && seen.Add("door" + q.Stage)) next = this.real + 1.6f;
@@ -169,12 +169,12 @@ namespace Night
         }
         public void Choices(float dt) { if (g.Sim.Phase != Phase.Cards && g.Sim.Phase != Phase.Shop) return; wait += dt; if (wait < (seen.Contains(g.Sim.Phase + "x") ? .15f : 1.4f)) { if (wait > 1.1f && seen.Add(g.Sim.Phase.ToString())) Snap(g.Sim.Phase.ToString()); return; } seen.Add(g.Sim.Phase + "x"); wait = 0; bot.Step(0); }
         // -keys: the real keyboard and mouse path, with key events queued into the input system. Use with -title
-        int ks, bn, dashes; float burst = -1; float kt, stam, peak1; Vector2 at; string keys = "";
+        int ks, bn, dashes; float burst = -1; bool hop; float kt, stam, peak1; Vector2 at; string keys = "";
         void K(params Key[] k) { InputSystem.QueueStateEvent(Keyboard.current ?? InputSystem.AddDevice<Keyboard>(), new UnityEngine.InputSystem.LowLevel.KeyboardState(k)); }
         void Say(string what, bool ok) { keys += (ok ? "ok   " : "FAIL ") + what + "\n"; File.WriteAllText(Path.Combine(dir, "keys.txt"), keys); }
         public void Press(float dt)
         {
-            var s = g.Sim; peak1 = Mathf.Max(peak1, s.Air); if (s.DashT > 0) dashes++; if ((kt += dt) < (ks == 0 ? 3 : .5f)) return; kt = 0;
+            var s = g.Sim; peak1 = Mathf.Max(peak1, s.Air); if (s.DashT > 0) dashes++; if (ks == 23 && Keyboard.current.spaceKey.wasPressedThisFrame) g.Hud.Pick(0); /* the interface takes a card before the game reads the same key */ if ((kt += dt) < (ks == 0 ? 3 : .5f)) return; kt = 0;
             switch (ks++)
             {
                 case 0: K(Key.Enter); break;
@@ -199,7 +199,7 @@ namespace Night
                 case 19: kl = s.LevelPoints; K(Key.Digit2); break;
                 case 20: K(); break;
                 case 21: Say("key 2 takes a card", s.Phase != Phase.Cards || s.LevelPoints < kl); while (s.Phase == Phase.Cards) s.Pick(0); s.LevelPoints = 1; kt = -1; break;
-                case 22: foreach (var b in UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude)) if (b.name.StartsWith("card")) { UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(b.gameObject); break; } peak1 = 0; K(Key.Space); break;
+                case 22: peak1 = 0; K(Key.Space); break;
                 case 23: K(); break;
                 case 24: Say("a card taken with Space does not make her jump", s.Phase == Phase.Running && peak1 == 0); while (s.Phase == Phase.Cards) s.Pick(0); for (int i = 0; i < s.EN; i++) s.E[i].Hp = -999; if (s.Map.Shops.Count == 0) { quitReal = real; break; } s.Coins = 500; s.Pos = s.Map.Shops[1].Pos; kt = -1.2f; break;
                 case 25: Say("walking up to the counter opens the shop", s.Phase == Phase.Shop && g.Hud.Open("shop")); Snap("shop"); g.Hud.BuyNode("f1"); break;
@@ -223,7 +223,7 @@ namespace Night
         {
             if (rt) { Canvas.ForceUpdateCanvases(); g.Cam.Render(); var old = RenderTexture.active; RenderTexture.active = rt; if (!pixel) pixel = new Texture2D(1, 1, TextureFormat.RGB24, false); pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = old; } // without a window nothing is drawn by itself; reading a pixel waits for the graphics chip, so times stay honest
             real += Time.unscaledDeltaTime; var s = g.Sim; peak = Mathf.Max(peak, s.EN); if (real > 4 && s.Phase == Phase.Running) { frames.Add(Time.unscaledDeltaTime * 1000); if (Time.unscaledDeltaTime > .06f) hitches += $" {real:0.0}s:{Time.unscaledDeltaTime * 1000:0}ms"; }
-            if (burst >= 0 && real > burst && s.Phase == Phase.Running) { Time.captureDeltaTime = 1 / 30f; if (bn < 24) Photo($"burst_{bn:00}.png"); if (bn++ == 24) { Time.captureDeltaTime = 0; quitReal = real + .5f; burst = -1; } }
+            if (burst >= 0 && real > burst && s.Phase == Phase.Running) { Time.captureDeltaTime = 1 / 30f; if (bn == 2 || bn == 11) hop = Array.IndexOf(Environment.GetCommandLineArgs(), "-jump") >= 0; /*TMP*/ if (bn == 2) { var q = g.Sim; string w = Arg("-cast", ""); if (w == "gust") q.Events.Add(new Event { Kind = Ev.Gust, A = q.Pos, V = q.Yaw, B = new Vector2(7, 0) }); if (w == "tornado") { q.Shoot(Shot.Tornado, q.Pos + q.Face * 3, q.Face * 3, 3.4f, 1.8f, 1); q.Events.Add(new Event { Kind = Ev.Tornado, A = q.Pos + q.Face * 3 }); } if (w == "hurricane") q.Events.Add(new Event { Kind = Ev.Hurricane, A = q.Pos, V = 13 }); if (w == "blade") { q.Events.Add(new Event { Kind = Ev.Swing, A = q.Pos, V = q.Yaw, N = 3, B = new Vector2(360, 3.4f) }); q.Events.Add(new Event { Kind = Ev.WindBlade, A = q.Pos, V = 3.4f }); } if (w == "break") for (int z = 0; z < q.EN; z++) if (q.E[z].Role == 3) { q.Events.Add(new Event { Kind = z % 2 == 0 ? Ev.GuardBreak : Ev.GuardHit, A = q.E[z].Pos }); if (z % 2 == 0) q.E[z].Role = 0; } } if (bn < 24) Photo($"burst_{bn:00}.png"); if (bn++ == 24) { Time.captureDeltaTime = 0; quitReal = real + .5f; burst = -1; } }
             if (second && real > 9 && quitReal < 0) { Snap("restarted"); quitReal = real + 1; }
             if (StayOnTitle && !Keys && real > 7 && seen.Add("setup")) g.Hud.OpenSetup();
             if (real >= next && (s.Phase == Phase.Running || StayOnTitle)) { next = real + every / Mathf.Max(1, speed); Snap("t" + (int)s.Time + "_z" + s.EN); }

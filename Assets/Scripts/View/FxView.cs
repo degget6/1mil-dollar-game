@@ -7,9 +7,9 @@ namespace Night
     // Turns game events into light, strokes, sparks, numbers and sound.
     public class FxView
     {
-        enum M { Slash, Circle, Glow, Beam, Lane, Ring, Streak }
-        struct T { public M Mode; public Vector3 Pos; public float Yaw, Roll, Size, SizeZ, Age, Life, P1, P2, P3; public Color Col; public Vector3 To, Move; public float Grow, Spin; public bool Follow, Back; } // Age below 0: waits. Move: metres, Grow: times, Spin: degrees over its life
-        readonly Sim s; readonly CameraRig rig; readonly HeroView hero; readonly CrowdView crowd; readonly List<T> fx = new List<T>(); readonly Batch[] b = new Batch[7]; readonly Batch ring; readonly Dictionary<Vector2, Vector2> blows = new Dictionary<Vector2, Vector2>(); // last blow of this frame by place, a death happens on the same spot
+        enum M { Slash, Circle, Glow, Beam, Lane, Ring, Streak, Arc }
+        struct T { public M Mode; public Vector3 Pos; public float Yaw, Roll, Size, SizeZ, Age, Life, P1, P2, P3; public Color Col; public Vector3 To, Move; public float Grow, Spin, From; public bool Follow, Back; } // Age below 0: waits. Move: metres, Grow: times, Spin: degrees over its life, From: skips the first part of the stroke
+        readonly Sim s; readonly CameraRig rig; readonly HeroView hero; readonly CrowdView crowd; readonly List<T> fx = new List<T>(); readonly Batch[] b = new Batch[8]; readonly Batch ring, twister; readonly Dictionary<Vector2, Vector2> blows = new Dictionary<Vector2, Vector2>(); // last blow of this frame by place, a death happens on the same spot
         readonly Batch gem1, gem2, gem3, box, moon, bigMoon, rock, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball; readonly Batch[] solids; readonly ParticleSystem add, solid; readonly TextMeshPro[] nums = new TextMeshPro[18]; readonly float[] numT = new float[18], numSum = new float[18]; readonly Vector3[] numV = new Vector3[18]; readonly Vector2[] numP = new Vector2[18]; int numI; float stopWait, load; int warm = 6;
         readonly Vector4[] fp = new Vector4[4], fc = new Vector4[4]; readonly float[] fl = new float[4]; int fi; float stepT, gemPitch, gemT; public float Slow; Vector3 dronePos; int hitsThisFrame;
         public static bool Numbers = true; public System.Action<string, Color> Say; public System.Action Entrance; int combo;
@@ -17,7 +17,7 @@ namespace Night
         public FxView(Sim sim, CameraRig r, HeroView h, CrowdView c, Transform parent)
         {
             s = sim; rig = r; hero = h; crowd = c; var a = GameAssets.I; Mesh strip = Shapes.Strip(28), flat = Shapes.Quad(true), quad = Shapes.Quad(false), beam = Shapes.Lane(true), lane = Shapes.Lane(false); var ms = new[] { strip, flat, quad, beam, lane, flat };
-            for (int i = 0; i < 6; i++) b[i] = new Batch(ms[i], a.fx[i], "_Col", "_Par"); b[6] = new Batch(Shapes.Streak(), a.fx[3], "_Col", "_Par"); ring = new Batch(flat, a.fx[7], "_Col", "_Par");
+            for (int i = 0; i < 6; i++) b[i] = new Batch(ms[i], a.fx[i], "_Col", "_Par"); b[6] = new Batch(Shapes.Streak(), a.fx[3], "_Col", "_Par"); b[7] = new Batch(Shapes.Strip(40, true), a.fx[0], "_Col", "_Par"); twister = new Batch(Shapes.Twister(), a.fx[3], "_Col", "_Par"); ring = new Batch(flat, a.fx[7], "_Col", "_Par");
             Batch O(Mesh m, bool sh = true) => new Batch(m, sh ? a.toon : a.toonGlow, null, null, sh);
             gem1 = O(Shapes.Gem("#5ad8ff"), false); gem2 = O(Shapes.Gem("#8f7bff", .2f, .38f), false); gem3 = O(Shapes.Gem("#ffc23a", .27f, .5f), false); box = O(Shapes.ParcelBox()); moon = O(Shapes.Crescent("#ffe9b8"), false); bigMoon = O(Shapes.Crescent("#bfe4ff"), false);
             spits = System.Array.ConvertAll(GooHex, h => O(Shapes.Rock(h, 0), false)); rock = O(Shapes.Rock("#ff8a4a", 0)); scooter = O(Shapes.Scooter()); drone = O(Shapes.Drone()); pizza = O(Shapes.Pizza()); magnet = O(Shapes.MagnetMesh()); wave = O(Shapes.Crescent("#b8f4ff"), false); ember = O(Shapes.Crescent("#ff8a3a"), false); coin = O(Shapes.Coin(), false); flame = new Batch(Shapes.Quad(false), a.fx[8], "_Col", "_Par"); puff = O(Shapes.Ball("#6f7cc4", "#39407e"), false); ball = O(Shapes.Rock("#bdeeff", 0), false); solids = new[] { gem1, gem2, gem3, box, moon, bigMoon, spits[0], spits[1], spits[2], rock, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball };
@@ -45,14 +45,12 @@ namespace Night
         }
         // Strokes of air flying out in a circle.
         void Star(Vector3 at, int n, float from, float go, float power) { for (int i = 0; i < n; i++) { float a = (i + Random.value * .6f) * 360f / n; var d = Quaternion.Euler(0, a, 0) * Vector3.forward; fx.Add(new T { Mode = M.Streak, Pos = at + d * from + Vector3.up * Random.Range(-.2f, .3f), Yaw = a + 28, Move = d * go, Size = .08f, SizeZ = Random.Range(.9f, 1.6f), Life = Random.Range(.28f, .4f), P1 = 2, P2 = i * 3, P3 = 1, Col = Pal.Gale * power }); } }
-        // A standing whirl: brush arcs one above another, each turns faster than the one below it.
-        void Funnel(Vector3 at, float low, float top, float high, int n, float seed, float tm, float power)
+        // A standing whirl: ribbons that climb a cone, two layers at different speeds, and flat strokes that sweep the street at its foot.
+        void Funnel(Vector3 at, float r, float high, float seed, float tm, float power)
         {
-            for (int k = 0; k < n; k++)
-            {
-                float h = k / (n - 1f), r = Mathf.Lerp(low, top, h * h * .7f + h * .3f), a = -tm * Mathf.Lerp(330, 620, 1 - h) + k * 137 + seed * 50; Vector3 bend = new Vector3(Mathf.Sin(tm * 3 + h * 4 + seed), 0, Mathf.Cos(tm * 2.6f + h * 3 + seed)) * .22f * h * Mathf.Min(1.5f, top);
-                Color c = Color.Lerp(Pal.Gale, Pal.Moon, .25f * (k % 3)).linear * power * (1 - .35f * h); c.a = .34f * Mathf.Min(1, power * 1.6f); b[0].Add(Matrix4x4.TRS(at + bend + Vector3.up * high * h, Quaternion.Euler(5 * Mathf.Sin(tm * 4 + k), a, 6 * Mathf.Cos(tm * 3 + k)), new Vector3(-r, Mathf.Min(r, 1.6f), r)), c, new Vector4(.5f, 330, k * 1.7f + seed, .62f));
-            }
+            var lean = Quaternion.Euler(5 * Mathf.Sin(tm * 2.3f + seed), 0, 5 * Mathf.Cos(tm * 1.9f + seed));
+            for (int k = 0; k < 2; k++) twister.Add(Matrix4x4.TRS(at, lean * Quaternion.Euler(0, -tm * (k == 0 ? 520 : 390) + seed * 50 + k * 100, 0), new Vector3(r, high, r) * (1 - .22f * k)), Glow(k == 0 ? Pal.Gale : Color.Lerp(Pal.Gale, Pal.Moon, .4f), power * (1.1f - .3f * k)), new Vector4(.2f, 5, seed + k * 3, 1));
+            for (int k = 0; k < 3; k++) { Color c = Pal.Gale.linear * power * (.8f - .15f * k); c.a = .3f; float q = r * (.45f + .28f * k); b[7].Add(Matrix4x4.TRS(at + Vector3.up * (.1f + .12f * k), Quaternion.Euler(0, -tm * (430 - 70 * k) + k * 130, 0), new Vector3(-q, Mathf.Min(q, 1), q)), c, new Vector4(.5f, 300, k * 1.7f + seed, .55f)); }
         }
         float storm, stormR; Vector2 stormAt; // the hurricane keeps turning until everyone falls
         Vector3 W(Vector2 p, float y = 0) => new Vector3(p.x, s.Map.Height(p.x, p.y) + y, p.y);
@@ -85,7 +83,7 @@ namespace Night
                         int el = s.Element; Color c = el > 0 ? Pal.Element[el] * (e.N == 2 ? 1.25f : 1) : e.N == 2 ? Pal.Yellow : Pal.Moon; combo = e.N; if (s.TurboOn > 0) c = Color.Lerp(c, Pal.Yellow, .5f); c *= Mathf.Clamp(3.2f / e.B.y, .4f, 1) * calm; // a long late-game sword must not paint the whole screen white
                         ElementSwing(el, e);
                         // 1: flat cut from the right. 2: rising cut from the left. 3: overhead blow plus the wide sweep that shows its reach. 4: full circle
-                        fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * (e.N == 1 ? 1.1f : e.N == 2 ? .55f : 1), Yaw = e.V, Size = e.B.y * 1.08f, SizeZ = e.N == 0 ? -1 : 1, Roll = e.N == 0 ? 5 : e.N == 1 ? 24 : 0, Life = e.N >= 2 ? .3f : .22f, P1 = e.B.x + 15, P2 = Random.value * 9, P3 = e.N == 2 ? .72f : e.N == 1 ? .5f : .42f, Col = c * (e.N == 2 ? .7f : 1) });
+                        fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * (e.N == 1 ? 1.1f : e.N == 2 ? .55f : 1), Yaw = e.V, Size = e.B.y * 1.08f, SizeZ = e.N == 0 ? -1 : 1, Roll = e.N == 0 ? 5 : e.N == 1 ? 24 : 0, Life = e.N >= 2 ? .3f : .22f, P1 = e.B.x + 15, P2 = Random.value * 9, P3 = e.N == 3 ? .74f : e.N == 2 ? .72f : (e.N == 1 ? .5f : .42f) + (el == Sim.Wind ? .18f : 0), Col = c * (e.N >= 2 ? .7f : 1) });
                         if (e.N == 2) fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * 1.1f, Yaw = e.V, Size = e.B.y * 1.05f, SizeZ = -1, Roll = 80, Life = .26f, P1 = 210, P2 = Random.value * 9, P3 = .5f, Col = c * 1.15f });
                         AudioHub.Play("swing", e.N >= 2 ? .75f : .55f, e.N >= 2 ? .85f : 1); break;
                     }
@@ -109,13 +107,13 @@ namespace Night
                         AudioHub.Play("land_heavy", .8f); rig.Hit(.34f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = 3.4f * s[Stat.Area], Life = .42f, Col = Pal.Gale * 1.2f * calm }); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = 2.2f * s[Stat.Area], Life = .3f, Col = Pal.Moon * .8f * calm }); Star(W(e.A, .35f), 12, 1.2f, 2.2f * s[Stat.Area], .7f * calm); break;
                     case Ev.Gust:
                     {
-                        Snd("gust", e.A, .6f); float len = e.B.x; for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Slash, Pos = W(e.A, .55f + k * .45f), Yaw = e.V, Size = len * .34f, Grow = 1.9f, SizeZ = k == 1 ? -1 : 1, Roll = k * 6 - 6, Life = .42f, Age = -.16f * k, P1 = 112, P2 = Random.value * 9, P3 = .78f, Col = Pal.Gale * (.75f - .12f * k) * calm });
+                        Snd("gust", e.A, .6f); float len = e.B.x; for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Arc, Pos = W(e.A, .55f + k * .45f), Yaw = e.V, Size = len * .34f, Grow = 1.9f, SizeZ = k == 1 ? -1 : 1, Roll = k * 6 - 6, Life = .42f, From = .42f, Age = -.16f * k, P1 = 118, P2 = Random.value * 9, P3 = .6f, Col = Pal.Gale * (.8f - .12f * k) * calm });
                         int n = load > 9 ? 9 : 16; for (int k = 0; k < n; k++) { float a = e.V + Random.Range(-46f, 46f); var d = Quaternion.Euler(0, a, 0) * Vector3.forward; fx.Add(new T { Mode = M.Streak, Pos = W(e.A, Random.Range(.25f, 2)) + d * Random.Range(.6f, 2), Yaw = a, Move = d * len * Random.Range(.55f, .85f), Size = Random.Range(.05f, .1f), SizeZ = Random.Range(1.4f, 2.8f), Life = Random.Range(.3f, .45f), Age = -Random.value * .35f, P1 = 2, P2 = Random.value * 50, P3 = 1, Col = Color.Lerp(Pal.Gale, Color.white, Random.value * .35f) * .85f * calm }); if (k % 2 == 0) solid.Emit(new ParticleSystem.EmitParams { position = W(e.A, .15f) + d * Random.Range(1f, 3), velocity = d * Random.Range(6f, 11f) + Vector3.up * .6f, startColor = Pal.Hex("#8a84b8", .4f), startSize = Random.Range(.35f, .7f), startLifetime = Random.Range(.3f, .5f), rotation = Random.value * 360 }, 1); }
                         break;
                     }
                     case Ev.WindBlade:
-                        if (e.N == 1) { Snd("gust", e.A, .25f, 1.25f); for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * (.25f + k * .5f), Yaw = Random.value * 360, Spin = -260, Size = e.V * .55f, Grow = .8f, SizeZ = -1, Life = .95f, Age = -.12f * k, P1 = 260, P2 = Random.value * 9, P3 = .9f, Col = Pal.Gale * .42f * calm }); break; } // the eye of the storm, every second: quiet
-                        AudioHub.Play("gust", .5f, 1.2f); rig.Hit(.16f); for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * (.6f + k * .4f), Yaw = e.B.x + k * 120, Spin = 300, Size = e.V * (.98f + .06f * k), SizeZ = 1, Roll = k * 5 - 5, Life = .36f, Age = -.07f * k, P1 = 350, P2 = Random.value * 9, P3 = .72f, Col = Pal.Gale * .62f * Mathf.Clamp(3.4f / e.V, .45f, 1) * calm }); Star(W(e.A, .9f), 9, e.V * .7f, 1.4f, .7f * calm); break;
+                        if (e.N == 1) { Snd("gust", e.A, .25f, 1.25f); for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Arc, Follow = true, Pos = Vector3.up * (.25f + k * .5f), Yaw = Random.value * 360, Spin = -260, Size = e.V * .55f, Grow = .8f, SizeZ = -1, Life = .95f, Age = -.12f * k, From = .42f, P1 = 260, P2 = Random.value * 9, P3 = .9f, Col = Pal.Gale * .42f * calm }); break; } // the eye of the storm, every second: quiet
+                        AudioHub.Play("gust", .5f, 1.2f); rig.Hit(.16f); for (int k = 0; k < 2; k++) fx.Add(new T { Mode = M.Arc, Follow = true, From = .42f, Pos = Vector3.up * (.6f + k * .6f), Yaw = e.B.x + k * 180, Spin = 300, Size = e.V * (.98f + .06f * k), SizeZ = 1, Roll = k * 5 - 5, Life = .36f, Age = -.07f * k, P1 = 350, P2 = Random.value * 9, P3 = .82f, Col = Pal.Gale * .5f * Mathf.Clamp(3.4f / e.V, .45f, 1) * calm }); Star(W(e.A, .9f), 9, e.V * .7f, 1.4f, .7f * calm); break;
                     case Ev.Tornado: Snd("tornado", e.A, .55f, 1, .3f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = 2.4f, Life = .4f, Col = Pal.Gale * calm }); break;
                     case Ev.Hurricane:
                         AudioHub.Play("hurricane", .9f, 1, .02f); Say?.Invoke("Ураган!", Pal.Gale); rig.Hit(.4f); Flash(at, 18, Pal.Gale, .9f, .8f); storm = 1.35f; stormAt = e.A; stormR = e.V;
@@ -132,7 +130,7 @@ namespace Night
                     case Ev.FireBurst: Snd("fire_burst", e.A, .6f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.2f, Life = .4f, Col = Pal.Fire * 1.4f * calm }); fx.Add(new T { Mode = M.Glow, Pos = at, Size = e.V * .7f, Life = .16f, Col = Pal.Fire * calm }); Burst(add, at, load > 8 ? 8 : 16, Pal.Fire, 6, .17f, .4f); if (e.V > 5) { rig.Hit(.3f); Flash(at, e.V * 1.8f, Pal.Fire, 1.6f, .3f); } break;
                     case Ev.FireWave: AudioHub.Play("fire_burst", .55f, 1.2f); break;
                     case Ev.BallOut: AudioHub.Play("lightning", .5f, .8f); break;
-                    case Ev.Pull: AudioHub.Play("pull", .5f); fx.Add(new T { Mode = M.Ring, Back = true, Pos = W(e.A, .12f), Size = e.V * 1.05f, Life = .4f, Col = Pal.Lunar * 1.5f * calm }); fx.Add(new T { Mode = M.Glow, Pos = at, Size = 1.6f, Life = .35f, Col = Pal.Lunar * .8f * calm }); if (s.Has("x3")) for (int k = 0; k < 4; k++) fx.Add(new T { Mode = M.Slash, Pos = W(e.A, .3f + k * .35f), Yaw = k * 90, Spin = -420, Size = e.V * .95f, Grow = -.72f, SizeZ = -1, Life = .55f, Age = -.08f * k, P1 = 230, P2 = k * 3, P3 = .8f, Col = Color.Lerp(Pal.Lunar, Pal.Gale, k / 3f) * .6f * calm }); break; // black hole: the air is drawn in along a spiral
+                    case Ev.Pull: AudioHub.Play("pull", .5f); fx.Add(new T { Mode = M.Ring, Back = true, Pos = W(e.A, .12f), Size = e.V * 1.05f, Life = .4f, Col = Pal.Lunar * 1.5f * calm }); fx.Add(new T { Mode = M.Glow, Pos = at, Size = 1.6f, Life = .35f, Col = Pal.Lunar * .8f * calm }); if (s.Has("x3")) for (int k = 0; k < 4; k++) fx.Add(new T { Mode = M.Arc, Pos = W(e.A, .3f + k * .35f), Yaw = k * 90, Spin = -420, Size = e.V * .95f, Grow = -.72f, SizeZ = -1, Life = .55f, From = .4f, Age = -.08f * k, P1 = 230, P2 = k * 3, P3 = .8f, Col = Color.Lerp(Pal.Lunar, Pal.Gale, k / 3f) * .6f * calm }); break; // black hole: the air is drawn in along a spiral
                     case Ev.Shadow: Snd("shadow", e.A, .35f, 1, .15f); fx.Add(new T { Mode = M.Slash, Pos = W(e.A, 1), Yaw = e.V, Size = 2.8f, SizeZ = 1, Life = .28f, P1 = 170, P2 = Random.value * 9, P3 = .45f, Col = Pal.Lunar * .9f }); break;
                     case Ev.TimeSlow: AudioHub.Play("time_slow", .8f); fx.Add(new T { Mode = M.Ring, Pos = W(s.Pos, .12f), Size = 14, Life = .9f, Col = Pal.Lunar * 1.5f }); break;
                     case Ev.ShieldOn: AudioHub.Play("shield_on", .5f); break;
@@ -197,7 +195,7 @@ namespace Night
                 if (el == Sim.Wind) { if (k < 4) fx.Add(new T { Mode = M.Streak, Pos = at + Vector3.up * Random.Range(-.5f, .5f), Yaw = a * Mathf.Rad2Deg + Random.Range(35, 75) * (e.N == 0 ? -1 : 1), Move = d * .9f, Size = .07f, SizeZ = Random.Range(1f, 1.7f), Life = .3f, Age = -Random.value * .4f, P1 = 2, P2 = Random.value * 50, P3 = 1, Col = c * .9f }); continue; }
                 Burst(add, at, 1, c, el == Sim.Flame ? 2.2f : 3.4f, el == Sim.Flame ? .2f : .12f, el == Sim.Flame ? .5f : .3f, el == Sim.Flame ? Vector3.up * .7f : d);
             }
-            if (el == Sim.Wind) for (int k = 0; k < 2; k++) fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * (.75f + k * .5f), Yaw = e.V, Size = r * (1.1f + k * .14f), SizeZ = e.N == 0 ? -1 : 1, Roll = k * 9 - 4, Grow = .14f, Life = .34f, Age = -.12f * (k + 1), P1 = e.B.x * .7f, P2 = Random.value * 9, P3 = .86f, Col = c * .6f * Mathf.Clamp(3.2f / r, .4f, 1) }); // thin lines of air that run after the blade
+            if (el == Sim.Wind) for (int k = 0; k < 2; k++) fx.Add(new T { Mode = M.Arc, Follow = true, Pos = Vector3.up * (.75f + k * .5f), Yaw = e.V, Size = r * (1.1f + k * .14f), SizeZ = e.N == 0 ? -1 : 1, Roll = k * 9 - 4, Grow = .14f, Life = .34f, Age = -.12f * (k + 1), P1 = e.B.x * .7f, P2 = Random.value * 9, P3 = .86f, Col = c * .6f * Mathf.Clamp(3.2f / r, .4f, 1) }); // thin lines of air that run after the blade
             if (el == Sim.Moon) fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * .8f, Yaw = e.V, Size = r * 1.22f, SizeZ = -1, Roll = 8, Life = .36f, P1 = e.B.x * .8f, P2 = Random.value * 9, P3 = .8f, Col = Pal.Moon * .8f * Mathf.Clamp(3.2f / r, .4f, 1) });
         }
         // What her upgrades look like while they work: the blade, shield, cloud, burning ground.
@@ -216,7 +214,7 @@ namespace Night
                 for (int i = 0; i < 4; i++) { float an = i * 2.4f + f.Pos.x * 5, q = i == 0 ? 0 : f.R * .62f; Fire(p + new Vector3(Mathf.Sin(an) * q, 0, Mathf.Cos(an) * q), .42f, (i == 0 ? 1.15f : .8f) * (.6f + .4f * k), an, k); }
                 b[2].Add(Matrix4x4.TRS(p + Vector3.up * .3f, Q, Vector3.one * f.R * 1.3f), Glow(Pal.Fire, .3f * k / (1 + .08f * s.Fires.Count))); // a long trail must not burn out to white
             }
-            int lit = 0; for (int i = 0; i < s.EN && lit < 40; i++) { ref var e = ref s.E[i]; if (e.Burn <= 0 && e.Stun <= 0) continue; Vector3 p = W(e.Pos, 1.5f * e.Scale + (e.Lift > 0 ? .7f : 0)); if (Vector3.Dot(p - cam.position, cam.forward) < 1) continue; lit++; if (e.Burn > 0) { Fire(p - Vector3.up * .55f * e.Scale, .36f * e.Scale, .85f * e.Scale, e.Id * .37f, Mathf.Min(1, e.Burn * 3)); if (Random.value < dt * 3) Burst(add, p, 1, Pal.Fire, 1, .13f, .5f, Vector3.up); } if (e.Stun > 0 && Random.value < dt * 9) Burst(add, p, 1, Pal.Bolt, 2.5f, .11f, .25f); }
+            int lit = 0; for (int i = 0; i < s.EN && lit < 40; i++) { ref var e = ref s.E[i]; if (e.Blown > 0 && e.Push.sqrMagnitude > 12 && load < 14 && Random.value < dt * 14) { float a = Mathf.Atan2(e.Push.x, e.Push.y) * Mathf.Rad2Deg; fx.Add(new T { Mode = M.Streak, Pos = W(e.Pos, Random.Range(.4f, 1.6f)) - Quaternion.Euler(0, a, 0) * Vector3.forward, Yaw = a, Size = .06f, SizeZ = 1.5f, Life = .22f, P1 = 2, P2 = i, P3 = 1, Col = Pal.Gale * .7f }); } if (e.Burn <= 0 && e.Stun <= 0) continue; Vector3 p = W(e.Pos, 1.5f * e.Scale + (e.Lift > 0 ? .7f : 0)); if (Vector3.Dot(p - cam.position, cam.forward) < 1) continue; lit++; if (e.Burn > 0) { Fire(p - Vector3.up * .55f * e.Scale, .36f * e.Scale, .85f * e.Scale, e.Id * .37f, Mathf.Min(1, e.Burn * 3)); if (Random.value < dt * 3) Burst(add, p, 1, Pal.Fire, 1, .13f, .5f, Vector3.up); } if (e.Stun > 0 && Random.value < dt * 9) Burst(add, p, 1, Pal.Bolt, 2.5f, .11f, .25f); }
             if (!alive) return;
             if (s.Shield) { bigMoon.Add(Matrix4x4.TRS(me + Vector3.up * 1.1f, Quaternion.Euler(0, tm * 150, 14), new Vector3(1.05f, 1.6f, 1.05f))); b[2].Add(Matrix4x4.TRS(me + Vector3.up * 1.1f, Q, Vector3.one * 1.9f), Glow(Pal.Lunar, .16f)); }
             if (s.Has("l5")) for (int i = 0; i < 6; i++) puff.Add(Matrix4x4.TRS(me + new Vector3(Mathf.Sin(i * 1.05f) * (i == 0 ? 0 : .42f), 3.05f + (i == 0 ? .1f : 0) + .05f * Mathf.Sin(tm * 2 + i), Mathf.Cos(i * 1.05f) * (i == 0 ? 0 : .3f)), Q, new Vector3(.3f, .24f, .28f) * (i == 0 ? 1.25f : .8f + .1f * (i % 3))));
@@ -235,8 +233,8 @@ namespace Night
             var cam = rig.Cam.transform; float tm = Time.time;
             for (int i = fx.Count - 1; i >= 0; i--)
             {
-                var t = fx[i]; t.Age += dt / t.Life; if (t.Age < 0) { fx[i] = t; continue; } if (t.Age >= 1) { fx[i] = fx[fx.Count - 1]; fx.RemoveAt(fx.Count - 1); continue; } fx[i] = t; Matrix4x4 m; float ease = 1 - (1 - t.Age) * (1 - t.Age), size = t.Size * (1 + t.Grow * ease); Vector3 p = (t.Follow ? hero.Root.position + t.Pos : t.Pos) + t.Move * ease; Color c = t.Col.linear; c.a = 0; var par = new Vector4(t.Back ? 1 - t.Age : t.Age, t.P1, t.P2, t.P3);
-                if (t.Mode == M.Slash) { m = Matrix4x4.TRS(p, Quaternion.Euler(0, t.Yaw + t.Spin * t.Age, t.Roll), new Vector3(size * t.SizeZ, size, size)); c.a = .3f; }
+                var t = fx[i]; t.Age += dt / t.Life; if (t.Age < 0) { fx[i] = t; continue; } if (t.Age >= 1) { fx[i] = fx[fx.Count - 1]; fx.RemoveAt(fx.Count - 1); continue; } fx[i] = t; Matrix4x4 m; float ease = 1 - (1 - t.Age) * (1 - t.Age), size = t.Size * (1 + t.Grow * ease); Vector3 p = (t.Follow ? hero.Root.position + t.Pos : t.Pos) + t.Move * ease; Color c = t.Col.linear; c.a = 0; var par = new Vector4(t.Back ? 1 - t.Age : Mathf.Lerp(t.From, 1, t.Age), t.P1, t.P2, t.P3);
+                if (t.Mode == M.Slash || t.Mode == M.Arc) { m = Matrix4x4.TRS(p, Quaternion.Euler(0, t.Yaw + t.Spin * t.Age, t.Roll), new Vector3(size * t.SizeZ, size, size)); c.a = .3f; }
                 else if (t.Mode == M.Streak) m = Matrix4x4.TRS(p, Quaternion.Euler(t.Roll, t.Yaw + t.Spin * t.Age, 0), new Vector3(size, size, t.SizeZ));
                 else if (t.Mode == M.Beam)
                 {
@@ -255,7 +253,7 @@ namespace Night
             Magic(dt, tm, cam); Places(tm);
             if (storm > 0)
             {
-                storm -= dt; float k = Mathf.Clamp01((1.35f - storm) * 3) * Mathf.Clamp01(storm * 5); Vector3 c = W(stormAt, .2f); Funnel(c, stormR * .45f, stormR * .8f, 5.5f, 9, 2, tm * .8f, .42f * k);
+                storm -= dt; float k = Mathf.Clamp01((1.35f - storm) * 3) * Mathf.Clamp01(storm * 5); Vector3 c = W(stormAt, .2f); Funnel(c, stormR * .8f, 6, 2, tm * .6f, .09f * k); Funnel(c, stormR * .36f, 5, 5, tm * .8f, .11f * k);
                 for (int i = 0; i < 3; i++) if (Random.value < dt * 40) { float an = Random.value * 6.28f, far = stormR * Random.Range(.3f, .95f); var o = new Vector3(Mathf.Sin(an), 0, Mathf.Cos(an)); fx.Add(new T { Mode = M.Streak, Pos = c + o * far + Vector3.up * Random.Range(0, 3.5f), Yaw = an * Mathf.Rad2Deg + 95, Spin = 40, Move = new Vector3(o.z, .25f, -o.x) * 5, Size = .1f, SizeZ = Random.Range(2f, 3.6f), Life = .4f, P1 = 2, P2 = an * 9, P3 = 1, Col = Pal.Gale * .7f }); Skirt(c + o * far, 1, Pal.Hex("#8a84b8", .4f), 4, .9f, .6f); }
             }
             foreach (var g in s.Gems)
@@ -280,7 +278,7 @@ namespace Night
                     case Shot.FireWave: ember.Add(Matrix4x4.TRS(p - r * Vector3.forward * q.Radius * .5f, r, new Vector3(q.Radius, 2.4f, q.Radius) * 1.15f)); for (int k = -1; k < 2; k++) Fire(W(q.Pos) + r * new Vector3(k * q.Radius * .6f, 0, -.3f * k * k), .75f, 1.7f, k + 3, 1); b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * q.Radius * 1.4f), Glow(Pal.Fire, .35f)); Burst(add, p, 1, Pal.Fire, 2, .2f, .5f); break;
                     case Shot.Tornado:
                     {
-                        float k = Mathf.Min(1, q.T * 4, q.Life * 3), rr = q.Radius * k; p = W(q.Pos); Funnel(p + Vector3.up * .1f, rr * .3f, rr * 1.05f, 3.3f, load > 9 ? 6 : 8, q.Id % 7, tm, .5f * k); b[2].Add(Matrix4x4.TRS(p + Vector3.up * .5f, Q, Vector3.one * rr), Glow(Pal.Gale, .16f * k));
+                        float k = Mathf.Min(1, q.T * 4, q.Life * 3), rr = q.Radius * k; p = W(q.Pos); Funnel(p + Vector3.up * .05f, rr * 1.05f, 3.6f, q.Id % 7, tm, .45f * k / (1 + .06f * Mathf.Max(0, load - 4))); b[2].Add(Matrix4x4.TRS(p + Vector3.up * .5f, Q, Vector3.one * rr), Glow(Pal.Gale, .16f * k));
                         if (Random.value < dt * 22) { float an = Random.value * 6.28f; var o = new Vector3(Mathf.Sin(an), 0, Mathf.Cos(an)); solid.Emit(new ParticleSystem.EmitParams { position = p + o * rr * .7f + Vector3.up * .15f, velocity = new Vector3(-o.z, .5f, o.x) * 4 + new Vector3(q.Vel.x, 0, q.Vel.y), startColor = Pal.Hex("#8a84b8", .45f), startSize = .5f, startLifetime = .45f, rotation = an * 57 }, 1); }
                         break;
                     }
@@ -295,7 +293,7 @@ namespace Night
                 Vector2 q = s.QuestStage == 1 ? s.QuestFrom : s.QuestTo; Color c = s.QuestStage == 1 ? Pal.Yellow : Pal.Good; b[3].Add(Matrix4x4.TRS(W(q), Q, new Vector3(1.1f, 45, 1.1f)), Glow(c, .8f), new Vector4(0, 0, 0, 0)); b[1].Add(Matrix4x4.TRS(W(q, .15f), Q, Vector3.one * 2.1f), Glow(c, 1), new Vector4(Mathf.Repeat(tm * .7f, 1), 0, 0, 0));
                 if (s.QuestStage == 1) box.Add(Matrix4x4.TRS(W(q, .4f + Mathf.Sin(tm * 2.5f) * .15f), Quaternion.Euler(0, tm * 60, 0), Vector3.one * 1.5f)); else box.Add(Matrix4x4.TRS(hero.Root.position + Vector3.up * 2.25f, Quaternion.Euler(0, tm * 60, 0), Vector3.one * .6f));
             }
-            ring.Flush(); foreach (var x in b) x.Flush(); foreach (var x in solids) x.Flush();
+            ring.Flush(); twister.Flush(); foreach (var x in b) x.Flush(); foreach (var x in solids) x.Flush();
             for (int i = 0; i < nums.Length; i++)
             {
                 if (numT[i] <= 0) continue; numT[i] -= dt * 1.7f; var n = nums[i]; if (numT[i] <= 0) { n.gameObject.SetActive(false); continue; } numV[i].y -= dt * 5; n.transform.position += (cam.right * numV[i].x + Vector3.up * numV[i].y) * dt; n.transform.rotation = cam.rotation; float a = 1 - numT[i]; n.transform.localScale = Vector3.one * Mathf.Min(1, (n.transform.position - cam.position).magnitude / 7) * (a < .15f ? Mathf.Lerp(.4f, 1.25f, a / .15f) : Mathf.Lerp(1.25f, .8f, a)); n.alpha = Mathf.Clamp01(numT[i] * 3);
@@ -307,7 +305,7 @@ namespace Night
         // Draw one speck of everything behind the opening fade, so the first real use does not wait for the graphics driver.
         void Warm(Transform cam)
         {
-            warm--; Vector3 p = cam.position + cam.forward * 3; var m = Matrix4x4.TRS(p, Q, Vector3.one * .001f); foreach (var x in b) x.Add(m); foreach (var x in solids) x.Add(m); crowd.Warm(p);
+            warm--; Vector3 p = cam.position + cam.forward * 3; var m = Matrix4x4.TRS(p, Q, Vector3.one * .001f); twister.Add(m); foreach (var x in b) x.Add(m); foreach (var x in solids) x.Add(m); crowd.Warm(p);
             foreach (var x in new[] { add, solid }) x.Emit(new ParticleSystem.EmitParams { position = p, startSize = .001f, startLifetime = .05f }, 1); if (warm == 5) Number(s.Pos, "0123456789-+", new Color(0, 0, 0, 0), .01f);
         }
         static Vector4 Glow(Color c, float p) { c = c.linear * p; c.a = 0; return c; }

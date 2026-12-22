@@ -41,13 +41,25 @@ namespace Night
         public static Mesh Streak()
         {
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); const int n = 8;
-            for (int k = 0; k < 2; k++) for (int i = 0; i <= n; i++) for (int j = -1; j < 2; j += 2) { float z = i / (float)n, w = j * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(z, 1.6f)), .8f), bow = .5f * Mathf.Sin(Mathf.PI * z); int o = v.Count; v.Add(k == 0 ? new Vector3(w + bow, 0, z) : new Vector3(bow, w, z)); uv.Add(new Vector2(j * .5f + .5f, z)); if (i < n && j < 0) t.AddRange(new[] { o, o + 2, o + 1, o + 1, o + 2, o + 3 }); }
+            for (int k = 0; k < 2; k++) for (int i = 0; i <= n; i++) for (int j = -1; j < 2; j += 2) { float z = i / (float)n, w = j * Mathf.Pow(Mathf.Max(0, Mathf.Sin(Mathf.PI * Mathf.Pow(z, 1.6f))), .8f), bow = .5f * Mathf.Sin(Mathf.PI * z); int o = v.Count; v.Add(k == 0 ? new Vector3(w + bow, 0, z) : new Vector3(bow, w, z)); uv.Add(new Vector2(j * .5f + .5f, z)); if (i < n && j < 0) t.AddRange(new[] { o, o + 2, o + 1, o + 1, o + 2, o + 3 }); }
             var m = new Mesh(); m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); return m;
         }
-        public static Mesh Strip(int n)
+        // Three ribbons of air climbing a cone, 1 m high, 1 m wide at the top: a tornado.
+        public static Mesh Twister()
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); const int n = 36;
+            for (int k = 0; k < 4; k++) for (int i = 0; i <= n; i++) for (int j = 0; j < 2; j++)
+            {
+                float u = i / (float)n, h = Mathf.Lerp(k * .13f, .58f + k * .14f, u), r = .22f + .78f * Mathf.Pow(h, 1.5f), a = k * 1.7f - u * 7.4f, w = .085f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(Mathf.PI * u)), .6f) * (.6f + h); int o = v.Count;
+                v.Add(new Vector3(Mathf.Sin(a) * r, h + (j * 2 - 1) * w, Mathf.Cos(a) * r)); uv.Add(new Vector2(j, u)); if (i < n && j == 0) t.AddRange(new[] { o, o + 1, o + 2, o + 1, o + 3, o + 2 });
+            }
+            var m = new Mesh(); m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); return m;
+        }
+        // tip: both ends thin out to a point, like a real brush stroke.
+        public static Mesh Strip(int n, bool tip = false)
         {
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
-            for (int i = 0; i <= n; i++) for (int j = 0; j < 2; j++) { v.Add(new Vector3(i, 0, j)); uv.Add(new Vector2(i / (float)n, j)); if (i < n && j == 0) t.AddRange(new[] { i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2 }); }
+            for (int i = 0; i <= n; i++) for (int j = 0; j < 2; j++) { v.Add(new Vector3(i, 0, j)); uv.Add(new Vector2(i / (float)n, j == 0 && tip ? 1 - Mathf.Pow(Mathf.Max(0, Mathf.Sin(Mathf.PI * i / n)), .45f) : j)); if (i < n && j == 0) t.AddRange(new[] { i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2 }); }
             var m = new Mesh(); m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); return m;
         }
         // Coloured low-poly solids. Alpha 0 = glowing, 0.5 = glossy, 1 = matte (see Night/Toon).
@@ -91,14 +103,14 @@ namespace Night
         public static Mesh Guard(int city)
         {
             var b = new B(); Color white = K("#ffefd2", 1);
-            if (city == 0) { b.Disc(Vector3.zero, .66f, .05f, 14, white); b.Disc(Vector3.zero, .6f, .075f, 14, K("#d8342a", 1)); b.Box(Vector3.zero, new Vector3(.84f, .2f, .1f), white); b.Box(new Vector3(0, -.85f, -.03f), new Vector3(.07f, .5f, .05f), K("#8d93a8", .5f)); }
+            if (city == 0) { b.Disc(Vector3.zero, .56f, .05f, 14, white); b.Disc(Vector3.zero, .5f, .075f, 14, K("#d8342a", 1)); b.Box(Vector3.zero, new Vector3(.7f, .17f, .1f), white); b.Box(new Vector3(0, -.75f, -.03f), new Vector3(.07f, .5f, .05f), K("#8d93a8", .5f)); }
             else if (city == 1) { Color wood = K("#a8683a", 1), dark = K("#6b3d26", 1); b.Box(Vector3.zero, new Vector3(.98f, 1.42f, .06f), wood); foreach (float y in new[] { -.34f, .34f }) { b.Box(new Vector3(0, y, 0), new Vector3(.72f, .52f, .075f), dark); b.Box(new Vector3(0, y, 0), new Vector3(.56f, .38f, .09f), wood); } b.Box(new Vector3(.4f, -.02f, .05f), new Vector3(.08f, .08f, .1f), K("#ffc23a", .5f)); }
             else { Color steel = K("#aeb6cc", .5f), edge = K("#4b5168", 1), lit = K("#5affd8", 0); b.Box(Vector3.zero, new Vector3(.9f, 1.34f, .06f), edge); b.Box(Vector3.zero, new Vector3(.78f, 1.22f, .09f), steel); b.Box(new Vector3(0, .32f, 0), new Vector3(.6f, .12f, .11f), lit); b.Box(new Vector3(0, -.36f, 0), new Vector3(.78f, .2f, .1f), K("#ffc23a", 1)); foreach (int x in new[] { -1, 0, 1 }) b.Box(new Vector3(x * .26f, -.36f, 0), new Vector3(.11f, .2f, .11f), edge); }
             return b.Done();
         }
-        // Chargers wear a traffic cone, flankers a bright headband with two tails. The origin is the top of the head.
+        // Chargers wear a traffic cone, flankers a pennant on a pole behind the back. The origin is the top of the head.
         public static Mesh Cone() { var b = new B(); Color o = K("#ff6a1e", 1), w = K("#ffefd2", 0); b.Box(new Vector3(0, -.02f, 0), new Vector3(.46f, .05f, .46f), o); b.Tube(0, .18f, .16f, .135f, 9, o); b.Tube(.16f, .135f, .3f, .095f, 9, w); b.Tube(.3f, .095f, .52f, .03f, 9, o); b.Tube(.52f, .03f, .53f, 0, 9, o); return b.Done(); }
-        public static Mesh Band() { var b = new B(); Color k = K("#ff4fc8", 0); b.Tube(-.14f, .155f, -.05f, .15f, 10, k); foreach (int x in new[] { -1, 1 }) for (int i = 0; i < 4; i++) b.Box(new Vector3(x * (.03f + i * .03f), -.1f - i * i * .02f, -.18f - i * .11f), new Vector3(.055f, .07f - i * .008f, .12f), k); return b.Done(); }
+        public static Mesh Flag() { var b = new B(); b.Box(new Vector3(0, -.12f, -.2f), new Vector3(.035f, 1.3f, .035f), K("#ffefd2", 1)); b.Tri(new Vector3(0, .53f, -.2f), new Vector3(0, .15f, -.2f), new Vector3(0, .36f, -.72f), K("#ff3fae", 0)); return b.Done(); }
         public static Mesh ParcelBox()
         {
             var b = new B(); b.Box(new Vector3(0, .25f, 0), new Vector3(.55f, .5f, .55f), K("#c98d4e", 1)); b.Box(new Vector3(0, .25f, 0), new Vector3(.14f, .515f, .565f), K("#8c2338", .5f)); b.Box(new Vector3(0, .25f, 0), new Vector3(.565f, .515f, .14f), K("#8c2338", .5f));
