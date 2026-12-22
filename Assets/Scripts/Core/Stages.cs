@@ -29,7 +29,7 @@ namespace Night
             Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Walls.Clear(); Fires.Clear(); fallen.Clear();
             BossIndex = -1; BossHp = 0; BossDead = DoorOpen = doorArmed = false; hordeAt = Lv.horde; champAt = Lv.champion; champN = 0; HordeT = spawnAcc = flowT = 0; flowAt = new Vector2(1e6f, 0);
             QuestStage = 0; QuestT = B.run.questFirst; ShopIndex = -1; shopArmed = true; ShadowT = -1; dimmed = false; StickT = DarkT = SlowT = EclipseOn = DashT = 0; hitT = -1; Pos = ground = m.Spawn; Vel = default; Air = AirV = LandT = jumpT = 0; hover = EyeOn = false; hurlT = -1;
-            DoorPos = m.DoorPos; if (LastStage) foreach (var p in m.Places) if ((p - Pos).sqrMagnitude > (DoorPos - Pos).sqrMagnitude) DoorPos = p;
+            DoorPos = m.DoorPos; if (LastStage || m.Door.Pos == default) foreach (var p in m.Places) if ((p - Pos).sqrMagnitude > (DoorPos - Pos).sqrMagnitude) DoorPos = p;
             Add(4, DoorPos, false); E[0].Mode = -1; E[0].Hp = 0; BossMax = E[0].MaxHp; BossAsleep = true; // no health while he sleeps: every search and every blow passes him by
         }
         // Only her own steps into the circle wake him, never time.
