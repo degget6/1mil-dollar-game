@@ -127,6 +127,7 @@ namespace Night
             nameBox = Ui.Box(r, "name", new Vector2(0, 0), new Vector2(110, 175), new Vector2(760, 190)); Ui.Img(Ui.Fill(nameBox, "line"), "brush_line", Pal.Hex("#14121f", .85f)); introName = Ui.Text(nameBox, "", 80, Pal.Danger, C, new Vector2(0, 26), new Vector2(740, 110), bold: true); introLine = Ui.Text(nameBox, "", 28, Pal.Cream, C, new Vector2(0, -48), new Vector2(700, 40));
         }
         float introAt; TextMeshProUGUI introName, introLine; static readonly string[] BossLines = { "Він не хоче, щоб ніч закінчилась", "Твій час вийшов", "Тебе звільнено" }; public void Entrance() { introAt = Time.unscaledTime; introName.text = S.Foes[4].name; introName.fontSize = introName.text.Length > 12 ? 54 : 88; introLine.text = BossLines[Mathf.Min(S.Stage, 2)]; }
+        static readonly string[] Shakes = { "Вимкнено", "Слабке", "Увімкнено" }; readonly List<TextMeshProUGUI> shakeT = new List<TextMeshProUGUI>();
         void Settings(Transform p, float y)
         {
             void Row(string label, float v, Action<float> set, int k)
@@ -136,6 +137,8 @@ namespace Night
                 var s = r.gameObject.AddComponent<Slider>(); s.fillRect = f; s.handleRect = h; s.targetGraphic = hi; s.value = v; s.onValueChanged.AddListener(x => { set(x); PlayerPrefs.Save(); });
             }
             Row("Музика", AudioHub.Music, v => { AudioHub.Music = v; PlayerPrefs.SetFloat("music", v); }, 0); Row("Звуки", AudioHub.Sfx, v => { AudioHub.Sfx = v; PlayerPrefs.SetFloat("sfx", v); }, 1); Row("Чутливість миші", CameraRig.Sens / 2, v => { CameraRig.Sens = Mathf.Max(.1f, v * 2); PlayerPrefs.SetFloat("sens", CameraRig.Sens); }, 2);
+            Ui.Text(p, "Тремтіння екрана", 28, Pal.Cream, C, new Vector2(-165, y - 186), new Vector2(300, 40), TextAlignmentOptions.Left);
+            shakeT.Add(Ui.Button(p, Shakes[CameraRig.Tremor], C, new Vector2(140, y - 186), new Vector2(330, 52), () => { CameraRig.Tremor = (CameraRig.Tremor + 2) % 3; foreach (var t in shakeT) t.text = Shakes[CameraRig.Tremor]; if (!g.Testing) { PlayerPrefs.SetInt("shake", CameraRig.Tremor); PlayerPrefs.Save(); } }, 24).GetComponentInChildren<TextMeshProUGUI>()); // one label in the menu, one in the pause
         }
         void BuildTitle()
         {
@@ -146,8 +149,8 @@ namespace Night
             Ui.Button(r, "Налаштування", At(.285f, .224f), Vector2.zero, new Vector2(340, saved ? 62 : 68), () => setup.gameObject.SetActive(true), 28); Ui.Button(r, "Вийти", At(.21f, .163f), Vector2.zero, new Vector2(240, saved ? 56 : 60), g.Quit, 26); float best = PlayerPrefs.GetFloat("best", 0);
             if (best > 0) Ui.Text(r, "Найдовша ніч: " + Clock(best) + (PlayerPrefs.GetInt("wins", 0) > 0 ? "     Подолано босів: " + PlayerPrefs.GetInt("wins") : ""), 26, Pal.Moon, At(.15f, .112f), Vector2.zero, new Vector2(700, 36));
             Ui.Text(r, "WASD рух     Миша огляд     Пробіл стрибок     Shift ривок     1, 2, 3 вибір картки     Esc пауза", 24, Pal.Dim, B, new Vector2(0, 40), new Vector2(1400, 34));
-            setup = Ui.Fill(r, "setup"); Dim(setup, .7f); var p = Ui.Box(setup, "panel", C, Vector2.zero, new Vector2(760, 600), C); Ui.Img(p, "panel", Color.white, true).raycastTarget = true; Ui.Text(p, "Налаштування", 50, Pal.Cream, C, new Vector2(0, 215), new Vector2(600, 70), bold: true); Settings(p, 110);
-            Button tips = null; tips = Ui.Button(p, "Показати підказки знову", C, new Vector2(0, -105), new Vector2(460, 64), () => { hintsDone = 0; hintNow = -1; if (!g.Testing) PlayerPrefs.SetInt("hints2", 0); tips.interactable = false; tips.GetComponentInChildren<TextMeshProUGUI>().text = "Підказки ввімкнено"; }, 24); Ui.Button(p, "Готово", C, new Vector2(0, -195), new Vector2(320, 76), () => setup.gameObject.SetActive(false), 30); setup.gameObject.SetActive(false);
+            setup = Ui.Fill(r, "setup"); Dim(setup, .7f); var p = Ui.Box(setup, "panel", C, Vector2.zero, new Vector2(760, 670), C); Ui.Img(p, "panel", Color.white, true).raycastTarget = true; Ui.Text(p, "Налаштування", 50, Pal.Cream, C, new Vector2(0, 250), new Vector2(600, 70), bold: true); Settings(p, 145);
+            Button tips = null; tips = Ui.Button(p, "Показати підказки знову", C, new Vector2(0, -138), new Vector2(460, 64), () => { hintsDone = 0; hintNow = -1; if (!g.Testing) PlayerPrefs.SetInt("hints2", 0); tips.interactable = false; tips.GetComponentInChildren<TextMeshProUGUI>().text = "Підказки ввімкнено"; }, 24); Ui.Button(p, "Готово", C, new Vector2(0, -230), new Vector2(320, 76), () => setup.gameObject.SetActive(false), 30); setup.gameObject.SetActive(false);
         }
         void BuildCards()
         {
@@ -186,8 +189,8 @@ namespace Night
         }
         void BuildPause()
         {
-            var r = Screen("pause"); Dim(r, .7f); var p = Ui.Box(r, "panel", C, Vector2.zero, new Vector2(760, 720), C); Ui.Img(p, "panel", Color.white, true); Ui.Text(p, "Пауза", 56, Pal.Cream, C, new Vector2(0, 280), new Vector2(500, 70), bold: true); pauseT = Ui.Text(p, "", 24, Pal.Dim, C, new Vector2(0, 236), new Vector2(680, 34)); Settings(p, 175);
-            Ui.Button(p, "Далі", C, new Vector2(0, -45), new Vector2(400, 84), () => g.Pause(false), 34); Twice(p, "Спочатку", C, -145, 76, () => g.Restart(true)); Ui.Button(p, "Головне меню", C, new Vector2(0, -238), new Vector2(400, 76), () => g.Restart(false), 28);
+            var r = Screen("pause"); Dim(r, .7f); var p = Ui.Box(r, "panel", C, Vector2.zero, new Vector2(760, 875), C); Ui.Img(p, "panel", Color.white, true); Ui.Text(p, "Пауза", 56, Pal.Cream, C, new Vector2(0, 357), new Vector2(500, 70), bold: true); pauseT = Ui.Text(p, "", 24, Pal.Dim, C, new Vector2(0, 313), new Vector2(680, 34)); Settings(p, 252);
+            Ui.Button(p, "Далі", C, new Vector2(0, -30), new Vector2(400, 84), () => g.Pause(false), 34); Twice(p, "Спочатку", C, -130, 76, () => g.Restart(true)); Ui.Button(p, "Головне меню", C, new Vector2(0, -223), new Vector2(400, 76), () => g.Restart(false), 28); // room for one more button at y -316
         }
         // Beside the pause panel: the build in numbers. Below it the tricks of the elements.
         void ShowHave()

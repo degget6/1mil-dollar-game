@@ -11,6 +11,7 @@ namespace Night
         AudioSource[] pool; int cur = Kept; AudioSource a, b, amb, heart; string music; public static float Music, Sfx; public static int Played;
         public static void Boot()
         {
+            var ear = FindFirstObjectByType<AudioListener>(); if (ear && !ear.GetComponent<SoftTop>()) ear.gameObject.AddComponent<SoftTop>(); // the camera is new in every run
             if (it) return; Music = PlayerPrefs.GetFloat("music", .7f); Sfx = PlayerPrefs.GetFloat("sfx", .9f);
             var g = new GameObject("Audio"); DontDestroyOnLoad(g); it = g.AddComponent<AudioHub>(); it.Init();
         }
@@ -22,7 +23,7 @@ namespace Night
             if (clips.TryGetValue("ambience_night", out var n)) { amb.clip = n[0]; amb.Play(); } if (clips.TryGetValue("low_hp", out n)) { heart.clip = n[0]; heart.volume = 0; heart.Play(); }
         }
         // Sounds that repeat for ten minutes: shortest gap in seconds, how many may ring at once, how much the pitch wanders.
-        static readonly Dictionary<string, (float gap, int max, float vary)> Often = new Dictionary<string, (float, int, float)> { ["swing"] = (.12f, 2, .1f), ["hit"] = (.07f, 3, .1f), ["crit"] = (.09f, 2, .07f), ["orbit_hit"] = (.12f, 2, .07f), ["zap"] = (.1f, 2, .08f), ["xp"] = (.05f, 3, .01f), ["zombie_groan"] = (.9f, 2, .12f), ["zombie_death"] = (.15f, 3, .07f), ["explosion"] = (.12f, 2, .07f), ["lightning"] = (.1f, 2, .07f), ["spit"] = (.12f, 2, .07f), ["step"] = (.1f, 2, .12f), ["coin"] = (.05f, 3, .03f), ["fire"] = (.14f, 2, .1f), ["fire_burst"] = (.13f, 2, .08f), ["disco"] = (.15f, 2, .1f), ["shadow"] = (.12f, 2, .1f), ["robot_talk"] = (.9f, 2, .12f), ["robot_death"] = (.15f, 3, .08f), ["airmail"] = (.2f, 2, .08f), ["gust"] = (.3f, 2, .08f), ["tornado"] = (.8f, 2, .08f), ["guard_hit"] = (.1f, 3, .09f), ["guard_break"] = (.15f, 2, .06f), ["charge_warn"] = (.5f, 2, .08f) };
+        static readonly Dictionary<string, (float gap, int max, float vary)> Often = new Dictionary<string, (float, int, float)> { ["swing"] = (.12f, 2, .1f), ["hit"] = (.07f, 3, .1f), ["crit"] = (.09f, 2, .07f), ["orbit_hit"] = (.12f, 2, .07f), ["zap"] = (.1f, 2, .08f), ["xp"] = (.05f, 3, .01f), ["zombie_groan"] = (.9f, 2, .12f), ["zombie_death"] = (.15f, 3, .07f), ["explosion"] = (.12f, 2, .07f), ["lightning"] = (.1f, 2, .07f), ["spit"] = (.12f, 2, .07f), ["step"] = (.1f, 2, .12f), ["coin"] = (.05f, 3, .03f), ["fire"] = (.14f, 2, .1f), ["fire_burst"] = (.13f, 2, .08f), ["disco"] = (.15f, 2, .1f), ["shadow"] = (.12f, 2, .1f), ["robot_talk"] = (.9f, 2, .12f), ["robot_death"] = (.15f, 3, .08f), ["airmail"] = (.2f, 2, .08f), ["gust"] = (.3f, 2, .08f), ["tornado"] = (.8f, 2, .08f), ["guard_hit"] = (.1f, 3, .09f), ["guard_break"] = (.15f, 2, .06f), ["charge_warn"] = (.5f, 2, .08f), ["land_heavy"] = (.3f, 2, .05f) };
         const int Kept = 6; int curKept; readonly Dictionary<string, int> lastClip = new Dictionary<string, int>(); // the first six sources belong to rare sounds, a crowd cannot cut them off
         public static void Play(string name, float vol = 1, float pitch = 1, float vary = .07f, float gap = .03f)
         {
@@ -43,5 +44,11 @@ namespace Night
             float d = Time.unscaledDeltaTime; a.volume = Mathf.MoveTowards(a.volume, .55f * Music * Duck, d * .6f); b.volume = Mathf.MoveTowards(b.volume, 0, d * .5f); if (b.volume <= 0 && b.isPlaying) b.Stop();
             amb.volume = .8f * Sfx; heart.volume = Mathf.MoveTowards(heart.volume, Danger * .8f * Sfx, d * 2);
         }
+    }
+    // The last thing before the speakers. A big fight adds up to twice what they can take: the tops are rounded instead of cut, so it never crackles.
+    public class SoftTop : MonoBehaviour
+    {
+        public static float Round(float x) { float m = Mathf.Abs(x); return m < .75f ? x : Mathf.Sign(x) * (.75f + .24f * (float)System.Math.Tanh((m - .75f) / .24f)); }
+        void OnAudioFilterRead(float[] d, int channels) { for (int i = 0; i < d.Length; i++) d[i] = Round(d[i]); }
     }
 }

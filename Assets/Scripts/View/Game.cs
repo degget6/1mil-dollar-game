@@ -17,7 +17,7 @@ namespace Night
         Vector2 spawn; static readonly Vector2 MenuSpot = new Vector2(-3, 52); const float MoonYaw = 0; // the city generator puts the moon at the end of the north avenue
         void Awake()
         {
-            Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; CameraRig.Sens = PlayerPrefs.GetFloat("sens", 1); AudioHub.Boot();
+            Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; CameraRig.Sens = PlayerPrefs.GetFloat("sens", 1); CameraRig.Tremor = Mathf.Clamp(PlayerPrefs.GetInt("shake", 2), 0, 2); AudioHub.Boot();
             probe = Probe.Make(); var bal = Balance.Load(); bool back = Revive(bal); int stage = back ? Sim.Stage : probe != null ? probe.Stage : 0; var map = LoadCity(stage, back ? Sim.Map : null);
             Sim ??= new Sim(bal, map, probe != null ? probe.Seed : Environment.TickCount, null, stage); if (!Cam) Cam = Camera.main; Rig = new CameraRig(Cam, Sim); hero = new HeroView(Sim); crowd = new CrowdView(Sim); fx = new FxView(Sim, Rig, hero, crowd, transform); MapTexture = DrawMap(map);
             if (!UnityEngine.EventSystems.EventSystem.current) new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
@@ -97,7 +97,7 @@ namespace Night
         void Update()
         {
             float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (Leaving) { leaveT -= real; if (leaveT <= 0) { skipTitle = leaveSkip; Time.timeScale = 1; SceneManager.LoadScene(0); return; } }
-            if (probe != null && probe.Keys) probe.Press(real); Keys(); if (Rig.IntroT > 0 && Rig.IntroT < CameraRig.IntroLength - .4f && skip) Rig.IntroT = .001f; bool cine = Rig.IntroT > 0, run = State == St.Play && Sim.Phase == Phase.Running && !cine, over = Sim.Phase == Phase.Won || Sim.Phase == Phase.Lost; float speed = over ? (EndAge < 1.2f ? .35f : 1) : (fx.Slow > 0 ? .12f : 1) * (1 - .85f * ease); fx.Slow -= real; Time.timeScale = run || ((over || cine) && State == St.Play) || State == St.Title ? speed : 0; crowd.Entrance = cine ? Mathf.Max(.001f, Rig.IntroT / CameraRig.IntroLength) : 0; crowd.EntranceYaw = Rig.IntroYaw; float dt = real * Time.timeScale;
+            if (probe != null && probe.Keys) probe.Press(real); Keys(); if (Rig.IntroT > 0 && Rig.IntroT < CameraRig.IntroLength - .4f && skip) Rig.IntroT = .001f; bool cine = Rig.IntroT > 0, run = State == St.Play && Sim.Phase == Phase.Running && !cine, over = Sim.Phase == Phase.Won || Sim.Phase == Phase.Lost; float speed = over ? (EndAge < 1.2f ? .35f : 1) : (fx.Frozen(real) ? .12f : 1) * (1 - .85f * ease); Time.timeScale = run || ((over || cine) && State == St.Play) || State == St.Title ? speed : 0; crowd.Entrance = cine ? Mathf.Max(.001f, Rig.IntroT / CameraRig.IntroLength) : 0; crowd.EntranceYaw = Rig.IntroYaw; float dt = real * Time.timeScale;
             if (!Application.isFocused) Away(); /* the window was left while the next city was loading */ ease = Mathf.MoveTowards(ease, 0, real / .9f); if (Sim.Phase == Phase.Travel && !Traveling) StartCoroutine(Travel());
             if (!door && !Sim.LastStage) door = FindFirstObjectByType<LevelDoor>(); if (door) door.Opened = Sim.DoorOpen; if (Sim.BossDead && !calm) { calm = true; AudioHub.Song(Songs[Mathf.Min(Sim.Stage, 2)]); } else if (!Sim.BossDead) calm = false; MaxDanger = Mathf.Max(MaxDanger, Sim.Danger); if (endless < 0 && Sim.LastStage && Sim.BossDead) endless = Sim.Kills;
             keepers.Update(real); AudioHub.Duck = run || over ? 1 : .45f;

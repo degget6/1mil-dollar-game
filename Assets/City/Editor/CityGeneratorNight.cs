@@ -14,7 +14,7 @@ namespace Night.City
                 V2(-79, -134), V2(-98, -180), V2(-62, -190), V2(-46, -160), V2(0, -150), V2(-28, -190), V2(28, -172), V2(79, -140), V2(79, -190), V2(46, -205), V2(160, -164), V2(136, -200), V2(195, -128), V2(148, 40), V2(173, 90), V2(148, 98), V2(173, 20), V2(148, -50), V2(173, -90), V2(210, -60), V2(210, 60), V2(195, 3), V2(130, 70), V2(210, -180), V2(-112, -160) }
         };
         static readonly List<Rect> holes = new(); // water below street level
-        class Mover { public string name; public Vector3 at, axis = Vector3.forward; public float yaw, speed; public Geo turn; public Geo[] cabins; public Vector3[] hang; }
+        class Mover { public string name; public int shop = -1; public Vector3 at, axis = Vector3.forward; public float yaw, speed; public Geo turn; public Geo[] cabins; public Vector3[] hang; }
         static List<Mover> movers;
         static Geo Alone(System.Action draw) { var main = g; g = new Geo(); g.Place(Mat.Prop, Vector3.zero); draw(); var r = g; g = main; return r; }
 
@@ -46,16 +46,23 @@ namespace Night.City
             Street(V2(116, 0), V2(206, 0), 7.5f, 1, 0.35f, -1, new Rnd(212), true, false); Street(V2(116, -69), V2(206, -69), 4, 0, 0.4f, -1, new Rnd(213)); Street(V2(116, -112), V2(206, -112), 4, 0, 0.45f, -1, new Rnd(214)); Street(V2(116, 112), V2(206, 112), 4, 0, 0.5f, -1, new Rnd(215), false);
             Street(V2(210, 108), V2(210, 8), 4, 0, 0.5f, 3, new Rnd(216), false); Street(V2(210, -8), V2(210, -206), 4, 0, 0.45f, 3, new Rnd(217), false); Street(V2(206, -210), V2(-108, -210), 4, 0, 0.4f, 0, new Rnd(218), false); Street(V2(-112, -116), V2(-112, -206), 4, 0, 0.45f, 3, new Rnd(219), false); Street(V2(112, -116), V2(112, -206), 4, 0, 0.45f, 0, new Rnd(220), false);
             foreach (float x in new[] { -46f, 46f }) Street(V2(x, -116), V2(x, -206), 5, 0, 0.35f, 2, new Rnd(221 + (int)x));
-            foreach (float x in new[] { 129f, 185, 198 }) if (Is(V2(x, 12.7f), CityMap.Tall) && Is(V2(x, -12.7f), CityMap.Tall)) Cable(V3(x, 7.2f, -12), V3(x, 7.2f, 12), 0.35f);
+            foreach (float x in new[] { 129f, 185, 198 }) if (Is(V2(x, 12.7f), CityMap.Tall) && Is(V2(x, -12.7f), CityMap.Tall)) { var main = g; if (x < 130) g = houses[0]; /* this one hangs on the shop */ Cable(V3(x, 7.2f, -12), V3(x, 7.2f, 12), 0.35f); g = main; }
         }
 
         // --- shops
         static readonly string[] ShopName = { "ГРІМ", "ЖАР", "МІСЯЦЬ" }, ShopHot = { "#38dcff", "#ff5a1c", "#b088ff" }, ShopSoft = { "#ffe14a", "#ffc03a", "#f4f0ff" }, ShopWall = { "#1f3c56", "#6a2c22", "#3f3470" };
         // kind 0 lightning, 1 fire, 2 moon; c = middle of the house, the counter looks along yaw. 8 x 5 m, 8 x 8 m kept open in front.
+        // The house is kept out of the merged city, so that ShopHouses.Hide can take it away; the build without shops draws what stands there instead.
+        static bool shopless; static List<Geo> houses, instead;
         static void ShopHouse(int kind, Vector2 c, float yaw)
         {
+            Keep(Off(c, yaw, 0, 7), V2(9.4f, 9), yaw); Keep(c, V2(13, 7), yaw); var (main, kept) = (g, keep); g = new Geo();
+            if (shopless) { keep = new bool[kept.Length]; ShopRest(kind, c, yaw); keep = kept; instead.Add(g); } else { ShopBody(kind, c, yaw); houses.Add(g); } g = main;
+        }
+        static void ShopBody(int kind, Vector2 c, float yaw)
+        {
             string hot = ShopHot[kind], soft = ShopSoft[kind]; Color w = C(ShopWall[kind]), dk = Mul(w, 0.5f), h = E(hot), so = E(soft), ink = C("#15131f"); var r = new Rnd(300 + kind);
-            Keep(Off(c, yaw, 0, 7), V2(9.4f, 9), yaw); Keep(c, V2(13, 7), yaw); At(c, yaw, Mat.Solid, 0);
+            At(c, yaw, Mat.Solid, 0);
             g.Box(V3(0, K / 2 + 0.01f, 0), V3(8.6f, K + 0.02f, 5.6f), Stone); g.Box(V3(0, 2.1f, -2.4f), V3(8, 4.2f, 0.4f), w); foreach (float s in new[] { -1f, 1f }) { g.Box(V3(s * 3.8f, 2.1f, -0.3f), V3(0.4f, 4.2f, 4.2f), w); g.Soft(V3(s * 3.85f, 2.1f, 2.25f), V3(0.7f, 4.2f, 0.7f), Mul(w, 1.4f), 0.08f); g.Bar(V3(s * 3.85f, 0.4f, 2.63f), V3(s * 3.85f, 3.9f, 2.63f), 0.1f, h); }
             g.Soft(V3(0, 0.62f, 2.15f), V3(7.0f, 1.0f, 0.7f), Mul(w, 1.25f), 0.06f); g.Soft(V3(0, 1.17f, 2.2f), V3(7.2f, 0.12f, 1.0f), Wood, 0.045f); g.Bar(V3(-3.4f, 1.02f, 2.56f), V3(3.4f, 1.02f, 2.56f), 0.07f, h); for (int k = -2; k <= 2; k++) g.Box(V3(k * 1.36f, 0.58f, 2.52f), V3(1.1f, 0.6f, 0.05f), Mul(w, 0.75f), 0);
             g.Box(V3(0, 2.2f, -2.17f), V3(7.2f, 3.8f, 0.06f), Mul(E(hot), 0.34f), 0); for (int j = 0; j < 3; j++) { float y = 1.1f + j * 0.85f; g.Box(V3(0, y, -1.95f), V3(6.8f, 0.08f, 0.45f), dk, 0); for (int k = 0; k < 11; k++) Goods(kind, V3(-3.0f + k * 0.6f + r.F(-0.08f, 0.08f), y + 0.05f, -1.9f), r); }
@@ -84,11 +91,18 @@ namespace Night.City
             {
                 g.Lathe(new[] { V2(2.5f, 4.5f), V2(2.5f, 5.2f), V2(2.65f, 5.25f), V2(2.65f, 5.45f) }, 18, Mul(w, 1.5f), V3(0, 0, -0.6f)); g.Ball(V3(0, 5.4f, -0.6f), V3(2.45f, 1.7f, 2.45f), S("#8a78d8"), S("#4a3a90"), 18, 6, 0); for (int k = 0; k < 9; k++) { float a = k * 0.7f; g.Push(V3(0, 5.4f, -0.6f), new Vector3(0, a * Mathf.Rad2Deg, 0)); Star(V3(0, 0.75f + k % 3 * 0.35f, 2.27f - k % 3 * 0.33f), 0.2f, so); g.Pop(); }
             }
-            var sign = Alone(() => { g.Use(Mat.Solid); if (kind == 0) Bolt(); else if (kind == 1) Flame(V3(0, -2.4f, 0), 5.0f, true); else Crescent(); g.Use(Mat.Glow).Halo(Vector3.zero, 7.5f, Hex(hot, 1), 0.55f); }); var sp = Off(c, yaw, px, 1.6f); movers.Add(new Mover { name = "Shop sign " + kind, at = V3(sp.x, tip, sp.y), axis = Vector3.up, speed = 38, turn = sign, yaw = yaw });
+            var sign = Alone(() => { g.Use(Mat.Solid); if (kind == 0) Bolt(); else if (kind == 1) Flame(V3(0, -2.4f, 0), 5.0f, true); else Crescent(); g.Use(Mat.Glow).Halo(Vector3.zero, 7.5f, Hex(hot, 1), 0.55f); }); var sp = Off(c, yaw, px, 1.6f); movers.Add(new Mover { name = "Shop sign " + kind, shop = kind, at = V3(sp.x, tip, sp.y), axis = Vector3.up, speed = 38, turn = sign, yaw = yaw });
             // light column over the roofs and light on the pavement
             At(c, yaw, Mat.Glow, 0); g.Cone(V3(px, tip, 1.6f), V3(px, 75, 1.6f), 1.5f, 3.4f, Hex(hot, 1), 0.55f); g.Cone(V3(px, tip, 1.6f), V3(px, 60, 1.6f), 0.5f, 1.2f, Hex(soft, 1), 0.5f); g.SoftQuad(V3(0, K + 0.05f, 6.6f), V3(4.6f, 0, 0), V3(0, 0, 4.2f), Hex(hot, 1), 0.22f);
             foreach (float x in new[] { -2.6f, 0, 2.6f }) Light(Off(c, yaw, x, 3.6f), x == 0 ? soft : hot, 11, 1.5f); Light(Off(c, yaw, 0, 8), hot, 13, 1.0f); Light(Off(c, yaw, 0, -4), hot, 9, 0.9f);
             Block(c, V2(8.4f, 5.4f), yaw, true); Vector2 a0 = Off(c, yaw, -4, -2.5f), a1 = Off(c, yaw, 4, 2.5f); heights.Stamp(RectP(Mathf.Min(a0.x, a1.x), Mathf.Min(a0.y, a1.y), Mathf.Max(a0.x, a1.x), Mathf.Max(a0.y, a1.y)), 4.5f); map.Shops.Add(new CityMap.Shop { Pos = Off(c, yaw, 0, 4.7f), Yaw = (yaw + 180) % 360, Keeper = Off(c, yaw, 0, 0.8f) });
+        }
+        // A quiet corner to sit in, along the back of the empty place; its middle stays open.
+        static void ShopRest(int kind, Vector2 c, float yaw)
+        {
+            var r = new Rnd(330 + kind); int pal = new[] { 3, 1, 2 }[kind]; string flower = new[] { "#8fd8ff", "#ffb04a", "#d8b8ff" }[kind]; bool cyber = levelId == 3;
+            if (cyber) CyLamp(Off(c, yaw, 0, -2.9f), yaw); else StreetLamp(Off(c, yaw, 0, -2.9f), yaw, 0);
+            foreach (float s in new[] { -1f, 1f }) { Bench(Off(c, yaw, s * 1.7f, -2.7f), yaw); Planter(Off(c, yaw, s * 4.2f, -2.8f), yaw, 2.4f, flower); if (cyber) CyPlanter(Off(c, yaw, s * 5.2f, 0.6f), pal, r, ShopHot[kind]); else Tree(Off(c, yaw, s * 5.2f, 0.4f), pal, 1, r); }
         }
         static void Goods(int kind, Vector3 p, Rnd r, float s = 1)
         {   // small glowing things on the shelves
