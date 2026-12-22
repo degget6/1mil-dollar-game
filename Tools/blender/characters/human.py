@@ -90,11 +90,11 @@ def to_hand(J, S, part, k=1.0):
     d, t, p = hand_axes(J, S); part.v = part.v @ np.c_[d, t, p].T * k + V(*J['Hand_' + S][0]); return part
 
 FINGERS = {'index': (.030, .070, .0092), 'middle': (.0105, .078, .0096), 'ring': (-.009, .072, .0092), 'pinky': (-.027, .057, .0082)}
-def finger_path(name, pose, curl=1.0):
+def finger_path(name, pose, curl=1.0, spread_=1.0):
     t, L, r = FINGERS[name]
     if pose == 'grip':  # wraps a hilt lying along t at d=.078, p=.034
         R = .0275; return [(.078 + t * math.tan(TILT) * .9 + R * math.sin(a) * 1.05, t * .93, .034 - R * math.cos(a)) for a in np.radians([-8, 35, 80, 125, 170, 215, 245])], r
-    P = [(.078, t, .002)]; ang = math.radians(8 + (6 if name == 'pinky' else 0)); spread = t * 1.0
+    P = [(.078, t, .002)]; ang = math.radians(8 + (6 if name == 'pinky' else 0)); spread = t * spread_
     for seg, bend in ((.10, 0), (.40, 22 * curl), (.28, 34 * curl), (.22, 26 * curl)):
         ang += math.radians(bend); q = P[-1]; P.append((q[0] + L * 1.12 * seg * math.cos(ang), q[1] + spread * seg * .35, q[2] + L * 1.12 * seg * math.sin(ang)))
     return P, r

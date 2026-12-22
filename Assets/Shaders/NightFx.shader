@@ -17,7 +17,7 @@ Shader "Night/Fx"
             CBUFFER_START(UnityPerMaterial) float _Mode; float _ZT; CBUFFER_END
             UNITY_INSTANCING_BUFFER_START(Props)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Col)
-                UNITY_DEFINE_INSTANCED_PROP(float4, _Par)   // x progress 0..1, y angle/length, z seed, w inner radius
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Par)   // x progress 0..1, y angle/length, z seed, w inner radius. Mode 7 = heroine's ring
             UNITY_INSTANCING_BUFFER_END(Props)
             struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct I { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 ws : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -47,7 +47,7 @@ Shader "Night/Fx"
                     float st = NNoise(float2(u.y * 16 + k.z * 7, u.x * 3.5)); float edge = smoothstep(0, 0.35, u.y) * smoothstep(1.0, 0.93, u.y);
                     a = body * edge * smoothstep(0.62 - u.y * 0.55, 0.75 - u.y * 0.4, st + 0.12);
                     float hot = smoothstep(0.72, 0.95, u.y) * body;
-                    return half4((c.rgb * a + hot * lerp(c.rgb, 2.2, 0.55)) * 1.0, saturate(a * c.a));
+                    return half4((c.rgb * a * 0.72 + hot * lerp(c.rgb, 1, 0.45) * 0.8), saturate(a * c.a));
                 }
                 float2 q = u * 2 - 1; float r = length(q);
                 if (_Mode < 1.5)
@@ -66,6 +66,11 @@ Shader "Night/Fx"
                 {   // warning lane, arrows run forward
                     float ar = frac(u.y * k.y * 0.4 - _Time.y * 1.6 + abs(q.x) * 0.6); float rim = smoothstep(0.86, 0.92, abs(q.x));
                     a = rim * 0.9 + 0.16 + 0.35 * step(0.5, ar) + 0.3 * step(u.y, k.x); a *= 0.8; return half4(c.rgb * a, a * c.a);
+                }
+                if (_Mode > 6.5)
+                {   // where the heroine stands: soft shade, thin bright ring, a notch in the running direction
+                    float an = abs(atan2(q.x, q.y)); float ring = smoothstep(0.80, 0.84, r) * smoothstep(0.93, 0.89, r) * (0.75 + 0.25 * NNoise(i.ws.xz * 5)); float tip = smoothstep(0.30, 0.0, an) * smoothstep(0.80, 0.86, r) * smoothstep(1.0, 0.92, r);
+                    return half4(c.rgb * (ring + tip), saturate(smoothstep(0.85, 0.2, r) * 0.38 + ring * 0.4));
                 }
                 // 5 shock ring
                 float w2 = 0.11 * (1 - k.x) + 0.01; float rr = lerp(0.15, 0.98, 1 - (1 - k.x) * (1 - k.x));

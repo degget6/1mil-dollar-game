@@ -134,4 +134,5 @@ MonoBehaviour:
   - {fileID: 2100000, guid: caa5014b696de453da9361174c68892a, type: 2}
   - {fileID: 2100000, guid: 4e69d589b690141d58871de182374ca3, type: 2}
   - {fileID: 2100000, guid: c094bf1303be04fdaac44b84e7e1a21a, type: 2}
+  - {fileID: 2100000, guid: d7f7ea10522b94116837ca45fd063810, type: 2}
   font: {fileID: 11400000, guid: abb460b89ab394389a9294b9cea10fc4, type: 2}

@@ -10,7 +10,7 @@ namespace Night
     public class Hud
     {
         readonly Game g; readonly Canvas canvas; Sim S => g.Sim; readonly Dictionary<string, RectTransform> screens = new Dictionary<string, RectTransform>(); string shown; float shownAt;
-        Image hp, hpGhost, st, xp, bossBar, hurt, fade, questArrow; TextMeshProUGUI hpT, lvl, time, goal, kills, banner, questT, bossT, hint, dashT; RectTransform bossBox, questBox, map, mapPin, bannerBox; RawImage mapImg; readonly List<Image> skillIcons = new List<Image>(); readonly List<TextMeshProUGUI> skillLv = new List<TextMeshProUGUI>();
+        Image hp, hpGhost, st, xp, bossBar, hurt, fade, questArrow; TextMeshProUGUI hpT, lvl, time, goal, kills, banner, questT, bossT, hint, dashT; RectTransform bossBox, questBox, map, mapPin, bannerBox, trackBox, hintBox, setup, bars1, bars2, nameBox; TextMeshProUGUI trackT, hintKey; RawImage mapImg; readonly List<Image> skillIcons = new List<Image>(); readonly List<TextMeshProUGUI> skillLv = new List<TextMeshProUGUI>();
         RectTransform cardsRoot, forgeRoot; TextMeshProUGUI cardsTitle, rerollT, forgeName, forgeText, forgeTitle, endTitle, endText; Button reroll; float bannerAt = -99, hpShown = 1, xpShown; string picked; readonly Dictionary<string, (Image frame, Image icon)> nodes = new Dictionary<string, (Image, Image)>(); readonly List<(Image img, string a, string b)> links = new List<(Image, string, string)>();
         readonly List<RectTransform> cardRects = new List<RectTransform>();
         static readonly Vector2 C = Vector2.one / 2, TL = new Vector2(0, 1), TR = Vector2.one, T = new Vector2(.5f, 1), B = new Vector2(.5f, 0), BL = Vector2.zero, BR = new Vector2(1, 0);
@@ -19,7 +19,7 @@ namespace Night
         {
             g = game; var o = new GameObject("Hud", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); canvas = o.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var sc = o.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 1;
-            BuildHud(); BuildTitle(); BuildCards(); BuildForge(); BuildPause(); BuildEnd();
+            BuildHud(); BuildTitle(); BuildCards(); BuildForge(); BuildPause(); BuildEnd(); BuildIntro();
             fade = Ui.Img(Ui.Fill(canvas.transform, "fade"), null, Pal.Ink); foreach (var r in screens.Values) r.gameObject.SetActive(false);
         }
         RectTransform Screen(string n) { var r = Ui.Fill(canvas.transform, n); screens[n] = r; return r; }
@@ -39,12 +39,33 @@ namespace Night
             time = Ui.Text(r, "0:00", 58, Pal.Cream, T, new Vector2(0, -72), new Vector2(300, 70), bold: true); Ui.Img(Ui.Box(r, "goal", new Vector2(.5f, 1), new Vector2(0, -78), new Vector2(760, 150), C), "brush_line", Pal.Hex("#14121f", .5f)); goal = Ui.Text(r, "", 24, Pal.Moon, T, new Vector2(0, -114), new Vector2(700, 34));
             var m = Ui.Box(r, "map", TR, new Vector2(-34, -52), Vector2.one * 230); var mask = Ui.Box(m, "mask", C, Vector2.zero, Vector2.one * 214); Ui.Img(mask, "dot", Color.white); mask.gameObject.AddComponent<Mask>().showMaskGraphic = true; map = Ui.Box(mask, "turn", C, Vector2.zero, Vector2.one * 214); mapImg = Ui.Fill(map, "img").gameObject.AddComponent<RawImage>(); mapImg.raycastTarget = false; mapPin = Ui.Icon(mask, "icon_pin", C, Vector2.zero, 40).rectTransform; Ui.Icon(mask, "icon_arrow", C, Vector2.zero, 30, Pal.Yellow); Ui.Icon(m, "ring_white", C, Vector2.zero, 234, Pal.Violet);
             Ui.Img(Ui.Box(r, "kills", TR, new Vector2(-140, -318), new Vector2(250, 62), C), "brush_line", Pal.Hex("#14121f", .72f)); Ui.Icon(r, "icon_skull", TR, new Vector2(-200, -318), 46); kills = Ui.Text(r, "0", 34, Pal.Cream, TR, new Vector2(-98, -318), new Vector2(150, 44), TextAlignmentOptions.Left, true);
-            for (int i = 0; i < S.B.skills.Length; i++) { var ic = Ui.Icon(r, "icon_" + S.B.skills[i].icon.Replace("bolt", "thunder"), BL, new Vector2(70 + i * 92, 66), 78); skillIcons.Add(ic); skillLv.Add(Ui.Text(ic.transform, "", 24, Pal.Yellow, BR, new Vector2(-8, 10), new Vector2(40, 30), bold: true)); }
-            questBox = Ui.Box(r, "quest", C, Vector2.zero, Vector2.one * 90, C); questArrow = Ui.Icon(questBox, "icon_arrow", C, Vector2.zero, 62, Pal.Yellow); questT = Ui.Text(questBox, "", 24, Pal.Cream, C, new Vector2(0, -52), new Vector2(200, 30), bold: true);
+            for (int i = 0; i < S.B.skills.Length; i++) { var ic = Ui.Icon(r, "icon_" + S.B.skills[i].icon.Replace("bolt", "thunder"), BL, new Vector2(60 + i * 80, 58), 66); skillIcons.Add(ic); skillLv.Add(Ui.Text(ic.transform, "", 24, Pal.Yellow, BR, new Vector2(-8, 10), new Vector2(40, 30), bold: true)); }
+            questBox = Ui.Box(r, "quest", C, Vector2.zero, Vector2.one * 90, C); questArrow = Ui.Icon(questBox, "icon_arrow", C, Vector2.zero, 50, Pal.Yellow); questT = Ui.Text(questBox, "", 24, Pal.Cream, C, new Vector2(0, -52), new Vector2(200, 30), bold: true);
             bossBox = Ui.Box(r, "boss", T, new Vector2(0, -150), new Vector2(900, 76)); bossBar = Bar(bossBox, T, new Vector2(0, -34), new Vector2(880, 34), Pal.Danger, out var gb); gb.gameObject.SetActive(false); bossT = Ui.Text(bossBox, "Мер", 30, Pal.Cream, T, new Vector2(0, -14), new Vector2(500, 36), bold: true);
-            bannerBox = Ui.Box(r, "banner", C, new Vector2(0, 250), new Vector2(1150, 90), C); Ui.Img(Ui.Fill(bannerBox, "line"), "brush_line", Pal.Hex("#14121f", .82f)); banner = Ui.Text(bannerBox, "", 40, Pal.Cream, C, Vector2.zero, new Vector2(1100, 60), bold: true);
-            hint = Ui.Text(r, "WASD рух     Миша огляд     Shift ривок, тримай щоб бігти швидше     Tab сітка меча\nМеч б'є сам. Підійди до зомбі, збирай кристали", 26, Pal.Cream, B, new Vector2(0, 90), new Vector2(1300, 80));
+            bannerBox = Ui.Box(r, "banner", T, new Vector2(0, -178), new Vector2(820, 60), C); Ui.Img(Ui.Fill(bannerBox, "line"), "brush_line", Pal.Hex("#14121f", .82f)); banner = Ui.Text(bannerBox, "", 30, Pal.Cream, C, Vector2.zero, new Vector2(800, 44), bold: true);
+            trackBox = Ui.Box(r, "track", TL, new Vector2(24, -146), new Vector2(520, 58)); Ui.Img(Ui.Fill(trackBox, "line"), "brush_line", Pal.Hex("#14121f", .72f)); Ui.Icon(trackBox, "icon_parcel", new Vector2(0, .5f), new Vector2(36, 0), 46); trackT = Ui.Text(trackBox, "", 24, Pal.Cream, C, new Vector2(38, 0), new Vector2(420, 40), TextAlignmentOptions.Left, true);
+            hintBox = Ui.Box(r, "hint", B, new Vector2(0, 72), new Vector2(880, 76), C); Ui.Img(Ui.Fill(hintBox, "line"), "panel", Color.white, true); hintKey = Ui.Text(hintBox, "", 28, Pal.Yellow, new Vector2(0, .5f), new Vector2(118, 0), new Vector2(170, 44), bold: true); hint = Ui.Text(hintBox, "", 26, Pal.Cream, C, new Vector2(100, 0), new Vector2(640, 44), TextAlignmentOptions.Left);
+            hintsDone = g.Testing ? 0 : PlayerPrefs.GetInt("hints", 0);
         }
+        // First run: one short tip at a time, gone as soon as the player has done it. Remembered between runs.
+        int hintsDone, hintNow = -1; float hintT, moved, turned, lastYaw; Vector2 lastPos;
+        static readonly (string key, string text)[] Tips = { ("WASD", "Біжи вулицями"), ("Миша", "Озирнись навколо"), ("Меч", "Б'є сам. Підійди ближче до зомбі"), ("Shift", "Ривок. У ривку тебе не можна поранити"), ("Кристали", "Збирай їх: це досвід і нові картки"), ("Стрілка", "Веде до посилки. Доставка дає бонусну картку"), ("Червоне", "Сюди зараз вдарять. Відбіжи!"), ("Tab", "Показує сітку твого меча") };
+        void Tip(float dt)
+        {
+            var s = S; moved += Mathf.Min(1, (s.Pos - lastPos).magnitude); lastPos = s.Pos; turned += Mathf.Abs(Mathf.DeltaAngle(lastYaw, g.Rig.Yaw)); lastYaw = g.Rig.Yaw; if (s.DashT > 0) dashed = true; if (hintNow == 7 && g.State == Game.St.Grid) hintT = 99;
+            bool Due(int i) => i switch { 0 => true, 1 => true, 2 => s.EN > 0, 3 => s.Kills > 4, 4 => s.Gems.Count > 0, 5 => s.QuestStage > 0, 6 => s.Warns.Count > 0, _ => s.Nodes.Count > 1 };
+            bool Did(int i) => i switch { 0 => moved > 6, 1 => turned > 70, 2 => s.Kills > 1, 3 => dashed, 4 => s.Level > 1, 5 => s.Deliveries > 0, _ => false };
+            if (hintNow < 0) { for (int i = 0; i < Tips.Length && hintNow < 0; i++) if ((hintsDone & 1 << i) == 0 && Due(i)) { hintNow = i; hintT = 0; hintKey.text = Tips[i].key; hint.text = Tips[i].text; if (i == 3) dashed = false; } }
+            else if ((hintT += dt) > (hintNow > 4 ? 6 : 12) || (hintT > 1.6f && Did(hintNow))) { hintsDone |= 1 << hintNow; hintNow = -1; if (!g.Testing) { PlayerPrefs.SetInt("hints", hintsDone); PlayerPrefs.Save(); } }
+            hintBox.gameObject.SetActive(hintNow >= 0); hintBox.localScale = Vector3.one * Mathf.Clamp01(hintT * 5 + .01f);
+        }
+        bool dashed;
+        void BuildIntro()
+        {
+            var r = Screen("intro"); RectTransform Bar(float y) { var b = Ui.Box(r, "bar", new Vector2(.5f, y), Vector2.zero, new Vector2(4000, 120)); Ui.Img(b, null, Pal.Ink); return b; } bars1 = Bar(0); bars2 = Bar(1);
+            nameBox = Ui.Box(r, "name", new Vector2(0, 0), new Vector2(110, 175), new Vector2(760, 190)); Ui.Img(Ui.Fill(nameBox, "line"), "brush_line", Pal.Hex("#14121f", .85f)); Ui.Text(nameBox, "Мер", 92, Pal.Danger, C, new Vector2(0, 26), new Vector2(700, 110), bold: true); Ui.Text(nameBox, "Він не хоче, щоб ніч закінчилась", 28, Pal.Cream, C, new Vector2(0, -48), new Vector2(700, 40));
+        }
+        float introAt; public void Entrance() => introAt = Time.unscaledTime;
         void Settings(Transform p, float y)
         {
             void Row(string label, float v, Action<float> set, int k)
@@ -59,9 +80,11 @@ namespace Night
         {
             var r = Screen("title"); var logo = Ui.Icon(r, "logo", new Vector2(.29f, .7f), Vector2.zero, 10); logo.rectTransform.sizeDelta = new Vector2(930, 410);
             Ui.Img(Ui.Box(r, "tagline", new Vector2(.29f, .475f), Vector2.zero, new Vector2(760, 64), C), "brush_line", Pal.Hex("#14121f", .8f)); Ui.Text(r, "Одна ніч. Один меч. Ціле місто зомбі.", 32, Pal.Cream, new Vector2(.29f, .475f), Vector2.zero, new Vector2(800, 44));
-            Ui.Button(r, "Почати ніч", new Vector2(.29f, .375f), Vector2.zero, new Vector2(420, 96), g.Begin, 40); Ui.Button(r, "Вийти", new Vector2(.29f, .27f), Vector2.zero, new Vector2(260, 68), g.Quit, 28); float best = PlayerPrefs.GetFloat("best", 0);
-            if (best > 0) Ui.Text(r, "Найдовша ніч: " + Clock(best) + (PlayerPrefs.GetInt("wins", 0) > 0 ? "     Перемог: " + PlayerPrefs.GetInt("wins") : ""), 26, Pal.Moon, new Vector2(.29f, .2f), Vector2.zero, new Vector2(700, 36));
+            Ui.Button(r, "Почати ніч", new Vector2(.29f, .375f), Vector2.zero, new Vector2(420, 96), g.Begin, 40); Ui.Button(r, "Налаштування", new Vector2(.29f, .285f), Vector2.zero, new Vector2(340, 68), () => setup.gameObject.SetActive(true), 28); Ui.Button(r, "Вийти", new Vector2(.29f, .21f), Vector2.zero, new Vector2(240, 60), g.Quit, 26); float best = PlayerPrefs.GetFloat("best", 0);
+            if (best > 0) Ui.Text(r, "Найдовша ніч: " + Clock(best) + (PlayerPrefs.GetInt("wins", 0) > 0 ? "     Перемог: " + PlayerPrefs.GetInt("wins") : ""), 26, Pal.Moon, new Vector2(.29f, .15f), Vector2.zero, new Vector2(700, 36));
             Ui.Text(r, "WASD рух     Миша огляд     Shift ривок     1, 2, 3 вибір картки     Esc пауза", 24, Pal.Dim, B, new Vector2(0, 40), new Vector2(1400, 34));
+            setup = Ui.Fill(r, "setup"); Dim(setup, .7f); var p = Ui.Box(setup, "panel", C, Vector2.zero, new Vector2(760, 600), C); Ui.Img(p, "panel", Color.white, true).raycastTarget = true; Ui.Text(p, "Налаштування", 50, Pal.Cream, C, new Vector2(0, 215), new Vector2(600, 70), bold: true); Settings(p, 110);
+            Button tips = null; tips = Ui.Button(p, "Показати підказки знову", C, new Vector2(0, -105), new Vector2(460, 64), () => { hintsDone = 0; hintNow = -1; if (!g.Testing) PlayerPrefs.SetInt("hints", 0); tips.interactable = false; tips.GetComponentInChildren<TextMeshProUGUI>().text = "Підказки ввімкнено"; }, 24); Ui.Button(p, "Готово", C, new Vector2(0, -195), new Vector2(320, 76), () => setup.gameObject.SetActive(false), 30); setup.gameObject.SetActive(false);
         }
         void BuildCards()
         {
@@ -129,25 +152,25 @@ namespace Night
 
         public void Update(float dt)
         {
-            string want = g.State == Game.St.Title ? "title" : g.State == Game.St.Paused ? "pause" : g.State == Game.St.Grid || S.Phase == Phase.Forge ? "forge" : S.Phase == Phase.Cards ? "cards" : (S.Phase == Phase.Won || S.Phase == Phase.Lost) && g.EndAge > 1.9f ? "end" : "hud";
+            string want = g.State == Game.St.Title ? "title" : g.State == Game.St.Paused ? "pause" : g.Rig.IntroT > 0 ? "intro" : g.State == Game.St.Grid || S.Phase == Phase.Forge ? "forge" : S.Phase == Phase.Cards ? "cards" : (S.Phase == Phase.Won || S.Phase == Phase.Lost) && g.EndAge > 1.9f ? "end" : "hud";
             if (want != shown)
             {
-                foreach (var k in screens) k.Value.gameObject.SetActive(k.Key == want || (k.Key == "hud" && want != "title" && want != "end")); bool again = shown == null; shown = want; shownAt = Time.unscaledTime; if (want == "cards") ShowCards(); if (want == "forge") ShowForge(); if (want == "end") ShowEnd();
+                foreach (var k in screens) k.Value.gameObject.SetActive(k.Key == want || (k.Key == "hud" && want != "title" && want != "end" && want != "intro")); bool again = shown == null; shown = want; shownAt = Time.unscaledTime; if (want == "cards") ShowCards(); if (want == "forge") ShowForge(); if (want == "end") ShowEnd();
             }
             float age = Time.unscaledTime - shownAt; for (int i = 0; i < cardRects.Count; i++) if (cardRects[i]) { float a = Mathf.Clamp01((age - i * .07f) / .28f), b = 1 + 2.2f * Mathf.Pow(a - 1, 3) + 1.2f * Mathf.Pow(a - 1, 2); cardRects[i].GetComponent<Hover>().Base = Mathf.Max(.01f, b); }
             fade.color = new Color(Pal.Ink.r, Pal.Ink.g, Pal.Ink.b, Mathf.MoveTowards(fade.color.a, g.Leaving ? 1 : 0, dt * 3)); fade.gameObject.SetActive(fade.color.a > 0);
-            if (want == "title") return; var s = S; float max = s[Stat.MaxHp], h = Mathf.Clamp01(s.Hp / max);
+            if (want == "title") return; if (want == "intro") { float ia = Mathf.Clamp01((Time.unscaledTime - introAt) * 3), na = Mathf.Clamp01((Time.unscaledTime - introAt - .7f) * 4); bars1.localScale = bars2.localScale = new Vector3(1, ia, 1); nameBox.localScale = new Vector3(na, 1, 1); return; } var s = S; if (want == "hud") Tip(dt); float max = s[Stat.MaxHp], h = Mathf.Clamp01(s.Hp / max);
             hp.fillAmount = h; hpShown = Mathf.MoveTowards(hpShown, h, dt * .6f); if (hpShown < h) hpShown = h; hpGhost.fillAmount = hpShown; hpT.text = Mathf.CeilToInt(s.Hp) + " / " + Mathf.RoundToInt(max); st.fillAmount = s.Stamina / s[Stat.Stamina]; st.color = s.Stamina >= s.DashCost ? Pal.Yellow : Pal.Hex("#8a7a5a");
             float x = s.Xp / (float)s.B.XpFor(s.Level); xpShown = x < xpShown - .01f ? 0 : Mathf.Lerp(xpShown, x, 1 - Mathf.Exp(-10 * dt)); xp.fillAmount = xpShown; lvl.text = s.Level.ToString(); time.text = Clock(s.Time); kills.text = s.Kills.ToString(); goal.text = s.BossCame ? "Переможи Мера" : "Протримайся до " + Clock(s.B.run.length) + ", потім переможи Мера";
             hurt.color = new Color(1, 1, 1, Mathf.Max(Mathf.Clamp01(s.HurtT * 2.4f) * .4f, h < .3f ? .3f + .18f * Mathf.Sin(Time.unscaledTime * 6) : 0)); AudioHub.Danger = h < .3f && s.Phase == Phase.Running && g.State == Game.St.Play ? 1 : 0;
             for (int i = 0; i < skillIcons.Count; i++) { int l = s.SkillLv[i]; skillIcons[i].color = l > 0 ? Color.white : new Color(.5f, .45f, .65f, .28f); skillLv[i].text = l > 0 ? l.ToString() : ""; }
             bossBox.gameObject.SetActive(s.BossIndex >= 0); if (s.BossMax > 0) bossBar.fillAmount = s.BossHp / s.BossMax; bool clear = want == "hud" || want == "pause"; goal.gameObject.SetActive(s.BossIndex < 0 && clear); time.gameObject.SetActive(clear); xp.transform.parent.gameObject.SetActive(clear); map.parent.parent.gameObject.SetActive(clear);
-            float ba = Time.unscaledTime - bannerAt; bannerBox.gameObject.SetActive(ba < 3 && want == "hud"); if (ba < 3) bannerBox.localScale = Vector3.one * (ba < .3f ? Mathf.Lerp(.3f, 1, 1 - Mathf.Pow(1 - ba / .3f, 3)) : ba > 2.7f ? (3 - ba) / .3f : 1); hint.gameObject.SetActive(s.Time < 14 && want == "hud"); hint.alpha = Mathf.Clamp01((14 - s.Time) / 2);
+            float ba = Time.unscaledTime - bannerAt; bannerBox.gameObject.SetActive(ba < 3 && want == "hud"); if (s.BossIndex >= 0) bannerBox.anchoredPosition = new Vector2(0, -262); bool tr = s.QuestStage > 0; trackBox.gameObject.SetActive(tr && clear); if (tr) trackT.text = (s.QuestStage == 1 ? "Забери посилку" : "Довези посилку") + "   " + Mathf.CeilToInt(s.QuestT) + " с"; if (ba < 3) bannerBox.localScale = Vector3.one * (ba < .3f ? Mathf.Lerp(.3f, 1, 1 - Mathf.Pow(1 - ba / .3f, 3)) : ba > 2.7f ? (3 - ba) / .3f : 1);
             Vector2 mp = s.Pos; if (mapImg.texture == null) mapImg.texture = g.MapTexture; float zoom = 74; float w = zoom / (s.Map.W * CityMap.Cell); mapImg.uvRect = new Rect((mp.x - s.Map.Origin.x) / (s.Map.W * CityMap.Cell) - w / 2, (mp.y - s.Map.Origin.y) / (s.Map.H * CityMap.Cell) - w / 2, w, w); float yaw = g.Rig.Yaw; map.localRotation = Quaternion.Euler(0, 0, yaw);
             bool q = s.QuestStage > 0; questBox.gameObject.SetActive(q && want == "hud"); mapPin.gameObject.SetActive(q);
             if (q)
             {
-                Vector2 to = (s.QuestStage == 1 ? s.QuestFrom : s.QuestTo) - mp; float dist = to.magnitude; Vector2 local = Turn(to, yaw); mapPin.anchoredPosition = Vector2.ClampMagnitude(local / zoom * 214, 92); Vector2 dir = local.normalized; questBox.anchoredPosition = new Vector2(dir.x * 560, dir.y * 330 - 20); questArrow.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-dir.x, dir.y) * Mathf.Rad2Deg); questArrow.color = s.QuestStage == 1 ? Pal.Yellow : Pal.Good; questT.text = Mathf.RoundToInt(dist) + " м   " + Mathf.CeilToInt(s.QuestT) + " с"; questT.color = s.QuestT < 15 ? Pal.Danger : Pal.Cream;
+                Vector2 to = (s.QuestStage == 1 ? s.QuestFrom : s.QuestTo) - mp; float dist = to.magnitude; Vector2 local = Turn(to, yaw); mapPin.anchoredPosition = Vector2.ClampMagnitude(local / zoom * 214, 92); Vector2 dir = local.normalized; questBox.anchoredPosition = new Vector2(dir.x * 560, dir.y * 330 - 20); questArrow.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-dir.x, dir.y) * Mathf.Rad2Deg); questArrow.color = s.QuestStage == 1 ? Pal.Yellow : Pal.Good; questT.text = Mathf.RoundToInt(dist) + " м"; questT.color = s.QuestT < 15 ? Pal.Danger : Pal.Cream;
             }
         }
         static Vector2 Turn(Vector2 v, float yaw) { float a = yaw * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a); return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c); }

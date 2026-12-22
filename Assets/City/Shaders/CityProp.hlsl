@@ -1,6 +1,6 @@
 half4 F(I i) : SV_Target
 {
-    ClipSeeThrough(i.ws, i.pos.xy);
+    float see = SmoothAlpha(SeeThrough(i.ws), i.pos.xy); clip(see - 0.02);
     float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.ws);
     float3 alb = SRGBToLin(i.col.rgb);
     float glow = saturate(1 - i.col.a * 2.5), gloss = saturate(1 - abs(i.col.a - 0.5) * 4);
@@ -13,5 +13,5 @@ half4 F(I i) : SV_Target
     }
     float3 c = CityLit(alb, i.ws, n, v, gloss, br);
     c = lerp(c, alb * _Glow, glow);
-    return half4(MixFog(c, i.fog), 1);
+    return half4(MixFog(c, i.fog), see);
 }

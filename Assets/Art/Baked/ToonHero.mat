@@ -29,7 +29,7 @@ Material:
     - _Flash: 0
     - _Glow: 2.5
     - _OutlineWidth: 1.9
-    - _Rim: 1
+    - _Rim: 1.9
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _FlashColor: {r: 1, g: 0.34999996, b: 0.24999997, a: 1}

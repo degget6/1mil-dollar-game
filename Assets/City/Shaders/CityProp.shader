@@ -7,7 +7,7 @@ Shader "Night/CityProp"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         Pass
         {
-            Name "Forward" Tags { "LightMode"="UniversalForward" }
+            Name "Forward" Tags { "LightMode"="UniversalForward" } AlphaToMask On
             HLSLPROGRAM
             #pragma vertex V
             #pragma fragment F

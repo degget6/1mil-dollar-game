@@ -29,13 +29,8 @@ float BrushWS(float3 p, float3 n)
     float2 uv = a.y > a.x && a.y > a.z ? p.xz : (a.x > a.z ? p.zy : p.xy);
     return BrushUV(uv);
 }
-// 0 keep .. 1 remove: things between the camera and the hero step aside
-float InTheWay(float3 p, float radius)
-{
-    float3 c = GetCameraPositionWS(), h = _HeroPos.xyz + float3(0, 1.1, 0), d = h - c; float len = max(length(d), 0.01); d /= len;
-    float t = dot(p - c, d); float off = length(p - c - d * clamp(t, 0, len));
-    return saturate((radius - off) / (radius * 0.45)) * saturate((len - 0.9 - t) / 0.7);
-}
+// Passes with AlphaToMask On: 4 samples give clean steps, a quarter step of fine grain hides them.
+float SmoothAlpha(float a, float2 px) { return a > 0.995 ? 1 : a + (frac(52.9829189 * frac(dot(px, float2(0.06711056, 0.00583715)))) - 0.5) * 0.24; }
 float3 SRGBToLin(float3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 
 float3 LampLight(float3 pos, float3 n)
@@ -55,7 +50,7 @@ float3 FlashLight(float3 pos, float3 n)
         float a = saturate(1 - length(d) / r);
         sum += _FlashCol[i].rgb * a * a * (0.6 + 0.4 * saturate(dot(n, normalize(d + 0.0001))));
     }
-    return sum;
+    return sum / (1 + dot(sum, 0.3)); // several flashes together must not burn the picture out
 }
 
 // albedo linear. gloss 0..1. brush 0..1 (pass BrushWS or object-space strokes). glow = emissive amount 0..1

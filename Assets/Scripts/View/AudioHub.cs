@@ -8,7 +8,7 @@ namespace Night
     public class AudioHub : MonoBehaviour
     {
         static AudioHub it; readonly Dictionary<string, AudioClip[]> clips = new Dictionary<string, AudioClip[]>(); readonly Dictionary<string, float> last = new Dictionary<string, float>();
-        AudioSource[] pool; int cur; AudioSource a, b, amb, heart; string music; public static float Music, Sfx; public static int Played;
+        AudioSource[] pool; int cur = Kept; AudioSource a, b, amb, heart; string music; public static float Music, Sfx; public static int Played;
         public static void Boot()
         {
             if (it) return; Music = PlayerPrefs.GetFloat("music", .7f); Sfx = PlayerPrefs.GetFloat("sfx", .9f);
@@ -21,15 +21,20 @@ namespace Night
             pool = Enumerable.Range(0, 28).Select(_ => New(false)).ToArray(); a = New(true); b = New(true); amb = New(true); heart = New(true); a.volume = b.volume = 0;
             if (clips.TryGetValue("ambience_night", out var n)) { amb.clip = n[0]; amb.Play(); } if (clips.TryGetValue("low_hp", out n)) { heart.clip = n[0]; heart.volume = 0; heart.Play(); }
         }
+        // Sounds that repeat for ten minutes: shortest gap in seconds, how many may ring at once, how much the pitch wanders.
+        static readonly Dictionary<string, (float gap, int max, float vary)> Often = new Dictionary<string, (float, int, float)> { ["swing"] = (.12f, 2, .1f), ["hit"] = (.07f, 3, .1f), ["crit"] = (.09f, 2, .07f), ["orbit_hit"] = (.12f, 2, .07f), ["zap"] = (.1f, 2, .08f), ["xp"] = (.05f, 3, .01f), ["zombie_groan"] = (.9f, 2, .12f), ["zombie_death"] = (.15f, 3, .07f), ["explosion"] = (.12f, 2, .07f), ["lightning"] = (.1f, 2, .07f), ["spit"] = (.12f, 2, .07f), ["step"] = (.1f, 2, .12f) };
+        const int Kept = 6; int curKept; readonly Dictionary<string, int> lastClip = new Dictionary<string, int>(); // the first six sources belong to rare sounds, a crowd cannot cut them off
         public static void Play(string name, float vol = 1, float pitch = 1, float vary = .07f, float gap = .03f)
         {
-            if (!it || !it.clips.TryGetValue(name, out var c)) return; float now = Time.unscaledTime; if (it.last.TryGetValue(name, out float t) && now - t < gap) return; it.last[name] = now;
-            var s = it.pool[it.cur = (it.cur + 1) % it.pool.Length]; s.clip = c[Random.Range(0, c.Length)]; s.pitch = pitch * Random.Range(1 - vary, 1 + vary); s.volume = vol * Sfx; s.panStereo = 0; s.Play(); Played++;
+            if (!it || !it.clips.TryGetValue(name, out var c)) return; bool often = Often.TryGetValue(name, out var o); if (often) { gap = Mathf.Max(gap, o.gap); vary = o.vary; } float now = Time.unscaledTime; if (it.last.TryGetValue(name, out float t) && now - t < gap) return; it.last[name] = now;
+            if (often) { int ring = 0; foreach (var x in it.pool) if (x.isPlaying && System.Array.IndexOf(c, x.clip) >= 0) ring++; if (ring >= o.max) return; it.cur = Kept + Mathf.Max(0, it.cur - Kept + 1) % (it.pool.Length - Kept); } else { it.curKept = (it.curKept + 1) % Kept; if (it.pool[it.curKept].isPlaying) for (int i = 0; i < Kept; i++) if (!it.pool[i].isPlaying) it.curKept = i; it.cur = it.curKept; }
+            int pick = Random.Range(0, c.Length); if (c.Length > 1 && it.lastClip.TryGetValue(name, out int was) && was == pick) pick = (pick + 1) % c.Length; it.lastClip[name] = pick;
+            var s = it.pool[it.cur]; s.clip = c[pick]; s.pitch = pitch * Random.Range(1 - vary, 1 + vary); s.volume = vol * Sfx; s.panStereo = 0; s.Play(); Played++;
         }
         // Positional sounds: louder near the hero, panned by the camera.
         public static void At(string name, Vector2 p, Sim s, Camera cam, float vol = 1, float pitch = 1, float vary = .07f, float gap = .05f)
         {
-            Vector2 d = p - s.Pos; float m = d.magnitude; if (m > 34) return; Play(name, vol / (1 + m * m * .012f), pitch, vary, gap); var r = cam.transform.right; it.pool[it.cur].panStereo = m < .5f ? 0 : Mathf.Clamp((d.x * r.x + d.y * r.z) / 14, -.8f, .8f);
+            Vector2 d = p - s.Pos; float m = d.magnitude; if (m > 34) return; int n = Played; Play(name, vol / (1 + m * m * .012f), pitch, vary, gap); if (Played == n) return; var r = cam.transform.right; it.pool[it.cur].panStereo = m < .5f ? 0 : Mathf.Clamp((d.x * r.x + d.y * r.z) / 14, -.8f, .8f);
         }
         public static void Song(string name) { if (!it || it.music == name || !it.clips.TryGetValue(name, out var c)) return; it.music = name; (it.a, it.b) = (it.b, it.a); it.a.clip = c[0]; it.a.Play(); }
         public static float Danger, Duck = 1;

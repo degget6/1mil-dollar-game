@@ -1,8 +1,10 @@
 # All game audio, synthesised from code. Run:
 #   /Applications/Blender.app/Contents/MacOS/Blender -b -P synth.py
 # Verifies every file at the end; optional env SPEC_DIR=<folder> writes spectrogram PNGs.
-import os, sys, wave, zlib, struct
+import os, re, sys, wave, zlib, struct
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from measure import loudness  # same meter as the report
 
 SR = 44100
 OUT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Assets/Resources/Audio"))
@@ -98,23 +100,47 @@ def save(name, x):
 
 LOOPS = {"low_hp", "ambience_night", "music_run", "music_boss", "music_menu"}
 
-def sfx(name, x, peak=-3.0):
+# File loudness (LUFS) per base name = wanted loudness in game - 20*log10(call volume * 0.9).
+LUFS = dict(player_hurt=-11.2, level_up=-10.4, boss_roar=-11.6, boss_slam=-11.5, boss_warn=-11.4, brute_roar=-11.6,
+    explosion=-12.7, lightning=-14.7, crit=-14.9, hit=-16.2, swing=-21.6, moon_slash=-14.0, wave=-16.0, dash=-19.0,
+    orbit_hit=-19.5, zap=-18.5, spit=-20.0, xp=-21.5, step=-28.0, zombie_groan=-19.5, zombie_death=-19.0,
+    heal=-15.5, pickup_big=-15.5, forge=-15.5, rare_card=-14.5, scooter=-15.0, quest_start=-15.0, quest_done=-14.5,
+    win=-16.0, lose=-16.0, parcel_drop=-22.0, stamina_empty=-19.5, card_pick=-18.0, card_hover=-24.0,
+    ui_click=-24.0, ui_back=-24.0)
+# repeated many times a second: (top cut Hz, depth of the 2-5 kHz dip)
+SOFT = dict(swing=(5000, .5), hit=(5500, .4), crit=(6500, .35), orbit_hit=(5000, .4), zap=(4500, .55), xp=(5500, .35),
+    step=(5000, .4), zombie_groan=(5000, .2), zombie_death=(5000, .2), spit=(6000, .4))
+
+def soften(x, hi, dip):
+    n = len(x) + N(.05); f = np.fft.rfftfreq(n, 1 / SR) + 1e-9
+    g = (1 - dip * np.exp(-(np.log2(f / 3200) / .8) ** 2)) / np.sqrt(1 + (f / hi) ** 4)
+    return np.fft.irfft(np.fft.rfft(x, n) * g, n)[:len(x)]
+
+def limit(x, top):  # soft knee limiter
+    k = top * .6; a = np.abs(x)
+    return np.where(a > k, np.sign(x) * (k + (top - k) * np.tanh((a - k) / (top - k))), x)
+
+def sfx(name, x):
+    key = re.sub(r"_\d+$", "", name)
+    if name.startswith("xp_"): key = "xp"
     x = filt(x, 25); f = N(0.005)
+    if key in SOFT: x = soften(x, *SOFT[key])
     # trim silent tail, keep the file short
     nz = np.nonzero(np.abs(x) > np.max(np.abs(x)) * 0.002)[0]
     x = x[:min(len(x), nz[-1] + N(0.02))].copy()
     w = np.ones(len(x)); w[:f] = np.linspace(0, 1, f); w[-f:] = np.linspace(1, 0, f)
-    x *= w; x -= w * (x.sum() / w.sum())
-    save(name, norm(x, db(peak)))
+    x = norm(x * w); g = 1.0; top = db(-1.6)
+    for _ in range(6):  # reach the loudness target, peaks held by the limiter
+        y = limit(x * g, top); y -= w * (y.sum() / w.sum())
+        g = min(g * db(LUFS[key] - loudness(y[None], SR, len(y) < 3 * SR)), 6.0)
+    save(name, y)
 
-def master(name, buf, rms=-18.0, peak=-1.5):
+def master(name, buf, lufs, peak=-1.5):
     buf = np.stack([filt(b, 28, 16000, circular=True) for b in buf])
     buf -= buf.mean(axis=1, keepdims=True)
-    buf *= db(rms) / np.sqrt(np.mean(buf ** 2))
-    k, top = db(peak) * 0.6, db(peak)  # soft knee limiter
-    a = np.abs(buf)
-    buf = np.where(a > k, np.sign(buf) * (k + (top - k) * np.tanh((a - k) / (top - k))), buf)
-    save(name, buf)
+    buf *= db(lufs - loudness(buf, SR, False))
+    buf = limit(buf, db(peak))
+    save(name, buf - buf.mean(axis=1, keepdims=True))
 
 # ---------- instruments ----------
 def ping(f, d, tau, partials=(1, 2.76, 5.4, 8.93), amps=(1, .5, .28, .14)):
@@ -169,24 +195,33 @@ def hat(tau=.025): return nburst(max(.06, tau * 5), 7000, 15000, tau)
 
 # ---------- SFX ----------
 def make_sfx():
-    for i, (a, b, ring) in enumerate([(700, 4200, 3100), (900, 5200, 3600), (600, 3600, 2700), (800, 4700, 4100)], 1):
-        d = .25
-        y = mix((norm(whoosh(d, a, b, a * 1.3, 2.2)), 0, 1), (norm(whoosh(d, a * 2.2, b * 1.8, a * 2, 5, .5, 3)), 0, .35),
-                (ping(ring, d, .09, (1, 1.51, 2.37), (1, .7, .4)) * bump(d, .45, 1), 0, .07))
-        sfx(f"swing_{i}", y)
+    # swing: duration, sweep lo/hi, Q, swell position, then what makes each one different
+    for i, (d, a, b, q, pk) in enumerate([(.20, 420, 2100, 1.8, .45), (.17, 600, 2700, 1.3, .35), (.24, 300, 1500, 2.4, .55),
+                                          (.19, 500, 1900, 1.0, .5), (.22, 350, 2400, 2.0, .4), (.16, 700, 2300, 1.6, .5)], 1):
+        parts = [(norm(whoosh(d, a, b, a * 1.3, q, pk)), 0, 1)]
+        if i in (1, 5): parts.append((ping(1500 + 180 * i, d, .09, (1, 1.51), (1, .5)) * bump(d, pk, 1), 0, .05))  # faint blade ring
+        if i in (2, 6): parts.append((norm(whoosh(d * .7, a * 1.8, b * 1.3, a, 3, .5, 3)), d * .25, .4))  # second edge
+        if i in (3, 4): parts.append((norm(filt(noise(d), 120, 600) * bump(d, pk, 2)), 0, .6))  # heavy air
+        if i in (4, 5): parts = [(x * (1 + .5 * sine(30 + 6 * i, len(x) / SR)[:len(x)]), s, g) for x, s, g in parts]  # flutter
+        sfx(f"swing_{i}", mix(*parts))
 
-    for i, (f0, wet, sn) in enumerate([(170, 1400, 3500), (150, 1100, 4200), (190, 1700, 3000), (160, 900, 3800)], 1):
-        squelch = svf(noise(.18), sweep(wet * 2, wet * .4, .18), 3) * dec(.18, .045)
-        squelch *= 1 + .6 * filt(noise(.18), None, 90) / .06
-        y = mix((thump(f0 * 1.4, 55, .18, .055), 0, 1), (norm(squelch), .006, .75),
-                (norm(nburst(.04, sn, 11000, .006)), 0, .6), (norm(nburst(.18, 200, 900, .03)), 0, .4))
-        sfx(f"hit_{i}", sat(y, 1.8)[:N(.18)])
+    # hit: thump pitch/decay, wet band, squelch delay, click band
+    for i, (f0, tau, wet, at, sn) in enumerate([(170, .050, 1300, .006, 2600), (140, .060, 900, .014, 3200), (205, .032, 1700, .003, 2000),
+                                                (125, .070, 700, .022, 1500), (185, .040, 1100, .030, 2900), (155, .045, 1500, .010, 1100)], 1):
+        squelch = svf(noise(.16), sweep(wet * 1.8, wet * .4, .16), 2 + i % 3) * dec(.16, tau * .8, .004)
+        squelch *= 1 + .6 * filt(noise(.16), None, 50 + 25 * i) / .06
+        parts = [(thump(f0 * 1.4, 55, .18, tau), 0, 1), (norm(squelch), at, (.8, .9, .4, .7, .6, .5)[i - 1]),
+                 (norm(nburst(.04, sn, sn * 2.5, .006, .003)), 0, .45), (norm(nburst(.16, 200, 900, tau * .6, .003)), 0, .4)]
+        if i in (3, 6): parts.append((norm(sine(f0 * 2.3, .1) * dec(.1, .018, .003)), 0, .35))  # wooden knock
+        if i == 5: parts.append((norm(nburst(.05, 500, 2200, .012, .003)), .045, .7))  # double slap
+        sfx(f"hit_{i}", sat(mix(*parts), 1.8)[:N(.12 + tau)])
 
-    for i, f in enumerate([2350, 2790], 1):
-        y = mix((thump(240, 50, .4, .09), 0, 1), (norm(nburst(.12, 500, 5000, .03)), 0, .7),
-                (norm(nburst(.03, 3000, 12000, .005)), 0, .6), (ping(f, .55, .16), .004, .32),
-                (sine(48, .4) * dec(.4, .13, .01), 0, .6))
-        sfx(f"crit_{i}", verb(sat(y, 1.6), .35, .18))
+    for i, (f, f0, tail) in enumerate([(1500, 240, .16), (1780, 200, .11), (1260, 290, .13), (2000, 170, .09)], 1):
+        parts = [(thump(f0, 50, .3, .075), 0, 1), (norm(nburst(.12, 400 + 80 * i, 4200, .022 + .004 * i, .003)), 0, .7),
+                 (ping(f, .35, tail * .6, ((1, 2.76), (1, 1.5, 2.2), (1, 2.32, 3.9), (1, 1.34))[i - 1], (1, .4, .2)), .004 * i, .25),
+                 (sine(46 + 3 * i, .3) * dec(.3, .1, .01), 0, .6)]
+        if i % 2 == 0: parts.append((norm(nburst(.08, 700, 2000, .02, .003)), .055, .6))
+        sfx(f"crit_{i}", verb(sat(mix(*parts), 1.6), .2, .14))
 
     for i, (a, b) in enumerate([(300, 2600), (380, 3300)], 1):
         d = .55
@@ -209,7 +244,7 @@ def make_sfx():
 
     y = mix((thump(160, 70, .2, .05), 0, 1), (norm(nburst(.2, 250, 2200, .04)), 0, .9),
             (norm(nburst(.12, 900, 3500, .025)), .045, .4), (ping(1750, .1, .025, (1, 1.9), (1, .4)), .13, .25))
-    sfx("parcel_drop", verb(y, .2, .12), -4)
+    sfx("parcel_drop", verb(y, .2, .12))
 
     for i, (f0, lp) in enumerate([(95, 3200), (80, 2600), (110, 4000)], 1):
         d = .9; t = T(d)
@@ -237,13 +272,18 @@ def make_sfx():
     y = mix((norm(motor), 0, .5), (norm(tyre), 0, .7), (norm(horn(76, .11)), .28, .45), (norm(horn(76, .18)), .43, .45))
     sfx("scooter", verb(y[:N(d)], .25, .1))
 
-    y = mix((ping(1320, .25, .06, (1, 1.5, 2.9), (1, .5, .3)), 0, .7), (thump(300, 120, .12, .025), 0, .8),
-            (norm(nburst(.06, 2000, 9000, .012)), 0, .4))
-    sfx("orbit_hit", y)
+    for i, (f, f0, tau, ratios) in enumerate([(1180, 300, .045, (1, 1.5, 2.3)), (990, 250, .055, (1, 2.01)),
+                                             (1400, 340, .03, (1, 1.34, 1.9)), (840, 220, .06, (1, 1.73, 2.6))], 1):
+        y = mix((ping(f, .18, tau, ratios, (1, .4, .2)), 0, .6), (thump(f0, 120, .1, .025), 0, .8),
+                (norm(nburst(.05, 700 + 300 * i, 4000, .01, .003)), .004 * i, .35))
+        sfx(f"orbit_hit_{i}" if i > 1 else "orbit_hit", y)
 
-    d = .28
-    y = osc(sweep(3200, 240, d)) * dec(d, .08) + .5 * sat(osc(sweep(1600, 120, d)) * 3) * dec(d, .06)
-    sfx("zap", verb(mix((y, 0, 1), (norm(nburst(.1, 3000, 12000, .02)), 0, .35)), .2, .15), -5)
+    for i, (a, b, tau, sq, crackle) in enumerate([(2200, 240, .06, .5, .3), (1500, 320, .045, .15, .5),
+                                                  (2600, 180, .05, .8, .15), (900, 1900, .04, .3, .35)], 1):
+        d = .2
+        y = osc(sweep(a, b, d)) * dec(d, tau, .004) + sq * sat(osc(sweep(a / 2, b / 2, d)) * 3) * dec(d, tau * .8, .004)
+        if i == 3: y *= 1 + .6 * sine(70, d)
+        sfx(f"zap_{i}" if i > 1 else "zap", verb(mix((y, 0, 1), (norm(nburst(.09, 1500, 5000, .02, .003)), .006 * i, crackle)), .12, .12))
 
 # ---------- voices (formant-filtered glottal source) ----------
 def voice(d, f0curve, formants, breath=.15, jit=.04, growl=0.0, rough=1.8):
@@ -274,13 +314,15 @@ def make_voices():
     for i, (d, f, a, b) in enumerate(groans, 1):
         y = voice(d, f, vow(a, b), .12, .05, .25 if i % 2 == 0 else .45)
         wob = 1 + .18 * np.sin(TAU * (5 + i * .6) * T(d))
-        sfx(f"zombie_groan_{i}", verb(y * bump(d, .35, .7) * wob, .3, .15), -5)
+        sfx(f"zombie_groan_{i}", verb(y * bump(d, .35, .7) * wob, .3, .15))
 
-    for i, (f, a, b) in enumerate([([180, 150, 60], "a", "u"), ([220, 260, 80], "e", "o"), ([150, 120, 50], "o", "uh"), ([240, 170, 70], "a", "o")], 1):
-        d = .42
-        y = mix((voice(d, f, vow(a, b), .25, .08, .3) * dec(d, .18, .015), 0, 1),
-                (norm(nburst(.2, 300, 2500, .05)), .2, .35), (thump(110, 50, .2, .05), .22, .5), d=.5)
-        sfx(f"zombie_death_{i}", y, -4)
+    deaths = [([180, 150, 60], "a", "u", .42, .2, .3), ([220, 260, 80], "e", "o", .36, .14, .2), ([150, 120, 50], "o", "uh", .5, .27, .5),
+              ([240, 170, 70], "a", "o", .32, .12, .1), ([110, 190, 90, 55], "u", "a", .46, .3, .35), ([200, 90, 130, 45], "uh", "e", .4, .18, .55)]
+    for i, (f, a, b, d, at, growl) in enumerate(deaths, 1):
+        y = mix((voice(d, f, vow(a, b, 1 + .06 * (i % 3 - 1)), .25, .08, growl) * dec(d, d * .42, .015), 0, 1),
+                (norm(nburst(.2, 200 + 60 * i, 1600 + 250 * i, .03 + .008 * i, .004)), at, .35),
+                (thump(90 + 9 * i, 50, .15, .04), at + .02, .5), d=d + .08)
+        sfx(f"zombie_death_{i}", y)
 
     d = 1.5
     y = voice(d, [70, 115, 105, 80, 55], vow("o", "a", .75), .3, .07, .7, 3) * bump(d, .3, .6)
@@ -309,7 +351,7 @@ def make_voices():
     y = mix((norm(svf(noise(.1), sweep(600, 3500, .1), 2) * bump(.1, .7)), 0, .9),
             (norm(svf(noise(.22), sweep(2800, 500, .22), 3) * dec(.22, .08) * (1 + .8 * sine(45, .22))), .08, 1),
             (osc(sweep(520, 140, .2)) * dec(.2, .06), .08, .35))
-    sfx("spit", y, -4)
+    sfx("spit", y)
 
     for i, (f, br) in enumerate([(150, 1100), (125, 850)], 1):
         breath = svf(noise(.28), sweep(br * 1.3, br * .7, .28), 2.5) * bump(.28, .2, 1.3)
@@ -333,17 +375,17 @@ def brass(m, d):
     return y * np.minimum(1, t / .02) * np.clip((d - t) / .12, 0, 1) * .5
 
 def make_ui():
-    sfx("xp_1", (osc(sweep(1760, 1900, .07)) + .35 * sine(3520, .07) + .15 * sine(5290, .07)) * dec(.07, .022, .002), -6)
+    sfx("xp_1", (osc(sweep(1760, 1900, .07)) + .35 * sine(3520, .07) + .15 * sine(5290, .07)) * dec(.07, .022, .002))
     sfx("pickup_big", verb(mix(*notes([(76, 0), (83, .06), (88, .12)], d=.4, tau=.15),
                                (norm(whoosh(.3, 800, 5000, 3000)), 0, .2)), .4, .25, 8000))
     sfx("heal", verb(mix((pad([69, 73, 76], .8, 3000, .2), 0, 1.4), *notes([(81, .05), (85, .17), (88, .29), (93, .41)], gain=.3)),
-                     .6, .35, 8000), -5)
+                     .6, .35, 8000))
     arp = [69, 72, 76, 81, 84, 88, 93]
     y = mix(*notes([(m, i * .07) for i, m in enumerate(arp)], gain=.6), (pad([69, 76, 81, 85], .75, 4000, .1), .45, .9),
             *notes([(97, .52), (100, .6), (105, .68)], gain=.18), (norm(whoosh(.6, 1000, 9000, 6000, 2, .8)), 0, .15))
     sfx("level_up", verb(y, .6, .3, 9000)[:N(1.3)])
-    sfx("card_hover", norm(nburst(.07, 2000, 7000, .012, .004)) * .5 + sine(1100, .07) * dec(.07, .015, .004) * .5, -12)
-    sfx("card_pick", verb(mix((norm(nburst(.08, 900, 6000, .018)), 0, .7), *notes([(81, .02), (88, .08)], d=.35, tau=.12, gain=.6)), .3, .2), -4)
+    sfx("card_hover", norm(nburst(.07, 2000, 7000, .012, .004)) * .5 + sine(1100, .07) * dec(.07, .015, .004) * .5)
+    sfx("card_pick", verb(mix((norm(nburst(.08, 900, 6000, .018)), 0, .7), *notes([(81, .02), (88, .08)], d=.35, tau=.12, gain=.6)), .3, .2))
 
     anvil = ping(620, .9, .28, (1, 2.32, 3.9, 6.1, 8.4), (1, .8, .55, .35, .2))
     y = mix((anvil, 0, .55), (thump(200, 80, .2, .04), 0, .8), (norm(nburst(.05, 2000, 12000, .008)), 0, .8),
@@ -353,18 +395,21 @@ def make_ui():
     y = mix((pad([64, 71, 76, 79], 1.0, 2500, .15), 0, 1.3), *notes([(88, .08), (83, .2), (91, .32), (95, .44), (100, .56)], gain=.3),
             (sine(82.4, .8) * dec(.8, .3, .05), 0, .4))
     sfx("rare_card", verb(y, .8, .35, 8000)[:N(1.4)])
-    sfx("ui_click", sine(1500, .05) * dec(.05, .01) + norm(nburst(.05, 2500, 8000, .004)) * .4, -8)
-    sfx("ui_back", osc(sweep(900, 520, .09)) * dec(.09, .03, .003), -9)
+    sfx("ui_click", sine(1500, .05) * dec(.05, .01) + norm(nburst(.05, 2500, 8000, .004)) * .4)
+    sfx("ui_back", osc(sweep(900, 520, .09)) * dec(.09, .03, .003))
     sfx("stamina_empty", mix((filt(osc(sweep(330, 180, .12)) + .4 * osc(sweep(660, 360, .12)), None, 1500) * dec(.12, .05), 0, 1),
                              (osc(sweep(250, 130, .16)) * dec(.16, .06), .11, .9),
-                             (norm(nburst(.2, 400, 1600, .07, .04)), .05, .25)), -7)
-    for i, (f, lp) in enumerate([(2100, 7000), (1850, 6000), (2350, 8000), (2000, 6500)], 1):
-        y = mix((norm(nburst(.03, 1200, lp, .004)), 0, 1), (ping(f, .05, .008, (1, 1.73), (1, .5)), 0, .35),
-                (thump(220, 110, .06, .012), 0, .7), (norm(nburst(.08, 500, 3000, .018)), .03, .2))
-        sfx(f"step_{i}", y, -12)
+                             (norm(nburst(.2, 400, 1600, .07, .04)), .05, .25)))
+    # step: grain band, heel weight, toe delay, scuff
+    for i, (lo, hi, heel, toe, scuff) in enumerate([(900, 4000, 220, .03, 0), (600, 2600, 170, .045, .3), (1300, 4800, 250, .022, 0),
+                                                    (400, 1800, 150, .055, 0), (800, 3400, 200, .038, .6), (1100, 3000, 130, .015, .15)], 1):
+        parts = [(norm(nburst(.03, lo, hi, .006, .003)), 0, .8), (thump(heel, heel / 2, .06, .012), 0, .8),
+                 (norm(nburst(.08, lo / 2, hi * .7, .016, .004)), toe, .25 + .05 * i)]
+        if scuff: parts.append((norm(filt(noise(.09), lo, hi) * bump(.09, .4)), .01, scuff * .4))
+        sfx(f"step_{i}", mix(*parts))
 
     y = mix((bell(76, .7, .3), 0, 1), (bell(72, .9, .4), .28, 1))
-    sfx("quest_start", verb(y, .4, .2), -5)
+    sfx("quest_start", verb(y, .4, .2))
     mel = [(76, 0, .14), (79, .14, .14), (81, .28, .24), (79, .52, .12), (84, .66, .5)]
     y = mix(*[(bell(m, ln + .2, .25), s, .8) for m, s, ln in mel], *[(brass(m - 12, ln), s, .35) for m, s, ln in mel],
             (bass(45, .25), 0, .5), (bass(48, .5), .66, .5), (brass(64, .5), .66, .25), (brass(67, .5), .66, .25),
@@ -394,7 +439,7 @@ def make_ui():
     part += [(rhodes(m, 1.7, .7), 1.65, .25) for m in (57, 60, 63)]
     part += [(bass(33, .6), 1.65, .35), (bell(81, .8, .3), 3.3, .2), (bell(76, .8, .3), 3.55, .15), (kick(80), 3.3, .4)]
     y = verb(mix(*part), .7, .2)
-    sfx("lose", np.pad(y, (0, max(0, N(4.0) - len(y))))[:N(4.0)], -4)
+    sfx("lose", np.pad(y, (0, max(0, N(4.0) - len(y))))[:N(4.0)])
 
 # ---------- ambience ----------
 def cnoise(n, lo=None, hi=None, order=2):  # periodic noise, loops with no seam
@@ -429,7 +474,7 @@ def make_ambience():
     for s in (1.7, 9.2, 17.6, 17.75):  # neon flicker
         put(ev, filt(saw(100, .09) * (rng.random(N(.09)) < .5), 1500, 7000) * bump(.09), s, .012, -.3)
     buf += loop_verb(ev, 2.0, .8, 2500)
-    master("ambience_night", buf, -26, -4)
+    master("ambience_night", buf, -29, -4)
 
 # ---------- music (A minor) ----------
 CH = {"Am9": (33, [60, 64, 67, 71]), "Fmaj7": (29, [57, 60, 64, 69]), "Dm9": (38, [60, 64, 65, 69]),
@@ -453,12 +498,12 @@ class Song:
         return buf * env
 
 def make_run():
-    s = Song(112, 28); b = s.beat; kicks = []
+    s = Song(112, 40); b = s.beat; kicks = []
     prog = ["Am9", "Fmaj7", "Dm9", "E7"]; bprog = ["Fmaj7", "G6", "Am9", "Am9"]
     hook = [(0, 76, .75), (.75, 74, .25), (1, 72, .5), (2.5, 69, .5), (3, 72, 1)]
     hook2 = [(0, 74, .75), (.75, 76, .25), (1, 77, .75), (2, 76, .5), (2.5, 71, 1.5)]
-    for bar in range(28):
-        sec = "intro" if bar < 4 else "a" if bar < 12 else "b" if bar < 20 else "a2"
+    for bar in range(40):
+        sec = "intro" if bar < 4 else "a" if bar < 12 else "b" if bar < 20 else "a2" if bar < 28 else "c" if bar < 32 else "a"
         root, chord = CH[(bprog if sec == "b" else prog)[bar % 4]]
         sw = .06  # swing on offbeats
         # keys: lazy syncopated Rhodes
@@ -468,6 +513,7 @@ def make_run():
         # drums
         kp = [0, 1.75, 2.5 + sw] if bar % 2 == 0 else [0, .75 + sw, 2.5 + sw, 3.75]
         if bar < 2: kp = [0, 2.5]
+        if sec == "c": kp = [0]
         for k in kp:
             put(s.drums, s.c("k", kick), s.at(bar, k), .75); kicks.append(s.at(bar, k))
         if bar >= 2:
@@ -493,8 +539,8 @@ def make_run():
         # hook
         if sec in ("a", "a2") and bar % 4 in (0, 2):
             for beat, m, ln in (hook if bar % 4 == 0 else hook2):
-                put(s.top, lead(m, ln * b * .95, 2500), s.at(bar, beat), .11, .1)
-        if sec == "b":
+                put(s.top, lead(m, ln * b * .95, 2000), s.at(bar, beat), .11, .1)
+        if sec in ("b", "c"):
             for beat, m in [(0, chord[2] + 12), (.75, chord[3] + 12), (1.5, chord[1] + 12), (3, chord[3] + 12)]:
                 put(s.top, bell(m, .7, .25), s.at(bar, beat), .09, .5 if beat % 1 else -.5)
     echo = sum(np.roll(s.top, N(b * .75 * k), axis=1) * .38 ** k for k in (1, 2, 3))
@@ -503,7 +549,7 @@ def make_run():
     # lo-fi dust
     crackle = np.where(rng.random(s.n) < .0004, rng.uniform(-1, 1, s.n), 0)
     out += filt(crackle, 1000, 6000, circular=True) * .08 + cnoise(s.n, 2000, 8000) * .0012
-    master("music_run", sat(out * .8, 1.3))
+    master("music_run", sat(out * .8, 1.3), -19.7)
 
 def make_boss():
     s = Song(136, 20); b = s.beat; kicks = []
@@ -535,7 +581,7 @@ def make_boss():
             arp = [chord[i] + 12 for i in (0, 1, 2, 3, 2, 1)]
             for e in range(16):
                 m = arp[e % 6]
-                put(s.top, s.c(("a", m), lambda: lead(m, .22 * b, 3500)), s.at(bar, e / 4), .06, .45 * np.sin(e))
+                put(s.top, s.c(("a", m), lambda: lead(m, .22 * b, 2600)), s.at(bar, e / 4), .06, .45 * np.sin(e))
         if sec in (2, 4):
             mel = [(0, 69, 1.5), (1.5, 72, .5), (2, 71, 2)] if bar % 2 == 0 else [(0, 76, 1), (1, 75, 1), (2, 72, .5), (2.5, 68, 1.5)]
             for beat, m, ln in mel:
@@ -543,7 +589,7 @@ def make_boss():
         put(s.low, pad([root + 12, root + 19], 4 * b, 500, .05), s.at(bar, 0), .3)
     mixb = s.duck(s.keys, kicks, .55) + s.duck(s.low, kicks, .55) + s.duck(s.top, kicks, .25)
     out = loop_verb(mixb, 1.0, .2) + loop_verb(s.drums, .6, .1)
-    master("music_boss", sat(out * .85, 1.7), -17)
+    master("music_boss", sat(out * .85, 1.7), -19.0)
 
 def make_menu():
     s = Song(72, 9); b = s.beat
@@ -564,12 +610,12 @@ def make_menu():
         put(s.top, bell(m, 1.8, .7), beat * b, .12, .35 * np.sin(beat))
     echo = sum(np.roll(s.top, N(b * .75 * k), axis=1) * .4 ** k for k in (1, 2, 3))
     out = s.drums + loop_verb(s.keys + s.low + s.top + echo[::-1], 2.6, .4) + cnoise(s.n, 300, 900) * .004
-    master("music_menu", out, -19)
+    master("music_menu", out, -19.7)
 
 # ---------- verify ----------
-NAMES = ([f"{a}_{i}" for a, k in [("swing", 4), ("hit", 4), ("crit", 2), ("wave", 2), ("dash", 2), ("explosion", 3),
-          ("lightning", 2), ("zombie_groan", 6), ("zombie_death", 4), ("player_hurt", 2), ("step", 4)] for i in range(1, k + 1)]
-         + ("moon_slash parcel_drop scooter orbit_hit zap brute_roar boss_roar boss_slam boss_warn spit low_hp xp_1 pickup_big "
+NAMES = ([f"{a}_{i}" for a, k in [("swing", 6), ("hit", 6), ("crit", 4), ("wave", 2), ("dash", 2), ("explosion", 3),
+          ("lightning", 2), ("zombie_groan", 6), ("zombie_death", 6), ("player_hurt", 2), ("step", 6)] for i in range(1, k + 1)]
+         + ("moon_slash parcel_drop scooter orbit_hit orbit_hit_2 orbit_hit_3 orbit_hit_4 zap zap_2 zap_3 zap_4 brute_roar boss_roar boss_slam boss_warn spit low_hp xp_1 pickup_big "
             "heal level_up card_hover card_pick forge rare_card ui_click ui_back stamina_empty quest_start quest_done win lose "
             "ambience_night music_run music_boss music_menu").split())
 
@@ -611,7 +657,7 @@ def verify():
             if r > 1: bad.append(n + " seam")
         elif np.abs(x[:, [0, -1]]).max() > .002: bad.append(n + " click")
         if not np.isfinite(x).all() or np.abs(x).max() >= .999: bad.append(n + " clip")
-        if peak < -20 or dc > .002: bad.append(n + " level/dc")
+        if peak < -24 or dc > .002: bad.append(n + " level/dc")
         print(f"{n:18}{x.shape[0]:3}{x.shape[1] / SR:7.2f}{peak:7.1f}{rms:7.1f}{dc:9.5f}{seam:>7}")
     print(f"files {len(NAMES)}  total {total / 1e6:.1f} MB  problems: {bad or 'none'}")
     d = os.environ.get("SPEC_DIR")

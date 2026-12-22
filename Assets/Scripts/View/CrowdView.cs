@@ -6,13 +6,14 @@ namespace Night
     // Draws every zombie from baked poses: one instanced call per type, no Animators.
     public class CrowdView
     {
-        struct Corpse { public int Type; public Vector2 Pos; public float Yaw, Scale, T; public bool Champ; }
-        readonly Sim s; readonly Batch[] draw; readonly GameAssets.Crowd[] c; readonly List<Corpse> dead = new List<Corpse>(); public int Drawn;
+        struct Corpse { public int Type; public Vector2 Pos, Vel; public float Yaw, Scale, T, Up, Spin; public bool Champ; }
+        readonly Sim s; readonly Batch[] draw; readonly GameAssets.Crowd[] c; readonly List<Corpse> dead = new List<Corpse>(); public int Drawn; public float Entrance, EntranceYaw; // 1..0 while the Mayor is presented
         public CrowdView(Sim sim)
         {
             s = sim; c = GameAssets.I.crowds; draw = new Batch[c.Length];
             for (int i = 0; i < c.Length; i++) draw[i] = new Batch(c[i].mesh, c[i].mat, "_Anim", "_Look", true);
         }
+        public void Warm(Vector3 at) { for (int i = 0; i < draw.Length; i++) draw[i].Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f), Vector4.zero, Vector4.one); }
         static CrowdClip Clip(GameAssets.Crowd c, string n) { foreach (var x in c.clips) if (x.name == n) return x; return c.clips[0]; }
         static Vector4 Row(CrowdClip k, float t, float flash)
         {
@@ -20,11 +21,13 @@ namespace Night
             float f = k.loop ? Mathf.Repeat(t / k.length, 1) * (k.frames - 1) : Mathf.Clamp01(t / k.length) * (k.frames - 1); int a = Mathf.Min((int)f, k.frames - 2);
             return new Vector4(k.start + a, k.start + a + 1, f - a, flash);
         }
-        public void Died(Event e) { if (dead.Count < 90) dead.Add(new Corpse { Type = e.N, Pos = e.A, Yaw = e.V, Scale = e.B.x, Champ = e.B.y > 0 }); }
+        // push: how hard the last blow was. The body flies along it, hops, slides and does not go through walls.
+        public void Died(Event e, Vector2 push) { if (dead.Count < 90) { float m = Mathf.Min(push.magnitude, 9), h = e.N == 4 ? 0 : e.N == 2 ? .35f : 1; dead.Add(new Corpse { Type = e.N, Pos = e.A, Yaw = e.V, Scale = e.B.x, Champ = e.B.y > 0, Vel = m > .1f ? push / push.magnitude * (1.5f + m * 1.15f) * h : default, Up = (.8f + m * .42f) * h, Spin = Random.Range(-1f, 1f) * m * 45 * h }); } }
+        static float Hop(ref Corpse d) { float air = d.Up / 9; return d.T < air * 2 ? d.Up * d.T - 4.5f * d.T * d.T : 0; }
 
         public void Draw(float dt, Camera cam)
         {
-            Vector3 cp = cam.transform.position, cf = cam.transform.forward; Drawn = 0; if (Probe.NoCrowd) return;
+            Vector3 cp = cam.transform.position, cf = cam.transform.forward; Drawn = 0; if (Probe.NoCrowd) return; Vector3 heroAt = new Vector3(s.Pos.x, 1.1f, s.Pos.y) - cp; float heroD = heroAt.magnitude; heroAt /= Mathf.Max(heroD, .01f);
             for (int i = 0; i < s.EN; i++)
             {
                 ref var e = ref s.E[i]; var k = c[e.Type]; Vector3 p = new Vector3(e.Pos.x, s.Map.Height(e.Pos.x, e.Pos.y), e.Pos.y);
@@ -32,15 +35,18 @@ namespace Night
                 string clip = "Move"; float t = e.Anim * (e.Type == 4 || e.Champion ? 0.9f : 1); bool boss = e.Type == 4;
                 if (boss && e.Mode == 3) clip = "Charge"; else if (e.Atk > 0 || (boss && e.Mode == 4)) { clip = "Attack"; t = boss && e.Mode == 4 ? e.ModeT * 0.6f : e.Atk; }
                 var kc = Clip(k, clip); if (clip == "Attack") t = t / s.B.enemies[e.Type].attack * kc.length;
-                Vector4 look = Tint(e.Id, e.Champion); float near = (p + Vector3.up * 1.2f - cp).magnitude; if (near < 3.2f && !boss) { if (near < 1.5f) continue; look.w = Mathf.InverseLerp(3.2f, 1.5f, near) * .95f; } // do not hide the hero behind a zombie at the lens
-                draw[e.Type].Add(Matrix4x4.TRS(p, Quaternion.Euler(0, e.Yaw, 0), Vector3.one * e.Scale), Row(kc, t, e.Flash * (e.Type == 2 ? .22f : .5f)), look); Drawn++;
+                if (boss && Entrance > 0) { clip = "Attack"; kc = Clip(k, clip); t = Mathf.Clamp01((1 - Entrance) * 1.5f - .25f) * kc.length * .55f; }
+                Vector4 look = Tint(e.Id, e.Champion); float tall = k.height * e.Scale; Vector3 mid = p + Vector3.up * Mathf.Min(tall * .55f, cp.y) - cp; float along = Vector3.Dot(mid, heroAt), off = (mid - heroAt * Mathf.Clamp(along, 0, heroD)).magnitude, wide = tall * .3f + .25f; // whoever stands between the lens and her turns to glass
+                float hide = Entrance > 0 ? 0 : Mathf.Max(Mathf.InverseLerp(wide, wide * .55f, off) * Mathf.InverseLerp(heroD - .5f, heroD - 1.3f, along) * (boss ? .72f : .78f), Mathf.InverseLerp(wide + 2.1f, wide + .9f, mid.magnitude)); if (Entrance > 0 && !boss && (along > 0 && mid.magnitude < 6 || s.BossIndex >= 0 && (e.Pos - s.E[s.BossIndex].Pos).sqrMagnitude < 9)) continue; if (hide > .97f && !boss) continue; look.w = -Mathf.Min(hide, boss ? .8f : 1);
+                float hit = e.Flash * e.Flash, bend = Mathf.Min(e.Push.magnitude * 5, 26); var turn = Quaternion.Euler(0, e.Yaw, 0); if (bend > 1) turn = Quaternion.AngleAxis(bend, new Vector3(e.Push.y, 0, -e.Push.x)) * turn; if (boss && Entrance > 0) turn = Quaternion.Euler(0, EntranceYaw, 0);
+                draw[e.Type].Add(Matrix4x4.TRS(p, turn, Vector3.one * e.Scale * (1 + hit * (boss ? .015f : .06f))), Row(kc, t, hit * (boss ? .3f : e.Type == 2 ? .6f : .9f)), look); Drawn++;
             }
             for (int i = dead.Count - 1; i >= 0; i--)
             {
                 var d = dead[i]; d.T += dt; var k = c[d.Type]; var kc = Clip(k, "Death"); float hold = kc.length + 0.25f, fade = d.Type == 4 ? 2.5f : 0.7f;
                 if (d.T > hold + fade) { dead[i] = dead[dead.Count - 1]; dead.RemoveAt(dead.Count - 1); continue; }
-                dead[i] = d; Vector4 look = Tint(i, d.Champ); look.w = Mathf.Clamp01((d.T - hold) / fade);
-                draw[d.Type].Add(Matrix4x4.TRS(new Vector3(d.Pos.x, s.Map.Height(d.Pos.x, d.Pos.y), d.Pos.y), Quaternion.Euler(0, d.Yaw, 0), Vector3.one * d.Scale), Row(kc, d.T, Mathf.Clamp01(1 - d.T * 8)), look);
+                d.Vel *= Mathf.Exp(-(d.T < d.Up / 4.5f ? 1.5f : 7) * dt); s.Map.Move(ref d.Pos, d.Vel * dt, .3f); d.Yaw += d.Spin * dt * Mathf.Exp(-3 * d.T); dead[i] = d; Vector4 look = Tint(i, d.Champ); look.w = Mathf.Clamp01((d.T - hold) / fade);
+                draw[d.Type].Add(Matrix4x4.TRS(new Vector3(d.Pos.x, s.Map.Height(d.Pos.x, d.Pos.y) + Hop(ref d), d.Pos.y), Quaternion.Euler(0, d.Yaw, 0), Vector3.one * d.Scale), Row(kc, d.T, Mathf.Clamp01(1 - d.T * 12)), look);
             }
             foreach (var b in draw) b.Flush();
         }

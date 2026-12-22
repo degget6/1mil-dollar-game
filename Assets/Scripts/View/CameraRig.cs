@@ -5,26 +5,45 @@ namespace Night
     // Orbit camera behind the hero. Walls are read from the city grid, so it never needs physics.
     public class CameraRig
     {
-        public readonly Camera Cam; readonly Sim s; public float Yaw, Pitch = 14, Shake, Kick; float dist = 7, seed, lift; Vector3 focus; public static float Sens = 1;
+        public readonly Camera Cam; readonly Sim s; public float Yaw, Pitch = 17, Shake, Kick; float dist = 7, seed, lift, boss, crowd, looked; Vector3 focus; public static float Sens = 1;
+        public const float IntroLength = 3.2f; public float IntroT; Vector2 star; // the Mayor's entrance
         public CameraRig(Camera c, Sim sim) { Cam = c; s = sim; focus = Focus(); }
         Vector3 Focus() => new Vector3(s.Pos.x, 1.75f, s.Pos.y);
-        public void Look(Vector2 d) { Yaw += d.x * Sens; Pitch = Mathf.Clamp(Pitch - d.y * Sens, -4, 52); }
+        public void Look(Vector2 d) { Yaw += d.x * Sens; Pitch = Mathf.Clamp(Pitch - d.y * Sens, -4, 52); if (d.sqrMagnitude > .02f) looked = 1; }
         public void Update(float dt)
         {
-            focus = Vector3.Lerp(focus, Focus(), 1 - Mathf.Exp(-16 * dt)); if ((focus - Focus()).sqrMagnitude > 60) focus = Focus();
-            float ya = Yaw * Mathf.Deg2Rad, room = s.Map.Ray(new Vector2(focus.x, focus.z), new Vector2(-Mathf.Sin(ya), -Mathf.Cos(ya)), 6, CityMap.Tall); // little room behind her: look from above instead of from her shoulder
-            lift = Mathf.Lerp(lift, Mathf.Clamp01((5 - room) / 3.8f), 1 - Mathf.Exp(-5 * dt)); var rot = Quaternion.Euler(Mathf.Lerp(Pitch, Mathf.Max(Pitch, 66), lift), Yaw, 0); Vector3 back = rot * Vector3.back; Vector2 flat = new Vector2(back.x, back.z); float fl = flat.magnitude, want = 6.6f + Pitch * .035f;
+            if (IntroT > 0) { Intro(dt); return; }
+            // The Mayor is five metres tall: step back, look from above, slowly turn so that both stay in the picture unless the player is looking around.
+            bool fight = s.BossIndex >= 0; Vector2 to = fight ? s.E[s.BossIndex].Pos - s.Pos : default; float away = to.magnitude; looked = Mathf.MoveTowards(looked, 0, dt * .8f); boss = Mathf.MoveTowards(boss, fight ? Mathf.InverseLerp(30, 18, away) : 0, dt * .9f);
+            if (fight && away > .5f) { float off = Mathf.DeltaAngle(Yaw, Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg), over = Mathf.Abs(off) - 38; if (over > 0) Yaw += Mathf.Sign(off) * Mathf.Min(over * 2.2f, 130) * boss * (1 - looked) * dt; }
+            int near = 0; for (int i = 0; i < s.EN; i++) if ((s.E[i].Pos - s.Pos).sqrMagnitude < 90) near++; crowd = Mathf.Lerp(crowd, Mathf.InverseLerp(8, 45, near), 1 - Mathf.Exp(-.8f * dt));
+            Vector3 aim = Focus(); if (fight) { Vector2 k = Vector2.ClampMagnitude(to * .22f, 2.2f) * boss; aim += new Vector3(k.x, .5f * boss, k.y); }
+            focus = Vector3.Lerp(focus, aim, 1 - Mathf.Exp(-(boss > .1f ? 8 : 16) * dt)); if ((focus - aim).sqrMagnitude > 60) focus = aim;
+            float pitch = Mathf.Min(52, Pitch + 5 * crowd * (1 - boss) + 5 * boss), ya = Yaw * Mathf.Deg2Rad, room = s.Map.Ray(new Vector2(focus.x, focus.z), new Vector2(-Mathf.Sin(ya), -Mathf.Cos(ya)), 6, CityMap.Tall); // little room behind her: look from above instead of from her shoulder
+            lift = Mathf.Lerp(lift, Mathf.Clamp01((5 - room) / 3.8f), 1 - Mathf.Exp(-5 * dt)); var rot = Quaternion.Euler(Mathf.Lerp(pitch, Mathf.Max(pitch, 66), lift), Yaw, 0); Vector3 back = rot * Vector3.back; Vector2 flat = new Vector2(back.x, back.z); float fl = flat.magnitude, want = 6.1f + pitch * .035f + 1.1f * crowd * (1 - boss) + 2.3f * boss;
             Vector3 side = rot * Vector3.right * .55f; Vector2 f2 = new Vector2(focus.x, focus.z);
             if (fl > .05f)
             {
                 float free = Mathf.Min(s.Map.Ray(f2, flat / fl, want * fl + .6f, CityMap.Tall), s.Map.Ray(f2 + new Vector2(side.x, side.z), flat / fl, want * fl + .6f, CityMap.Tall)) - .45f; want = Mathf.Clamp(free / fl, .9f, want);
             }
             dist = want < dist ? Mathf.Lerp(dist, want, 1 - Mathf.Exp(-25 * dt)) : Mathf.Lerp(dist, want, 1 - Mathf.Exp(-4 * dt));
-            Vector3 p = focus + back * dist + side * Mathf.Clamp01(dist / 4); p.y = Mathf.Max(.35f, p.y);
-            seed += dt * 27; Shake = Mathf.MoveTowards(Shake, 0, dt * (Shake * 5 + .3f)); Kick = Mathf.Lerp(Kick, 0, 1 - Mathf.Exp(-7 * dt)); float k = Shake * Shake;
-            Vector3 n = new Vector3(Mathf.PerlinNoise(seed, 0) - .5f, Mathf.PerlinNoise(0, seed) - .5f, Mathf.PerlinNoise(seed, seed) - .5f);
-            Cam.transform.SetPositionAndRotation(p + rot * new Vector3(n.x, n.y, 0) * k * 1.2f, rot * Quaternion.Euler(n.y * k * 9, n.x * k * 9, n.z * k * 8)); Cam.fieldOfView = 60 + Kick * 9;
+            Vector3 p = focus + back * dist + side * Mathf.Clamp01(dist / 4); p.y = Mathf.Max(.35f, p.y); Kick = Mathf.Lerp(Kick, 0, 1 - Mathf.Exp(-7 * dt)); Put(p, rot, 60 + Kick * 9, dt);
         }
+        void Put(Vector3 p, Quaternion rot, float fov, float dt)
+        {
+            seed += dt * 27; Shake = Mathf.MoveTowards(Shake, 0, dt * (Shake * 5 + .3f)); float k = Shake * Shake; Vector3 n = new Vector3(Mathf.PerlinNoise(seed, 0) - .5f, Mathf.PerlinNoise(0, seed) - .5f, Mathf.PerlinNoise(seed, seed) - .5f);
+            Cam.transform.SetPositionAndRotation(p + rot * new Vector3(n.x, n.y, 0) * k * 1.2f, rot * Quaternion.Euler(n.y * k * 9, n.x * k * 9, n.z * k * 8)); Cam.fieldOfView = fov;
+        }
+        public void StartIntro() { if (s.BossIndex < 0) return; IntroT = IntroLength; star = s.E[s.BossIndex].Pos; Shake = 0; }
+        // Low in front of him, slowly rising past his face, then cut back to the player who already looks his way.
+        void Intro(float dt)
+        {
+            IntroT -= dt; float k = 1 - Mathf.Clamp01(IntroT / IntroLength); Vector2 d = (s.Pos - star).normalized; float best = -1, face = 0;
+            for (int i = 0; i < 12; i++) { float a = Mathf.Atan2(d.x, d.y) + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * .5f, r = s.Map.Ray(star, new Vector2(Mathf.Sin(a), Mathf.Cos(a)), 9, CityMap.Tall); if (r > best + .5f) { best = r; face = a; } }
+            IntroYaw = face * Mathf.Rad2Deg; face += Mathf.Lerp(-.22f, .16f, k); float far = Mathf.Min(best - .6f, Mathf.Lerp(7.6f, 6.3f, k)); Vector3 p = new Vector3(star.x + Mathf.Sin(face) * far, Mathf.Lerp(.9f, 2.1f, k), star.y + Mathf.Cos(face) * far), at = new Vector3(star.x, 2.9f, star.y);
+            Put(p, Quaternion.LookRotation(at - p), 48, dt); if (IntroT <= 0) { Yaw = Mathf.Atan2(-d.x, -d.y) * Mathf.Rad2Deg; boss = 1; focus = Focus(); dist = 10; }
+        }
+        public float IntroYaw;
         // Menu shot: heroine on the right, close, the moon behind her.
         public void Portrait(float t, float moonYaw)
         {

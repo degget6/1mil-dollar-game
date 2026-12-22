@@ -20,7 +20,7 @@ Shader "Night/Crowd"
         float _Glow, _Rim, _OutlineWidth, _Flash;
     CBUFFER_END
     TEXTURE2D(_PosTex); TEXTURE2D(_NrmTex);
-    // _Anim: row a, row b, blend, hit flash. _Look: rgb tint, a = dissolve 0..1
+    // _Anim: row a, row b, blend, hit flash. _Look: rgb tint, a = dissolve 0..1, below 0 = see-through amount
     UNITY_INSTANCING_BUFFER_START(Props)
         UNITY_DEFINE_INSTANCED_PROP(float4, _Anim)
         UNITY_DEFINE_INSTANCED_PROP(float4, _Look)
@@ -39,7 +39,7 @@ Shader "Night/Crowd"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         Pass
         {
-            Name "Forward" Tags { "LightMode"="UniversalForward" }
+            Name "Forward" Tags { "LightMode"="UniversalForward" } AlphaToMask On
             HLSLPROGRAM
             #pragma vertex V
             #pragma fragment F
@@ -58,25 +58,25 @@ Shader "Night/Crowd"
             {
                 float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.ws);
                 float3 alb = SRGBToLin(i.col.rgb) * _BaseColor.rgb * i.look.rgb;
-                float dis = BrushWS(i.ws * 3, n) - i.look.a * 1.1; clip(dis); clip(BrushUV(i.pos.xy * 0.11) + 0.12 - InTheWay(i.ws, 1.15) * 0.92);
+                float gone = max(i.look.a, 0), see = SmoothAlpha(1 + min(i.look.a, 0), i.pos.xy), dis = BrushWS(i.ws * 3, n) - gone * 1.1; clip(min(dis, see - 0.02));
                 float glow = saturate(1 - i.col.a * 2.5), gloss = saturate(1 - abs(i.col.a - 0.5) * 4);
                 float3 c = NightLit(alb, i.ws, n, v, TransformWorldToShadowCoord(i.ws), gloss, BrushWS(i.ws * 1.3, n), _Rim);
                 c = lerp(c, alb * _Glow, glow);
-                c = lerp(c, _FlashColor.rgb * 1.6, i.flash);
-                c += step(dis, 0.07) * step(0.001, i.look.a) * float3(0.8, 2.2, 0.25) * step(3.3, distance(GetCameraPositionWS(), i.ws));
-                return half4(MixFog(c, i.fog), 1);
+                float edge = 1 - saturate(dot(n, v)); c = lerp(c, c * 0.7 + _FlashColor.rgb * (0.06 + 0.9 * smoothstep(0.4, 0.8, edge)), i.flash); // a hit lights the edges, the body keeps its colours
+                c += step(dis, 0.07) * step(0.001, gone) * float3(0.8, 2.2, 0.25) * step(3.3, distance(GetCameraPositionWS(), i.ws));
+                return half4(MixFog(c, i.fog), see);
             }
             ENDHLSL
         }
         Pass
         {
-            Name "Outline" Tags { "LightMode"="SRPDefaultUnlit" } Cull Front
+            Name "Outline" Tags { "LightMode"="SRPDefaultUnlit" } Cull Front AlphaToMask On
             HLSLPROGRAM
             #pragma vertex V
             #pragma fragment F
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
-            struct I { float4 pos : SV_POSITION; float fog : TEXCOORD0; float dis : TEXCOORD1; float3 ws : TEXCOORD2; };
+            struct I { float4 pos : SV_POSITION; float fog : TEXCOORD0; float dis : TEXCOORD1; };
             I V(A a)
             {
                 UNITY_SETUP_INSTANCE_ID(a); Pose(a);
@@ -84,9 +84,9 @@ Shader "Night/Crowd"
                 float3 nc = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldNormal(a.n));
                 float w = _OutlineWidth * min(o.pos.w, 14) * _ScreenParams.y / 1080.0;
                 o.pos.xy += normalize(nc.xy + 1e-5) * w * 2 / _ScreenParams.xy * step(0.01, _OutlineWidth);
-                o.fog = ComputeFogFactor(o.pos.z); o.ws = TransformObjectToWorld(a.pos.xyz); o.dis = UNITY_ACCESS_INSTANCED_PROP(Props, _Look).a; return o;
+                o.fog = ComputeFogFactor(o.pos.z); o.dis = UNITY_ACCESS_INSTANCED_PROP(Props, _Look).a; return o;
             }
-            half4 F(I i) : SV_Target { clip(0.05 - i.dis); clip(BrushUV(i.pos.xy * 0.11) + 0.12 - saturate(InTheWay(i.ws, 1.5) * 3) * 1.2); return half4(MixFog(_OutlineColor.rgb, i.fog), 1); }
+            half4 F(I i) : SV_Target { float see = 1 + min(i.dis, 0) * 3; clip(min(0.05 - i.dis, see - 0.02)); return half4(MixFog(_OutlineColor.rgb, i.fog), see); }
             ENDHLSL
         }
         Pass
