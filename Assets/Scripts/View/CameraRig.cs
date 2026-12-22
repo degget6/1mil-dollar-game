@@ -5,7 +5,7 @@ namespace Night
     // Orbit camera behind the hero. Walls are read from the city grid, so it never needs physics.
     public class CameraRig
     {
-        public readonly Camera Cam; readonly Sim s; public float Yaw, Pitch = 17, Shake, Kick; float dist = 7, seed, lift, steep = 66, boss, crowd, looked; Vector3 focus; public static float Sens = 1; float rise, dip = 9, dipBy; public void Land(float v) { dip = 0; dipBy = Mathf.Clamp(v * .011f, .05f, .17f); }
+        public readonly Camera Cam; readonly Sim s; public float Yaw, Pitch = 17, Shake, Kick; float dist = 7, seed, lift, steep = 66, boss, crowd, looked; Vector3 focus; public static float Sens = 1; public static int Tremor = 2; static float Calm => Tremor == 2 ? 1 : Tremor * .4f; /* the setting: 2 on, 1 weak, 0 off */ float tired, rise, dip = 9, dipBy; public void Land(float v) { dip = 0; dipBy = Mathf.Clamp(v * .011f, .05f, .17f); }
         public const float IntroLength = 3.2f; public float IntroT; Vector2 star; // the Mayor's entrance
         public CameraRig(Camera c, Sim sim) { Cam = c; s = sim; focus = Focus(); }
         Vector3 Focus() => new Vector3(s.Pos.x, 1.75f, s.Pos.y);
@@ -30,11 +30,11 @@ namespace Night
             }
             dist = want < dist ? Mathf.Lerp(dist, want, 1 - Mathf.Exp(-25 * dt)) : Mathf.Lerp(dist, want, 1 - Mathf.Exp(-4 * dt));
             // follows a jump late and only a third of the way, so her height is seen; a small nod when she lands
-            Vector3 p = focus + back * dist + side * Mathf.Clamp01(dist / 4); p.y = Mathf.Max(.35f, p.y + rise - (dip < 1 ? dipBy * Mathf.Sin(Mathf.PI * Mathf.Sqrt(dip)) : 0)); Kick = Mathf.Lerp(Kick, 0, 1 - Mathf.Exp(-7 * dt)); Put(p, rot, 60 + Kick * 9, dt);
+            Vector3 p = focus + back * dist + side * Mathf.Clamp01(dist / 4); p.y = Mathf.Max(.35f, p.y + rise - (dip < 1 ? dipBy * Calm * Mathf.Sin(Mathf.PI * Mathf.Sqrt(dip)) : 0)); Kick = Mathf.Lerp(Kick, 0, 1 - Mathf.Exp(-7 * dt)); Put(p, rot, 60 + Kick * 9 * Calm, dt);
         }
         void Put(Vector3 p, Quaternion rot, float fov, float dt)
         {
-            seed += dt * 27; Shake = Mathf.MoveTowards(Shake, 0, dt * (Shake * 5 + .3f)); float k = Shake * Shake; Vector3 n = new Vector3(Mathf.PerlinNoise(seed, 0) - .5f, Mathf.PerlinNoise(0, seed) - .5f, Mathf.PerlinNoise(seed, seed) - .5f);
+            seed += dt * 27; tired = Mathf.Lerp(tired, Shake > .1f ? 1 : 0, 1 - Mathf.Exp(-.6f * dt)); Shake = Mathf.MoveTowards(Shake, 0, dt * (Shake * 7 + .4f)); float k = Shake * Shake * Calm; Vector3 n = new Vector3(Mathf.PerlinNoise(seed, 0) - .5f, Mathf.PerlinNoise(0, seed) - .5f, Mathf.PerlinNoise(seed, seed) - .5f);
             Cam.transform.SetPositionAndRotation(p + rot * new Vector3(n.x, n.y, 0) * k * 1.2f, rot * Quaternion.Euler(n.y * k * 9, n.x * k * 9, n.z * k * 8)); Cam.fieldOfView = fov;
         }
         // At the counter: the keeper stands on the left, the shelf with upgrades covers the right side.
@@ -60,6 +60,7 @@ namespace Night
             var rot = Quaternion.Euler(-3.5f, moonYaw - 9 + Mathf.Sin(t * .25f) * 4, 0); Vector3 at = new Vector3(s.Pos.x, s.Map.Height(s.Pos.x, s.Pos.y) + 1.12f, s.Pos.y); Cam.fieldOfView = 42;
             Cam.transform.SetPositionAndRotation(at + rot * new Vector3(-1.05f, .02f, -3.5f), rot);
         }
-        public void Hit(float v) => Shake = Mathf.Min(1, Mathf.Max(Shake, v));
+        // The longer it has been shaking, the less a small blow adds: a big crowd full of explosions stays readable, a boss is still felt.
+        public void Hit(float v) => Shake = Mathf.Max(Shake, Mathf.Min(.85f, v - .35f * tired));
     }
 }
