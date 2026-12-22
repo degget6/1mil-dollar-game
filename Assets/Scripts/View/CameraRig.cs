@@ -27,7 +27,7 @@ namespace Night
         // Menu shot: heroine on the right, close, the moon behind her.
         public void Portrait(float t, float moonYaw)
         {
-            var rot = Quaternion.Euler(-3.5f, moonYaw + Mathf.Sin(t * .25f) * 5, 0); Vector3 at = new Vector3(s.Pos.x, s.Map.Height(s.Pos.x, s.Pos.y) + 1.12f, s.Pos.y); Cam.fieldOfView = 42;
+            var rot = Quaternion.Euler(-3.5f, moonYaw - 9 + Mathf.Sin(t * .25f) * 4, 0); Vector3 at = new Vector3(s.Pos.x, s.Map.Height(s.Pos.x, s.Pos.y) + 1.12f, s.Pos.y); Cam.fieldOfView = 42;
             Cam.transform.SetPositionAndRotation(at + rot * new Vector3(-1.05f, .02f, -3.5f), rot);
         }
         public void Hit(float v) => Shake = Mathf.Min(1, Mathf.Max(Shake, v));

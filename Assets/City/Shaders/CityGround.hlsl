@@ -1,0 +1,78 @@
+float Line(float d, float w, float aa) { return smoothstep(w + aa, w - aa, d); }
+half4 F(I i) : SV_Target
+{
+    float3 n = normalize(i.n); float3 toCam = GetCameraPositionWS() - i.ws; float dist = length(toCam); float3 v = toCam / dist;
+    float2 w = i.ws.xz; int type = (int)round(i.a.x);
+    float aa = max(fwidth(w.x), fwidth(w.y)) * 0.75, near = saturate(1.3 - aa * 9);
+    float br = BrushUV(w * 0.55), brF = BrushUV(w * 2.1 + 3), big = NNoise(w * 0.13), mid = NNoise(w * 0.45 + 11);
+    float3 base = SRGBToLin(i.col.rgb), alb = base; float wet = 0;
+    if (n.y > 0.5)
+    {
+        if (type == 0 || type == 5)
+        {
+            float3 asph = type == 0 ? base : SRGBToLin(float3(0.27, 0.265, 0.37));
+            asph *= 0.72 + 0.34 * br + 0.26 * mid;
+            asph *= lerp(float3(0.92, 0.95, 1.12), float3(1.12, 0.98, 0.98), big);
+            float cr = abs(NNoise(w * 0.7 + 4) - 0.5) + abs(NNoise(w * 2.3) - 0.5) * 0.35;
+            asph *= 1 - 0.4 * near * smoothstep(0.035, 0.01, cr) * step(0.55, big);
+            float patch_ = smoothstep(0.62, 0.64, NNoise(floor(w * 0.25) * 3.7)) * 0.16; asph *= 1 - patch_;
+            wet = smoothstep(0.60, 0.70, NNoise(w * 0.21 + 31) * 0.75 + mid * 0.25 + (brF - 0.5) * 0.10);
+            alb = asph;
+            if (type == 5) { float worn = smoothstep(0.30, 0.48, brF * 0.6 + mid * 0.4 + 0.06); alb = lerp(asph, base * (0.8 + 0.35 * brF), worn * 0.92); wet *= 0.5; }
+        }
+        else if (type == 1 || type == 6)
+        {
+            float2 sz = type == 1 ? float2(1.2, 0.8) : float2(0.42, 0.3);
+            float2 q = w / sz; q.x += 0.5 * fmod(abs(floor(q.y)), 2);
+            float2 f = abs(frac(q) - 0.5) * sz; float hh = NHash(floor(q) + 2.7);
+            float gap = max(Line(sz.x * 0.5 - f.x, 0.022, aa), Line(sz.y * 0.5 - f.y, 0.022, aa));
+            float det = type == 1 ? near : saturate(1.2 - aa * 14);
+            alb *= (0.78 + 0.3 * br + 0.14 * brF) * lerp(1, 0.82 + 0.36 * hh, det);
+            alb *= lerp(float3(0.93, 0.95, 1.1), float3(1.1, 1, 0.95), mid);
+            alb *= 1 - 0.42 * gap * det;
+            wet = 0.8 * smoothstep(0.66, 0.74, NNoise(w * 0.24 + 57) * 0.75 + mid * 0.25);
+        }
+        else if (type == 2)
+        {   // square: fan paving round the monument, a compass of light stone
+            float r = length(w), an = atan2(w.y, w.x);
+            float ring = r / 1.1, rid = floor(ring), cnt = max(6, floor(rid * 4.4));
+            float2 q = float2((an / 6.28318 + 0.5) * cnt + rid * 0.5, ring); float2 f = abs(frac(q) - 0.5);
+            float hh = NHash(floor(q) + 0.7);
+            float gap = max(Line((0.5 - f.x) * r * 6.28318 / cnt, 0.03, aa), Line((0.5 - f.y) * 1.1, 0.03, aa));
+            float star = abs(frac(an / 0.785398 + 0.5) - 0.5) * 0.785398 * r;
+            float ray = Line(star, lerp(1.5, 0.05, saturate((r - 7) / 15)), 0.03 + aa) * step(7, r) + Line(abs(r - 23), 0.5, aa) + Line(abs(r - 8), 0.35, aa);
+            alb = lerp(base, SRGBToLin(float3(0.66, 0.50, 0.50)), saturate(ray) * 0.75);
+            alb *= (0.76 + 0.34 * br + 0.14 * brF) * lerp(1, 0.84 + 0.32 * hh, near) * (1 - 0.42 * gap * near);
+            wet = 0.8 * smoothstep(0.64, 0.72, NNoise(w * 0.2 + 77) * 0.75 + mid * 0.25);
+        }
+        else if (type == 3)
+        {
+            float bl = NNoise(float2(w.x * 6 + w.y * 1.5, w.y * 2.2)), b2 = NNoise(float2(w.x * 13 - w.y * 3, w.y * 5));
+            alb *= 0.55 + 0.5 * br + 0.45 * lerp(0.5, bl, near) + 0.2 * b2 * near;
+            alb = lerp(alb, alb * float3(1.7, 1.25, 0.6), smoothstep(0.55, 0.8, mid) * 0.6);
+        }
+        else if (type == 4) alb *= 0.62 + 0.4 * br + 0.25 * mid + 0.2 * brF;
+        else if (type == 7) { alb *= 0.8 + 0.3 * br + 0.12 * brF; wet = 0.6 * smoothstep(0.68, 0.76, NNoise(w * 0.24 + 5) * 0.75 + mid * 0.25); }
+        else if (type == 8) wet = 1;
+    }
+    else alb *= 0.75 + 0.5 * br;
+    alb = lerp(alb, alb * float3(0.5, 0.52, 0.62), wet * 0.8);
+    float ao = n.y > 0.5 ? ShadeAt(i.ws, 0).r : 0.8;
+    alb *= lerp(0.42, 1, ao);
+    float3 c = CityLit(alb, i.ws, n, v, 0, br);
+    if (wet > 0.01)
+    {   // fake mirror: sky glow, the moon road and lamp light pulled away from the camera
+        float2 rip = (float2(NNoise(w * 3.1 + _Time.y * 0.25), NNoise(w * 3.1 + 19 - _Time.y * 0.2)) - 0.5) * (type == 8 ? 0.22 : 0.07);
+        float3 r = reflect(-v, normalize(float3(rip.x, 1, rip.y)));
+        float2 away = normalize(-toCam.xz + 1e-4) ;
+        float3 ref = lerp(float3(0.26, 0.11, 0.15), float3(0.045, 0.035, 0.12), saturate(r.y * 1.7)) * 0.85;
+        float2 md = normalize(_MoonDir.xz); float ang = dot(normalize(r.xz), md);
+        float open = 0.25 + 0.75 * smoothstep(0.985, 0.999, ang);
+        ref += float3(1, 0.8, 0.45) * 0.75 * smoothstep(0.990, 0.998, ang) * smoothstep(0.02, 0.2, r.y) * smoothstep(0.62, 0.42, r.y) * open;
+        float3 l = 0; [unroll] for (int k = 0; k < 4; k++) l += SAMPLE_TEXTURE2D_LOD(_LampMap, sampler_LampMap, MapUV(w + away * (0.8 + k * 2.1) + rip * 9), 0).rgb * (1 - k * 0.2);
+        ref += l * 0.16;
+        float fr = lerp(0.35, 1, pow(1 - saturate(v.y), 2.5));
+        c += ref * wet * fr;
+    }
+    return half4(MixFog(c, i.fog), 1);
+}

@@ -32,7 +32,7 @@ namespace Night
                 string clip = "Move"; float t = e.Anim * (e.Type == 4 || e.Champion ? 0.9f : 1); bool boss = e.Type == 4;
                 if (boss && e.Mode == 3) clip = "Charge"; else if (e.Atk > 0 || (boss && e.Mode == 4)) { clip = "Attack"; t = boss && e.Mode == 4 ? e.ModeT * 0.6f : e.Atk; }
                 var kc = Clip(k, clip); if (clip == "Attack") t = t / s.B.enemies[e.Type].attack * kc.length;
-                Vector4 look = Tint(e.Id, e.Champion); 
+                Vector4 look = Tint(e.Id, e.Champion); float near = (p + Vector3.up * 1.2f - cp).magnitude; if (near < 3.2f && !boss) { if (near < 1.5f) continue; look.w = Mathf.InverseLerp(3.2f, 1.5f, near) * .95f; } // do not hide the hero behind a zombie at the lens
                 draw[e.Type].Add(Matrix4x4.TRS(p, Quaternion.Euler(0, e.Yaw, 0), Vector3.one * e.Scale), Row(kc, t, e.Flash * 0.75f), look); Drawn++;
             }
             for (int i = dead.Count - 1; i >= 0; i--)

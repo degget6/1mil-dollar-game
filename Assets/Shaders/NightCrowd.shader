@@ -63,7 +63,7 @@ Shader "Night/Crowd"
                 float3 c = NightLit(alb, i.ws, n, v, TransformWorldToShadowCoord(i.ws), gloss, BrushWS(i.ws * 1.3, n), _Rim);
                 c = lerp(c, alb * _Glow, glow);
                 c = lerp(c, _FlashColor.rgb * 1.6, i.flash);
-                c += step(dis, 0.07) * step(0.001, i.look.a) * float3(0.8, 2.2, 0.25);
+                c += step(dis, 0.07) * step(0.001, i.look.a) * float3(0.8, 2.2, 0.25) * step(3.3, distance(GetCameraPositionWS(), i.ws));
                 return half4(MixFog(c, i.fog), 1);
             }
             ENDHLSL

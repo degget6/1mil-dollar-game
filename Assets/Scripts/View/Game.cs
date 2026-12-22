@@ -14,10 +14,9 @@ namespace Night
         public Camera Cam; public St State; public Sim Sim; public CameraRig Rig; public Hud Hud; public Texture2D MapTexture; public float EndAge; public bool Leaving; public bool Testing => probe != null;
         HeroView hero; CrowdView crowd; FxView fx; static bool skipTitle; float leaveT; bool leaveSkip; Probe probe;
 
-        float MoonYaw; // the run starts facing the moon
+        const float MoonYaw = 0; // the city generator puts the moon at the end of the north avenue
         void Awake()
         {
-            foreach (var l in FindObjectsByType<Light>()) if (l.type == LightType.Directional) MoonYaw = Mathf.Atan2(-l.transform.forward.x, -l.transform.forward.z) * Mathf.Rad2Deg;
             Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; CameraRig.Sens = PlayerPrefs.GetFloat("sens", 1); AudioHub.Boot();
             var bytes = Resources.Load<TextAsset>("citymap"); var map = bytes ? CityMap.Load(bytes.bytes) : TestMap.Make(); probe = Probe.Make(); var bal = Balance.Load();
             Sim = new Sim(bal, map, probe != null ? probe.Seed : Environment.TickCount); if (!Cam) Cam = Camera.main; Rig = new CameraRig(Cam, Sim); hero = new HeroView(Sim); crowd = new CrowdView(Sim); fx = new FxView(Sim, Rig, hero, crowd, transform); MapTexture = DrawMap(map);
@@ -48,7 +47,7 @@ namespace Night
             else probe?.Choices(real);
             if (over) { if (EndAge == 0) { AudioHub.Song("music_menu"); AudioHub.Play(Sim.Phase == Phase.Won ? "win" : "lose", .9f, 1, 0); } EndAge += real; }
             fx.Consume(); hero.Update(dt);
-            if (State == St.Title) Sim.Yaw = MoonYaw + 196; else if (over && EndAge > .5f) Rig.Yaw += real * 14;
+            if (State == St.Title) Sim.Yaw = MoonYaw + 182; else if (over && EndAge > .5f) Rig.Yaw += real * 14;
             bool free = State != St.Play || (Sim.Phase != Phase.Running && !(over && EndAge < 1.9f)); if (probe == null) { Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
         }
         void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (State == St.Title) Rig.Portrait(Time.unscaledTime, MoonYaw); else Rig.Update(real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); Hud.Update(real); probe?.Frame(this, crowd.Drawn); }
@@ -93,7 +92,7 @@ namespace Night
             string d = Arg("-probe", null); if (d == null) return null; Directory.CreateDirectory(d); var a = Environment.GetCommandLineArgs();
             return new Probe { dir = d, skill = (int)Num("-skill", 2), every = Num("-every", 20), speed = Num("-speed", 1), quit = Num("-quitat", 120), from = Num("-from", 0), Seed = (int)Num("-seed", 1), god = Array.IndexOf(a, "-god") >= 0, StayOnTitle = Array.IndexOf(a, "-title") >= 0 };
         }
-        public void Start(Game game) { g = game; bot = new Bot(g.Sim, skill, Seed); if (from > 0) g.Sim.Time = from; next = StayOnTitle ? 5 : 2; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
+        public void Start(Game game) { g = game; bot = new Bot(g.Sim, skill, Seed); if (from > 0) g.Sim.Time = from; next = StayOnTitle ? 5 : 3.5f; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
         public void Drive(float real, float dt)
         {
             int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { if (god) g.Sim.Hp = Mathf.Max(g.Sim.Hp, 60); g.Sim.Tick(speed * dt / n, bot.Step(speed * dt / n)); }

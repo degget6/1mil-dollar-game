@@ -1,0 +1,57 @@
+// Everything additive in one material: neon letters, halos round lamps, light cones.
+// uv0 = uv, kind (0 letters, 1 billboard halo, 2 cone, 3 flat soft quad), strength; uv1.x = halo size
+Shader "Night/CityGlow"
+{
+    Properties { _Glyphs("Letters: r sharp, g soft", 2D) = "black" {} }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent" }
+        Pass
+        {
+            Tags { "LightMode"="UniversalForward" }
+            Blend One One ZWrite Off Cull Off
+            HLSLPROGRAM
+            #pragma vertex V
+            #pragma fragment F
+            #pragma multi_compile_fog
+            #include "Assets/Shaders/NightToon.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                float4 _Glyphs_ST;
+            CBUFFER_END
+            TEXTURE2D(_Glyphs); SAMPLER(sampler_Glyphs);
+            struct A { float4 pos : POSITION; float3 n : NORMAL; float4 col : COLOR; float4 a : TEXCOORD0; float4 b : TEXCOORD1; };
+            struct I { float4 pos : SV_POSITION; float4 a : TEXCOORD0; float3 col : TEXCOORD1; float fog : TEXCOORD2; float3 ws : TEXCOORD3; float3 n : TEXCOORD4; };
+            I V(A a)
+            {
+                I o; o.ws = TransformObjectToWorld(a.pos.xyz);
+                if (a.a.z > 0.5 && a.a.z < 1.5)
+                {
+                    float3 r = UNITY_MATRIX_V[0].xyz, u = UNITY_MATRIX_V[1].xyz;
+                    o.ws += (r * a.a.x + u * a.a.y) * a.b.x + normalize(GetCameraPositionWS() - o.ws) * 0.35;
+                }
+                o.pos = TransformWorldToHClip(o.ws); o.a = a.a; o.col = SRGBToLin(a.col.rgb) * a.a.w; o.fog = ComputeFogFactor(o.pos.z); o.n = a.n; return o;
+            }
+            half4 F(I i) : SV_Target
+            {
+                float k; float3 c = i.col;
+                if (i.a.z < 0.5)
+                {
+                    float2 g = SAMPLE_TEXTURE2D(_Glyphs, sampler_Glyphs, i.a.xy).rg;
+                    float core = smoothstep(0.35, 0.6, g.r);
+                    c = c * (core * 1.25 + g.g * 0.55) + core * 0.22 * dot(c, 0.33); k = 1;
+                }
+                else if (i.a.z < 1.5) { float r = saturate(1 - length(i.a.xy)); k = r * r * r * 0.75 + r * 0.06 * step(0.35, r); }
+                else if (i.a.z < 2.5)
+                {
+                    float3 v = normalize(GetCameraPositionWS() - i.ws);
+                    float e = abs(dot(normalize(i.n), v)); k = e * e * (1 - i.a.y) * (1 - i.a.y) * (0.8 + 0.4 * BrushUV(i.ws.xy + i.ws.z));
+                }
+                else { float2 q = 1 - abs(i.a.xy * 2 - 1); k = smoothstep(0, 1, q.x) * smoothstep(0, 1, q.y); }
+                c *= k;
+                c = MixFogColor(c, 0, i.fog);
+                return half4(c, 1);
+            }
+            ENDHLSL
+        }
+    }
+}
