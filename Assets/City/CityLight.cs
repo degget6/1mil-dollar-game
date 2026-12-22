@@ -17,7 +17,18 @@ namespace Night.City
         public Color fog;
         public float fogStart = 60, fogEnd = 330;
 
+        [System.Serializable] public struct Patch { public int x, y; public Texture2D lamp, shade; }
+        public Patch[] bare = new Patch[0]; // the light round every shop as it is without the house
+
         void OnEnable() => Apply();
+
+        // The light without the shop houses, for good: copies, so that the files stay as they are.
+        public void Bare()
+        {
+            if (bare.Length == 0) return; Texture2D Copy(Texture2D t) { var c = new Texture2D(t.width, t.height, t.format, false, true) { name = t.name, wrapMode = t.wrapMode, filterMode = t.filterMode }; c.Apply(false, true); Graphics.CopyTexture(t, c); return c; }
+            lampMap = Copy(lampMap); shadeMap = Copy(shadeMap); foreach (var p in bare) { Graphics.CopyTexture(p.lamp, 0, 0, 0, 0, p.lamp.width, p.lamp.height, lampMap, 0, 0, p.x, p.y); Graphics.CopyTexture(p.shade, 0, 0, 0, 0, p.shade.width, p.shade.height, shadeMap, 0, 0, p.x, p.y); }
+            bare = new Patch[0]; Apply();
+        }
 
         public void Apply()
         {

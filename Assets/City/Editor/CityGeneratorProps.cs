@@ -19,7 +19,7 @@ namespace Night.City
         static Vector2 V2(float x, float z) => new Vector2(x, z);
         static Vector2 Dir(float yaw) => new Vector2(Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad));
         static float Yaw(Vector2 d) => Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
-        static Vector2 Off(Vector2 p, float yaw, float x, float z) { var f = Dir(yaw); return p + f * z + new Vector2(f.y, -f.x) * x; }
+        public static Vector2 Off(Vector2 p, float yaw, float x, float z) { var f = Dir(yaw); return p + f * z + new Vector2(f.y, -f.x) * x; }
         static float Ground(Vector2 p) => (map.At(p.x, p.y) & CityMap.Raised) != 0 ? K : 0;
 
         struct Lamp { public Vector2 p, dir; public Color col; public float r, k; }

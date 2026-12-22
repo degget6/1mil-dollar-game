@@ -24,7 +24,7 @@ namespace Night.City
             public Color ground = Asphalt; public float groundType; // street surface
         }
         static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel };
-        static Level level;
+        static Level level; static int levelId;
         public static string Suffix(int id) => id == 1 ? "" : id.ToString();
         public static string PrefabPath(int id) => $"{Dir_}/City{Suffix(id)}.prefab";
         public static string MapPath(int id) => $"Assets/Resources/citymap{Suffix(id)}.bytes";
@@ -53,9 +53,9 @@ namespace Night.City
         public static void Generate() => Generate(1);
         public static void Generate(int id)
         {
-            level = Levels[id - 1]; string data = $"{Dir_}/CityData{Suffix(id)}"; int cells = Mathf.RoundToInt(level.size / CityMap.Cell); Geo.Corner = level.min - Vector2.one * 15; Geo.Count = Mathf.CeilToInt((level.size + 30) / Geo.Chunk);
+            level = Levels[id - 1]; levelId = id; string data = $"{Dir_}/CityData{Suffix(id)}"; int cells = Mathf.RoundToInt(level.size / CityMap.Cell); Geo.Corner = level.min - Vector2.one * 15; Geo.Count = Mathf.CeilToInt((level.size + 30) / Geo.Chunk);
             Directory.CreateDirectory(Dir_); Directory.CreateDirectory("Assets/Resources");
-            g = new Geo(); map = new CityMap(cells, cells, level.min) { Spawn = level.spawn }; keep = new bool[cells * cells]; heights = new HeightMap { h = new float[cells * cells] }; movers = new List<Mover>(); gate = null; lights = new List<Lamp>(); shopNext = roofSign = carMax = carCount = 0;
+            void Fresh(bool without) { shopless = without; houses = new List<Geo>(); if (without) instead = new List<Geo>(); g = new Geo(); map = new CityMap(cells, cells, level.min) { Spawn = level.spawn }; keep = new bool[cells * cells]; heights = new HeightMap { h = new float[cells * cells] }; movers = new List<Mover>(); gate = null; lights = new List<Lamp>(); shopNext = roofSign = carMax = carCount = cyAd = 0; }
             var files = new Dictionary<string, (CityMeshes holder, Dictionary<string, UnityEngine.Object> pool)>();
             (CityMeshes holder, Dictionary<string, UnityEngine.Object> pool) File_(string path)
             {
@@ -69,11 +69,16 @@ namespace Night.City
             }
             var atlas = Keep_(BakeGlyphs(), "Letters", Dir_ + "/CityLetters.asset");
 
-            level.build();
-            int filled = CloseGaps(); PickPlaces(); SelfCheck();
-
+            // twice: first without the shops, to know the ground, the light and the way through where they stand
             var moonLight = Quaternion.Euler(38, 180 + 28, 0) * Vector3.forward; // light comes from the moon side, a little from the east
-            var (lamp, shade) = Bake(-moonLight); lamp = Keep_(lamp, "Lamp map", data + ".asset"); shade = Keep_(shade, "Shade map", data + ".asset");
+            Fresh(true); level.build(); CloseGaps(); var (bare, bareGeo, (bareLamp, bareShade)) = (map.Flags, g, Bake(-moonLight));
+            Fresh(false); level.build(); foreach (var k in g.Bufs.Keys.Union(bareGeo.Bufs.Keys)) if (!g.Bufs.TryGetValue(k, out var x) || !bareGeo.Bufs.TryGetValue(k, out var y) || !x.v.SequenceEqual(y.v) || !x.c.SequenceEqual(y.c)) throw new Exception("something outside the shops hangs on them: " + k);
+            int filled = CloseGaps(); PickPlaces(); for (int k = 0; k < bare.Length; k++) if (bare[k] != map.Flags[k]) map.Bare.Add((k, bare[k])); SelfCheck();
+            {   // the same rules without the shops
+                var with = map; map = CityMap.Load(with.Save()); map.DropShops(); if (!map.Flags.SequenceEqual(bare)) throw new Exception("the shops leave something on the grid"); SelfCheck(); map = with;
+            }
+
+            var (lamp, shade) = Bake(-moonLight); var patches = Patches(lamp, shade, bareLamp, bareShade); lamp = Keep_(lamp, "Lamp map", data + ".asset"); shade = Keep_(shade, "Shade map", data + ".asset");
 
             var mats = new Dictionary<Mat, Material>();
             foreach (var (m, sh) in new[] { (Mat.Prop, "Night/CityProp"), (Mat.Facade, "Night/Facade"), (Mat.Ground, "Night/CityGround"), (Mat.Glow, "Night/CityGlow"), (Mat.Skyline, "Night/Skyline") }) mats[m] = Material_("City " + m, sh);
@@ -92,12 +97,20 @@ namespace Night.City
                 // no BatchingStatic: the chunks are already merged and Unity would store every mesh twice
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic);
             }
-            foreach (var kv in parts) if (kv.Key.Item1 == Mat.Prop || kv.Key.Item1 == Mat.Small)
+            void Details(Dictionary<(Mat, int, int), GameObject> parts, bool alone = false) { foreach (var kv in parts) if (kv.Key.Item1 == Mat.Prop || kv.Key.Item1 == Mat.Small)
             {   // details of a chunk disappear with distance, trees and cars keep a cheap outline
                 var (m, cx, cz) = kv.Key; var l_ = kv.Value.AddComponent<LODGroup>(); l_.localReferencePoint = V3(Geo.Corner.x + (cx + 0.5f) * Geo.Chunk, 2, Geo.Corner.y + (cz + 0.5f) * Geo.Chunk); l_.size = 20; l_.fadeMode = LODFadeMode.CrossFade; l_.animateCrossFading = true;
                 float At_(float metres) => 20 * 2 / (2 * metres * Mathf.Tan(30 * Mathf.Deg2Rad)); // at the 60 degree game camera and lod bias 2 of the PC quality level
                 var lods = new List<LOD> { new LOD(At_(m == Mat.Prop ? 85 : 58), new Renderer[] { kv.Value.GetComponent<MeshRenderer>() }) }; if (m == Mat.Prop && parts.TryGetValue((Mat.Far, cx, cz), out var far)) lods.Add(new LOD(0.0001f, new Renderer[] { far.GetComponent<MeshRenderer>() })); l_.SetLODs(lods.ToArray());
+                if (alone) { l_.localReferencePoint = V3(Geo.Corner.x + (cx + 0.5f) * Geo.Chunk, 2, Geo.Corner.y + (cz + 0.5f) * Geo.Chunk); l_.size = Geo.Chunk; } // SetLODs measures the mesh itself: a small one would be gone much sooner than the full chunks round it
+            } }
+            Details(parts);
+            Transform Apart(string name, Geo b, bool on)
+            {   // not in the merged meshes and no occluder: ShopHouses.Hide switches it
+                var top = new GameObject(name).transform; top.SetParent(root.transform, false); var own = new Dictionary<(Mat, int, int), GameObject>(); foreach (var kv in b.Bufs) if (kv.Value.t.Count > 0) { var (m, cx, cz) = kv.Key; own[kv.Key] = Part($"{name} {m} {cx}{cz}", m, kv.Value, cx, cz, top); }
+                Details(own, true); top.gameObject.SetActive(on); return top;
             }
+            var shops = houses.Select((b, i) => Apart(ShopHouses.House + i, b, true)).ToArray(); for (int i = 0; i < instead.Count; i++) Apart(ShopHouses.Instead + i, instead[i], false);
             if (gate != null)
             {
                 int cx = Mathf.FloorToInt((gate.p.x - Geo.Corner.x) / Geo.Chunk), cz = Mathf.FloorToInt((gate.p.y - Geo.Corner.y) / Geo.Chunk); var top = new GameObject("Level door"); top.transform.SetParent(root.transform, false); top.transform.SetPositionAndRotation(V3(gate.p.x, 0, gate.p.y), Quaternion.Euler(0, gate.yaw, 0));
@@ -107,7 +120,7 @@ namespace Night.City
             }
             foreach (var mv in movers)
             {
-                int cx = Mathf.FloorToInt((mv.at.x - Geo.Corner.x) / Geo.Chunk), cz = Mathf.FloorToInt((mv.at.z - Geo.Corner.y) / Geo.Chunk); var top = new GameObject(mv.name); top.transform.SetParent(root.transform, false); top.transform.SetPositionAndRotation(mv.at, Quaternion.Euler(0, mv.yaw, 0));
+                int cx = Mathf.FloorToInt((mv.at.x - Geo.Corner.x) / Geo.Chunk), cz = Mathf.FloorToInt((mv.at.z - Geo.Corner.y) / Geo.Chunk); var top = new GameObject(mv.name); top.transform.SetParent(mv.shop < 0 ? root.transform : shops[mv.shop], false); top.transform.SetPositionAndRotation(mv.at, Quaternion.Euler(0, mv.yaw, 0));
                 Transform Body(Geo b, string n) { var t = new GameObject(n).transform; t.SetParent(top.transform, false); foreach (var kv in b.Bufs) if (kv.Value.t.Count > 0) Part($"{n} {kv.Key.Item1}", kv.Key.Item1, kv.Value, cx, cz, t); return t; }
                 var w = top.AddComponent<FerrisWheel>(); w.wheel = Body(mv.turn, mv.name + " turn"); w.axis = mv.axis; w.speed = mv.speed; var kinds = mv.cabins?.Select((c, i) => Body(c, $"{mv.name} cabin {i}")).ToArray();
                 w.cabins = (mv.hang ?? new Vector3[0]).Select((h, i) => { var k = kinds[i % kinds.Length]; var t = i < kinds.Length ? k : UnityEngine.Object.Instantiate(k, w.wheel); t.name = "Cabin " + i; t.SetParent(w.wheel, false); t.localPosition = h; return t; }).ToArray();
@@ -115,7 +128,7 @@ namespace Night.City
             foreach (var f in files.Values) foreach (var o in f.pool.Values) UnityEngine.Object.DestroyImmediate(o, true);
 
             var moon = new GameObject("Moon light"); moon.transform.SetParent(root.transform, false); moon.transform.rotation = Quaternion.LookRotation(moonLight); var l = moon.AddComponent<Light>(); l.type = LightType.Directional; l.color = C("#9db4ff"); l.intensity = 1.15f; l.shadows = LightShadows.Soft; l.shadowStrength = 1; l.shadowBias = 0.05f; l.shadowNormalBias = 0.4f;
-            var cl = root.AddComponent<CityLight>(); cl.lampMap = lamp; cl.shadeMap = shade; cl.mapST = new Vector4(level.min.x, level.min.y, 1 / level.size, 1 / level.size); cl.sky = sky; cl.moon = l; cl.moonDir = Quaternion.Euler(-MoonElevation, 0, 0) * Vector3.forward;
+            var cl = root.AddComponent<CityLight>(); cl.lampMap = lamp; cl.shadeMap = shade; cl.bare = patches.Select((q, i) => new CityLight.Patch { x = q.x, y = q.y, lamp = Keep_(q.lamp, "Lamp patch " + i, data + " Bare.asset"), shade = Keep_(q.shade, "Shade patch " + i, data + " Bare.asset") }).ToArray(); cl.mapST = new Vector4(level.min.x, level.min.y, 1 / level.size, 1 / level.size); cl.sky = sky; cl.moon = l; cl.moonDir = Quaternion.Euler(-MoonElevation, 0, 0) * Vector3.forward;
             cl.ambientSky = C("#7486bc") * 1.0f; cl.ambientSide = C("#667090") * 1.0f; cl.ambientGround = C("#4a4a56") * 1.0f; cl.fog = C("#3d3b60"); cl.fogStart = 60; cl.fogEnd = 340;
             level.mood?.Invoke(cl);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(id)); UnityEngine.Object.DestroyImmediate(root);
@@ -206,6 +219,23 @@ namespace Night.City
             var dir = new Vector2(toMoon.x, toMoon.z).normalized; float tan = toMoon.y / new Vector2(toMoon.x, toMoon.z).magnitude;
             for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { var q = new Vector2((i + 0.5f) * px + ox, (j + 0.5f) * px + oz); float top = 0; for (float t = 1.2f; t < 50; t += 0.6f) top = Mathf.Max(top, heights.At(q + dir * t) - t * tan); shade[j * N + i] = new Color(1 - bl[j * N + i], top / 64, 0, 1); }
             var st = new Texture2D(N, N, TextureFormat.RGHalf, false, true) { wrapMode = TextureWrapMode.Clamp }; st.SetPixels(shade); st.Apply(); return (lamp, st);
+        }
+
+        // The light where it differs without the shops: one small piece round each of them.
+        static List<(int x, int y, Texture2D lamp, Texture2D shade)> Patches(Texture2D lamp, Texture2D shade, Texture2D lamp0, Texture2D shade0)
+        {
+            int N = lamp.width; Color[] a = lamp.GetPixels(), b = lamp0.GetPixels(), c = shade.GetPixels(), d = shade0.GetPixels(); var list = new List<(int, int, Texture2D, Texture2D)>(); var box = map.Shops.Select(_ => (x0: N, y0: N, x1: -1, y1: -1)).ToArray();
+            for (int k = 0; k < a.Length; k++)
+            {
+                if (((Vector4)(a[k] - b[k])).magnitude < 0.004f && ((Vector4)(c[k] - d[k])).magnitude < 0.002f) continue; int i = k % N, j = k / N, s = 0; var p = level.min + new Vector2(i + 0.5f, j + 0.5f) * level.size / N; for (int q = 1; q < box.Length; q++) if ((map.Shops[q].Pos - p).sqrMagnitude < (map.Shops[s].Pos - p).sqrMagnitude) s = q;
+                if ((map.Shops[s].Pos - p).magnitude > 30) throw new Exception("a shop changes the light far away, at " + p); var o = box[s]; box[s] = (Mathf.Min(o.x0, i), Mathf.Min(o.y0, j), Mathf.Max(o.x1, i), Mathf.Max(o.y1, j));
+            }
+            foreach (var o in box)
+            {
+                int w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1; Texture2D Cut(Texture2D t) { var q = new Texture2D(w, h, t.format, false, true); q.SetPixels(t.GetPixels(o.x0, o.y0, w, h)); q.Apply(); return q; }
+                list.Add((o.x0, o.y0, Cut(lamp0), Cut(shade0)));
+            }
+            return list;
         }
 
         // --- letters: Inter from the Unity editor, repacked with a soft glow channel
