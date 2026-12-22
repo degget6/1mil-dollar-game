@@ -5,7 +5,7 @@ namespace Night
     // The three shopkeepers behind their counters. Time stands still in a shop, so they are animated by real time.
     public class Keepers
     {
-        readonly Sim s; readonly Animation[] who = new Animation[3]; readonly float[] greet = new float[3], idle = new float[3];
+        readonly Sim s; readonly Animation[] who = new Animation[3]; public static readonly float[] Head = new float[3]; readonly float[] greet = new float[3], idle = new float[3];
         public Keepers(Sim sim)
         {
             s = sim; var a = GameAssets.I.keepers; for (int i = 0; i < 3 && a != null && i < a.Length; i++) if (a[i]) { var g = Object.Instantiate(a[i]); who[i] = g.GetComponentInChildren<Animation>(); who[i].playAutomatically = false; } Stage();
@@ -15,7 +15,7 @@ namespace Night
             for (int i = 0; i < 3; i++)
             {
                 if (!who[i]) continue; bool on = i < s.Map.Shops.Count; who[i].transform.root.gameObject.SetActive(on); if (!on) continue; var q = s.Map.Shops[i]; Vector2 d = q.Pos - q.Keeper;
-                who[i].transform.root.SetPositionAndRotation(new Vector3(q.Keeper.x, s.Map.Height(q.Pos.x, q.Pos.y), q.Keeper.y), Quaternion.Euler(0, d.sqrMagnitude > .01f ? Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg : q.Yaw + 180, 0));
+                who[i].transform.root.SetPositionAndRotation(new Vector3(q.Keeper.x, s.Map.Height(q.Pos.x, q.Pos.y), q.Keeper.y), Quaternion.Euler(0, d.sqrMagnitude > .01f ? Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg : q.Yaw + 180, 0)); Head[i] = 0; foreach (var r in who[i].GetComponentsInChildren<SkinnedMeshRenderer>()) Head[i] = Mathf.Max(Head[i], r.bounds.max.y); // where the portrait in the shop looks
             }
         }
         public void Greet() { if (s.ShopIndex >= 0) greet[s.ShopIndex] = .001f; }

@@ -10,7 +10,7 @@ VOL = dict(swing=.75, hit=.45, crit=.6, zombie_death=.5, player_hurt=.9, dash=.8
     pickup_big=.8, level_up=.8, forge=.9, parcel_drop=.6, explosion=.85, lightning=.6, wave=.5, moon_slash=.7, zap=.28,
     scooter=.55, orbit_hit=.25, spit=.5, boss_warn=.8, boss_slam=1, boss_roar=1, brute_roar=.9, quest_start=.7,
     quest_done=.9, step=.3, zombie_groan=.55, ui_click=.7, ui_back=.7, card_hover=.35, card_pick=.8, rare_card=.7,
-    win=.9, lose=.9)
+    win=.9, lose=.9, jump=.5, jump_double=.6, land=.5, land_heavy=.8, gust=.6, tornado=.55, hurricane=.9, guard_hit=.45, guard_break=.7, charge_warn=.7)
 MIX = {"ambience_night": .8 * SFX, "low_hp": .8 * SFX, **{f"music_{k}": .55 * MUSIC for k in ("run", "boss", "menu", "old", "cyber")}}
 LOOPS = set(MIX)
 CATS = [("top", "player_hurt boss_slam boss_roar boss_warn brute_roar level_up"),
