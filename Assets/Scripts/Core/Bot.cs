@@ -9,15 +9,17 @@ namespace Night
     public class Bot
     {
         public const int Owner = 3; // Owner: plans like a practised player, dodges almost like a beginner; fitted to one real run of 8:57 on 22.12.2026
-        public string Prefer; public bool Hopper, NoJump, NoShops, NoQuests, NoCards; public int Branch; // the balance bench forces builds: a card id to always take, a sword branch to finish first
+        public string Prefer; public bool Hopper, NoJump, NoShops, NoQuests, NoCards; public int Branch; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe; // LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first
         readonly Sim s; readonly int skill, row; Flow way; float shopThink; int goShop = -1; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
-        readonly int[] near = new int[512]; int nearN;
+        readonly int[] near; int nearN;
         static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f, 0.4f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f, 0.85f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f, 0.35f }, Panic = { 8f, 6f, 4.5f, 3.4f, 6.2f }, Judge = { 0.78f, 0.85f, 0.93f, 1f, 0.84f }, Rash = { 0.4f, 0.3f, 0.08f, 0f, 0.14f }, Lost = { 0.06f, 0, 0, 0, 0 };
-        public Bot(Sim sim, int level, int seed) { s = sim; skill = level == Owner ? 1 : Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(4); }
+        public Bot(Sim sim, int level, int seed) { s = sim; skill = level == Owner ? 1 : Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(4); near = new int[sim.E.Length]; ripe = rng.Range(0.75f, 1.1f); }
 
         public Input2 Step(float dt)
         {
-            Choose(); if (way.Map != s.Map) { way = new Flow(s.Map); wayTo = new Vector2(1e6f, 0); }
+            Choose(); if (way.Map != s.Map) { way = new Flow(s.Map); wayTo = new Vector2(1e6f, 0); Going = false; health = 1; ripe = rng.Range(0.75f, 1.1f); goShop = -1; }
+            health = Mathf.Lerp(health, s.Hp / s[Stat.MaxHp], dt / 25); // how the last half a minute went
+            if (!Going) Going = LeaveAt < ByFeel ? s.Danger >= LeaveAt : s.Danger >= ripe || s.Danger > 0.3f && health < 0.45f;
             think -= dt; shopThink -= dt; last.Dash = last.Jump = false; if (Hopper && s.Grounded && s.LandT <= 0) last.Jump = true; if (think > 0) return last;
             think = React[row] * rng.Range(0.7f, 1.3f);
             if (rng.F() < Lost[row]) { last.Move = default; think += 0.5f; return last; } // stops to look at the keys or the screen
@@ -51,8 +53,8 @@ namespace Night
         Vector2 Goal(out float gw)
         {
             Vector2 goal = default; gw = 0;
-            if (s.DoorOpen) { gw = 1; Shopping(); return WayTo(goShop >= 0 ? s.Map.Shops[goShop].Pos : s.DoorPos); }
             if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.8f ? 0.8f : -0.3f; return goal.normalized; }
+            if (Going && !s.LastStage) { gw = 1.2f; if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * (0.4f + 0.15f * skill)) return WayTo(s.DoorPos); } // to the sleeping boss, or out
             if (s.QuestStage != stage) { stage = s.QuestStage; if (stage == 1) carry = rng.F() < (skill == 0 ? 0.3f : 1); } // a beginner mostly ignores the marker
             if (stage > 0 && carry && !NoQuests && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(stage == 1 ? s.QuestFrom : s.QuestTo); }
             Shopping(); if (goShop >= 0 && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(s.Map.Shops[goShop].Pos); }
@@ -74,7 +76,7 @@ namespace Night
         bool Worth(int shop)
         {
             int cheap = 1 << 20, second = 1 << 20; float near = (s.Map.Shops[shop].Pos - s.Pos).magnitude;
-            foreach (var n in s.B.nodes) if (n.branch > 0 && s.CanTake(n)) { int p = s.Price(n); if (n.big && s.Coins >= p) return true; if (p < cheap) { second = cheap; cheap = p; } else if (p < second) second = p; }
+            foreach (var n in s.B.nodes) if (s.CanTake(n)) { int p = s.Price(n); if (n.big && s.Coins >= p) return true; if (p < cheap) { second = cheap; cheap = p; } else if (p < second) second = p; }
             return s.Coins >= (row == 0 || near < 14 || second == 1 << 20 ? cheap : cheap * 2.5f);
         }
         // A person knows where the marker is and walks the streets to it.
@@ -99,6 +101,7 @@ namespace Night
                 if (k < 0) t += w * (0.9f - k * 1.4f) * (e.Struck && e.Atk > 0 ? 0.6f : 1); else t += w * (skill == 0 ? 0.2f : 0.13f) / (k + 0.6f); // sword reach is comfortable, their reach is not
             }
             t -= Mathf.Min(ring, 6) * (0.3f + 0.12f * skill) * greed;
+            if (s.BossAsleep && !Going && (p - s.DoorPos).sqrMagnitude < (s.WakeR + 1) * (s.WakeR + 1)) t += 12; // does not wake him by accident
             if (Warned(p)) t += 3 + skill * 3;
             foreach (var q in s.Shots) if (q.Kind == Shot.Ring && (q.Pos + q.Vel * ahead - p).magnitude < 1.4f) t += 2 + skill;
             return t;
@@ -124,7 +127,7 @@ namespace Night
                 if (e.Type == 4) { if (!low && e.Mode == 3 && !e.Struck) { float a = Vector2.Dot(o, e.Aim); if (a > 0 && a < s.Chief.chargeSpeed * to + 2 && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.9f) sum += d.dmg; } continue; }
                 if (e.Role == Sim.Charger && e.Mode == 2 && !e.Struck) { float a = Vector2.Dot(o, e.Aim), t = a / s.B.roles.rushSpeed; if (a > 0 && t >= from * 0.5f && t < to && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.7f) sum += d.dmg * s.B.roles.rushDmg * s.DmgMul; continue; }
                 if ((e.Type != 2 && !e.Champion && !(low && skill > 0)) || e.Atk <= 0 || e.Struck) continue; // one small zombie in a crowd is not readable, raised hands of a whole ring are
-                float left = d.attack * 0.5f - e.Atk; if (left >= from && left < to && (s.Pos + vel * left - e.Pos).magnitude < Reach(ref e)) sum += d.dmg * s.DmgMul * (e.Type < 2 ? 0.5f : 1);
+                float left = d.attack * 0.5f - e.Atk; if (left >= from && left < to && (s.Pos + vel * left - e.Pos).magnitude < Reach(ref e)) sum += d.dmg * s.DmgMul * (e.Type < 2 ? skill == 2 ? 0.2f : 0.5f : 1); // an expert saves his breath for real blows
             }
             foreach (var w in s.Warns) { float left = w.Max - w.T; if (w.Kind == 0 && left >= from && left < to && (s.Pos + vel * left - w.Pos).magnitude < w.R + 0.2f) sum += s.Foes[w.R > 2 ? 4 : 3].dmg * s.DmgMul; }
             foreach (var q in s.Shots) if (q.Kind == Shot.Ring) { Vector2 o = q.Pos - s.Pos; if (o.sqrMagnitude < 9 && (o + (q.Vel - vel) * (from + 0.15f)).magnitude < 0.9f) sum += q.Damage; }
@@ -139,7 +142,7 @@ namespace Night
                 float bs = -1e9f;
                 if (s.Phase == Phase.Shop)
                 {   // people pick a style and follow it
-                    Balance.Node n = null; foreach (var q in s.B.nodes) if (q.branch > 0 && s.CanTake(q) && s.Coins >= s.Price(q)) { float v = rng.F() + (q.big ? 2 : 0) + (q.branch == Branch ? 4 : 0); if (v > bs) { bs = v; n = q; } }
+                    Balance.Node n = null; foreach (var q in s.B.nodes) if (s.CanTake(q) && s.Coins >= s.Price(q)) { float v = rng.F() + (q.big ? 2 : 0) + (q.branch == Branch ? 4 : q.branch == 0 ? -0.5f : 0); if (v > bs) { bs = v; n = q; } }
                     if (n == null || !s.Buy(n.id)) { s.LeaveShop(); goShop = -1; } continue;
                 }
                 int best = 0;
@@ -152,7 +155,7 @@ namespace Night
             if (c.Kind == 1) return s.SkillLv[c.Index] > 0 ? 2.2f : 2;
             if (c.Kind == 2) return s.B.rewards[c.Index].id == "r_glass" ? 1.5f : 2;
             float m = s.B.rarities[c.Rarity].mul;
-            switch (s.B.stats[c.Index].id) { case "damage": case "tempo": return 1.7f * m; case "hp": return 1.2f * m; case "armor": return 1.35f * m; case "regen": return 1.2f * m; case "xp": return s.Time < 240 ? 1.4f * m : 0.4f; case "crit": case "area": return 1.2f * m; case "speed": return 1.1f * m; default: return 0.7f * m; }
+            switch (s.B.stats[c.Index].id) { case "damage": case "tempo": return 1.7f * m; case "hp": return 1.2f * m; case "armor": return 1.35f * m; case "regen": return 1.2f * m; case "xp": return s.Total < 600 ? 1.4f * m : 0.4f; case "crit": case "area": return 1.2f * m; case "speed": return 1.1f * m; default: return 0.7f * m; }
         }
     }
 }

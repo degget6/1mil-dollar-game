@@ -6,7 +6,7 @@ namespace Night
     public class HeroView
     {
         readonly Sim s; readonly Transform root; readonly Animation anim; readonly Renderer[] rends; readonly MaterialPropertyBlock block = new MaterialPropertyBlock(); readonly SkinnedMeshRenderer[] skins;
-        readonly List<(Mesh m, Matrix4x4 t, float life)> ghosts = new List<(Mesh, Matrix4x4, float)>(); float ghostT, lean, dieT, hurt; bool ended; string current; int slash;
+        readonly List<(Mesh m, Matrix4x4 t, float life)> ghosts = new List<(Mesh, Matrix4x4, float)>(); readonly Stack<Mesh> spare = new Stack<Mesh>(); float ghostT, lean, dieT, hurt; bool ended; string current; int slash;
         Vector3 size; float street, spring, springV, spinT, tilt, landT, high, facing; // the jump: her size at rest, the smoothed street under her, a spring that stretches and squashes her
         public Transform Root => root; public Vector3 Ground => new Vector3(root.position.x, street, root.position.z); Transform hand; Vector3 tip, guard; // the blade, for its element
         public bool HasBlade => hand; public Vector3 Tip => hand.TransformPoint(tip); public Vector3 Guard => hand.TransformPoint(guard);
@@ -17,10 +17,11 @@ namespace Night
             else { var g = new GameObject("Hero"); g.AddComponent<MeshFilter>().sharedMesh = Shapes.Capsule("#f0b01e", "#ffffff"); g.AddComponent<MeshRenderer>().sharedMaterial = a.toonBold; root = g.transform; }
             root.name = "Hero"; rends = root.GetComponentsInChildren<Renderer>(); skins = root.GetComponentsInChildren<SkinnedMeshRenderer>();
             foreach (var k in skins) { k.updateWhenOffscreen = true; k.quality = SkinQuality.Bone4; k.forceMatrixRecalculationPerRender = Application.isBatchMode; } // test pictures are drawn before Unity poses the meshes: without this her sword is one picture late there
-            foreach (var k in skins)
+            var ink = new Material(a.seeThrough); ink.SetFloat("_Grow", 5); var ice = new Material(a.seeThrough) { renderQueue = ink.renderQueue + 1 };
+            foreach (var k in skins) foreach (var m in new[] { ink, ice })
             {
                 var o = new GameObject("See through").AddComponent<SkinnedMeshRenderer>(); o.transform.SetParent(k.transform, false); o.sharedMesh = k.sharedMesh; o.bones = k.bones; o.rootBone = k.rootBone; o.updateWhenOffscreen = true;
-                var ms = new Material[k.sharedMesh.subMeshCount]; System.Array.Fill(ms, a.seeThrough); o.sharedMaterials = ms; o.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; o.receiveShadows = false;
+                var ms = new Material[k.sharedMesh.subMeshCount]; System.Array.Fill(ms, m); o.sharedMaterials = ms; o.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; o.receiveShadows = false;
             }
             size = root.localScale; FindBlade(); if (!anim) return;
             Transform spine = null; foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == "Spine") spine = t;
@@ -42,11 +43,13 @@ namespace Night
             }
             guard = tip * .16f;
         }
+        // Frozen poses use the same few meshes over and over: a long night has thousands of dashes.
+        void Freeze(SkinnedMeshRenderer k, Matrix4x4 at, float life) { var m = spare.Count > 0 ? spare.Pop() : new Mesh(); k.BakeMesh(m, true); ghosts.Add((m, at, life)); }
         // Her moon double: one frozen pose that fades out.
         public void Double(Vector2 at, float yaw)
         {
             var move = Matrix4x4.TRS(new Vector3(at.x, s.Map.Height(at.x, at.y), at.y), Quaternion.Euler(0, yaw, 0), Vector3.one) * root.worldToLocalMatrix;
-            foreach (var k in skins) { var m = new Mesh(); k.BakeMesh(m, true); ghosts.Add((m, move * k.transform.localToWorldMatrix, .42f)); }
+            foreach (var k in skins) Freeze(k, move * k.transform.localToWorldMatrix, .42f);
         }
         // In the air: her own clips if the model has them, otherwise one long stride of the run that goes with the height: knee up, then the front foot reaches for the street.
         void Fly()
@@ -81,10 +84,10 @@ namespace Night
             else Play("Idle", .2f);
             hurt = Mathf.MoveTowards(hurt, 0, dt * 4); bool blink = s.HurtT > 0 && Mathf.Repeat(Time.time * 14, 1) > .5f;
             foreach (var r in rends) { r.GetPropertyBlock(block); block.SetFloat("_Flash", Mathf.Max(hurt * .42f, blink ? .2f : 0)); r.SetPropertyBlock(block); }
-            ghostT -= dt; if (s.DashT > 0 && ghostT <= 0 && skins.Length > 0) { ghostT = .055f; foreach (var k in skins) { var m = new Mesh(); k.BakeMesh(m, true); ghosts.Add((m, k.transform.localToWorldMatrix, .3f)); } }
+            ghostT -= dt; if (s.DashT > 0 && s.Phase == Phase.Running && ghostT <= 0) { ghostT = .055f; foreach (var k in skins) Freeze(k, k.transform.localToWorldMatrix, .3f); }
             for (int i = ghosts.Count - 1; i >= 0; i--)
             {
-                var g = ghosts[i]; g.life -= dt; if (g.life <= 0) { Object.Destroy(g.m); ghosts.RemoveAt(i); continue; } ghosts[i] = g;
+                var g = ghosts[i]; g.life -= dt; if (g.life <= 0) { spare.Push(g.m); ghosts.RemoveAt(i); continue; } ghosts[i] = g;
                 block.Clear(); block.SetColor("_Tint", Color.Lerp(Pal.Violet, g.life > .3f ? Pal.Lunar : Pal.Xp, g.life / .3f) * Mathf.Min(1, g.life / .3f)); Graphics.RenderMesh(new RenderParams(GameAssets.I.fx[6]) { matProps = block }, g.m, 0, g.t);
             }
         }
