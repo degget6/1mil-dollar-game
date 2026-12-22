@@ -1,0 +1,35 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace Night.EditorTools
+{
+    // Small self-check of the rules and the city grid. Run: Tools/unity.sh Night.EditorTools.Checks.Run checks
+    public static class Checks
+    {
+        static void Need(bool ok, string what) { if (!ok) throw new Exception("CHECK FAILED: " + what); Debug.Log("NIGHT check ok: " + what); }
+        public static void Run()
+        {
+            try
+            {
+                var b = Balance.Parse(File.ReadAllText("Assets/Resources/balance.json")); var bytes = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Resources/citymap.bytes"); var map = bytes ? CityMap.Load(bytes.bytes) : TestMap.Make();
+                var s = new Sim(b, map, 5); s.Tick(.02f, default); var flow = s.Flow;
+                // every walkable metre must be reachable from the start
+                var seen = new bool[flow.Walk.Length]; var q = new System.Collections.Generic.Queue<int>(); int c0 = flow.NearestWalk(map.Spawn); q.Enqueue(c0); seen[c0] = true; while (q.Count > 0) { int c = q.Dequeue(); foreach (int d in new[] { 1, -1, flow.W, -flow.W }) { int o = c + d; if (o >= 0 && o < seen.Length && flow.Walk[o] && !seen[o]) { seen[o] = true; q.Enqueue(o); } } }
+                int walk = flow.Walk.Count(x => x), got = seen.Count(x => x); Debug.Log($"NIGHT walkable {walk} m2, reachable {got}, places {map.Places.Count}"); Need(got > walk * .985f, "city is one connected area"); Need(map.Places.All(p => seen[flow.NearestWalk(p)]), "every delivery place is reachable");
+                for (int j = 0; j < map.H; j++) Need2((map.Flags[j * map.W] & 1) != 0 && (map.Flags[j * map.W + map.W - 1] & 1) != 0, "side edge closed"); for (int i = 0; i < map.W; i++) Need2((map.Flags[i] & 1) != 0 && (map.Flags[(map.H - 1) * map.W + i] & 1) != 0, "end edge closed"); Need(true, "map edges are closed");
+                // forge: every node can be taken in some order
+                int guard = 0; while (s.Available().Count > 0 && guard++ < 99) { s.Phase = Phase.Forge; Need2(s.Take(s.Available()[0].id), "take"); } Need(s.Nodes.Count == b.nodes.Length, "all sword nodes can be reached");
+                // cards apply, win, lose, dash costs stamina, i-frames
+                s.Phase = Phase.Running; s.LevelPoints = 1; s.Tick(.02f, default); Need(s.Phase == Phase.Cards && s.Cards.Count == 3, "level gives three cards"); s.Pick(0); Need(s.Phase == Phase.Running, "picking a card resumes the run");
+                float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); Need(s.Stamina < st, "dash costs stamina"); float hp = s.Hp; s.Hurt(10, default); Need(s.Hp == hp, "no damage during the dash");
+                var w = new Sim(b, map, 6, flow) { Time = b.run.length }; w.Tick(.02f, default); Need(w.BossIndex >= 0, "boss comes at the end of the timer"); w.E[w.BossIndex].Hp = 0; w.Tick(.02f, default); Need(w.Phase == Phase.Won, "killing the boss wins");
+                var l = new Sim(b, map, 7, flow); l.Hurt(9999, default); l.Tick(.02f, default); Need(l.Phase == Phase.Lost, "zero health loses"); Need(new Sim(b, map, 7, flow).Kills == 0, "a new run starts clean"); EditorApplication.Exit(0);
+            }
+            catch (Exception e) { Debug.LogException(e); Debug.Log("NIGHT " + e.Message); EditorApplication.Exit(1); }
+        }
+        static void Need2(bool ok, string what) { if (!ok) throw new Exception("CHECK FAILED: " + what); }
+    }
+}

@@ -24,12 +24,12 @@ namespace Night
         public static Image Icon(Transform p, string sprite, Vector2 anchor, Vector2 pos, float size, Color? c = null) { var i = Img(Box(p, sprite, anchor, pos, Vector2.one * size, Vector2.one / 2), sprite, c ?? Color.white); i.preserveAspect = true; return i; }
         public static TextMeshProUGUI Text(Transform p, string t, float size, Color c, Vector2 anchor, Vector2 pos, Vector2 box, TextAlignmentOptions al = TextAlignmentOptions.Center, bool bold = false, Vector2? pivot = null)
         {
-            var x = Box(p, "text", anchor, pos, box, pivot ?? Vector2.one / 2).gameObject.AddComponent<TextMeshProUGUI>(); x.font = GameAssets.I.font; x.text = t; x.fontSize = size; x.color = c; x.alignment = al; x.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal; x.raycastTarget = false; x.textWrappingMode = TextWrappingModes.Normal; x.outlineWidth = .16f; x.outlineColor = Pal.Ink; return x;
+            var x = Box(p, "text", anchor, pos, box, pivot ?? Vector2.one / 2).gameObject.AddComponent<TextMeshProUGUI>(); x.font = GameAssets.I.font; x.text = t; x.fontSize = size; x.color = c; x.alignment = al; x.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal; x.raycastTarget = false; x.textWrappingMode = TextWrappingModes.Normal; return x;
         }
         public static Button Button(Transform p, string label, Vector2 anchor, Vector2 pos, Vector2 size, Action click, float font = 30)
         {
             var r = Box(p, "button " + label, anchor, pos, size, Vector2.one / 2); var i = Img(r, "button", Color.white, true); i.raycastTarget = true; var b = r.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.SpriteSwap; b.spriteState = new SpriteState { highlightedSprite = Spr("button_hot"), selectedSprite = Spr("button_hot"), pressedSprite = Spr("button_hot") };
-            var t = Text(r, label, font, Pal.Ink, Vector2.one / 2, new Vector2(0, 2), size - new Vector2(30, 10), bold: true); t.outlineWidth = 0; b.onClick.AddListener(() => { AudioHub.Play("ui_click", .7f); click(); }); r.gameObject.AddComponent<Hover>().Init(1.05f); return b;
+            var t = Text(r, label, font, Pal.Ink, Vector2.one / 2, new Vector2(0, 2), size - new Vector2(30, 10), bold: true); t.fontSharedMaterial = GameAssets.I.fontPlain; b.onClick.AddListener(() => { AudioHub.Play("ui_click", .7f); click(); }); r.gameObject.AddComponent<Hover>().Init(1.05f); return b;
         }
     }
 

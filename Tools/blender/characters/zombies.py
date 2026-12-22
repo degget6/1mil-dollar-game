@@ -109,7 +109,7 @@ def walker():
     body = build('Body', parts, PAL, rig, ao=.45, seed=2)
     def move(t):
         y = C(t); return dict(hips=V(.035 * S(t + .02), -.02, -.055 + .018 * C(2 * t - .1)), Hips=(6, 5 * S(t), -8 * y), Spine=(12, -4 * S(t), 4 * y), Chest=(18, -5 * S(t), 8 * y), Neck=(-6, 4 * S(t), 0), Head=(-10 + 4 * C(2 * t), 12 + 5 * S(t - .1), 6), foot_L=foot(t, 1, 1, .9, .01, 8), foot_R=foot(t + .5, 1, .8, .35, -.01, -24),
-            hand_L=(.13 + .03 * S(t), -.50 + .02 * C(2 * t), 1.44 + .035 * S(t - .1)), pole_L=(.9, .4, -.7), Hand_L=(-25 + 8 * S(2 * t), 0, 0), hand_R=(-.30, -.02 - .07 * y, .915), pole_R=(-.5, 1, 0), Hand_R=(0, -14, 0), Tie=(-26 + 9 * C(2 * t - .2), 10 * S(t - .1), 0))
+            hand_L=(.13 + .03 * S(t), -.50 + .02 * C(2 * t), 1.44 + .035 * S(t - .1)), pole_L=(.9, .4, -.7), Hand_L=(-25 + 8 * S(2 * t), 0, 0), hand_R=(-.37, -.02 - .07 * y, .945), pole_R=(-.5, 1, 0), Hand_R=(0, -14, 0), Tie=(-26 + 9 * C(2 * t - .2), 10 * S(t - .1), 0))
     M = flat(move(0)); rig.clip('Move', 1.2, move, True)
     rig.clip('Attack', .7, keyed([(0, M), (.28, dict(Spine=(2, 0, -10), Chest=(-4, 0, -14), Head=(-18, -6, 8), hips=(0, .05, -.06), hand_L=(.26, -.22, 1.72), hand_R=(-.34, .10, 1.20), Tie=(-10, 0, 0))), (.50, dict(Hips=(14, 0, 4), Spine=(22, 0, 12), Chest=(26, 0, 16), Head=(-26, 8, -6), hips=(0, -.14, -.12), foot_L=(.02, -.32, 0, 0, 8), hand_L=(.02, -.53, 1.18), hand_R=(-.28, -.42, 1.16), Tie=(-50, 0, 0))), (.66, dict(hand_L=(-.02, -.48, 1.08))), (1, M)]), False)
     rig.clip('Death', .8, die(M, J, 1, .15, dict(hand_L=(.52, -.02, 1.62), pole_L=(1, .1, -.5), hand_R=(-.50, .02, 1.20), pole_R=(-1, .1, .4), Tie=(20, 30, 0))), False); return rig, [body], 1.77, (0, 0, 1.62)
@@ -124,7 +124,10 @@ def runner():
     ztorso(add, J, T, [.86, .89, 1.02, 1.13, 1.24, 1.32, 1.365, 1.405, 1.417, 1.46], 13, lambda j, i: 'skin' if j >= 8 else 'stripe' if j in (0, 7) else 'suit', .008, 3)
     ribbon(add, [on(T, 0, z, .003) for z in (.93, 1.10, 1.25, 1.37)], (1, 0, 0), (.008, .008, .009, .010), 'zip', body_w(J, .06, .03), .008)
     zlegs(add, J, [(.94, .130, .098, .100, 0, 2.2), (.82, .146, .092, .106, 0, 2.2)], (.068, .048, .050, .038), .82, 'suit')
-    q = parts[-1]; q.z = ['stripe' if abs(np.mean([abs(q.v[i][0]) for i in f]) - lx(np.mean([q.v[i][2] for i in f]))) < .012 else z for f, z in zip(q.f, q.z)] if (lx := lambda z: interp([(.05, .130), (.30, .137), (.475, .137), (.82, .146), (.95, .13)], z)[0, 0]) else q.z
+    q = parts[-1]; z = q.z; N, n, pr = 10, 8, 3 * 10; nl = (len(z) - pr - N) // 2   # stripe = the outermost column of faces
+    for i in range(pr): z[i] = 'stripe' if i % N in (2, 7) else 'suit'
+    for g in range(2):
+        for i in range(nl - n): z[pr + N + g * nl + i] = 'stripe' if i % n == 2 else 'suit'
     for S_ in 'LR':
         zarm(add, J, S_, (.049, .044, .037, .036, .030), lambda j, i: 'stripe' if i == 5 and j < 8 else 'suit', n=8); zshoe(add, J, S_, .98, 'snk', big=1.1); zhand(add, J, S_, 1.12, .9, curl=1.0)
     FB, at = zhead(add, (0, -.032, 1.42), .235, .92, jaw=-.10, eyes=(.080, .080), smile=-1.2); HW = rigid('Head')
@@ -151,7 +154,7 @@ def brute():
     ztorso(add, J, T, [.93, 1.04, 1.16, 1.30, 1.39, 1.52, 1.64, 1.74, 1.83, 1.95, 2.05, 2.13, 2.20], 16, zn, .0, 4, warp=.45)
     zlegs(add, J, [(1.12, .27, .23, .22, 0, 2.2), (.86, .31, .20, .22, 0, 2.2)], (.150, .115, .115, .100), .86, 'pants', K=5, m=2)
     for S_ in 'LR':
-        zarm(add, J, S_, (.205, .185, .150, .155, .175, .150, .105), lambda j, i: 'shirt' if j < 4 else 'skin', n=9, tt=(-.12, .05, .30, .55, .80, 1.0, 1.25, 1.6, 1.97)); zshoe(add, J, S_, 1.75, 'shoe', 7, 1.15); zhand(add, J, S_, 2.35, 1.35, n=8, fn=5, curl=1.5, splay=1.1)
+        zarm(add, J, S_, (.190, .185, .155, .155, .175, .140, .088), lambda j, i: 'shirt' if j < 4 else 'skin', n=9, tt=(-.12, .05, .30, .55, .80, 1.0, 1.25, 1.6, 1.97)); zshoe(add, J, S_, 1.75, 'shoe', 7, 1.15); zhand(add, J, S_, 2.35, 1.35, n=8, fn=5, curl=1.5, splay=1.1)
     FB, at = zhead(add, (0, -.215, 2.10), .29, 1.1, jaw=.35, eyes=(.075, .060), smile=-1.6, brow=.07); HW = rigid('Head'); b = V(0, -.20, 2.10); H = .29
     th = np.linspace(0, tau, 12, endpoint=False); rg = lambda r, z, f=0: [(math.sin(q) * r * 1.02, b[1] + .01 - math.cos(q) * r * (1.1 + f * max(0, math.cos(q)) ** 2), b[2] + z) for q in th]
     add(grid(np.array([rg(.118, .195), rg(.160, .188, .30), rg(.160, .202, .30), rg(.128, .212), rg(.120, .275), rg(.085, .330), rg(.03, .352)]), 'hat'), HW)
@@ -197,7 +200,7 @@ def spitter():
 
 # ================================================================ boss: the Mayor
 def boss():
-    PAL = {**BASE, 'coat': ('#2a2338', MATTE), 'lapel': ('#6b2746', GLOSS), 'waist': ('#7d2440', MATTE), 'shirt': ('#ddd2bb', MATTE), 'pants': ('#4b4266', MATTE), 'pin': ('#5f547f', MATTE), 'sash': ('#e8b23a', MATTE), 'sash2': ('#b8324a', MATTE), 'gold': ('#f0bd4a', GLOSS), 'hat': ('#1f1a2b', GLOSS), 'band': ('#b8324a', MATTE), 'hair': ('#cfc8d6', MATTE), 'iron': ('#3b3f58', GLOSS), 'face': ('#fff0b8', GLOW), 'glass': ('#e8ffd0', GLOSS)}
+    PAL = {**BASE, 'coat': ('#2a2338', MATTE), 'lapel': ('#6b2746', MATTE), 'waist': ('#7d2440', MATTE), 'shirt': ('#ddd2bb', MATTE), 'pants': ('#4b4266', MATTE), 'pin': ('#5f547f', MATTE), 'sash': ('#e8b23a', MATTE), 'sash2': ('#b8324a', MATTE), 'gold': ('#f0bd4a', GLOSS), 'hat': ('#1f1a2b', GLOSS), 'band': ('#b8324a', MATTE), 'hair': ('#cfc8d6', MATTE), 'iron': ('#3b3f58', GLOSS), 'face': ('#fff0b8', GLOW), 'glass': ('#e8ffd0', GLOSS)}
     J = joints((.27, 0, 1.62), (.31, -.05, .90), (.32, .05, .20), (.35, -.34, .06), (.56, .03, 2.80), (.97, .08, 2.34), (1.28, -.06, 1.82), (0, 0, 1.76), (0, 0, 2.06), (0, 0, 2.40), (0, -.03, 3.02), (0, -.08, 3.12), (0, -.06, 3.75), hand=.40, extra={'Tail': ((0, .42, 1.85), (0, .52, .95), 'Hips')})
     rig = make_rig(J); parts = []; add = lambda p, w=None: (parts.append(p), w and p.weight(w))[0] or p; BW = body_w(J, .14, .07)
     T = Torso([(1.45, .50, .44, .40, 0, 2.2), (1.62, .55, .58, .41, 0, 2.15), (1.90, .60, .70, .41, 0, 2.1), (2.20, .60, .66, .40, 0, 2.15), (2.50, .60, .50, .40, .01, 2.3), (2.75, .59, .37, .39, .03, 2.4), (2.92, .53, .28, .34, .04, 2.3), (3.00, .30, .21, .24, .02, 2.1), (3.08, .20, .19, .20, -.01, 2), (3.25, .18, .17, .18, -.05, 2)])
@@ -254,7 +257,7 @@ def boss():
             hand_L=(1.02, -.20 + .34 * y, 1.92), pole_L=(1, .6, 0), Hand_L=(-10, 0, 0), hand_R=(-.92, -.42 - .10 * y, 2.42 + .04 * S(2 * t)), pole_R=(-1, .5, -.5), blade_R=(.05, .72, .72), Tail=(14 + 10 * C(2 * t - .2), 5 * S(t), 0))
     M = flat(move(0)); rig.clip('Move', 1.6, move, True)
     rig.clip('Attack', 1.4, keyed([(0, M), (.22, dict(hips=(0, .16, -.10), Hips=(-6, 0, -10), Spine=(-8, 0, -6), Chest=(-10, 0, -8), Neck=(4, 0, 6), Head=(2, 0, 8), foot_L=(.05, -.40, 0, 0, 12), foot_R=(-.05, .34, 0, 0, -14))), (.42, dict(Chest=(-14, 0, -8), hand_R=(-.36, -.30, 3.92), pole_R=(-1, .2, -.1), blade_R=(-.05, .85, .50), hand_L=(-.02, -.28, 3.75), pole_L=(1, .2, -.1), Tail=(5, 0, 0))), (.50, dict(hand_R=(-.36, -.24, 3.95), blade_R=(-.05, .95, .30))),
-        (.60, dict(hips=(0, -.22, -.42), Hips=(18, 0, 4), Spine=(20, 0, 2), Chest=(20, 0, 4), Neck=(-18, 0, 0), Head=(-20, 0, 0), foot_L=(.05, -.60, 0, 0, 12), foot_R=(-.05, .50, .08, 22, -14), hand_R=(-.14, -1.12, 2.30), blade_R=(.02, -.92, -.32), hand_L=(.16, -1.05, 2.20), Tail=(50, 0, 0))), (.66, dict(hips=(0, -.22, -.38), Tail=(0, 0, 0))), (.78, dict(hips=(0, -.22, -.42))), (1, M)]), False)
+        (.60, dict(hips=(0, -.22, -.42), Hips=(18, 0, 4), Spine=(20, 0, 2), Chest=(20, 0, 4), Neck=(-18, 0, 0), Head=(-20, 0, 0), foot_L=(.05, -.60, 0, 0, 12), foot_R=(-.05, .50, .08, 22, -14), hand_R=(-.14, -1.12, 2.30), blade_R=(.02, -.83, .56), hand_L=(.16, -1.05, 2.20), Tail=(50, 0, 0))), (.66, dict(hips=(0, -.22, -.38), Tail=(0, 0, 0))), (.78, dict(hips=(0, -.22, -.42))), (1, M)]), False)
     CT = [(0, -.34, .02, -4), (.12, -.08, 0, 0), (.32, .34, .07, 40), (.46, .44, .24, 72), (.64, .10, .30, 60), (.82, -.34, .22, 14), (.93, -.44, .08, -6), (1, -.34, .02, -4)]
     def charge(t):
         y = C(t); return dict(hips=V(0, -.15, -.24 - .07 * C(2 * t - .24)), Hips=(26, 3 * S(t), -9 * y), Spine=(16, 0, 5 * y), Chest=(12, 0, 10 * y), Neck=(-8, 0, -3 * y), Head=(-14, 4 * S(2 * t), -4 * y), foot_L=foot(t, 1.65, tab=CT, x=-.02, yaw=6), foot_R=foot(t + .5, 1.65, tab=CT, x=.02, yaw=-6),

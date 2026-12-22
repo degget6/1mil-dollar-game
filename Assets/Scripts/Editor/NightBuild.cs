@@ -68,9 +68,9 @@ namespace Night.EditorTools
         {
             Directory.CreateDirectory(Out); AssetDatabase.Refresh();
             string gp = "Assets/Resources/GameAssets.asset"; var a = AssetDatabase.LoadAssetAtPath<GameAssets>(gp); if (a == null) { a = ScriptableObject.CreateInstance<GameAssets>(); AssetDatabase.CreateAsset(a, gp); }
-            a.toon = Mat("Toon", "Night/Toon", m => m.SetFloat("_OutlineWidth", 1.6f)); a.toonBold = Mat("ToonHero", "Night/Toon", m => { m.SetFloat("_OutlineWidth", 1.9f); m.SetFloat("_Rim", 1f); }); a.partAdd = Mat("PartAdd", "Night/Particle", m => m.SetFloat("_Add", 1)); a.partSolid = Mat("PartSolid", "Night/Particle", m => m.SetFloat("_Add", 0));
+            a.toon = Mat("Toon", "Night/Toon", m => m.SetFloat("_OutlineWidth", 1.6f)); a.toonBold = Mat("ToonHero", "Night/Toon", m => { m.SetFloat("_OutlineWidth", 1.9f); m.SetFloat("_Rim", 1f); }); a.toonGlow = Mat("ToonGlow", "Night/Toon", m => { m.SetFloat("_OutlineWidth", 0); m.SetFloat("_Glow", 1.9f); m.SetFloat("_Cull", 0); }); a.partAdd = Mat("PartAdd", "Night/Particle", m => m.SetFloat("_Add", 1)); a.partSolid = Mat("PartSolid", "Night/Particle", m => m.SetFloat("_Add", 0));
             a.fx = Enumerable.Range(0, 6).Select(i => Mat("Fx" + i, "Night/Fx", m => { m.SetFloat("_Mode", i); m.SetFloat("_ZT", 4); m.renderQueue = i == 1 || i == 4 ? 3001 : 3005; })).Append(Mat("Ghost", "Night/Ghost")).ToArray();
-            a.font = Font(); string[] ids = { "walker", "runner", "brute", "spitter", "boss" }, tint = { "#7fa06a", "#5f8fa0", "#a0654a", "#8f6aa0", "#523a5c" }; float[] scale = { 1, .95f, 1.45f, 1, 2.4f };
+            a.font = Font(); a.fontPlain = Save(new Material(a.font.material), Out + "NightFontPlain.mat"); a.fontPlain.DisableKeyword("OUTLINE_ON"); a.fontPlain.SetFloat("_OutlineWidth", 0); string[] ids = { "walker", "runner", "brute", "spitter", "boss" }, tint = { "#7fa06a", "#5f8fa0", "#a0654a", "#8f6aa0", "#523a5c" }; float[] scale = { 1, .95f, 1.45f, 1, 2.4f };
             a.crowds = ids.Select((id, i) => Bake(id, tint[i], scale[i])).ToArray(); var fbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/hero.fbx");
             if (fbx)
             {
@@ -109,10 +109,11 @@ namespace Night.EditorTools
 
         static TMP_FontAsset Font()
         {
-            string p = Out + "NightFont.asset"; var f = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(p); if (f != null) return f; var src = AssetDatabase.LoadAssetAtPath<UnityEngine.Font>("Assets/Fonts/Inter-SemiBold.ttf");
+            string p = Out + "NightFont.asset"; var f = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(p); if (f != null) { Outline(f.material); return f; } var src = AssetDatabase.LoadAssetAtPath<UnityEngine.Font>("Assets/Fonts/Inter-SemiBold.ttf");
             f = TMP_FontAsset.CreateFontAsset(src, 72, 10, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true); string all = ""; for (char c = ' '; c < 127; c++) all += c; for (char c = 'Ѐ'; c < 'ѐ' + 16; c++) all += c; all += "ҐґІіЇїЄє°«»—–’…•×"; f.TryAddCharacters(all, out string miss); Debug.Log("NIGHT font missing: '" + miss + "'");
-            AssetDatabase.CreateAsset(f, p); f.material.name = "NightFont Material"; AssetDatabase.AddObjectToAsset(f.material, f); foreach (var t in f.atlasTextures) { t.name = "NightFont Atlas"; AssetDatabase.AddObjectToAsset(t, f); } EditorUtility.SetDirty(f); AssetDatabase.SaveAssets(); return f;
+            AssetDatabase.CreateAsset(f, p); f.material.name = "NightFont Material"; AssetDatabase.AddObjectToAsset(f.material, f); foreach (var t in f.atlasTextures) { t.name = "NightFont Atlas"; AssetDatabase.AddObjectToAsset(t, f); } Outline(f.material); EditorUtility.SetDirty(f); AssetDatabase.SaveAssets(); return f;
         }
+        static void Outline(Material m) { m.EnableKeyword("OUTLINE_ON"); m.SetFloat("_OutlineWidth", .2f); m.SetFloat("_FaceDilate", .12f); m.SetColor("_OutlineColor", Pal.Ink); EditorUtility.SetDirty(m); }
 
         static void Scene()
         {

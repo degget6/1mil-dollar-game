@@ -17,7 +17,7 @@ BW = body_w(J)
 # ---------------------------------------------------------------- torso, top, neck
 def bust(x, y, z, th): return -.013 * (gauss(abs(x) - .062, .034) * gauss(z - 1.262, .040)) * (1 if y < 0 else 0) - .004 * gauss(x, .03) * gauss(z - 1.36, .05) * (y < 0)
 T = Torso([(1.00, .134, .092, .096, 0, 2.2), (1.055, .114, .086, .082, 0, 2.2), (1.12, .117, .088, .083, 0, 2.2), (1.20, .134, .100, .092, 0, 2.3), (1.27, .148, .108, .098, 0, 2.3), (1.33, .150, .096, .097, 0, 2.3),
-           (1.37, .136, .078, .087, .002, 2.2), (1.40, .098, .060, .070, .005, 2.1), (1.425, .062, .049, .056, .008, 2.0), (1.45, .050, .046, .050, .006, 2.0), (1.50, .047, .046, .048, .000, 2.0), (1.53, .047, .046, .050, -.002, 2.0)], bust)
+           (1.37, .136, .078, .087, .002, 2.2), (1.40, .098, .060, .070, .005, 2.1), (1.425, .060, .047, .055, .008, 2.0), (1.45, .0465, .043, .048, .006, 2.0), (1.50, .0425, .042, .046, .000, 2.0), (1.53, .0425, .042, .048, -.002, 2.0)], bust)
 cols = np.concatenate([np.linspace(0, 45, 8)[:-1], np.linspace(45, 180, 9)[:-1]]); th = np.radians(np.r_[cols, 360 - np.r_[cols, 180][::-1][:-1]]); th = np.unique(np.round(th, 6))
 rows = [(1.01, 1.01), (1.05, 1.05), (1.09, 1.09), (1.13, 1.13), (1.17, 1.17), (1.205, 1.205), (1.24, 1.235), (1.275, 1.258), (1.31, 1.277), (1.35, 1.291), (1.385, 1.301), (1.41, 1.309), (1.422, 1.345), (1.437, 1.39), (1.455, 1.435), (1.48, 1.475), (1.52, 1.52)]
 def rz(j, t):
@@ -56,7 +56,7 @@ for j in range(len(vz) - 1):
     for i in range(nc - 1):
         q = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
         if hole(*np.mean([par[a][b] for a, b in q], 0)) < 1: continue
-        f.append(tuple(a * nc + b for a, b in q)); zz.append('black' if j < 3 or vz[j] > 1.36 and min(i, nc - 2 - i) < 5 else 'yellow')
+        f.append(tuple(a * nc + b for a, b in q)); zz.append('black' if j < 3 or vz[j] > 1.36 and min(i, nc - 2 - i) < 5 or vz[j] > 1.38 else 'yellow')
 edge = {}
 for q in f:
     for a, b in zip(q, q[1:] + q[:1]): edge[(a, b)] = 1
@@ -113,7 +113,7 @@ def arm(S):   # slim but athletic
 AL = arm('L'); ab = bvh(AL)
 add(AL, arm_w(J, 'L')).paint(skin_paint); add(arm('R'), arm_w(J, 'R')).paint(skin_paint)
 u = norm(V(*EL) - V(*SH)); o = V(*SH) + u * .115; dd = norm(np.cross(u, (0, 1, 0))); dd = dd if dd[0] < 0 else -dd; dd = norm(dd + V(0, .35, 0))
-stick(ab, o, (0, -1, 0), -u, dd, [(.004, .036), (.022, .036), (.010, .008), (.022, .010), (-.012, -.040), (-.001, -.004), (-.016, -.004)], [(0, 1, 2, 6), (6, 2, 5), (2, 3, 5), (3, 4, 5)], 'bolt', .0012, arm_w(J, 'L'))
+stick(ab, o, (0, -1, 0), -u, dd, [(.004, .036), (.022, .036), (.010, .008), (.022, .010), (-.012, -.040), (-.001, -.004), (-.016, -.004)], [(0, 1, 2, 6), (6, 2, 5), (2, 3, 5), (3, 4, 5)], 'bolt', .0034, arm_w(J, 'L'))
 HK = 1.08
 def hand(S, pose):
     base = [palm('glove', 16, 9)]; tips = []; wt = rigid('Hand_' + S); fl = {}
@@ -134,8 +134,8 @@ hand('R', 'grip'); hand('L', 'relax')
 def crease(p, t, cx, cy):
     z = p[2]; k = .035 * math.sin(z * 190 + 2 * math.sin(t)) * float(gauss(z - .165, .035)) + .022 * math.sin(z * 150 + 1.5 * math.cos(t)) * float(gauss(z - .51, .04)) * (1 if math.cos(t) < .3 else .3)
     return V(cx + (p[0] - cx) * (1 + k), cy + (p[1] - cy) * (1 + k), z)
-PEL = [(1.045, .118, .090, .088, 0, 2.2), (1.01, .131, .095, .098, 0, 2.2), (.97, .149, .099, .110, .002, 2.2), (.92, .165, .100, .119, .004, 2.2), (.87, .172, .096, .115, .004, 2.2), (.85, .172, .092, .108, .004, 2.2)]
-LEG = [(.85, .090, .003, .083, .090, .104), (.80, .092, .001, .0805, .087, .097), (.72, .094, -.002, .074, .082, .083), (.62, .097, -.006, .062, .071, .067), (.55, .099, -.010, .0535, .061, .056), (.50, .0995, -.012, .0505, .056, .050),
+PEL = [(1.045, .118, .090, .088, 0, 2.2), (1.01, .130, .095, .097, 0, 2.2), (.97, .146, .098, .106, .002, 2.2), (.92, .161, .099, .112, .004, 2.2), (.87, .168, .096, .109, .004, 2.2), (.85, .168, .092, .104, .004, 2.2)]
+LEG = [(.85, .089, .003, .080, .090, .100), (.80, .092, .001, .0805, .087, .097), (.72, .094, -.002, .074, .082, .083), (.62, .097, -.006, .062, .071, .067), (.55, .099, -.010, .0535, .061, .056), (.50, .0995, -.012, .0505, .056, .050),
        (.44, .100, -.006, .0485, .048, .056), (.37, .102, .002, .0495, .044, .062), (.28, .104, .008, .042, .038, .052), (.19, .1055, .014, .033, .033, .038), (.135, .106, .017, .0305, .034, .034)]
 def gloss_paint(z, p, n, c):
     x = np.abs(p[:, 0]); a = np.arctan2((x - .096), -p[:, 1]); lz = p[:, 2]
@@ -171,7 +171,7 @@ def face(x, y, z):
     d += .0195 * gauss(x, mix(.0050, .0085, float(sstep(1.585, 1.553, z)))) * (float(sstep(1.603, 1.556, z)) ** 1.5) * float(sstep(1.5385, 1.549, z))   # nose
     d += .0045 * gauss(ax - .0095, .0045) * gauss(z - 1.548, .0055)                                                   # nostril wings
     d -= .0085 * gauss(ax - .031, .0165) * gauss(z - 1.586, .0125); d += .0028 * gauss(ax - .030, .02) * gauss(z - 1.612, .008)
-    d += .0040 * gauss(ax - .046, .015) * gauss(z - 1.556, .013); d += .0050 * gauss(x, .021) * gauss(z - 1.519, .012); d -= .0030 * gauss(x, .016) * gauss(z - 1.500, .005); d += .0045 * gauss(x, .014) * gauss(z - 1.486, .009)
+    d += .0040 * gauss(ax - .046, .015) * gauss(z - 1.556, .013); d += .0025 * gauss(x, .021) * gauss(z - 1.519, .012); d -= .0030 * gauss(x, .016) * gauss(z - 1.500, .005); d += .0045 * gauss(x, .014) * gauss(z - 1.486, .009)
     d -= .003 * gauss(ax - .046, .010) * gauss(z - 1.525, .012); return d * fr
 fc = np.r_[np.linspace(0, 58, 17), [68, 80, 95, 115, 140, 180]]; ft = np.radians(np.r_[fc, 360 - fc[1:-1][::-1]])
 fzs = np.r_[1.470, 1.474, 1.480, np.linspace(1.487, 1.625, 27), 1.645, 1.67, 1.69, 1.703]
@@ -212,8 +212,8 @@ for s, lift in ((1, .0030), (-1, .0)):   # one brow rides higher: cocky, not ang
 LW = .0205; sm = lambda x: .0022 * (x / LW) ** 2 + .0016 * max(0, x / LW)
 lm = lambda x: 1.5200 + sm(x) + .0007 * math.cos(x / LW * 3 * math.pi) * (abs(x) < LW)
 lu = lambda x: lm(x) + .0058 * (1 - (abs(x) / LW) ** 1.7) - .0016 * float(gauss(x, .0030)); ld = lambda x: lm(x) - .0076 * max(0, 1 - (abs(x) / LW) ** 2.2) ** .9
-add(decal(FB, -LW, LW, lambda x: max(lu(x), lm(x) + .0001), lm, 13, 4, 'lip2', .0008, .0022), HW); add(decal(FB, -LW * .93, LW * .93, lm, lambda x: min(ld(x), lm(x) - .0001), 13, 4, 'lip', .0008, .0034), HW).paint(lambda z, p, n, c: mix(c, hexc('#e0a09f'), (.55 * gauss(p[:, 0] - .002, .006) * gauss(p[:, 2] - 1.5160, .0016))[:, None]))
-add(decal(FB, -LW * 1.08, LW * 1.10, lambda x: lm(x) + .0007, lambda x: lm(x) - .0007, 13, 2, 'lipline', .0030), HW)
+add(decal(FB, -LW, LW, lambda x: max(lu(x), lm(x) + .0001), lm, 13, 4, 'lip2', .0006, .0012), HW); add(decal(FB, -LW * .93, LW * .93, lm, lambda x: min(ld(x), lm(x) - .0001), 13, 4, 'lip', .0006, .0020), HW).paint(lambda z, p, n, c: mix(c, hexc('#e0a09f'), (.55 * gauss(p[:, 0] - .002, .006) * gauss(p[:, 2] - 1.5160, .0016))[:, None]))
+add(decal(FB, -LW * 1.08, LW * 1.10, lambda x: lm(x) + .0007, lambda x: lm(x) - .0007, 13, 2, 'lipline', .0016), HW)
 for s in (1, -1): add(decal(FB, s * .0058 - .0024, s * .0058 + .0024, lambda x: 1.5462, lambda x: 1.5444, 3, 2, 'nose', .0010), HW)
 # glasses: thin rounded rectangles bent round the face
 GY = -.1035
@@ -291,7 +291,7 @@ kt.append(tube([(KD + .004, -.146, KP, .0190, .0160), (KD + .004, -.172, KP, .01
 for p in kt: to_hand(J, 'R', p, HK).weight(rigid('Hand_R'))
 
 for p in parts:   # the whole head is a touch wider than the profile above, like the approved picture
-    if p.w is HW: p.v = (p.v - V(0, HC[1], 1.47)) * V(1.13, 1.05, 1) + V(0, HC[1], 1.47); p.ao = .45
+    if p.w is HW: p.v = (p.v - V(0, HC[1], 1.47)) * V(1.18, 1.10, 1.05) + V(0, HC[1], 1.467); p.ao = .45
     elif p.z[0] == 'skin': p.ao = .7
 body = build('Body', parts, PAL, rig); katana = build('Katana', kt, PAL, rig, ao=.35)
 
@@ -306,7 +306,7 @@ def step(t, x=0, k=FOOT): y, z, p = interp(k, t, True)[0]; return (x, y, z, p, 0
 def run(t):
     b = math.cos(2 * tau * (t - .12)); y = C_(t)   # t=0: left foot lands
     return rib({'hips': V(0, -.02, -.055 - .030 * b), 'Hips': (13, 2.5 * S_(t), -9 * y), 'Spine': (7, 0, 5 * y), 'Chest': (6, 0, 14 * y), 'Neck': (-9, 0, -5 * y), 'Head': (-11, 0, -6 * y), 'foot_L': step(t, -.045), 'foot_R': step(t + .5, .045),
-        'hand_L': (.235 - .05 * y, -.06 + .24 * y, 1.045 + .07 * -y * (y < 0) + .02 * y), 'pole_L': (.6, 1, -.2), 'Hand_L': (0, 0, 0), 'hand_R': (-.335, .115 - .085 * y, 1.015 - .02 * y), 'pole_R': (-.7, .9, .2), 'blade_R': (-.42, .86, -.20 + .06 * b)}, t, 38, 9, 2)
+        'hand_L': (.235 - .05 * y, -.06 + .24 * y, 1.045 + .07 * -y * (y < 0) + .02 * y), 'pole_L': (.6, 1, -.2), 'Hand_L': (0, 0, 0), 'hand_R': (-.335, .115 - .085 * y, 1.015 - .02 * y), 'pole_R': (-.7, .9, .2), 'blade_R': (-.46, .78, -.52 + .06 * b)}, t, 38, 9, 2)
 READY = dict(hips=(0, 0, -.05), Hips=(4, 0, -8), Spine=(3, 0, 0), Chest=(3, 0, 0), Neck=(-3, 0, 3), Head=(-4, 0, 4), foot_L=(.03, -.17, 0, 0, 5), foot_R=(-.04, .15, 0, 4, -18), hand_R=(-.30, -.10, 1.02), blade_R=(-.45, -.55, -.55), pole_R=(-.7, .9, -.1), hand_L=(.27, -.12, 1.05), pole_L=(.8, .8, -.2), Hand_L=(0, 0, 0), Ribbon_1=(5, 0, 0), Ribbon_2=(5, 0, 0))
 slash1 = keyed([(0, READY), (.12, dict(Hips=(4, 0, -16), Spine=(2, 0, -16), Chest=(2, -4, -26), Neck=(-2, 0, 16), Head=(-3, 0, 18), hand_R=(-.42, .03, 1.27), blade_R=(-.62, .72, .25), hand_L=(.16, -.32, 1.18), Ribbon_1=(8, -10, 0))),
     (.23, dict(Spine=(6, 0, 4), Chest=(6, 0, 8), Neck=(-4, 0, -4), Head=(-5, 0, -4), hand_R=(-.20, -.45, 1.24), blade_R=(-.50, -.86, .05), hand_L=(.30, -.10, 1.10))), (.34, dict(Hips=(6, 0, 6), Spine=(7, 0, 18), Chest=(6, 3, 26), Neck=(-4, 0, -16), Head=(-5, 0, -16), hand_R=(.13, -.40, 1.20), blade_R=(.93, -.32, -.02), hand_L=(.36, .12, 1.08), Ribbon_1=(20, 24, 0), Ribbon_2=(20, 26, 0))),
@@ -316,10 +316,10 @@ slash2 = keyed([(0, READY), (.12, dict(Hips=(8, 0, 4), Spine=(9, 0, 16), Chest=(
     (.52, dict(hand_R=(-.42, -.05, 1.53), blade_R=(-.52, .55, .72))), (1, READY)])
 slash3 = keyed([(0, READY), (.13, dict(hips=(0, .03, -.02), Hips=(-4, 0, -14), Spine=(-9, 0, -12), Chest=(-11, 0, -14), Neck=(6, 0, 10), Head=(6, 0, 12), hand_R=(-.13, -.08, 1.68), blade_R=(-.12, .80, .55), hand_L=(-.02, -.10, 1.62), pole_R=(-1, -.1, .1), pole_L=(1, -.1, .1))),
     (.23, dict(hips=(0, -.03, -.08), Spine=(8, 0, 0), Chest=(8, 0, 2), Neck=(-2, 0, 0), Head=(-4, 0, 0), hand_R=(-.08, -.45, 1.42), blade_R=(-.04, -.62, .78), hand_L=(.03, -.42, 1.34))),
-    (.34, dict(hips=(0, -.06, -.17), Hips=(12, 0, 2), Spine=(18, 0, 6), Chest=(16, 0, 10), Neck=(-12, 0, -6), Head=(-14, 0, -6), hand_R=(-.03, -.42, 1.06), blade_R=(.10, -.86, -.50), hand_L=(.08, -.36, 1.00), foot_L=(.03, -.24, 0, 0, 5), foot_R=(-.04, .24, .04, 25, -10), Ribbon_1=(-25, 0, 0), Ribbon_2=(-30, 0, 0))),
-    (.60, dict(hand_R=(-.02, -.37, 1.00), blade_R=(.22, -.70, -.68))), (1, READY)])
+    (.34, dict(hips=(0, -.06, -.17), Hips=(12, 0, 2), Spine=(18, 0, 6), Chest=(16, 0, 10), Neck=(-12, 0, -6), Head=(-14, 0, -6), hand_R=(-.03, -.42, 1.06), blade_R=(.10, -.95, .27), hand_L=(.08, -.36, 1.00), foot_L=(.03, -.24, 0, 0, 5), foot_R=(-.04, .24, .04, 25, -10), Ribbon_1=(-25, 0, 0), Ribbon_2=(-30, 0, 0))),
+    (.60, dict(hand_R=(-.02, -.37, 1.00), blade_R=(.22, -.94, .12))), (1, READY)])
 RUNP = {k: tuple(np.ravel(v)) for k, v in run(.0).items()}; IDP = {k: tuple(np.ravel(v)) for k, v in idle(0).items()}
-dash = keyed([(0, {**RUNP}), (.35, dict(hips=(0, -.05, -.30), Hips=(34, 0, -10), Spine=(14, 0, 4), Chest=(8, 0, 12), Neck=(-22, 0, -4), Head=(-24, 0, -4), foot_L=(-.01, -.36, 0, 0, 0), foot_R=(.0, .50, .06, 48, 0), hand_L=(.20, -.30, 1.12), hand_R=(-.33, .27, 1.10), blade_R=(-.22, .95, .10), Ribbon_1=(70, 0, 0), Ribbon_2=(25, 0, 0))),
+dash = keyed([(0, {**RUNP}), (.35, dict(hips=(0, -.05, -.30), Hips=(34, 0, -10), Spine=(14, 0, 4), Chest=(8, 0, 12), Neck=(-22, 0, -4), Head=(-24, 0, -4), foot_L=(-.01, -.36, 0, 0, 0), foot_R=(.0, .50, .06, 48, 0), hand_L=(.20, -.30, 1.12), hand_R=(-.33, .27, 1.10), blade_R=(-.30, .63, -.70), Ribbon_1=(70, 0, 0), Ribbon_2=(25, 0, 0))),
     (.72, dict(hips=(0, -.05, -.28), foot_R=(.0, .46, .08, 50, 0))), (1, {**RUNP, 'hips': (0, -.03, -.12)})])
 hurt = keyed([(0, READY), (.28, dict(hips=(.02, .07, -.07), Hips=(-8, 4, 6), Spine=(-10, 4, 8), Chest=(-13, 5, 12), Neck=(12, 0, -6), Head=(14, 8, -8), hand_R=(-.40, -.16, 1.14), blade_R=(-.72, -.45, -.25), hand_L=(.22, -.34, 1.28))), (1, READY)])
 death = keyed([(0, READY), (.14, dict(hips=(0, .06, -.10), Hips=(-6, 0, 0), Spine=(-10, 0, 6), Chest=(-12, 0, 8), Neck=(12, 0, 0), Head=(16, 0, -6), hand_R=(-.40, -.12, 1.10), blade_R=(-.8, -.3, -.1), hand_L=(.34, -.10, 1.16))),
@@ -331,3 +331,8 @@ victory = keyed([(0, IDP), (.16, dict(Spine=(0, 0, -8), Chest=(-4, 0, -12), hand
 for n, d, fn, lp in (('Idle', 2, idle, True), ('Run', .6, run, True), ('Dash', .3, dash, False), ('Slash1', .4, slash1, False), ('Slash2', .4, slash2, False), ('Slash3', .5, slash3, False), ('Hurt', .3, hurt, False), ('Death', 1.2, death, False), ('Victory', 2, victory, False)): rig.clip(n, d, fn, lp)
 f5 = (0, .15, .34, .55, .9)
 finish('hero', rig, [body, katana], 1.74, (0, 0, 1.58), [('Idle', (0, .25, .5, .75), 25), ('Run', (0, .2, .4, .6, .8), 70), ('Run', (0, .2, .4, .6, .8), 180), ('Dash', (.1, .35, .6, .8, 1), 70), ('Slash1', f5, 20), ('Slash1', f5, 200), ('Slash2', f5, 20), ('Slash3', f5, 60), ('Hurt', (0, .3, .6), 60), ('Death', (.15, .42, .6, .8, 1), 60), ('Victory', (0, .16, .34, .5, .9), 20)])
+
+if '--nopic' not in sys.argv:
+    rig.show('Idle', 0); g = lambda b: tuple(np.array(rig.ob.pose.bones[b].tail)); [setattr(o.modifiers['Ink'], 'thickness', .0018) for o in (body, katana)]
+    sheet('hero_close', [shot(TMP, g('Hand_R'), .75, -30, 5, size=(420, 420)), shot(TMP, g('Hand_R'), .75, 150, 10, size=(420, 420)), shot(TMP, g('Hand_L'), .75, 40, 5, size=(420, 420)), shot(TMP, (0, 0, 1.35), 1.7, 200, 12, size=(420, 420))], 4)
+    [setattr(o.modifiers['Ink'], 'thickness', .009) for o in (body, katana)]; rig.show('Run', .4); sheet('hero_game', [shot(TMP, (0, 0, 1.1), 7, y, 18, 50, (420, 420)) for y in (180, 205)], 2)

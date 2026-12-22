@@ -18,13 +18,13 @@ namespace Night
         {
             s = sim; rig = r; hero = h; crowd = c; var a = GameAssets.I; Mesh strip = Shapes.Strip(28), flat = Shapes.Quad(true), quad = Shapes.Quad(false), beam = Shapes.Lane(true), lane = Shapes.Lane(false); var ms = new[] { strip, flat, quad, beam, lane, flat };
             for (int i = 0; i < 6; i++) b[i] = new Batch(ms[i], a.fx[i], "_Col", "_Par");
-            Batch O(Mesh m, bool sh = true) => new Batch(m, a.toon, null, null, sh);
+            Batch O(Mesh m, bool sh = true) => new Batch(m, sh ? a.toon : a.toonGlow, null, null, sh);
             gem1 = O(Shapes.Gem("#5ad8ff"), false); gem2 = O(Shapes.Gem("#8f7bff", .2f, .38f), false); gem3 = O(Shapes.Gem("#ffc23a", .27f, .5f), false); box = O(Shapes.ParcelBox()); moon = O(Shapes.Crescent("#ffe9b8"), false); bigMoon = O(Shapes.Crescent("#bfe4ff"), false);
             spit = O(Shapes.Rock("#c6ff5a", 0), false); rock = O(Shapes.Rock("#ff8a4a", 0)); scooter = O(Shapes.Scooter()); drone = O(Shapes.Drone()); pizza = O(Shapes.Pizza()); magnet = O(Shapes.MagnetMesh()); wave = O(Shapes.Crescent("#b8f4ff"), false);
             add = Particles("Sparks", a.partAdd, parent); solid = Particles("Dust", a.partSolid, parent);
             for (int i = 0; i < nums.Length; i++)
             {
-                var g = new GameObject("n"); g.transform.SetParent(parent); var t = g.AddComponent<TextMeshPro>(); t.font = a.font; t.fontSize = 4; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold; t.outlineWidth = .22f; t.outlineColor = Pal.Ink; t.rectTransform.sizeDelta = new Vector2(4, 1); g.SetActive(false); nums[i] = t;
+                var g = new GameObject("n"); g.transform.SetParent(parent); var t = g.AddComponent<TextMeshPro>(); t.font = a.font; t.fontSize = 4; t.alignment = TextAlignmentOptions.Center; t.fontStyle = FontStyles.Bold; t.rectTransform.sizeDelta = new Vector2(4, 1); g.SetActive(false); nums[i] = t;
             }
         }
         static ParticleSystem Particles(string n, Material m, Transform parent)

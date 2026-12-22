@@ -15,7 +15,7 @@ art('logo',()=>{const L=layer(1600,700),x=L.ctx,p=new Path2D();p.addPath(word('Ğ
   // slash: split the lettering along a line and shift halves
   const A=[30,585],B=[1585,135],ux=.9606,uy=-.278,cut=(s,dx,dy)=>{x.save();x.beginPath();x.moveTo(A[0]-200*ux,A[1]-200*uy);x.lineTo(B[0]+200*ux,B[1]+200*uy);x.lineTo(1800,s*3000);x.lineTo(-200,s*3000);x.closePath();x.clip();x.translate(dx,dy);x.setTransform(x.getTransform().multiply(new DOMMatrix().scale(1/S)));x.drawImage(T.cv,0,0);x.restore()};
   cut(-1,-9,-7);cut(1,9,7);
-  const sl=(w,c)=>hl(L,A,[(A[0]+B[0])/2,(A[1]+B[1])/2+8],B,w,c,1,undefined,1.15);sl(50,INK);sl(33,'#5ad8ff');sl(18,'#ffffff');
+  const sl=(w,c)=>hl(L,A,[(A[0]+B[0])/2,(A[1]+B[1])/2+8],B,w,c,1,undefined,1.15);sl(38,INK);sl(23,'#5ad8ff');sl(12,'#ffffff');
   // parcel dangling on the last letter
   const m=M(1388,206,-4,.56);const f=new Path2D();f.addPath(path('M124 82Q128 48 164 44'),m);x.strokeStyle=INK;x.lineWidth=15;x.stroke(f);part(L,f,C.box,{stroke:7,line:0,round:4});part(L,'M38 90L212 84L218 226L42 230Z',C.box,{m,round:18,line:10});part(L,'M108 87L144 86L148 228L112 229Z',C.dark,{m,round:9,line:4});part(L,'M40 140L215 136L216 170L41 174Z',C.dark,{m,round:9,line:4});
   part(L,'M126 90Q70 84 74 56Q96 40 126 90Z',C.red,{m,round:8,line:6});part(L,'M126 90Q178 94 178 64Q156 48 126 90Z',C.red,{m,round:8,line:6});part(L,star(184,44,4,46,12),C.yel,{m,line:6,round:6,rim:0,amb:.25});

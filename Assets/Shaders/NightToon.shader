@@ -8,6 +8,7 @@ Shader "Night/Toon"
         _Rim("Rim", Range(0,2)) = 0.6
         _OutlineWidth("Outline px", Float) = 2
         _OutlineColor("Outline", Color) = (0.055,0.045,0.09,1)
+        [Enum(Off,0,Back,2)] _Cull("Cull", Float) = 2
         _Flash("Hit flash", Range(0,1)) = 0
         _FlashColor("Flash colour", Color) = (1,0.35,0.25,1)
     }
@@ -15,7 +16,7 @@ Shader "Night/Toon"
     #include "NightToon.hlsl"
     CBUFFER_START(UnityPerMaterial)
         float4 _BaseColor, _OutlineColor, _FlashColor;
-        float _Glow, _Rim, _OutlineWidth, _Flash;
+        float _Glow, _Rim, _OutlineWidth, _Flash, _Cull;
     CBUFFER_END
     struct A { float4 pos : POSITION; float3 n : NORMAL; float4 col : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
     ENDHLSL
@@ -24,7 +25,7 @@ Shader "Night/Toon"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         Pass
         {
-            Name "Forward" Tags { "LightMode"="UniversalForward" }
+            Name "Forward" Tags { "LightMode"="UniversalForward" } Cull [_Cull]
             HLSLPROGRAM
             #pragma vertex V
             #pragma fragment F
@@ -67,7 +68,7 @@ Shader "Night/Toon"
                 float3 nc = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldNormal(a.n));
                 float w = _OutlineWidth * min(o.pos.w, 14) * _ScreenParams.y / 1080.0;
                 o.pos.xy += normalize(nc.xy + 1e-5) * w * 2 / _ScreenParams.xy * step(0.01, _OutlineWidth);
-                o.fog = ComputeFogFactor(o.pos.z); return o;
+                o.fog = ComputeFogFactor(o.pos.z); if (_OutlineWidth < 0.01) o.pos = float4(2, 2, 2, 1); return o;
             }
             half4 F(I i) : SV_Target { return half4(MixFog(_OutlineColor.rgb, i.fog), 1); }
             ENDHLSL

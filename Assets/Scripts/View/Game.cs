@@ -81,6 +81,8 @@ namespace Night
     // A bot plays, screenshots and frame times go to the folder. Never active in a normal launch.
     public class Probe
     {
+        // Tests are always silent, from before the first scene. Only a normal launch has sound.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Mute() { if (Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), "-probe") >= 0) { AudioListener.volume = 0; AudioListener.pause = true; } }
         public int Seed; public bool StayOnTitle; string dir; int skill, shot; float every, speed, quit, from, next, wait, real; bool god; Bot bot; Game g; readonly List<float> frames = new List<float>(); readonly HashSet<string> seen = new HashSet<string>(); int peak; float quitReal = -1; string best = "";
         static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
         static float Num(string n, float d) => float.Parse(Arg(n, d.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.Globalization.CultureInfo.InvariantCulture);
@@ -104,7 +106,7 @@ namespace Night
             if (g.Hud.Open("end") && g.EndAge > 3 && seen.Add("end")) { Snap("end"); quitReal = real + 1; }
             if (quitReal < 0 && real > quit) quitReal = real; if (quitReal < 0 || real < quitReal) return;
             frames.Sort(); float P(float q) => frames.Count == 0 ? 0 : frames[(int)(q * (frames.Count - 1))]; float sum = 0; foreach (var x in frames) sum += x;
-            File.WriteAllText(Path.Combine(dir, "report.txt"), $"phase {s.Phase} time {s.Time:0} level {s.Level} kills {s.Kills} zombies now {s.EN} peak {peak}\nframes {frames.Count} avg {sum / Mathf.Max(1, frames.Count):0.00} ms median {P(.5f):0.00} p95 {P(.95f):0.00} p99 {P(.99f):0.00} max {P(1):0.00}\n{UnityEngine.Screen.width}x{UnityEngine.Screen.height} {SystemInfo.graphicsDeviceName} {SystemInfo.batteryStatus} sounds {AudioHub.Played}\n"); quitReal = 1e9f; Application.Quit();
+            File.WriteAllText(Path.Combine(dir, "report.txt"), $"phase {s.Phase} time {s.Time:0} level {s.Level} kills {s.Kills} zombies now {s.EN} peak {peak}\nframes {frames.Count} avg {sum / Mathf.Max(1, frames.Count):0.00} ms median {P(.5f):0.00} p95 {P(.95f):0.00} p99 {P(.99f):0.00} max {P(1):0.00}\n{UnityEngine.Screen.width}x{UnityEngine.Screen.height} {SystemInfo.graphicsDeviceName} {SystemInfo.batteryStatus} sounds {AudioHub.Played} listener volume {AudioListener.volume} paused {AudioListener.pause}\n"); quitReal = 1e9f; Application.Quit();
         }
     }
 }

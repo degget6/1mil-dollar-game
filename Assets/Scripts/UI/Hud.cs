@@ -85,7 +85,7 @@ namespace Night
         static string F(float v) => v.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("uk-UA"));
         public void Pick(int i) { if (shown != "cards" || i >= S.Cards.Count || Time.unscaledTime - shownAt < .3f) return; AudioHub.Play("card_pick", .8f); S.Pick(i); shown = null; }
         public void Reroll() { if (S.Reroll()) { AudioHub.Play("ui_click", .7f); ShowCards(); } }
-        Vector2 At(Balance.Node n) => new Vector2(n.x * 178, n.y * 128 + 92);
+        Vector2 At(Balance.Node n) => new Vector2(n.x * 178, n.y * 126 + 74);
         void BuildForge()
         {
             var r = Screen("forge"); Dim(r, .74f); forgeTitle = Ui.Text(r, "", 50, Pal.Cream, T, new Vector2(0, -62), new Vector2(1500, 70), bold: true); forgeRoot = Ui.Fill(r, "grid");
@@ -96,7 +96,7 @@ namespace Night
                 var h = box.gameObject.AddComponent<Hover>(); h.Init(1.12f); h.In = () => Describe(node); var b = box.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(() => TakeNode(node.id)); nodes[n.id] = (f, ic);
             }
             void Tag(string t, Vector2 p, string hex) => Ui.Text(forgeRoot, t, 28, Pal.Hex(hex), C, p, new Vector2(300, 40), bold: true); Tag("Лезо", new Vector2(-712, 285), "#ff8a6a"); Tag("Темп", new Vector2(712, 285), "#ffc65a"); Tag("Вітер", new Vector2(0, -330), "#9be8ff");
-            var p2 = Ui.Box(r, "info", B, new Vector2(0, 26), new Vector2(980, 138)); Ui.Img(p2, "panel", Color.white, true); forgeName = Ui.Text(p2, "", 34, Pal.Yellow, C, new Vector2(0, 32), new Vector2(900, 44), bold: true); forgeText = Ui.Text(p2, "", 28, Pal.Cream, C, new Vector2(0, -20), new Vector2(900, 66));
+            var p2 = Ui.Box(r, "info", B, new Vector2(0, 20), new Vector2(980, 138)); Ui.Img(p2, "panel", Color.white, true); forgeName = Ui.Text(p2, "", 34, Pal.Yellow, C, new Vector2(0, 32), new Vector2(900, 44), bold: true); forgeText = Ui.Text(p2, "", 28, Pal.Cream, C, new Vector2(0, -20), new Vector2(900, 66));
         }
         void Describe(Balance.Node n) { forgeName.text = n.name; string need = ""; if (!S.Has(n.id)) foreach (var q in n.need) if (!S.Has(q)) need += (need == "" ? "  Спершу: " : ", ") + Array.Find(S.B.nodes, x => x.id == q).name; forgeText.text = n.text + (S.Has(n.id) ? "\n<color=#8fe06a>Вже твоє</color>" : need != "" ? "\n<color=#b9add0>" + need + "</color>" : S.Phase == Phase.Forge ? "\n<color=#ffc65a>Натисни, щоб узяти</color>" : ""); }
         public void TakeNode(string id) { if (shown != "forge" || Time.unscaledTime - shownAt < .3f) return; if (S.Take(id)) { shown = null; } else AudioHub.Play("ui_back", .5f); }
@@ -140,7 +140,7 @@ namespace Night
             float x = s.Xp / (float)s.B.XpFor(s.Level); xpShown = x < xpShown - .01f ? 0 : Mathf.Lerp(xpShown, x, 1 - Mathf.Exp(-10 * dt)); xp.fillAmount = xpShown; lvl.text = s.Level.ToString(); time.text = Clock(s.Time); kills.text = s.Kills.ToString(); goal.text = s.BossCame ? "Переможи Мера" : "Протримайся до " + Clock(s.B.run.length) + ", потім переможи Мера";
             hurt.color = new Color(1, 1, 1, Mathf.Max(Mathf.Clamp01(s.HurtT * 2.4f), h < .3f ? .35f + .25f * Mathf.Sin(Time.unscaledTime * 6) : 0)); AudioHub.Danger = h < .3f && s.Phase == Phase.Running && g.State == Game.St.Play ? 1 : 0;
             for (int i = 0; i < skillIcons.Count; i++) { int l = s.SkillLv[i]; skillIcons[i].color = l > 0 ? Color.white : new Color(.5f, .45f, .65f, .28f); skillLv[i].text = l > 0 ? l.ToString() : ""; }
-            bossBox.gameObject.SetActive(s.BossIndex >= 0); if (s.BossMax > 0) bossBar.fillAmount = s.BossHp / s.BossMax; goal.gameObject.SetActive(s.BossIndex < 0);
+            bossBox.gameObject.SetActive(s.BossIndex >= 0); if (s.BossMax > 0) bossBar.fillAmount = s.BossHp / s.BossMax; bool clear = want == "hud" || want == "pause"; goal.gameObject.SetActive(s.BossIndex < 0 && clear); time.gameObject.SetActive(clear); xp.transform.parent.gameObject.SetActive(clear); map.parent.parent.gameObject.SetActive(clear);
             float ba = Time.unscaledTime - bannerAt; bannerBox.gameObject.SetActive(ba < 3 && want == "hud"); if (ba < 3) bannerBox.localScale = Vector3.one * (ba < .3f ? Mathf.Lerp(.3f, 1, 1 - Mathf.Pow(1 - ba / .3f, 3)) : ba > 2.7f ? (3 - ba) / .3f : 1); hint.gameObject.SetActive(s.Time < 14 && want == "hud"); hint.alpha = Mathf.Clamp01((14 - s.Time) / 2);
             Vector2 mp = s.Pos; if (mapImg.texture == null) mapImg.texture = g.MapTexture; float zoom = 74; float w = zoom / (s.Map.W * CityMap.Cell); mapImg.uvRect = new Rect((mp.x - s.Map.Origin.x) / (s.Map.W * CityMap.Cell) - w / 2, (mp.y - s.Map.Origin.y) / (s.Map.H * CityMap.Cell) - w / 2, w, w); float yaw = g.Rig.Yaw; map.localRotation = Quaternion.Euler(0, 0, yaw);
             bool q = s.QuestStage > 0; questBox.gameObject.SetActive(q && want == "hud"); mapPin.gameObject.SetActive(q);

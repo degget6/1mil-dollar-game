@@ -3,9 +3,10 @@
 const U='../../Assets/Resources/UI/';let h='';
 const im=(n,x,y,w,hh=w,st='')=>h+=`<img src="${U+n}.png" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;${st}">`;
 const sl=(n,x,y,w,hh,[l,b,r,t],k,tx='',st='')=>h+=`<div class=a style="box-sizing:border-box;left:${x}px;top:${y}px;width:${w}px;height:${hh}px;border-style:solid;border-width:${t*k}px ${r*k}px ${b*k}px ${l*k}px;border-image:url('${U+n}.png') ${t} ${r} ${b} ${l} fill;${st}"></div><div class=a style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;display:flex;align-items:center;justify-content:center;text-align:center">${tx}</div>`;
+const fill=(x,y,w,hh,k,c)=>{h+='<div class=a style="isolation:isolate">';sl('bar_fill',x,y,w,hh,[26,22,26,22],k);h+=`<div class=a style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;background:${c};mix-blend-mode:multiply;-webkit-mask:url('${U}bar_fill.png') 0 0/100% 100%"></div></div>`};
 const tx=(t,x,y,w,s=17,c='#ffefd2')=>h+=`<div class=a style="left:${x}px;top:${y}px;width:${w}px;text-align:center;font-size:${s}px;color:${c}">${t}</div>`;
-sl('bar_back',20,16,360,34,[26,22,26,22],.5);sl('bar_fill',24,20,250,26,[26,22,26,22],.4,'','background-color:#e2452b;background-blend-mode:multiply;-webkit-mask:none');im('icon_heart',6,10,46);
-sl('bar_back',20,56,260,24,[26,22,26,22],.36);sl('bar_fill',23,59,170,18,[26,22,26,22],.3);im('icon_bolt',8,50,36);
+sl('bar_back',20,16,360,34,[26,22,26,22],.5);fill(24,20,250,26,.4,'#e2452b');im('icon_heart',6,10,46);
+sl('bar_back',20,56,260,24,[26,22,26,22],.36);fill(23,59,170,18,.3,'#f0b01e');im('icon_bolt',8,50,36);
 im('icon_skull',400,14,36);im('icon_clock',450,14,36);im('icon_pizza',500,14,36);im('icon_pin',550,14,36);im('icon_dash',600,14,36);im('icon_boss',650,14,36);im('icon_mouse',700,14,36);im('icon_pause',750,14,36);
 ['card_0','card_1','card_2','card_3','card_skill'].forEach((c,i)=>{const x=20+i*222;im(c,x,100,210,315);im(['icon_shield','icon_magnet','icon_star','node_b5','icon_scooter'][i],x+61,140,88);tx(['Броня','Магніт','Критична шкода','Місячний клинок','Доставка скутером'][i],x+25,245,160,17);tx('+8% до сили удару<br>на весь забіг',x+25,300,160,14,'#d8cdf0')});
 sl('button',1140,110,220,68,[52,48,52,48],.45,'<span style="color:#1b1a24">ГРАТИ</span>');sl('button_hot',1370,110,220,68,[52,48,52,48],.45,'<span style="color:#1b1a24">ГРАТИ</span>');sl('button',1140,190,450,90,[52,48,52,48],.7,'<span style="color:#1b1a24;font-size:28px">ЩЕ ОДНА ЗМІНА</span>');
@@ -15,6 +16,6 @@ const c=[400,710],pt=(r,a)=>[c[0]+r*Math.cos(a*Math.PI/180),c[1]+r*Math.sin(a*Ma
 const N=[['b1',100,210,1],['b2',185,195,1],['b3',190,228,0],['b4',275,196,0],['b5',285,220,0],['t1',100,330,1],['t2',185,345,1],['t3',190,312,0],['t4',275,344,0],['t5',285,320,0],['w1',100,90,0],['w2',185,112,0],['w3',185,68,0],['w4',230,90,0],['h1',150,270,1],['h2',150,150,0],['h3',150,30,0],['w5',235,270,1]];
 for(const n of N){const p=pt(n[1],n[2]),l=Math.hypot(p[0]-c[0],p[1]-c[1]);h+=`<img src="${U}brush_line.png" style="left:${c[0]}px;top:${c[1]-7}px;width:${l}px;height:14px;transform-origin:0 50%;transform:rotate(${Math.atan2(p[1]-c[1],p[0]-c[0])}rad);opacity:${n[3]?.8:.2}">`}
 for(const n of N){const p=pt(n[1],n[2]);im(n[3]?'hex_on':'hex',p[0]-37,p[1]-37,74);im('node_'+n[0],p[0]-22,p[1]-22,44)}
-im('hex_big_on',c[0]-55,c[1]-55,110);im('node_core',c[0]-34,c[1]-34,68);im('hex_big',670,440,90);
+im('hex_big_on',c[0]-55,c[1]-55,110);im('node_core',c[0]-34,c[1]-34,68);
 im('logo',800,520,790,346);im('logo',1180,880,240,105);['icon_parcel','icon_moon','icon_drone','icon_thunder','icon_gem','icon_can','icon_ring'].forEach((n,i)=>im(n,800+i*50,900,44));
-document.body.innerHTML=h</script>
+im('vignette_hurt',0,0,1600,1000,location.search?'':'display:none');document.body.innerHTML=h</script>

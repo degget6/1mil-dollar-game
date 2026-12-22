@@ -1,0 +1,36 @@
+"""Re-imports every FBX and checks the contract. blender -b -P verify.py"""
+import bpy, os, sys, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from charlib import OUT
+import numpy as np
+Z = {'Move', 'Attack', 'Death'}
+WANT = {'hero': (20000, 1.75, dict(Idle=2, Run=.6, Dash=.3, Slash1=.4, Slash2=.4, Slash3=.5, Hurt=.3, Death=1.2, Victory=2)), 'walker': (2200, 1.77, dict(Move=1.2, Attack=.7, Death=.8)), 'runner': (2200, 1.67, dict(Move=.5, Attack=.7, Death=.8)),
+        'brute': (2800, 2.5, dict(Move=1.3, Attack=.7, Death=.8)), 'spitter': (2200, 1.74, dict(Move=1.1, Attack=.7, Death=.8)), 'boss': (9000, 4.2, dict(Move=1.6, Attack=1.4, Death=.8, Charge=.6))}
+LOOPS = {'Idle', 'Run', 'Move', 'Charge'}; bad = []
+def need(ok, msg):
+    if not ok: bad.append(msg); print('  FAIL', msg)
+for name, (tri, H, clips) in WANT.items():
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = 30
+    bpy.ops.import_scene.fbx(filepath=os.path.join(OUT, name + '.fbx')); arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]; ms = [o for o in bpy.data.objects if o.type == 'MESH']
+    need({o.name for o in ms} == ({'Body', 'Katana'} if name == 'hero' else {'Body'}), f'{name} meshes {[o.name for o in ms]}'); n = 0
+    for o in ms:
+        o.data.calc_loop_triangles(); n += len(o.data.loop_triangles); a = o.data.color_attributes.get('Col'); need(a and a.domain == 'CORNER' and a.data_type == 'BYTE_COLOR', f'{name} Col {a}')
+        need(max(len([g for g in v.groups if g.weight > 0]) for v in o.data.vertices) <= 4 and min(sum(g.weight for g in v.groups) for v in o.data.vertices) > .98, f'{name} weights')
+        al = np.empty(len(a.data) * 4, 'f'); a.data.foreach_get('color_srgb', al); print(name, o.name, 'alpha codes', sorted(set(np.round(al[3::4], 2).tolist())), 'scale', tuple(round(x, 4) for x in o.matrix_world.to_scale()))
+    need(n <= tri, f'{name} tris {n} > {tri}')
+    def pts():
+        dg = bpy.context.evaluated_depsgraph_get(); out = {}
+        for o in ms:
+            e = o.evaluated_get(dg); m = e.to_mesh(); c = np.empty(len(m.vertices) * 3); m.vertices.foreach_get('co', c); M = np.array(e.matrix_world); out[o.name] = c.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]; e.to_mesh_clear()
+        return out
+    arm.data.pose_position = 'REST'; bpy.context.view_layer.update(); P = pts(); b = P['Body']; h = np.ptp(b[:, 2]); foot = arm.data.bones['Foot_L']; f = arm.matrix_world.to_3x3() @ (foot.tail_local - foot.head_local)
+    print(f'{name}: tris {n}, rest z {b[:,2].min():.3f}..{b[:,2].max():.3f}, left foot x {(arm.matrix_world @ foot.head_local).x:+.2f}')
+    need(abs(b[:, 2].min()) < .02 and abs(h - H) < H * .06, f'{name} height {h:.3f}'); need(foot and (arm.matrix_world @ foot.head_local).x > 0, f'{name} side'); arm.data.pose_position = 'POSE'
+    acts = {a.name.split('|')[-2 if a.name.count('|') > 1 else -1]: a for a in bpy.data.actions}; need(set(acts) == set(clips), f'{name} clips {sorted(a.name for a in bpy.data.actions)}')
+    for c, d in clips.items():
+        a = acts[c]; r = a.frame_range; L = (r[1] - r[0]) / 30; need(abs(L - d) < .02, f'{name}.{c} length {L:.3f}')
+        arm.animation_data.action = a; arm.animation_data.action_slot = a.slots[0]; lo = 9; hi = -9; first = None; fw = []
+        for k in range(int(r[0]), int(r[1]) + 1):
+            sc.frame_set(k); P = pts(); q = np.concatenate(list(P.values())); lo = min(lo, q[:, 2].min()); hi = max(hi, q[:, 2].min()); first = P['Body'] if first is None else first
+        gap = np.abs(P['Body'] - first).max(); need(c not in LOOPS or gap < 1e-3, f'{name}.{c} loop gap {gap:.4f}'); need(lo > -.03 * H, f'{name}.{c} goes {lo:.3f} below ground')
+        print(f'   {a.name:12} {L:.2f}s  lowest point {lo:+.3f}..{hi:+.3f}  end height {np.ptp(P["Body"][:, 2]):.2f}')
+print('RESULT', 'OK' if not bad else bad)
