@@ -52,9 +52,20 @@ namespace Night
         // One line per run in a local file: what a real player died from and how smooth it was. Nothing leaves the computer.
         float played, worst, ease; int ticks, bumps; readonly int[] frames = new int[201]; // frames: how many took 0, 0.5, 1 ... 100 ms, for the median. ease: 1..0 after a pause, the street speeds up gently
         public static string JournalPath => System.IO.Path.Combine(Application.persistentDataPath, "runs.txt");
-        void OnDestroy()
+        void OnDestroy() => Journal();
+        // Every way out comes here: the button, Cmd+Q, tests. Unity's own shutdown sometimes never ends (PreloadManager::Stop waits with nothing of ours loading), so once all is saved the process leaves at once.
+        void OnApplicationQuit()
         {
-            if (State == St.Title || Sim == null || ticks < 60) return; var inv = System.Globalization.CultureInfo.InvariantCulture; var hurt = ""; for (int i = 0; i < Sim.HurtBy.Length; i++) if (Sim.HurtBy[i] > 0) hurt += " " + HurtNames[i] + "=" + Sim.HurtBy[i].ToString("0", inv); int ranks = -1; foreach (var n in Sim.B.nodes) ranks += Sim.Rank(n.id); int mid = 0; for (int sum = frames[0]; sum * 2 < ticks && mid < 200;) sum += frames[++mid];
+            Journal(); PlayerPrefs.Save();
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+            _exit(0);
+#endif
+        }
+        [System.Runtime.InteropServices.DllImport("libc")] static extern void _exit(int code);
+        bool written;
+        void Journal()
+        {
+            if (written || State == St.Title || Sim == null || ticks < 60) return; written = true; var inv = System.Globalization.CultureInfo.InvariantCulture; var hurt = ""; for (int i = 0; i < Sim.HurtBy.Length; i++) if (Sim.HurtBy[i] > 0) hurt += " " + HurtNames[i] + "=" + Sim.HurtBy[i].ToString("0", inv); int ranks = -1; foreach (var n in Sim.B.nodes) ranks += Sim.Rank(n.id); int mid = 0; for (int sum = frames[0]; sum * 2 < ticks && mid < 200;) sum += frames[++mid];
             string line = string.Format(inv, "{0:yyyy-MM-dd HH:mm} {1} stage={14} time={2:0}s level={3} kills={4} coins={15} bought={16} deliveries={5} hp={6:0} | hurt{7} last={8} | frame avg={9:0.0}ms worst={10:0}ms over50ms={11} {12}x{13} | total={17:0}s city={18} danger={19:0.00} ranks={20} afterboss={21} median={22:0.0}ms\n", DateTime.Now, Sim.Phase, Sim.Total, Sim.Level, Sim.Kills, Sim.Deliveries, Sim.Hp, hurt, Sim.LastHurt < 0 ? "-" : HurtNames[Sim.LastHurt], played / ticks, worst, bumps, UnityEngine.Screen.width, UnityEngine.Screen.height, Sim.Stage + 1, Sim.CoinsEarned, Sim.Bought, Sim.Total, Sim.Stage + 1, MaxDanger, ranks, AfterBoss, mid * .5f);
             try { System.IO.File.AppendAllText(probe != null ? probe.Journal : JournalPath, line); } catch (Exception e) { Debug.LogWarning("run journal: " + e.Message); }
         }
