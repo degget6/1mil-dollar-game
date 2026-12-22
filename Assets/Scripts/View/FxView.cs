@@ -75,11 +75,11 @@ namespace Night
                     case Ev.Hit: case Ev.Crit:
                     {
                         blows[e.A] = blows.TryGetValue(e.A, out var old) ? old + e.B : e.B; bool cr = e.Kind == Ev.Crit; if (Numbers) DamageNumber(e.A, e.V, cr, e.N == 2 ? 2.8f : e.N == 4 ? 4 : 1.9f); if (e.B.sqrMagnitude > 9) swingHits++; if (hitsThisFrame++ > (load > 8 ? 3 : 6)) break; var d = new Vector3(e.B.x, 0, e.B.y).normalized;
-                        Burst(add, at, cr ? 6 : 3, cr ? Pal.Yellow : Pal.Glow, 5, .15f, .28f, d, .3f); if (cr && load < 9) fx.Add(new T { Mode = M.Glow, Pos = at, Size = .9f, Life = .1f, Col = Pal.Warm * calm });
+                        Burst(add, at, cr ? 6 : 3, cr ? Pal.Yellow : Pal.Glow, 5, cr ? .12f : .09f, .25f, d, .3f); if (cr && load < 9) fx.Add(new T { Mode = M.Glow, Pos = at, Size = .9f, Life = .1f, Col = Pal.Warm * calm });
                         Snd(cr ? "crit" : "hit", e.A, cr ? .6f : .45f, 1, .035f); break;
                     }
                     case Ev.Kill:
-                        blows.TryGetValue(e.A, out var blow); crowd.Died(e, blow); Burst(solid, at, load > 8 ? 2 : 4, Pal.Hex("#7fa06a", .7f), 1.6f, .45f, .45f); Burst(add, at, load > 8 ? 3 : 6, Pal.Glow, 4, .13f, .4f, new Vector3(blow.x, 0, blow.y) * .12f); if (Random.value < .35f || e.N == 2) Snd("zombie_death", e.A, .5f, e.N == 2 ? .7f : 1, .09f);
+                        blows.TryGetValue(e.A, out var blow); crowd.Died(e, blow); Burst(solid, at, load > 8 ? 2 : 4, Pal.Hex("#7fa06a", .7f), 1.6f, .45f, .45f); Burst(add, at, load > 8 ? 3 : 6, Pal.Glow, 4, .1f, .35f, new Vector3(blow.x, 0, blow.y) * .12f); if (Random.value < .35f || e.N == 2) Snd("zombie_death", e.A, .5f, e.N == 2 ? .7f : 1, .09f);
                         if (e.N == 2 || e.B.y > 0) { rig.Hit(.4f); Stop(.07f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = 3, Life = .45f, Col = Pal.Warm }); } break;
                     case Ev.PlayerHurt: rig.Hit(.55f); Stop(.06f); AudioHub.Play("player_hurt", .9f); Burst(add, W(s.Pos, 1.2f), 10, Pal.Danger, 5, .18f, .35f); if (Numbers) Number(s.Pos, "-" + Mathf.CeilToInt(e.V), Pal.Danger, 6); break;
                     case Ev.Dash: rig.Kick = 1; AudioHub.Play("dash", .8f); Burst(solid, W(s.Pos, .2f), 12, Pal.Hex("#8a84b8", .5f), 2.2f, .55f, .5f, -new Vector3(e.B.x, 0, e.B.y), .1f); fx.Add(new T { Mode = M.Ring, Pos = W(s.Pos, .08f), Size = 1.8f, Life = .3f, Col = Pal.Blue }); { var d = new Vector3(e.B.x, 0, e.B.y); var sd = new Vector3(e.B.y, 0, -e.B.x); for (int k = -1; k < 2; k++) { var from = W(s.Pos, 1.05f + k * .45f) + sd * k * .22f; fx.Add(new T { Mode = M.Beam, Pos = from + d * (s.B.hero.dashSpeed * s.B.hero.dashTime), To = from, Size = .13f, Life = .34f, P1 = 2, P2 = 1, P3 = 3, Col = Pal.Xp * .8f }); } } break;
@@ -132,7 +132,7 @@ namespace Night
                 }
                 else m = Matrix4x4.TRS(p, Q, Vector3.one * t.Size * (t.Mode == M.Glow ? 1 - t.Age * .5f : 1)); if (t.Mode == M.Glow) c *= 1 - t.Age; b[(int)t.Mode].Add(m, c, par);
             }
-            if (s.Phase != Phase.Lost) { Color k = Color.Lerp(Pal.Danger, Pal.Yellow, Mathf.Clamp01(s.Hp / s[Stat.MaxHp] * 1.6f)).linear * (s.SafeT > 0 ? 1.5f : .75f); k.a = 1; ring.Add(Matrix4x4.TRS(hero.Root.position + Vector3.up * .06f, Quaternion.Euler(0, s.Yaw, 0), Vector3.one * .95f), k); }
+            if (s.Phase != Phase.Lost && s.Time > 0) { Color k = Color.Lerp(Pal.Danger, Pal.Yellow, Mathf.Clamp01(s.Hp / s[Stat.MaxHp] * 1.6f)).linear * (s.SafeT > 0 ? 1.5f : .75f); k.a = 1; ring.Add(Matrix4x4.TRS(hero.Root.position + Vector3.up * .06f, Quaternion.Euler(0, s.Yaw, 0), Vector3.one * .95f), k); }
             if (s.BossIndex >= 0) { Color k = Pal.Danger.linear * 1.1f; k.a = 1; ring.Add(Matrix4x4.TRS(W(s.E[s.BossIndex].Pos, .07f), Quaternion.Euler(0, s.E[s.BossIndex].Yaw, 0), Vector3.one * 2.5f), k); }
             if (warm > 0) Warm(cam);
             foreach (var w in s.Warns)

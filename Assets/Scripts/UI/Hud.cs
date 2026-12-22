@@ -59,7 +59,7 @@ namespace Night
             else if ((hintT += dt) > (hintNow > 4 ? 6 : 12) || (hintT > 1.6f && Did(hintNow))) { hintsDone |= 1 << hintNow; hintNow = -1; if (!g.Testing) { PlayerPrefs.SetInt("hints", hintsDone); PlayerPrefs.Save(); } }
             hintBox.gameObject.SetActive(hintNow >= 0); hintBox.localScale = Vector3.one * Mathf.Clamp01(hintT * 5 + .01f);
         }
-        bool dashed;
+        bool dashed; public void OpenSetup() => setup.gameObject.SetActive(true);
         void BuildIntro()
         {
             var r = Screen("intro"); RectTransform Bar(float y) { var b = Ui.Box(r, "bar", new Vector2(.5f, y), Vector2.zero, new Vector2(4000, 120)); Ui.Img(b, null, Pal.Ink); return b; } bars1 = Bar(0); bars2 = Bar(1);
@@ -159,7 +159,7 @@ namespace Night
             }
             float age = Time.unscaledTime - shownAt; for (int i = 0; i < cardRects.Count; i++) if (cardRects[i]) { float a = Mathf.Clamp01((age - i * .07f) / .28f), b = 1 + 2.2f * Mathf.Pow(a - 1, 3) + 1.2f * Mathf.Pow(a - 1, 2); cardRects[i].GetComponent<Hover>().Base = Mathf.Max(.01f, b); }
             fade.color = new Color(Pal.Ink.r, Pal.Ink.g, Pal.Ink.b, Mathf.MoveTowards(fade.color.a, g.Leaving ? 1 : 0, dt * 3)); fade.gameObject.SetActive(fade.color.a > 0);
-            if (want == "title") return; if (want == "intro") { float ia = Mathf.Clamp01((Time.unscaledTime - introAt) * 3), na = Mathf.Clamp01((Time.unscaledTime - introAt - .7f) * 4); bars1.localScale = bars2.localScale = new Vector3(1, ia, 1); nameBox.localScale = new Vector3(na, 1, 1); return; } var s = S; if (want == "hud") Tip(dt); float max = s[Stat.MaxHp], h = Mathf.Clamp01(s.Hp / max);
+            if (want == "title") return; if (want == "intro") { float ia = Mathf.Clamp01((Time.unscaledTime - introAt) * 3), na = Mathf.Clamp01((Time.unscaledTime - introAt - .7f) * 4); bars1.localScale = bars2.localScale = new Vector3(1, ia, 1); nameBox.localScale = new Vector3(na, 1, 1); return; } var s = S; if (want == "hud") Tip(dt); else hintBox.gameObject.SetActive(false); float max = s[Stat.MaxHp], h = Mathf.Clamp01(s.Hp / max);
             hp.fillAmount = h; hpShown = Mathf.MoveTowards(hpShown, h, dt * .6f); if (hpShown < h) hpShown = h; hpGhost.fillAmount = hpShown; hpT.text = Mathf.CeilToInt(s.Hp) + " / " + Mathf.RoundToInt(max); st.fillAmount = s.Stamina / s[Stat.Stamina]; st.color = s.Stamina >= s.DashCost ? Pal.Yellow : Pal.Hex("#8a7a5a");
             float x = s.Xp / (float)s.B.XpFor(s.Level); xpShown = x < xpShown - .01f ? 0 : Mathf.Lerp(xpShown, x, 1 - Mathf.Exp(-10 * dt)); xp.fillAmount = xpShown; lvl.text = s.Level.ToString(); time.text = Clock(s.Time); kills.text = s.Kills.ToString(); goal.text = s.BossCame ? "Переможи Мера" : "Протримайся до " + Clock(s.B.run.length) + ", потім переможи Мера";
             hurt.color = new Color(1, 1, 1, Mathf.Max(Mathf.Clamp01(s.HurtT * 2.4f) * .4f, h < .3f ? .3f + .18f * Mathf.Sin(Time.unscaledTime * 6) : 0)); AudioHub.Danger = h < .3f && s.Phase == Phase.Running && g.State == Game.St.Play ? 1 : 0;

@@ -166,6 +166,7 @@ namespace Night
             real += Time.unscaledDeltaTime; var s = g.Sim; peak = Mathf.Max(peak, s.EN); if (real > 4 && s.Phase == Phase.Running) { frames.Add(Time.unscaledDeltaTime * 1000); if (Time.unscaledDeltaTime > .06f) hitches += $" {real:0.0}s:{Time.unscaledDeltaTime * 1000:0}ms"; }
             if (burst >= 0 && real > burst && s.Phase == Phase.Running) { Time.captureDeltaTime = 1 / 30f; if (bn < 24) ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"burst_{bn:00}.png")); if (bn++ == 24) { Time.captureDeltaTime = 0; quitReal = real + .5f; burst = -1; } }
             if (second && real > 9 && quitReal < 0) { Snap("restarted"); quitReal = real + 1; }
+            if (StayOnTitle && !Keys && real > 7 && seen.Add("setup")) g.Hud.OpenSetup();
             if (real >= next && (s.Phase == Phase.Running || StayOnTitle)) { next = real + every / Mathf.Max(1, speed); Snap("t" + (int)s.Time + "_z" + s.EN); }
             if (g.Hud.Open("end") && g.EndAge > 3 && seen.Add("end")) { Snap("end"); if (win && !second) { second = true; string l = $"first run: {s.Phase}, level {s.Level}, kills {s.Kills}; "; File.WriteAllText(Path.Combine(dir, "win.txt"), l); foreach (var b in UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude)) { var t = b.GetComponentInChildren<TMPro.TMP_Text>(); if (t && t.text == "Ще раз" && b.gameObject.activeInHierarchy) { b.onClick.Invoke(); break; } } } else quitReal = real + 1; }
             if (quitReal < 0 && real > quit) quitReal = real; if (quitReal < 0 || real < quitReal) return;

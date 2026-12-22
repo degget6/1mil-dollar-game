@@ -49,7 +49,7 @@ namespace Night
             else if (s.Vel.magnitude > .8f) { Play("Run", .1f); if (anim && anim["Run"]) anim["Run"].speed = Mathf.Clamp(s.Vel.magnitude / 6.2f, .6f, 1.7f); }
             else Play("Idle", .2f);
             hurt = Mathf.MoveTowards(hurt, 0, dt * 4); bool blink = s.HurtT > 0 && Mathf.Repeat(Time.time * 14, 1) > .5f;
-            foreach (var r in rends) { r.GetPropertyBlock(block); block.SetFloat("_Flash", Mathf.Max(hurt * .7f, blink ? .35f : 0)); r.SetPropertyBlock(block); }
+            foreach (var r in rends) { r.GetPropertyBlock(block); block.SetFloat("_Flash", Mathf.Max(hurt * .42f, blink ? .2f : 0)); r.SetPropertyBlock(block); }
             ghostT -= dt; if (s.DashT > 0 && ghostT <= 0 && skins.Length > 0) { ghostT = .055f; foreach (var k in skins) { var m = new Mesh(); k.BakeMesh(m, true); ghosts.Add((m, k.transform.localToWorldMatrix, .3f)); } }
             for (int i = ghosts.Count - 1; i >= 0; i--)
             {
