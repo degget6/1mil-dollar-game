@@ -20,8 +20,9 @@ namespace Night.City
             public Vector2 min, spawn; public float size; public int minPlaces; public Vector2[] places; // places: wishes for delivery spots
             public Action build; public Func<Vector2, Zone> zone; public Func<Vector2, (string[] walls, int min, int max, float residential)> district;
             public Action doorFrame; public Action<int> doorLeaf; public string doorLight, doorLight2; // the door to the next level, see Door()
+            public Action<Dictionary<Mat, Material>> materials; public Action<CityLight> mood; // optional: own shaders, own sky, fog and light
         }
-        static Level[] Levels => new[] { NightLevel };
+        static Level[] Levels => new[] { NightLevel, null, CyberLevel };
         static Level level;
         public static string Suffix(int id) => id == 1 ? "" : id.ToString();
         public static string PrefabPath(int id) => $"{Dir_}/City{Suffix(id)}.prefab";
@@ -75,7 +76,7 @@ namespace Night.City
 
             var mats = new Dictionary<Mat, Material>();
             foreach (var (m, sh) in new[] { (Mat.Prop, "Night/CityProp"), (Mat.Facade, "Night/Facade"), (Mat.Ground, "Night/CityGround"), (Mat.Glow, "Night/CityGlow"), (Mat.Skyline, "Night/Skyline") }) mats[m] = Material_("City " + m, sh);
-            mats[Mat.Prop].SetFloat("_Glow", 1.35f); mats[Mat.Small] = mats[Mat.Solid] = mats[Mat.Far] = mats[Mat.Prop]; mats[Mat.Glow].SetTexture("_Glyphs", atlas); var sky = Material_("City Sky", "Night/Sky");
+            mats[Mat.Prop].SetFloat("_Glow", 1.35f); mats[Mat.Small] = mats[Mat.Solid] = mats[Mat.Far] = mats[Mat.Prop]; mats[Mat.Glow].SetTexture("_Glyphs", atlas); var sky = Material_("City Sky", "Night/Sky"); level.materials?.Invoke(mats);
 
             var root = new GameObject("City"); int tris = 0, verts = 0; var parts = new Dictionary<(Mat, int, int), GameObject>();
             GameObject Part(string name, Mat m, Buf buf, int cx, int cz, Transform parent)
@@ -115,6 +116,7 @@ namespace Night.City
             var moon = new GameObject("Moon light"); moon.transform.SetParent(root.transform, false); moon.transform.rotation = Quaternion.LookRotation(moonLight); var l = moon.AddComponent<Light>(); l.type = LightType.Directional; l.color = C("#9db4ff"); l.intensity = 1.15f; l.shadows = LightShadows.Soft; l.shadowStrength = 1; l.shadowBias = 0.05f; l.shadowNormalBias = 0.4f;
             var cl = root.AddComponent<CityLight>(); cl.lampMap = lamp; cl.shadeMap = shade; cl.mapST = new Vector4(level.min.x, level.min.y, 1 / level.size, 1 / level.size); cl.sky = sky; cl.moon = l; cl.moonDir = Quaternion.Euler(-MoonElevation, 0, 0) * Vector3.forward;
             cl.ambientSky = C("#7486bc") * 1.0f; cl.ambientSide = C("#667090") * 1.0f; cl.ambientGround = C("#4a4a56") * 1.0f; cl.fog = C("#3d3b60"); cl.fogStart = 60; cl.fogEnd = 340;
+            level.mood?.Invoke(cl);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(id)); UnityEngine.Object.DestroyImmediate(root);
             File.WriteAllBytes(MapPath(id), map.Save()); foreach (var f in files.Values) EditorUtility.SetDirty(f.holder); AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
             long size = new DirectoryInfo("Assets/City").GetFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
