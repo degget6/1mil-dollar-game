@@ -1,0 +1,538 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Night
+{
+    public enum Phase { Running, Cards, Forge, Won, Lost }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node }
+    public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N; }
+    public struct Input2 { public Vector2 Move; public bool Dash, Sprint; }
+
+    public struct Enemy
+    {
+        public int Type, Id, LastShot; public Vector2 Pos, Vel, Push; public float Hp, MaxHp, Yaw, Radius, Scale;
+        public float Atk;      // > 0 while an attack plays, counts seconds
+        public bool Struck;    // the attack already landed
+        public float Cool, Flash, Anim, OrbitT, See; public bool Sees, Champion;
+        public int Mode; public float ModeT; public Vector2 Aim; // boss
+    }
+    public enum Shot { Wave, Moon, Bullet, Scooter, Spit, Ring }
+    public struct Projectile { public Shot Kind; public int Id; public Vector2 Pos, Vel; public float Life, Radius, Damage, T; public Vector2 To; }
+    public struct Gem { public Vector2 Pos; public int Xp; public bool Pulled; public float V; public int Kind; } // 0 xp, 1 food, 2 magnet
+    public struct Parcel { public Vector2 Pos; public float T; }
+    public struct Warn { public Vector2 Pos, Dir; public float R, T, Max; public int Kind; } // 0 circle, 1 line
+    public struct Card { public int Kind, Index, Rarity; public float Value; } // kind 0 stat, 1 skill
+
+    // The whole game without any graphics. The view draws it; the balance bots play it thousands of times faster.
+    public partial class Sim
+    {
+        public readonly Balance B; public readonly CityMap Map; public readonly Flow Flow;
+        public Rng Rng; public Phase Phase = Phase.Running;
+        public readonly float[] S = new float[(int)Stat.Count];
+        public float Time, Hp, Stamina, StaminaWait, HurtT, SafeT, DashT, RushT, Yaw;
+        public Vector2 Pos, Vel, DashDir, Face = Vector2.up;
+        public int Level = 1, Xp, Kills, Rerolls, ForgePoints, ChestPoints, LevelPoints, Deliveries; public float DamageDone, Healed;
+        public readonly Enemy[] E = new Enemy[512]; public int EN;
+        public readonly List<Projectile> Shots = new List<Projectile>(); public readonly List<Gem> Gems = new List<Gem>();
+        public readonly List<Parcel> Parcels = new List<Parcel>(); public readonly List<Warn> Warns = new List<Warn>();
+        public readonly List<Event> Events = new List<Event>();
+        public readonly int[] SkillLv; readonly float[] skillT; public readonly HashSet<string> Nodes = new HashSet<string> { "core" };
+        public readonly List<Card> Cards = new List<Card>();
+        public int BossIndex = -1; public bool BossCame; public float BossHp, BossMax;
+        public float OrbitA; public int Combo; public float SwingT, SwingYaw, SwingArc, SwingRange; float hitT = -1, hitMul; bool hitWhirl; int swings;
+        public int QuestStage; public Vector2 QuestFrom, QuestTo; public float QuestT; // 0 none, 1 go and take, 2 carry
+        public float HordeT; int hordeN, champN; float spawnAcc, flowT; int nextId = 1; Vector2 flowAt = new Vector2(1e6f, 0);
+        readonly int[] head, next = new int[512]; const float HC = 2f; readonly int hw, hh;
+
+        public Sim(Balance b, CityMap m, int seed, Flow flow = null)
+        {
+            B = b; Map = m; Flow = flow ?? new Flow(m); Rng = new Rng(seed);
+            hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh];
+            var h = b.hero;
+            S[(int)Stat.MaxHp] = h.hp; S[(int)Stat.Regen] = h.regen; S[(int)Stat.Armor] = h.armor; S[(int)Stat.Crit] = h.crit; S[(int)Stat.CritDmg] = h.critDmg;
+            S[(int)Stat.Stamina] = h.stamina; S[(int)Stat.Arc] = b.sword.arc;
+            foreach (var one in new[] { Stat.Damage, Stat.AtkSpeed, Stat.Speed, Stat.Magnet, Stat.StaminaRegen, Stat.Area, Stat.XpGain, Stat.SwordDmg, Stat.Knock, Stat.BigDmg, Stat.Range, Stat.DashCost, Stat.SkillDmg }) S[(int)one] = 1;
+            SkillLv = new int[b.skills.Length]; skillT = new float[b.skills.Length];
+            Hp = h.hp; Stamina = h.stamina; Rerolls = h.rerolls; Pos = m.Spawn; QuestT = b.run.questFirst;
+        }
+
+        public float this[Stat s] => S[(int)s];
+        public bool Has(string node) => Nodes.Contains(node);
+        public float DashCost => B.hero.dashCost * this[Stat.DashCost];
+        public float MagnetR => B.hero.magnet * this[Stat.Magnet];
+        public float Range => B.sword.range * this[Stat.Range] * Mathf.Sqrt(this[Stat.Area]);
+        void Emit(Ev k, Vector2 a, float v = 0, int n = 0, Vector2 b = default) => Events.Add(new Event { Kind = k, A = a, B = b, V = v, N = n });
+        static Vector2 Dir(float yaw) => new Vector2(Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad));
+        static float YawOf(Vector2 d) => Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
+
+        public void Tick(float dt, Input2 input)
+        {
+            if (Phase != Phase.Running) return;
+            Time += dt;
+            MoveHero(dt, input);
+            flowT -= dt;
+            if (flowT <= 0 || (Pos - flowAt).sqrMagnitude > 9) { Flow.Build(Pos); flowT = 0.3f; flowAt = Pos; }
+            Spawn(dt);
+            Rehash();
+            MoveEnemies(dt);
+            Rehash();
+            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt);
+            for (int i = Warns.Count - 1; i >= 0; i--) { var w = Warns[i]; w.T += dt; if (w.T >= w.Max) Warns.RemoveAt(i); else Warns[i] = w; }
+            for (int i = EN - 1; i >= 0; i--) if (E[i].Hp <= 0) Kill(i);
+            if (Hp <= 0) { Hp = 0; Phase = Phase.Lost; Emit(Ev.Death, Pos); }
+            if (Phase == Phase.Running) NextChoice();
+        }
+
+        // ---------- hero ----------
+        void MoveHero(float dt, Input2 input)
+        {
+            var h = B.hero; Vector2 mv = Vector2.ClampMagnitude(input.Move, 1);
+            SafeT -= dt; HurtT -= dt; RushT -= dt; StaminaWait -= dt;
+            if (input.Dash && DashT <= 0)
+            {
+                if (Stamina >= DashCost)
+                {
+                    Stamina -= DashCost; StaminaWait = h.staminaDelay; DashT = h.dashTime; SafeT = h.dashSafe; DashDir = mv.sqrMagnitude > 0.01f ? mv.normalized : Face;
+                    if (Has("t3")) RushT = 2; Emit(Ev.Dash, Pos, 0, 0, DashDir);
+                    int p = Skill("parcel");
+                    if (SkillLv[p] > 0 && skillT[p] <= 0) { skillT[p] = B.skills[p].cooldown[SkillLv[p] - 1]; for (int k = 0; k < B.skills[p].count[SkillLv[p] - 1]; k++) Parcels.Add(new Parcel { Pos = Pos + DashDir * (k * 2.2f), T = 0.55f + k * 0.12f }); Emit(Ev.ParcelDrop, Pos); }
+                }
+                else Emit(Ev.NoStamina, Pos);
+            }
+            float sp = h.speed * this[Stat.Speed];
+            if (DashT > 0) { DashT -= dt; Vel = DashDir * h.dashSpeed; }
+            else
+            {
+                bool sprint = input.Sprint && mv.sqrMagnitude > 0.1f && Stamina > 0;
+                if (sprint) { sp *= h.sprintMul; Stamina -= h.sprintCost * dt; StaminaWait = h.staminaDelay; }
+                Vel = Vector2.MoveTowards(Vel, mv * sp, 55 * dt);
+            }
+            if (StaminaWait <= 0) Stamina = Mathf.Min(this[Stat.Stamina], Stamina + h.staminaRegen * this[Stat.StaminaRegen] * dt);
+            Stamina = Mathf.Max(0, Stamina);
+            Pos += Vel * dt; Map.Resolve(ref Pos, h.radius);
+            if (Vel.sqrMagnitude > 0.5f) Face = Vel.normalized;
+            Yaw = Mathf.MoveTowardsAngle(Yaw, YawOf(Face), 900 * dt);
+            Hp = Mathf.Min(this[Stat.MaxHp], Hp + this[Stat.Regen] * dt);
+        }
+
+        public void Hurt(float dmg, Vector2 from)
+        {
+            if (SafeT > 0 || HurtT > 0) return;
+            dmg *= Balance.ArmorMul(this[Stat.Armor]); Hp -= dmg; HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, 0, from);
+        }
+        void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
+
+        // ---------- enemies ----------
+        public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Time / 60f, 1.15f);
+        public float DmgMul => 1 + B.run.dmgPerMin * Time / 60f;
+
+        void WaveNow(out float alive, out float rate, float[] mix)
+        {
+            int k = 0; while (k < B.waves.Length - 2 && B.waves[k + 1].t <= Time) k++;
+            var a = B.waves[k]; var b = B.waves[k + 1]; float t = Mathf.Clamp01((Time - a.t) / (b.t - a.t));
+            alive = Mathf.Lerp(a.alive, b.alive, t); rate = Mathf.Lerp(a.rate, b.rate, t);
+            for (int i = 0; i < mix.Length; i++) mix[i] = Mathf.Lerp(a.mix[i], b.mix[i], t);
+        }
+        readonly float[] mix = new float[4];
+        void Spawn(float dt)
+        {
+            WaveNow(out float alive, out float rate, mix);
+            var r = B.run;
+            if (hordeN < r.hordes.Length && Time >= r.hordes[hordeN]) { hordeN++; HordeT = r.hordeTime; Emit(Ev.Horde, Pos); }
+            HordeT -= dt; if (HordeT > 0) { alive *= 1.45f; rate *= 2.5f; }
+            if (champN < r.champions.Length && Time >= r.champions[champN]) { champN++; if (SpawnAt(2, 14, 30, true)) Emit(Ev.Champion, E[EN - 1].Pos); }
+            if (!BossCame && Time >= r.length) { BossCame = true; SpawnAt(4, 12, 26, false); BossIndex = EN - 1; Emit(Ev.BossIn, E[EN - 1].Pos); }
+            if (BossCame) { alive *= 0.55f; }
+            alive = Mathf.Min(alive, r.maxAlive); spawnAcc = Mathf.Min(spawnAcc + rate * dt, 12);
+            while (spawnAcc >= 1 && EN < alive)
+            {
+                spawnAcc -= 1; float x = Rng.F(); int t = 0; while (t < 3 && x > mix[t]) x -= mix[t++];
+                SpawnAt(t, 17, 38, false);
+            }
+        }
+        bool SpawnAt(int type, float min, float max, bool champion)
+        {
+            if (EN >= E.Length - 1 || Flow.VisitedCount == 0) return false;
+            Vector2 p = Pos; float bestScore = -1e9f;
+            for (int k = 0; k < 14; k++)
+            {
+                int c = Flow.Visited[Rng.Int(Flow.VisitedCount)]; Vector2 q = Flow.Center(c); float air = (q - Pos).magnitude, d = Flow.Dist[c] / 5f;
+                float s = -Mathf.Max(0, min - air) * 4 - Mathf.Max(0, d - max * 1.4f) - Mathf.Max(0, air - max) + Rng.F() * 6;
+                if (air < 32 && Vector2.Dot((q - Pos).normalized, Face) > 0.5f && Map.Ray(Pos, (q - Pos).normalized, air, CityMap.Tall) >= air) s -= 14; // not in plain sight
+                if (s > bestScore) { bestScore = s; p = q; }
+            }
+            Add(type, p + new Vector2(Rng.Range(-.3f, .3f), Rng.Range(-.3f, .3f)), champion); return true;
+        }
+        public void Add(int type, Vector2 p, bool champion)
+        {
+            var d = B.enemies[type]; float hp = d.hp * HpMul * (champion ? B.run.championHp : 1); if (type == 4) hp = d.hp;
+            float sc = champion ? 1.3f : type == 4 ? 1 : Rng.Range(0.92f, 1.08f);
+            E[EN++] = new Enemy { Type = type, Id = nextId++, Pos = p, Hp = hp, MaxHp = hp, Radius = d.radius * sc, Scale = sc, Yaw = YawOf(Pos - p), Anim = Rng.F() * 10, Champion = champion, See = Rng.F() * 0.3f, Cool = 0.4f, OrbitT = 0 };
+        }
+
+        void Rehash()
+        {
+            Array.Fill(head, -1);
+            for (int i = 0; i < EN; i++) { int c = Hash(E[i].Pos); next[i] = head[c]; head[c] = i; }
+        }
+        int Hash(Vector2 p) => Mathf.Clamp((int)((p.y - Map.Origin.y) / HC), 0, hh - 1) * hw + Mathf.Clamp((int)((p.x - Map.Origin.x) / HC), 0, hw - 1);
+        // Collect enemies whose body touches the circle.
+        readonly int[] found = new int[512];
+        int Find(Vector2 p, float r)
+        {
+            int n = 0; float R = r + 1.6f;
+            int i0 = Mathf.Max(0, (int)((p.x - R - Map.Origin.x) / HC)), i1 = Mathf.Min(hw - 1, (int)((p.x + R - Map.Origin.x) / HC));
+            int j0 = Mathf.Max(0, (int)((p.y - R - Map.Origin.y) / HC)), j1 = Mathf.Min(hh - 1, (int)((p.y + R - Map.Origin.y) / HC));
+            for (int j = j0; j <= j1; j++)
+                for (int i = i0; i <= i1; i++)
+                    for (int e = head[j * hw + i]; e >= 0; e = next[e])
+                    { float rr = r + E[e].Radius; if (E[e].Hp > 0 && (E[e].Pos - p).sqrMagnitude < rr * rr) found[n++] = e; }
+            return n;
+        }
+
+        void MoveEnemies(float dt)
+        {
+            for (int i = 0; i < EN; i++)
+            {
+                ref Enemy e = ref E[i]; var d = B.enemies[e.Type]; Vector2 to = Pos - e.Pos; float dist = to.magnitude; Vector2 dir = dist > 0.01f ? to / dist : Vector2.up;
+                e.Flash = Mathf.Max(0, e.Flash - dt * 7); e.OrbitT -= dt; e.Cool -= dt; e.See -= dt;
+                if (e.See <= 0) { e.See = 0.25f; e.Sees = dist < 40 && Map.Ray(e.Pos, dir, dist, CityMap.Blocked) >= dist; }
+                if (e.Type == 4) { MoveBoss(i, dt, dir, dist); continue; }
+                float reach = d.reach * (e.Type == 3 ? 1 : e.Scale) + e.Radius + B.hero.radius, sp = d.speed * (e.Champion ? 1.25f : 1);
+                Vector2 want = default;
+                if (e.Atk > 0)
+                {
+                    e.Atk += dt;
+                    if (!e.Struck && e.Atk >= d.attack * 0.5f)
+                    {
+                        e.Struck = true; float dmg = d.dmg * DmgMul * (e.Champion ? 1.6f : 1);
+                        if (e.Type == 3)
+                        {
+                            Vector2 at = Pos + Vel * 0.35f; Map.Resolve(ref at, 0.2f);
+                            Shots.Add(new Projectile { Kind = Shot.Spit, Id = nextId++, Pos = e.Pos, To = at, Life = 0.95f, Damage = dmg, Radius = 1.5f });
+                            Warns.Add(new Warn { Pos = at, R = 1.5f, Max = 0.95f }); Emit(Ev.Spit, e.Pos);
+                        }
+                        else if (dist < reach + 0.35f) Hurt(dmg, e.Pos);
+                    }
+                    if (e.Atk >= d.attack) { e.Atk = 0; e.Cool = e.Type == 3 ? Rng.Range(2.2f, 3.4f) : 0.35f; }
+                }
+                else if (dist < reach && e.Sees) { if (e.Cool <= 0) { e.Atk = 0.001f; e.Struck = false; } if (e.Type == 3 && dist < 5) want = -dir * 0.7f; }
+                else want = e.Sees ? dir : Flow.Dir(e.Pos);
+                // keep apart
+                Vector2 sep = default; int c = Hash(e.Pos), ci = c % hw, cj = c / hw, seen = 0;
+                for (int y = Mathf.Max(0, cj - 1); y <= Mathf.Min(hh - 1, cj + 1); y++)
+                    for (int x = Mathf.Max(0, ci - 1); x <= Mathf.Min(hw - 1, ci + 1); x++)
+                        for (int o = head[y * hw + x]; o >= 0 && seen < 10; o = next[o])
+                        {
+                            if (o == i) continue; Vector2 df = e.Pos - E[o].Pos; float rr = (e.Radius + E[o].Radius) * 1.05f, q = df.sqrMagnitude;
+                            if (q >= rr * rr) continue; seen++;
+                            float m = Mathf.Sqrt(q); sep += (m > 0.001f ? df / m : Dir(e.Id * 77)) * ((rr - m) / rr) * (E[o].Radius > e.Radius * 1.3f ? 2 : 1);
+                        }
+                e.Vel = Vector2.MoveTowards(e.Vel, want * sp, sp * 6 * dt); e.Push = Vector2.MoveTowards(e.Push, default, (e.Push.magnitude * 5 + 4) * dt);
+                e.Pos += (e.Vel + e.Push + Vector2.ClampMagnitude(sep, 1.2f) * 4.5f) * dt;
+                float body = e.Radius + B.hero.radius; Vector2 off = e.Pos - Pos; // never stand inside the hero
+                if (off.sqrMagnitude < body * body && DashT <= 0) e.Pos = Pos + (off.sqrMagnitude > 1e-4f ? off.normalized : Vector2.up) * body;
+                Map.Resolve(ref e.Pos, Mathf.Min(e.Radius, 0.45f));
+                Vector2 look = e.Atk > 0 ? dir : e.Vel.sqrMagnitude > 0.2f ? e.Vel : dir;
+                e.Yaw = Mathf.MoveTowardsAngle(e.Yaw, YawOf(look), 420 * dt); e.Anim += dt * (e.Atk > 0 ? 1 : Mathf.Clamp(e.Vel.magnitude / Mathf.Max(0.1f, d.speed), 0.25f, 1.5f));
+                if (dist > 62 && Rng.F() < dt) { e.Hp = -999; } // lost far behind: comes back near the hero as a new one
+            }
+        }
+
+        // Boss: walks, slams with a warned circle, charges along a warned line, calls helpers, second half adds rings of rubble.
+        void MoveBoss(int i, float dt, Vector2 dir, float dist)
+        {
+            ref Enemy e = ref E[i]; var d = B.enemies[4]; var b = B.boss; BossHp = e.Hp; BossMax = e.MaxHp; BossIndex = i;
+            bool angry = e.Hp < e.MaxHp * 0.5f; float rate = angry ? 1.3f : 1; e.ModeT += dt * rate; e.Push = default; Vector2 v = default; float dmg = d.dmg * DmgMul;
+            switch (e.Mode)
+            {
+                case 0:
+                    v = (e.Sees ? dir : Flow.Dir(e.Pos)) * d.speed * rate; e.Yaw = Mathf.MoveTowardsAngle(e.Yaw, YawOf(v.sqrMagnitude > .1f ? v : dir), 200 * dt);
+                    if (e.ModeT > b.pause)
+                    {
+                        e.ModeT = 0; e.Struck = false; int pick = Rng.Int(10);
+                        if (dist < 6.5f && pick < 7) { e.Mode = 1; e.Aim = dir; Vector2 at = e.Pos + dir * 2.6f; Warns.Add(new Warn { Pos = at, R = b.slamRadius, Max = d.attack * 0.6f / rate }); Emit(Ev.SlamWarn, at); }
+                        else if (e.Sees && pick < 7) { e.Mode = 2; e.Aim = dir; Warns.Add(new Warn { Pos = e.Pos, Dir = dir, R = e.Radius * 1.1f, Max = b.chargeWarn / rate, Kind = 1 }); Emit(Ev.ChargeWarn, e.Pos, 0, 0, dir); }
+                        else { e.Mode = 4; Emit(Ev.Roar, e.Pos); }
+                    }
+                    break;
+                case 1:
+                    e.Yaw = YawOf(e.Aim);
+                    if (!e.Struck && e.ModeT >= d.attack * 0.6f)
+                    {
+                        e.Struck = true; Vector2 at = e.Pos + e.Aim * 2.6f; Emit(Ev.Slam, at, b.slamRadius); if ((Pos - at).magnitude < b.slamRadius) Hurt(dmg, at);
+                        if (angry) RingOfRubble(at, dmg * 0.5f);
+                    }
+                    if (e.ModeT >= d.attack) { e.Mode = 0; e.ModeT = 0; }
+                    break;
+                case 2: e.Yaw = YawOf(e.Aim); if (e.ModeT >= b.chargeWarn) { e.Mode = 3; e.ModeT = 0; e.Struck = false; } break;
+                case 3:
+                    v = e.Aim * b.chargeSpeed; if (!e.Struck && dist < e.Radius + 0.9f) { e.Struck = true; Hurt(dmg * 1.1f, e.Pos); }
+                    if (e.ModeT >= b.chargeTime) { e.Mode = 0; e.ModeT = 0; }
+                    break;
+                case 4:
+                    if (!e.Struck && e.ModeT > 0.7f)
+                    {
+                        e.Struck = true; for (int k = 0; k < b.summon && EN < B.run.maxAlive; k++) { Vector2 p = e.Pos + Dir(k * 360f / b.summon) * 3.2f; Map.Resolve(ref p, 0.45f); Add(k % 3 == 0 ? 1 : 0, p, false); }
+                        if (angry) RingOfRubble(e.Pos, dmg * 0.5f);
+                    }
+                    if (e.ModeT > 1.3f) { e.Mode = 0; e.ModeT = 0; }
+                    break;
+            }
+            e.Vel = v; Vector2 before = e.Pos; e.Pos += v * dt; bool wall = Map.Resolve(ref e.Pos, 0.45f);
+            if (e.Mode == 3 && wall && (e.Pos - before).magnitude < b.chargeSpeed * dt * 0.4f) { e.Mode = 0; e.ModeT = -0.8f; Emit(Ev.Slam, e.Pos, 2.5f); }
+            e.Atk = e.Mode == 1 ? e.ModeT : 0; e.Anim += dt * (v.sqrMagnitude > 0.1f ? rate : 0.3f);
+        }
+        void RingOfRubble(Vector2 at, float dmg)
+        {
+            for (int k = 0; k < B.boss.ringCount; k++) Shots.Add(new Projectile { Kind = Shot.Ring, Id = nextId++, Pos = at, Vel = Dir(k * 360f / B.boss.ringCount) * B.boss.ringSpeed, Life = 2.6f, Radius = 0.45f, Damage = dmg });
+            Emit(Ev.Ring, at);
+        }
+
+        // ---------- damage ----------
+        void Damage(int i, float dmg, Vector2 push, bool sword, bool canCrit = true)
+        {
+            ref Enemy e = ref E[i]; if (e.Hp <= 0) return;
+            bool big = e.Type == 2 || e.Type == 4 || e.Champion, crit = canCrit && Rng.F() < this[Stat.Crit];
+            dmg *= this[Stat.Damage] * Rng.Range(0.9f, 1.1f) * (big ? this[Stat.BigDmg] : 1) * (crit ? this[Stat.CritDmg] : 1);
+            if (crit && Has("h2")) Heal(1);
+            dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; e.Flash = 1; e.Push += push / B.enemies[e.Type].heavy;
+            if (Has("h1") && !big && e.Hp > 0 && e.Hp < e.MaxHp * 0.15f) e.Hp = 0;
+            Emit(crit ? Ev.Crit : Ev.Hit, e.Pos, dmg, e.Type, push);
+        }
+        void Kill(int i)
+        {
+            var e = E[i]; bool lost = e.Hp < -900; E[i] = E[--EN]; if (BossIndex == EN) BossIndex = i;
+            if (lost) return;
+            Kills++; Emit(Ev.Kill, e.Pos, e.Yaw, e.Type, new Vector2(e.Scale, e.Champion ? 1 : 0));
+            if (Has("t4")) Stamina = Mathf.Min(this[Stat.Stamina], Stamina + 2);
+            if (e.Type == 4) { BossIndex = -1; BossHp = 0; Phase = Phase.Won; Emit(Ev.Win, Pos); return; }
+            int xp = e.Champion ? B.run.championXp : B.enemies[e.Type].xp;
+            if (Gems.Count < 350) Gems.Add(new Gem { Pos = e.Pos, Xp = xp });
+            else { int k = Rng.Int(Gems.Count); var g = Gems[k]; if (g.Kind == 0) { g.Xp += xp; Gems[k] = g; } }
+            if (e.Champion) { ForgePoints++; }
+            float r = Rng.F();
+            if (r < B.run.healChance) Gems.Add(new Gem { Pos = e.Pos + Vector2.right * 0.6f, Kind = 1 });
+            else if (r < B.run.healChance + B.run.magnetChance) Gems.Add(new Gem { Pos = e.Pos + Vector2.right * 0.6f, Kind = 2 });
+        }
+
+        // ---------- sword ----------
+        void Attack(float dt)
+        {
+            SwingT -= dt;
+            if (hitT >= 0) { hitT -= dt; if (hitT < 0) Strike(); }
+            if (SwingT > 0) return;
+            int n = Find(Pos, Range * 1.12f), best = -1; float bd = 1e9f;
+            for (int k = 0; k < n; k++) { float q = (E[found[k]].Pos - Pos).magnitude - E[found[k]].Radius; if (Vector2.Dot((E[found[k]].Pos - Pos).normalized, Face) > 0) q -= 0.6f; if (q < bd) { bd = q; best = found[k]; } }
+            if (best < 0) return;
+            float speed = this[Stat.AtkSpeed] * (RushT > 0 ? 1.45f : 1); swings++; Combo = (Combo + 1) % 3;
+            hitWhirl = Has("t5") && swings % 3 == 0; hitMul = hitWhirl ? 2 : Combo == 2 ? B.sword.thirdMul : 1;
+            SwingT = B.sword.cooldown / speed; hitT = B.sword.hitDelay / Mathf.Max(1, speed); SwingYaw = YawOf(E[best].Pos - Pos);
+            SwingArc = hitWhirl ? 360 : Mathf.Min(360, this[Stat.Arc] + (Combo == 2 ? 30 : 0)); SwingRange = Range;
+            Emit(Ev.Swing, Pos, SwingYaw, hitWhirl ? 3 : Combo, new Vector2(SwingArc, SwingRange));
+        }
+        void Strike()
+        {
+            int n = Find(Pos, SwingRange); Vector2 fwd = Dir(SwingYaw); bool back = Has("t2"); float dmg = B.sword.damage * this[Stat.SwordDmg] * hitMul, cos = Mathf.Cos(SwingArc * 0.5f * Mathf.Deg2Rad);
+            for (int k = 0; k < n; k++)
+            {
+                Vector2 o = E[found[k]].Pos - Pos; float m = o.magnitude; Vector2 u = m > 0.01f ? o / m : fwd; float dot = Vector2.Dot(u, fwd), slack = E[found[k]].Radius / Mathf.Max(m, 0.5f);
+                if (SwingArc >= 359 || dot + slack >= cos) Damage(found[k], dmg, u * (B.sword.knock * this[Stat.Knock] * hitMul), true);
+                else if (back) Damage(found[k], dmg * 0.6f, u * B.sword.knock, true);
+            }
+            float sk = dmg / hitMul * this[Stat.SkillDmg];
+            if (Has("w3") && swings % 3 == 0)
+            {
+                int c = Has("w5") ? 3 : 1;
+                for (int k = 0; k < c; k++) Shoot(Shot.Wave, Pos + fwd, Dir(SwingYaw + (k - (c - 1) / 2f) * 28) * 15, 0.85f, 1.1f * this[Stat.Area], sk * 1.1f);
+                Emit(Ev.Wave, Pos, SwingYaw);
+            }
+            if (Has("b5") && swings % 4 == 0) { Shoot(Shot.Moon, Pos + fwd, fwd * 11, 1.7f, 2.4f * this[Stat.Area], sk * 2.6f); Emit(Ev.MoonSlash, Pos, SwingYaw); }
+        }
+        void Shoot(Shot k, Vector2 p, Vector2 v, float life, float r, float dmg) => Shots.Add(new Projectile { Kind = k, Id = nextId++, Pos = p, Vel = v, Life = life, Radius = r, Damage = dmg });
+
+        // ---------- skills ----------
+        int Skill(string id) { for (int i = 0; i < B.skills.Length; i++) if (B.skills[i].id == id) return i; throw new Exception("balance.json has no skill " + id); }
+        public float OrbitRadius(int lv) => B.skills[1].radius[lv - 1] * this[Stat.Area];
+        void Skills(float dt)
+        {
+            OrbitA += dt * 200;
+            for (int s = 0; s < SkillLv.Length; s++)
+            {
+                skillT[s] -= dt; int lv = SkillLv[s] - 1; if (lv < 0) continue;
+                var d = B.skills[s]; float dmg = d.damage[lv] * this[Stat.SkillDmg], area = this[Stat.Area];
+                if (d.id == "orbit")
+                {
+                    for (int k = 0; k < d.count[lv]; k++)
+                    {
+                        Vector2 c = Pos + Dir(OrbitA + k * 360f / d.count[lv]) * d.radius[lv] * area; int n = Find(c, 0.65f * area);
+                        for (int q = 0; q < n; q++) if (E[found[q]].OrbitT <= 0) { E[found[q]].OrbitT = d.cooldown[lv]; Damage(found[q], dmg, (E[found[q]].Pos - Pos).normalized * 1.6f, false); Emit(Ev.OrbitHit, c); }
+                    }
+                }
+                else if (skillT[s] <= 0 && d.id == "drone")
+                {
+                    int n = Find(Pos, d.radius[lv]); if (n == 0) { skillT[s] = 0.2f; continue; }
+                    skillT[s] = d.cooldown[lv];
+                    for (int k = 0; k < d.count[lv]; k++)
+                    {
+                        int best = -1; float bd = 1e9f; for (int q = 0; q < n; q++) { if (found[q] < 0) continue; float z = (E[found[q]].Pos - Pos).sqrMagnitude; if (z < bd) { bd = z; best = q; } }
+                        if (best < 0) break; Vector2 from = Pos + Dir(Yaw + 130) * 0.9f; Shoot(Shot.Bullet, from, (E[found[best]].Pos - from).normalized * 24, 0.9f, 0.3f, dmg); found[best] = -1; Emit(Ev.Shot, from);
+                    }
+                }
+                else if (skillT[s] <= 0 && d.id == "thunder")
+                {
+                    int n = Find(Pos, 12); if (n == 0) { skillT[s] = 0.3f; continue; }
+                    skillT[s] = d.cooldown[lv]; int cur = found[Rng.Int(n)]; Vector2 last = E[cur].Pos + new Vector2(0.01f, 0);
+                    Emit(Ev.Bolt, last, 1, 0, last); int guard = nextId++;
+                    for (int k = 0; k < d.count[lv] && cur >= 0; k++)
+                    {
+                        E[cur].LastShot = guard; Vector2 at = E[cur].Pos; Emit(Ev.Bolt, last, 0, k, at); Damage(cur, dmg * Mathf.Pow(0.9f, k), default, false); last = at;
+                        int m = Find(at, d.radius[lv]); cur = -1; float bd = 1e9f; for (int q = 0; q < m; q++) { if (E[found[q]].LastShot == guard) continue; float z = (E[found[q]].Pos - at).sqrMagnitude; if (z < bd) { bd = z; cur = found[q]; } }
+                    }
+                }
+                else if (skillT[s] <= 0 && d.id == "scooter")
+                {
+                    int n = Find(Pos, 14); if (n == 0) { skillT[s] = 0.5f; continue; }
+                    skillT[s] = d.cooldown[lv];
+                    for (int k = 0; k < d.count[lv]; k++) { Vector2 u = (E[found[Rng.Int(n)]].Pos - Pos).normalized; if (u == default) u = Face; Shoot(Shot.Scooter, Pos - u * 5, u * 17, 1.7f, d.radius[lv] * area, dmg); }
+                    Emit(Ev.Scooter, Pos);
+                }
+            }
+            for (int i = Parcels.Count - 1; i >= 0; i--)
+            {
+                var p = Parcels[i]; p.T -= dt; Parcels[i] = p; if (p.T > 0) continue; Parcels.RemoveAt(i);
+                int s = Skill("parcel"), lv = Mathf.Max(0, SkillLv[s] - 1); float r = B.skills[s].radius[lv] * this[Stat.Area]; Emit(Ev.Explosion, p.Pos, r); int n = Find(p.Pos, r);
+                for (int q = 0; q < n; q++) Damage(found[q], B.skills[s].damage[lv] * this[Stat.SkillDmg], (E[found[q]].Pos - p.Pos).normalized * 7, false);
+            }
+        }
+
+        void MoveShots(float dt)
+        {
+            for (int i = Shots.Count - 1; i >= 0; i--)
+            {
+                var p = Shots[i]; p.T += dt; p.Life -= dt; bool dead = p.Life <= 0;
+                if (p.Kind == Shot.Spit) { if (dead) { Emit(Ev.Splash, p.To, p.Radius); if ((Pos - p.To).magnitude < p.Radius + 0.2f) Hurt(p.Damage, p.To); } }
+                else
+                {
+                    p.Pos += p.Vel * dt;
+                    if (p.Kind == Shot.Ring) { if ((Pos - p.Pos).magnitude < p.Radius + B.hero.radius) { Hurt(p.Damage, p.Pos); dead |= SafeT <= 0; } }
+                    else
+                    {
+                        int n = Find(p.Pos, p.Radius);
+                        for (int q = 0; q < n && !dead; q++)
+                        {
+                            if (E[found[q]].LastShot == p.Id) continue; E[found[q]].LastShot = p.Id;
+                            Vector2 push = p.Kind == Shot.Scooter ? ((E[found[q]].Pos - p.Pos).normalized + p.Vel.normalized) * 6 : p.Vel.normalized * 2.5f;
+                            Damage(found[q], p.Damage, push, false); if (p.Kind == Shot.Bullet) dead = true;
+                        }
+                    }
+                    if (p.Kind != Shot.Moon && p.Kind != Shot.Scooter && (Map.At(p.Pos.x, p.Pos.y) & CityMap.Tall) != 0) dead = true;
+                }
+                if (dead) Shots.RemoveAt(i); else Shots[i] = p;
+            }
+        }
+
+        void MoveGems(float dt)
+        {
+            float r = MagnetR;
+            for (int i = Gems.Count - 1; i >= 0; i--)
+            {
+                var g = Gems[i]; Vector2 o = Pos - g.Pos; float d = o.magnitude;
+                if (!g.Pulled && d < (g.Kind == 0 ? r : 1.6f)) g.Pulled = true;
+                if (!g.Pulled) continue;
+                g.V = Mathf.Min(g.V + 40 * dt, 26); g.Pos += o / Mathf.Max(d, 0.01f) * Mathf.Min(d, g.V * dt); Gems[i] = g;
+                if (d > 0.6f) continue;
+                Gems.RemoveAt(i);
+                if (g.Kind == 1) { Heal(B.run.healAmount); Emit(Ev.Heal, Pos, B.run.healAmount); }
+                else if (g.Kind == 2) { for (int k = 0; k < Gems.Count; k++) { var x = Gems[k]; if (x.Kind == 0) x.Pulled = true; Gems[k] = x; } Emit(Ev.Magnet, Pos); }
+                else { Gain(g.Xp); Emit(Ev.Gem, Pos, g.Xp); }
+            }
+        }
+        float xpPart;
+        void Gain(int xp)
+        {
+            xpPart += xp * this[Stat.XpGain]; int w = (int)xpPart; xpPart -= w; Xp += w;
+            while (Xp >= B.XpFor(Level)) { Xp -= B.XpFor(Level); Level++; if (Level % B.run.forgeEvery == 0) ForgePoints++; else LevelPoints++; Emit(Ev.Level, Pos, 0, Level); }
+        }
+
+        // ---------- deliveries: a reason to cross the map ----------
+        void Quest(float dt)
+        {
+            if (Map.Places.Count < 2 || BossCame) { QuestStage = 0; return; }
+            QuestT -= dt;
+            if (QuestStage == 0)
+            {
+                if (QuestT > 0) return;
+                QuestFrom = PlaceNear(Pos, 22, 60); QuestTo = PlaceNear(QuestFrom, 40, 95); QuestStage = 1; QuestT = B.run.questTime; Emit(Ev.QuestStart, QuestFrom);
+            }
+            else if (QuestT <= 0) { QuestStage = 0; QuestT = B.run.questPause; Emit(Ev.QuestFail, Pos); }
+            else if (QuestStage == 1 && (Pos - QuestFrom).sqrMagnitude < 4) { QuestStage = 2; QuestT = B.run.questTime; Emit(Ev.QuestPick, Pos); }
+            else if (QuestStage == 2 && (Pos - QuestTo).sqrMagnitude < 5) { QuestStage = 0; QuestT = B.run.questPause; Deliveries++; ChestPoints++; Heal(25); Emit(Ev.QuestDone, Pos); }
+        }
+        Vector2 PlaceNear(Vector2 p, float min, float max)
+        {
+            Vector2 best = Map.Places[0]; float bs = -1e9f;
+            foreach (var q in Map.Places) { float d = (q - p).magnitude, s = Rng.F() * 20 - Mathf.Max(0, min - d) * 5 - Mathf.Max(0, d - max); if (s > bs) { bs = s; best = q; } }
+            return best;
+        }
+
+        // ---------- upgrades ----------
+        public bool ChestOffer;
+        void NextChoice()
+        {
+            if (ForgePoints > 0 && Available().Count > 0) { ForgePoints--; Phase = Phase.Forge; }
+            else if (ChestPoints > 0) { ChestPoints--; ChestOffer = true; Deal(); Phase = Phase.Cards; }
+            else if (LevelPoints > 0 || ForgePoints > 0) { if (LevelPoints > 0) LevelPoints--; else ForgePoints--; ChestOffer = false; Deal(); Phase = Phase.Cards; }
+        }
+        void Deal()
+        {
+            Cards.Clear();
+            for (int slot = 0; slot < 3; slot++)
+                for (int tries = 0; tries < 40; tries++)
+                {
+                    Card c;
+                    if (Rng.F() < B.skillChance)
+                    {
+                        int s = Rng.Int(B.skills.Length); if (SkillLv[s] >= B.skills[s].damage.Length) continue; c = new Card { Kind = 1, Index = s };
+                    }
+                    else
+                    {
+                        int s = Rng.Int(B.stats.Length), r = RollRarity(ChestOffer ? 1 : 0); float v = B.stats[s].add * B.rarities[r].mul;
+                        c = new Card { Index = s, Rarity = r, Value = v };
+                    }
+                    if (Cards.Exists(q => q.Kind == c.Kind && q.Index == c.Index)) continue;
+                    Cards.Add(c); break;
+                }
+        }
+        int RollRarity(int min)
+        {
+            float sum = 0; for (int i = min; i < B.rarities.Length; i++) sum += B.rarities[i].weight * (1 + this[Stat.Luck] * B.rarities[i].luck);
+            float x = Rng.F() * sum; for (int i = min; i < B.rarities.Length; i++) { x -= B.rarities[i].weight * (1 + this[Stat.Luck] * B.rarities[i].luck); if (x <= 0) return i; }
+            return min;
+        }
+        public bool Reroll() { if (Phase != Phase.Cards || Rerolls <= 0) return false; Rerolls--; Deal(); return true; }
+        public void Pick(int i)
+        {
+            if (Phase != Phase.Cards || i < 0 || i >= Cards.Count) return;
+            var c = Cards[i]; if (c.Kind == 1) SkillLv[c.Index]++; else Apply(B.stats[c.Index].S, c.Value);
+            Phase = Phase.Running; NextChoice();
+        }
+        void Apply(Stat s, float v) { S[(int)s] += v; if (s == Stat.MaxHp) Hp += v; if (s == Stat.Stamina) Stamina += v; }
+        public bool CanTake(Balance.Node n) { if (Nodes.Contains(n.id)) return false; foreach (var q in n.need) if (!Nodes.Contains(q)) return false; return true; }
+        public List<Balance.Node> Available() { var l = new List<Balance.Node>(); foreach (var n in B.nodes) if (CanTake(n)) l.Add(n); return l; }
+        public bool Take(string id)
+        {
+            if (Phase != Phase.Forge) return false;
+            var n = Array.Find(B.nodes, x => x.id == id); if (n == null || !CanTake(n)) return false;
+            Nodes.Add(id); if (!string.IsNullOrEmpty(n.stat)) Apply((Stat)Enum.Parse(typeof(Stat), n.stat), n.add); if (!string.IsNullOrEmpty(n.stat2)) Apply((Stat)Enum.Parse(typeof(Stat), n.stat2), n.add2);
+            Emit(Ev.Node, Pos); Phase = Phase.Running; NextChoice(); return true;
+        }
+        public string CardText(Card c)
+        {
+            if (c.Kind == 1) return B.skills[c.Index].text;
+            var s = B.stats[c.Index]; string v = s.text.Contains("%") ? Mathf.RoundToInt(c.Value * 100).ToString() : (Mathf.Round(c.Value * 10) / 10).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("uk-UA"));
+            return string.Format(s.text, v);
+        }
+    }
+}
