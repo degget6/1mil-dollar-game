@@ -68,6 +68,7 @@ Shader "Night/Toon"
                 float3 nc = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldNormal(a.n));
                 float w = _OutlineWidth * min(o.pos.w, 14) * _ScreenParams.y / 1080.0;
                 o.pos.xy += normalize(nc.xy + 1e-5) * w * 2 / _ScreenParams.xy * step(0.01, _OutlineWidth);
+                float3 ws = TransformObjectToWorld(a.pos.xyz); float4 far = TransformWorldToHClip(ws + normalize(ws - _WorldSpaceCameraPos) * 0.02); o.pos.z = far.z / far.w * o.pos.w; // 2 cm deeper: no ink spots under the nose and the lip
                 o.fog = ComputeFogFactor(o.pos.z); if (_OutlineWidth < 0.01) o.pos = float4(2, 2, 2, 1); return o;
             }
             half4 F(I i) : SV_Target { return half4(MixFog(_OutlineColor.rgb, i.fog), 1); }
