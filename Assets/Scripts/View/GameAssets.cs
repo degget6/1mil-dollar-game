@@ -10,7 +10,7 @@ namespace Night
     public class GameAssets : ScriptableObject
     {
         [Serializable] public class Crowd { public string id; public Mesh mesh; public Material mat; public CrowdClip[] clips; public float height; }
-        public GameObject hero; public Crowd[] crowds; public Material toon, toonBold, toonGlow, fontPlain, partAdd, partSolid; public Material[] fx; public TMP_FontAsset font;
+        public GameObject hero; public Crowd[] crowds; public Material toon, toonBold, toonGlow, fontPlain, seeThrough, partAdd, partSolid; public Material[] fx; public TMP_FontAsset font;
         static GameAssets it; public static GameAssets I => it ? it : it = Resources.Load<GameAssets>("GameAssets");
     }
 

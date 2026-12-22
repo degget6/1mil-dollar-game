@@ -15,6 +15,11 @@ namespace Night
             else { var g = new GameObject("Hero"); g.AddComponent<MeshFilter>().sharedMesh = Shapes.Capsule("#f0b01e", "#ffffff"); g.AddComponent<MeshRenderer>().sharedMaterial = a.toonBold; root = g.transform; }
             root.name = "Hero"; rends = root.GetComponentsInChildren<Renderer>(); skins = root.GetComponentsInChildren<SkinnedMeshRenderer>();
             foreach (var k in skins) { k.updateWhenOffscreen = true; k.quality = SkinQuality.Bone4; }
+            foreach (var k in skins)
+            {
+                var o = new GameObject("See through").AddComponent<SkinnedMeshRenderer>(); o.transform.SetParent(k.transform, false); o.sharedMesh = k.sharedMesh; o.bones = k.bones; o.rootBone = k.rootBone; o.updateWhenOffscreen = true;
+                var ms = new Material[k.sharedMesh.subMeshCount]; System.Array.Fill(ms, a.seeThrough); o.sharedMaterials = ms; o.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; o.receiveShadows = false;
+            }
             if (!anim) return;
             Transform spine = null; foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == "Spine") spine = t;
             foreach (AnimationState st in anim)

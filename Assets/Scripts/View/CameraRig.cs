@@ -5,14 +5,15 @@ namespace Night
     // Orbit camera behind the hero. Walls are read from the city grid, so it never needs physics.
     public class CameraRig
     {
-        public readonly Camera Cam; readonly Sim s; public float Yaw, Pitch = 17, Shake, Kick; float dist = 7, seed; Vector3 focus; public static float Sens = 1;
+        public readonly Camera Cam; readonly Sim s; public float Yaw, Pitch = 14, Shake, Kick; float dist = 7, seed, lift; Vector3 focus; public static float Sens = 1;
         public CameraRig(Camera c, Sim sim) { Cam = c; s = sim; focus = Focus(); }
         Vector3 Focus() => new Vector3(s.Pos.x, 1.75f, s.Pos.y);
         public void Look(Vector2 d) { Yaw += d.x * Sens; Pitch = Mathf.Clamp(Pitch - d.y * Sens, -4, 52); }
         public void Update(float dt)
         {
             focus = Vector3.Lerp(focus, Focus(), 1 - Mathf.Exp(-16 * dt)); if ((focus - Focus()).sqrMagnitude > 60) focus = Focus();
-            var rot = Quaternion.Euler(Pitch, Yaw, 0); Vector3 back = rot * Vector3.back; Vector2 flat = new Vector2(back.x, back.z); float fl = flat.magnitude, want = 6.6f + Pitch * .035f;
+            float ya = Yaw * Mathf.Deg2Rad, room = s.Map.Ray(new Vector2(focus.x, focus.z), new Vector2(-Mathf.Sin(ya), -Mathf.Cos(ya)), 6, CityMap.Tall); // little room behind her: look from above instead of from her shoulder
+            lift = Mathf.Lerp(lift, Mathf.Clamp01((5 - room) / 3.8f), 1 - Mathf.Exp(-5 * dt)); var rot = Quaternion.Euler(Mathf.Lerp(Pitch, Mathf.Max(Pitch, 66), lift), Yaw, 0); Vector3 back = rot * Vector3.back; Vector2 flat = new Vector2(back.x, back.z); float fl = flat.magnitude, want = 6.6f + Pitch * .035f;
             Vector3 side = rot * Vector3.right * .55f; Vector2 f2 = new Vector2(focus.x, focus.z);
             if (fl > .05f)
             {

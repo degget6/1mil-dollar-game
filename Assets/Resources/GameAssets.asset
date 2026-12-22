@@ -123,6 +123,7 @@ MonoBehaviour:
   toonBold: {fileID: 2100000, guid: 522c8e723a16f4dcfb9c3a82ee105b31, type: 2}
   toonGlow: {fileID: 2100000, guid: 0f8ff141f769b44079c6b5911809a9eb, type: 2}
   fontPlain: {fileID: 2100000, guid: bb96fde7f0591496591a38ce2efbd31c, type: 2}
+  seeThrough: {fileID: 2100000, guid: 0f2a51decac7142bd988d25ffe96a41d, type: 2}
   partAdd: {fileID: 2100000, guid: 877ee3ec3f42b4826927270d382be5f0, type: 2}
   partSolid: {fileID: 2100000, guid: 74e6ef337ee384fdda3fcc33516b8f8b, type: 2}
   fx:

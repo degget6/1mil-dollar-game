@@ -318,12 +318,12 @@ namespace Night.City
             }
             g.Use(Mat.Ground).Disc(V3(0, 0.5f, 0), Vector3.up, 5.5f, 28, C("#26406a")); Retype(29 + 1, 8); g.Disc(V3(0, 2.5f, 0), Vector3.up, 2.75f, 20, C("#26406a")); Retype(21 + 1, 8); g.Use(Mat.Prop);
             // bird, faces local +z
-            g.Push(V3(0, 7.4f, 0), new Vector3(-24, 0, 0), 1.15f);
+            g.Push(V3(0, 7.7f, 0), new Vector3(-10, 0, 0), 1.15f);
             var body = new List<Vector3[]>(); foreach (var (z, w, y0, y1) in new[] { (-1.75f, 0.12f, -0.02f, 0.18f), (-1.2f, 0.5f, -0.42f, 0.36f), (-0.4f, 0.86f, -0.86f, 0.58f), (0.45f, 0.98f, -0.98f, 0.72f), (1.05f, 0.82f, -0.72f, 0.92f), (1.45f, 0.5f, -0.2f, 1.02f), (1.6f, 0.3f, 0.2f, 0.98f) }) body.Add(Geo.RRect(w, y0, y1, 2, 2, z, 4));
             g.Loft(body, br, true, q => Color.Lerp(brD, br, q.y * 0.6f + 0.6f)); g.Tube(new[] { V3(0, 0.45f, 0.95f), V3(0, 1.0f, 1.3f), V3(0, 1.5f, 1.45f) }, 0.55f, 10, S("#4a7f9a"), 0.4f); g.Ball(V3(0, 1.72f, 1.55f), V3(0.46f, 0.46f, 0.52f), br, br, 12, 8);
             g.Cyl(V3(0, 1.66f, 1.95f), V3(0, 1.55f, 2.45f), 0.17f, 0.03f, 8, gold, gold); foreach (float s in new[] { -1f, 1f }) { g.Ball(V3(s * 0.38f, 1.82f, 1.76f), Vector3.one * 0.12f, E("#ffd28a"), E("#ffd28a"), 8, 6); g.Ball(V3(s * 0.45f, 1.83f, 1.80f), Vector3.one * 0.06f, C("#15141f"), C("#15141f"), 6, 4); }
             g.Lathe(new[] { V2(0.5f, 2.0f), V2(0.5f, 2.16f), V2(0.44f, 2.3f), V2(0, 2.36f) }, 12, S("#8c2338"), V3(0, 0, 1.45f)); g.Push(V3(0, 2.05f, 1.9f), new Vector3(12, 0, 0)); g.Soft(Vector3.zero, V3(0.7f, 0.06f, 0.5f), S("#5f1a2c"), 0.02f); g.Pop();
-            g.Push(V3(0, 1.38f, 2.55f), new Vector3(10, 0, 0)); g.Soft(Vector3.zero, V3(1.0f, 0.62f, 0.07f), E("#ffe2a8"), 0.02f); foreach (float s in new[] { -1f, 1f }) foreach (float f in new[] { -1f, 1f }) g.Bar(V3(s * 0.46f, 0.28f, f * 0.045f), V3(0, -0.02f, f * 0.045f), 0.035f, C("#8c2338")); g.Ball(V3(0, -0.02f, 0.05f), Vector3.one * 0.09f, S("#c23a30"), S("#c23a30"), 8, 5); g.Pop();
+            g.Push(V3(0, 1.12f, 2.5f), new Vector3(10, 0, 0), 0.82f); g.Soft(Vector3.zero, V3(1.0f, 0.62f, 0.07f), C("#d9c8ff"), 0.02f); foreach (float s in new[] { -1f, 1f }) foreach (float f in new[] { -1f, 1f }) g.Bar(V3(s * 0.46f, 0.28f, f * 0.045f), V3(0, -0.02f, f * 0.045f), 0.035f, C("#8c2338")); g.Ball(V3(0, -0.02f, 0.05f), Vector3.one * 0.09f, S("#c23a30"), S("#c23a30"), 8, 5); g.Pop();
             for (int k = -3; k <= 3; k++) { g.Push(V3(0, 0.08f, -1.45f), new Vector3(8, k * 13, k * 4)); g.Soft(V3(0, 0, -0.75f), V3(0.3f, 0.07f, 1.6f), k % 2 == 0 ? br : brD, 0.03f); g.Pop(); }
             foreach (float s in new[] { -1f, 1f }) for (int k = 0; k < 8; k++)
             {   // raised wings: long feathers in a fan, short covers over them

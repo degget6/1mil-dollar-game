@@ -86,7 +86,7 @@ Shader "Night/Crowd"
                 o.pos.xy += normalize(nc.xy + 1e-5) * w * 2 / _ScreenParams.xy * step(0.01, _OutlineWidth);
                 o.fog = ComputeFogFactor(o.pos.z); o.ws = TransformObjectToWorld(a.pos.xyz); o.dis = UNITY_ACCESS_INSTANCED_PROP(Props, _Look).a; return o;
             }
-            half4 F(I i) : SV_Target { clip(0.05 - i.dis); clip(BrushUV(i.pos.xy * 0.11) + 0.12 - InTheWay(i.ws, 1.15) * 0.92); return half4(MixFog(_OutlineColor.rgb, i.fog), 1); }
+            half4 F(I i) : SV_Target { clip(0.05 - i.dis); clip(BrushUV(i.pos.xy * 0.11) + 0.12 - saturate(InTheWay(i.ws, 1.5) * 3) * 1.2); return half4(MixFog(_OutlineColor.rgb, i.fog), 1); }
             ENDHLSL
         }
         Pass
