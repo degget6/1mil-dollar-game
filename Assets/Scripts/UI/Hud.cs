@@ -63,7 +63,7 @@ namespace Night
         }
         // First run: one short tip at a time, gone as soon as the player has done it. Remembered between runs.
         int hintsDone, hintNow = -1; float hintT, moved, turned, lastYaw; Vector2 lastPos;
-        static readonly (string key, string text)[] Tips = { ("WASD", "Біжи вулицями"), ("Миша", "Озирнись навколо"), ("Меч", "Б'є сам. Підійди ближче до зомбі"), ("Shift", "Ривок. У ривку тебе не можна поранити"), ("Кристали", "Збирай їх: це досвід і нові картки"), ("Стрілка", "Веде до посилки. За доставку дають сильну нагороду"), ("Червоне", "Сюди зараз вдарять. Відбіжи!"), ("Tab", "Показує бафи твого меча"), ("Монети", "Збирай і неси в крамницю"), ("Крамниця", "Кольоровий промінь веде до неї. Там сила для меча") };
+        static readonly (string key, string text)[] Tips = { ("WASD", "Біжи вулицями"), ("Миша", "Озирнись навколо"), ("Меч", "Б'є сам. Підійди ближче до зомбі"), ("Shift", "Ривок. У ривку тебе не можна поранити"), ("Кристали", "Збирай їх: це досвід і нові картки"), ("Стрілка", "Веде до посилки. За доставку дають сильну нагороду"), ("Червоне", "Сюди зараз вдарять. Відбіжи!"), ("Tab", "Показує бафи твого меча"), ("Монети", "Збирай і неси в крамницю"), ("Крамниця", "Іди на кольоровий промінь: там бафи меча") };
         void Tip(float dt)
         {
             var s = S; moved += Mathf.Min(1, (s.Pos - lastPos).magnitude); lastPos = s.Pos; turned += Mathf.Abs(Mathf.DeltaAngle(lastYaw, g.Rig.Yaw)); lastYaw = g.Rig.Yaw; if (s.DashT > 0) dashed = true; if (hintNow == 7 && g.State == Game.St.Grid) hintT = 99;
