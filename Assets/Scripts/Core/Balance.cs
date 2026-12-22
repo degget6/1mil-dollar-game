@@ -23,7 +23,7 @@ namespace Night
         [Serializable] public class Skill { public string id, name, icon, text; public float[] damage, radius, cooldown; public int[] count; }
         [Serializable] public class Node { public string id, name, text, stat, stat2, special; public string[] need; public int branch, price; public float x, y, add, add2; public bool big; }
 
-        [Serializable] public class Magic { public float burnTime, burn, stun, firm, chain, coinChance, coinsPerMin, coinsPerStage, priceStep, swordStep; public int forks, championCoins, questCoins, bossCoins; }
+        [Serializable] public class Magic { public float burnTime, burn, stun, firm, chain, clash, coinChance, coinsPerMin, coinsPerStage, priceStep, swordStep; public int forks, championCoins, questCoins, bossCoins; }
         [Serializable] public class Reward { public string id, name, text, stat, stat2; public float add, add2; public int coins; }
         [Serializable] public class Level { public string id, name, goal; public float length, minute, waveFrom, rush; public bool endless; public float[] hordes, champions; public Enemy[] enemies; public Boss boss; }
 

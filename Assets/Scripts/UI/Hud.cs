@@ -65,7 +65,7 @@ namespace Night
         }
         // First run: one short tip at a time, gone as soon as the player has done it. Remembered between runs.
         int hintsDone, hintNow = -1; float hintT, moved, turned, lastYaw; Vector2 lastPos;
-        static readonly (string key, string text)[] Tips = { ("WASD", "Біжи вулицями"), ("Миша", "Озирнись навколо"), ("Меч", "Б'є сам. Підійди ближче до зомбі"), ("Shift", "Ривок. У ривку тебе не можна поранити"), ("Кристали", "Збирай їх: це досвід і нові картки"), ("Стрілка", "Веде до посилки. За доставку дають сильну нагороду"), ("Червоне", "Сюди зараз вдарять. Відбіжи!"), ("Tab", "Показує бафи твого меча"), ("Монети", "Випадають із зомбі. За них крамниці покращують меч"), ("Крамниця", "Вистачає на баф! Іди за стрілкою до кольорового променя"), ("Бос", "Відбігай із червоного, а потім бий"), ("Двері", "За ними нове місто. Меч, монети й бафи лишаться") };
+        static readonly (string key, string text)[] Tips = { ("WASD", "Біжи вулицями"), ("Миша", "Озирнись навколо"), ("Меч", "Б'є сам. Підійди ближче до ворогів"), ("Shift", "Ривок. У ривку тебе не можна поранити"), ("Кристали", "Збирай їх: це досвід і нові картки"), ("Стрілка", "Веде до посилки. За доставку дають сильну нагороду"), ("Червоне", "Сюди зараз вдарять. Відбіжи!"), ("Tab", "Показує бафи твого меча"), ("Монети", "Випадають із ворогів. За них крамниці покращують меч"), ("Крамниця", "Вистачає на баф! Іди за стрілкою до кольорового променя"), ("Бос", "Відбігай із червоного, а потім бий"), ("Двері", "За ними нове місто. Меч, монети й бафи лишаться") };
         void Tip(float dt)
         {
             var s = S; moved += Mathf.Min(1, (s.Pos - lastPos).magnitude); lastPos = s.Pos; turned += Mathf.Abs(Mathf.DeltaAngle(lastYaw, g.Rig.Yaw)); lastYaw = g.Rig.Yaw; if (s.DashT > 0) dashed = true; if (hintNow == 7 && g.State == Game.St.Grid) hintT = 99;
@@ -113,7 +113,7 @@ namespace Night
             {
                 int k = i; var c = S.Cards[i]; bool skill = c.Kind == 1, gift = c.Kind == 2; var r = Ui.Box(cardsRoot, "card", C, new Vector2((i - (S.Cards.Count - 1) / 2f) * 430, -10), new Vector2(390, 585), C); var im = Ui.Img(r, skill ? "card_skill" : "card_" + c.Rarity, Color.white); im.raycastTarget = true; Color col = skill ? Pal.Yellow : Pal.Rarity[c.Rarity]; rare |= !skill && c.Rarity >= 2;
                 string icon = skill ? S.B.skills[c.Index].icon : gift ? "" : S.B.stats[c.Index].icon; Ui.Icon(r, "circle_soft", C, new Vector2(0, 106), 250, new Color(col.r, col.g, col.b, .35f)); Ui.Icon(r, gift ? S.B.rewards[c.Index].id.Replace("r_", "reward_") : "icon_" + icon, C, new Vector2(0, 106), 170);
-                string top = skill ? (S.SkillLv[c.Index] == 0 ? "Новий помічник" : "Помічник, рівень " + (S.SkillLv[c.Index] + 1)) : gift ? "Лише за доставку" : S.B.rarities[c.Rarity].name; Ui.Text(r, top, 24, col, C, new Vector2(0, 218), new Vector2(330, 34), bold: true);
+                string top = skill ? (S.SkillLv[c.Index] == 0 ? "Новий помічник" : "Помічник, рівень " + (S.SkillLv[c.Index] + 1)) : gift ? "Лише за доставку" : S.B.rarities[c.Rarity].name; Ui.Text(r, top, 24, col, C, new Vector2(skill ? 30 : 0, 218), new Vector2(330, 34), bold: true);
                 Ui.Text(r, skill ? S.B.skills[c.Index].name : gift ? S.B.rewards[c.Index].name : S.B.stats[c.Index].name, 34, Pal.Cream, C, new Vector2(0, -16), new Vector2(330, 84), bold: true); string body = S.CardText(c);
                 if (skill) { var d = S.B.skills[c.Index]; int lv = S.SkillLv[c.Index]; body = lv == 0 ? body : (d.damage[lv] > d.damage[lv - 1] ? "Шкода " + d.damage[lv - 1] + " > <color=#8fe06a>" + d.damage[lv] + "</color>" : "Їжа падає частіше") + (d.count[lv] > d.count[lv - 1] ? "\nКількість " + d.count[lv - 1] + " > <color=#8fe06a>" + d.count[lv] + "</color>" : "") + (d.cooldown[lv] < d.cooldown[lv - 1] ? "\nПауза " + F(d.cooldown[lv - 1]) + " > <color=#8fe06a>" + F(d.cooldown[lv]) + " с</color>" : ""); }
                 Ui.Text(r, body, 27, Pal.Cream, C, new Vector2(0, -124), new Vector2(292, 140)); Ui.Text(r, (i + 1).ToString(), 30, col, C, new Vector2(0, -238), new Vector2(60, 40), bold: true);
@@ -126,13 +126,14 @@ namespace Night
         public void Reroll() { if (S.Reroll()) { AudioHub.Play("ui_click", .7f); ShowCards(); } }
         // ---------- shops: one element on each shelf, opened at the counter to buy or with Tab to look ----------
         class Shelf { public RectTransform Root; public readonly Dictionary<string, (Image frame, Image icon, RectTransform tag, TextMeshProUGUI price)> Nodes = new Dictionary<string, (Image, Image, RectTransform, TextMeshProUGUI)>(); public readonly List<(Image img, string a, string b)> Links = new List<(Image, string, string)>(); }
-        readonly Shelf[] shelves = new Shelf[3]; int shelf; readonly List<Image> tabs = new List<Image>(); RectTransform keeperBox, lookBox, tabBox; TextMeshProUGUI keeperName, keeperText, lookText, purse; string chosen;
+        readonly Shelf[] shelves = new Shelf[3]; int shelf; readonly List<Image> tabs = new List<Image>(); RectTransform keeperBox, edgeBox, lookBox, tabBox; TextMeshProUGUI keeperName, keeperText, lookText, purse; string chosen;
         static readonly string[] ElementName = { "", "Блискавка", "Вогонь", "Місяць", "Мікс" }, ShopName = { "Грім", "Жар", "Місяць" };
         static readonly string[][] Lines = { new[] { "Обережно, усе під напругою! Крім цін. Ціни стабільні", "Блискавка двічі в одне місце не б'є. Твій меч про це не знає", "Лампочка горить, отже, ідея хороша. Бери!" }, new[] { "Свіже полум'я, щойно з пательні!", "Гостре не лише лезо. Обслужу гаряче", "Зомбі середнього просмаження? Зробимо" }, new[] { "Зірки казали, що ти прийдеш. І що без здачі", "Не поспішай. Час у мене теж продається", "Тінь у подарунок не кладу. Вона сама ходить" } };
         static Vector2 At(Balance.Node n) => new Vector2(n.x * 158 + 250, n.y * 140 - 262);
         void BuildShop()
         {
-            var r = Screen("shop"); var back = Ui.Box(r, "back", new Vector2(1, .5f), Vector2.zero, new Vector2(1240, 1400)); Ui.Img(back, null, Pal.Hex("#0f0d1c", .86f)).raycastTarget = true; lookBox = Ui.Fill(r, "look"); var ld = Ui.Fill(lookBox, "dim"); ld.offsetMax = new Vector2(-1240, 0); Ui.Img(ld, null, Pal.Hex("#0f0d1c", .86f)); lookText = Ui.Text(lookBox, "", 30, Pal.Cream, C, new Vector2(-640, 20), new Vector2(520, 760), TextAlignmentOptions.TopLeft);
+            var r = Screen("shop"); var back = Ui.Box(r, "back", new Vector2(1, .5f), Vector2.zero, new Vector2(1240, 1400)); Ui.Img(back, null, Pal.Hex("#0f0d1c", .86f)).raycastTarget = true; edgeBox = Ui.Fill(r, "edge"); for (int i = 0; i < 24; i++) Ui.Img(Ui.Box(edgeBox, "strip", new Vector2(1, .5f), new Vector2(-1240 - i * 8, 0), new Vector2(8, 1400)), null, Pal.Hex("#0f0d1c", .86f * Mathf.SmoothStep(1, 0, (i + 1) / 25f))); // the shelf melts into the shop
+            lookBox = Ui.Fill(r, "look"); var ld = Ui.Fill(lookBox, "dim"); ld.offsetMax = new Vector2(-1240, 0); Ui.Img(ld, null, Pal.Hex("#0f0d1c", .86f)); lookText = Ui.Text(lookBox, "", 30, Pal.Cream, C, new Vector2(-640, 20), new Vector2(520, 760), TextAlignmentOptions.TopLeft);
             forgeTitle = Ui.Text(r, "", 50, Pal.Cream, T, new Vector2(300, -62), new Vector2(900, 70), bold: true); Ui.Icon(r, "icon_coin", TR, new Vector2(-190, -62), 58); purse = Ui.Text(r, "0", 44, Pal.Yellow, TR, new Vector2(-85, -62), new Vector2(150, 60), TextAlignmentOptions.Left, true);
             for (int e = 1; e < 4; e++)
             {
@@ -162,7 +163,7 @@ namespace Night
         }
         void ShowShop()
         {
-            bool shop = S.Phase == Phase.Shop; keeperBox.gameObject.SetActive(shop); lookBox.gameObject.SetActive(!shop); tabBox.gameObject.SetActive(!shop);
+            bool shop = S.Phase == Phase.Shop; keeperBox.gameObject.SetActive(shop); edgeBox.gameObject.SetActive(shop); lookBox.gameObject.SetActive(!shop); tabBox.gameObject.SetActive(!shop);
             if (shop) { var l = Lines[S.ShopIndex]; keeperName.text = "Крамниця \"" + ShopName[S.ShopIndex] + "\""; keeperText.text = l[S.ShopVisits % l.Length]; }
             else
             {

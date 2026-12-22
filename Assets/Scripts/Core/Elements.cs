@@ -55,7 +55,7 @@ namespace Night
             foreach (int i in Around(to, r))
             {
                 ref Enemy e = ref E[i]; if (e.Type == 4) continue; Vector2 o = to - e.Pos; float d = o.magnitude; e.Push = o / Mathf.Max(d, 0.1f) * Mathf.Min(d * 4.5f, 17) / (e.Champion || e.Type == 2 ? 1.8f : 1);
-                if (Has("m8") && e.Firm <= 0) { StunIt(i, 1.1f); if (!e.Champion) e.Lift = 1.1f; }
+                Damage(i, ElementDmg * B.magic.clash, default, false); if (Has("m8") && e.Firm <= 0) { StunIt(i, 1.1f); if (!e.Champion) e.Lift = 1.1f; }
             }
             if (Has("x3")) for (int k = 0; k < 3; k++) { int c = Nearest(to, r * 0.7f, -1); if (c >= 0) Chain(c, 3, ElementDmg * 0.9f, E[c].Pos + Dir(k * 120) * 0.5f, true); }
         }

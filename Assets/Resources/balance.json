@@ -62,7 +62,7 @@
     { "id":"siren",   "name":"Сирена",          "icon":"siren",  "text":"Коли тебе оточили, виє й відкидає всіх", "damage":[14,18,24,32,44],  "radius":[4,4.4,4.8,5.2,6],     "count":[1,1,1,1,1], "cooldown":[9,8,7,6,5] },
     { "id":"snack",   "name":"Піца з неба",     "icon":"snack",  "text":"Час від часу поруч падає їжа",         "damage":[0,0,0,0,0],        "radius":[1,1,1,1,1],           "count":[1,1,1,1,2], "cooldown":[40,34,28,23,23] }
   ],
-  "magic": { "burnTime":3, "burn":0.29, "stun":0.7, "firm":1.8, "chain":0.95, "forks":5, "coinChance":0.25, "coinsPerMin":38, "coinsPerStage":14, "priceStep":0.12, "swordStep":0.10, "championCoins":25, "questCoins":8, "bossCoins":80 },
+  "magic": { "burnTime":3, "burn":0.27, "stun":0.7, "firm":1.8, "chain":1.2, "clash":0.45, "forks":5, "coinChance":0.25, "coinsPerMin":38, "coinsPerStage":14, "priceStep":0.12, "swordStep":0.10, "championCoins":25, "questCoins":8, "bossCoins":80 },
   "rewards": [
     { "id":"r_turbo",   "name":"Турборежим",        "text":"Раз на 18 секунд меч 6 секунд б'є вдвічі швидше" },
     { "id":"r_helpers", "name":"Подвійний дзвінок", "text":"Усі твої помічники працюють у півтора раза швидше" },
@@ -116,7 +116,7 @@
     {"id": "f6", "name": "Вогняна хвиля", "x": -1.2, "y": 3, "need": ["f8"], "branch": 2, "text": "Кожен 4-й удар пускає хвилю вогню крізь увесь натовп", "price": 60, "big": true},
     {"id": "f9", "name": "Вогняне кільце", "x": 0.6, "y": 3, "need": ["f5"], "branch": 2, "text": "Раз на 7 секунд полум'я вибухає навколо й відкидає всіх", "price": 60, "big": true},
     {"id": "f11", "name": "Фенікс", "x": 0, "y": 4, "need": ["f6", "f9"], "branch": 2, "text": "Раз за забіг замість смерті ти відроджуєшся у вогні", "price": 100, "big": true},
-    {"id": "m1", "name": "Тяжіння", "x": 0, "y": 0, "need": ["core"], "branch": 3, "text": "Кожен 3-й удар стягує зомбі в купу перед тобою", "price": 15},
+    {"id": "m1", "name": "Тяжіння", "x": 0, "y": 0, "need": ["core"], "branch": 3, "text": "Кожен 3-й удар стягує зомбі в купу, і вони стукаються лобами", "price": 15},
     {"id": "m2", "name": "Приплив", "x": -1.5, "y": 1, "need": ["m1"], "branch": 3, "text": "Тяжіння дістає значно далі", "price": 25},
     {"id": "m3", "name": "Місячне лезо", "x": 0, "y": 1, "need": ["m1"], "branch": 3, "text": "Кожен 4-й удар кидає серп, що летить і повертається", "price": 30},
     {"id": "m4", "name": "Легкий крок", "x": 1.5, "y": 1, "need": ["m1"], "branch": 3, "text": "Ривок коштує на 30% менше витривалості", "price": 25, "stat": "DashCost", "add": -0.3},
