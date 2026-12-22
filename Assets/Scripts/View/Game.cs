@@ -123,7 +123,7 @@ namespace Night
         }
     }
 
-    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..2] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-jump: she jumps during the burst, twice] [-danger 0..1+: start at this danger] [-door m: stand still so far from the door, face to it] [-leave d: the bot goes for the door at this danger]
+    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..2] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-jump: she jumps during the burst, twice] [-danger 0..1+: start at this danger] [-door m: stand still so far from the door, face to it] [-open: the boss is beaten already] [-leave d: the bot goes for the door at this danger]
     // A bot plays, screenshots and frame times go to the folder. Never active in a normal launch.
     public class Probe
     {
@@ -145,7 +145,7 @@ namespace Night
         public void Place()
         {
             var s = g.Sim; if (second) return; float d = Num("-danger", -1), m = Num("-door", -1); bot.LeaveAt = Num("-leave", win ? 0 : Bot.ByFeel); if (d >= 0) s.Total = s.Time = d * s.Lv.rise * 60; if (m < 0) return;
-            Vector2 out_ = s.Map.Door.Pos == default ? (s.Map.Spawn - s.DoorPos).normalized : -new Vector2(Mathf.Sin(s.Map.Door.Yaw * Mathf.Deg2Rad), Mathf.Cos(s.Map.Door.Yaw * Mathf.Deg2Rad)); still = true; s.Pos = s.DoorPos + out_ * m; s.Face = -out_; s.Yaw = g.Rig.Yaw = Mathf.Atan2(-out_.x, -out_.y) * Mathf.Rad2Deg;
+            Vector2 out_ = s.Map.Door.Pos == default ? (s.Map.Spawn - s.DoorPos).normalized : -new Vector2(Mathf.Sin(s.Map.Door.Yaw * Mathf.Deg2Rad), Mathf.Cos(s.Map.Door.Yaw * Mathf.Deg2Rad)); if (Array.IndexOf(Environment.GetCommandLineArgs(), "-open") >= 0) { s.God = true; s.Pos = s.DoorPos; s.Tick(.01f, default); s.E[s.BossIndex].Hp = 0; s.Tick(.01f, default); s.Events.RemoveAll(e => e.Kind != Ev.DoorOpen); s.EN = 0; } still = true; s.Pos = s.DoorPos + out_ * m; s.Face = -out_; s.Yaw = g.Rig.Yaw = Mathf.Atan2(-out_.x, -out_.y) * Mathf.Rad2Deg;
         }
         public void Drive(float real, float dt)
         {
@@ -153,7 +153,7 @@ namespace Night
             int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { g.Sim.God = god; var press = bot.Step(speed * dt / n); press.Jump |= hop && i == 0; if (still) press = default; g.Sim.Tick(speed * dt / n, press); } hop = false;
             if (win && !second)
             {   // -win: through all three cities; the bot only has to land one hit on every boss, at the end she falls
-                var q = g.Sim; if (q.BossIndex >= 0) { if ((bossT += real) > 6) q.E[q.BossIndex].Hp = 1; } else bossT = 0; if (q.BossAsleep && (q.Stage > 0 || q.Danger > .45f) && q.Time > 6) q.Pos = q.DoorPos; if (q.LastStage && q.BossDead && (after += real) > 7) { q.PhoenixUsed = true; q.Hp = 0; } if (stageSeen != q.Stage) { stageSeen = q.Stage; next = this.real + 2; } if (q.DoorOpen && seen.Add("door" + q.Stage)) next = this.real + 1.6f;
+                var q = g.Sim; if (q.BossIndex >= 0) { if ((bossT += real) > 6) q.E[q.BossIndex].Hp = 1; } else bossT = 0; if (q.BossAsleep && (q.Stage > 0 || q.Danger > .45f) && q.Time > 6) q.Pos = q.DoorPos; if (q.LastStage && q.BossDead && (after += real) > 7) { q.PhoenixUsed = true; q.Hp = 0; } if (q.DoorOpen && (after += real) > 6) q.Pos = q.DoorPos; if (stageSeen != q.Stage) { stageSeen = q.Stage; next = this.real + 2; after = 0; } if (q.DoorOpen && seen.Add("door" + q.Stage)) next = this.real + 1.6f;
             }
             var f = g.Sim.Face; float want = Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg; g.Rig.Yaw = Mathf.LerpAngle(g.Rig.Yaw, want, 1 - Mathf.Exp(-1.1f * real));
         }
