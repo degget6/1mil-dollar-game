@@ -44,7 +44,8 @@ float SeeThrough(float3 ws)
     float t = saturate(dot(ws - cam, ab) / max(dot(ab, ab), 0.01));
     float high = smoothstep(2.4, 3.2, ws.y - _HeroPos.y); // tree crowns need a wider hole than poles
     float tunnel = smoothstep(1.75 + 1.2 * high, 1.15 + 0.9 * high, length(ws - cam - ab * t)) * smoothstep(0.97, 0.90, t) * smoothstep(0.3, 0.8, ws.y - _HeroPos.y);
-    return min(1 - tunnel * 0.82, smoothstep(1.7, 2.6, length(ws - cam)));
+    float behind = smoothstep(0.95, 0.7, dot(ws - cam, ab) / max(dot(ab, ab), 0.01)); // wall lamps and statues hang close to the lens: gone well before they fill the frame
+    return min(1 - tunnel * 0.82, smoothstep(1.7 + 1.1 * behind, 2.6 + 1.9 * behind, length(ws - cam)));
 }
 float3 _LightDirection;
 float4 VShadow(A a) : SV_POSITION

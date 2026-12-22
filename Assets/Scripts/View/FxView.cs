@@ -39,7 +39,7 @@ namespace Night
             for (int i = 0; i < n; i++) { var v = Random.insideUnitSphere; v.y = Mathf.Abs(v.y) + up; p.Emit(new ParticleSystem.EmitParams { position = at + v * .15f, velocity = (v + dir) * speed * Random.Range(.5f, 1.2f), startColor = Color.Lerp(c, Color.white, Random.value * .25f), startSize = size * Random.Range(.6f, 1.3f), startLifetime = life * Random.Range(.6f, 1.2f), rotation = Random.value * 360 }, 1); }
         }
         Vector3 W(Vector2 p, float y = 0) => new Vector3(p.x, s.Map.Height(p.x, p.y) + y, p.y);
-        void Flash(Vector3 p, float r, Color c, float power, float life) { int i = fi = (fi + 1) % 4; fp[i] = new Vector4(p.x, p.y + 1, p.z, r); fc[i] = (Vector4)(c.linear * power); fl[i] = life; }
+        void Flash(Vector3 p, float r, Color c, float power, float life) { int i = fi = (fi + 1) % 4; fp[i] = new Vector4(p.x, p.y + 1, p.z, r); fc[i] = (Vector4)(c.linear * power / (1 + .1f * Mathf.Max(0, load - 4))); fl[i] = life; }
         void Number(Vector2 p, string t, Color c, float size, float y = 1.9f)
         {
             int i = numI = (numI + 1) % nums.Length; var n = nums[i]; n.text = t; n.color = c; n.fontSize = size; n.transform.position = W(p, y) + Random.insideUnitSphere * .25f; numV[i] = new Vector3(Random.Range(-.8f, .8f), 2.6f, 0); numT[i] = 1; numSum[i] = -1; numP[i] = p; n.gameObject.SetActive(true);
@@ -65,7 +65,7 @@ namespace Night
                 {
                     case Ev.Swing:
                     {
-                        int el = s.Element; Color c = el > 0 ? Pal.Element[el] * (e.N == 2 ? 1.25f : 1) : e.N == 2 ? Pal.Yellow : Pal.Moon; combo = e.N; if (s.TurboOn > 0) c = Color.Lerp(c, Pal.Yellow, .5f);
+                        int el = s.Element; Color c = el > 0 ? Pal.Element[el] * (e.N == 2 ? 1.25f : 1) : e.N == 2 ? Pal.Yellow : Pal.Moon; combo = e.N; if (s.TurboOn > 0) c = Color.Lerp(c, Pal.Yellow, .5f); c *= Mathf.Clamp(3.2f / e.B.y, .4f, 1) * calm; // a long late-game sword must not paint the whole screen white
                         ElementSwing(el, e);
                         // 1: flat cut from the right. 2: rising cut from the left. 3: overhead blow plus the wide sweep that shows its reach. 4: full circle
                         fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * (e.N == 1 ? 1.1f : e.N == 2 ? .55f : 1), Yaw = e.V, Size = e.B.y * 1.08f, SizeZ = e.N == 0 ? -1 : 1, Roll = e.N == 0 ? 5 : e.N == 1 ? 24 : 0, Life = e.N >= 2 ? .3f : .22f, P1 = e.B.x + 15, P2 = Random.value * 9, P3 = e.N == 2 ? .72f : e.N == 1 ? .5f : .42f, Col = c * (e.N == 2 ? .7f : 1) });
@@ -156,7 +156,7 @@ namespace Night
                 if (el == Sim.Lightning && k < 3) { Vector3 to = at + Quaternion.Euler(0, 70, 0) * d * Random.Range(.6f, 1.3f) + Vector3.up * Random.Range(-.4f, .5f); fx.Add(new T { Mode = M.Beam, Pos = at, To = to, Size = .16f, Life = .16f, P1 = 6, P2 = Random.value * 50, P3 = 2, Col = c * 1.4f }); }
                 Burst(add, at, 1, c, el == Sim.Flame ? 2.2f : 3.4f, el == Sim.Flame ? .2f : .12f, el == Sim.Flame ? .5f : .3f, el == Sim.Flame ? Vector3.up * .7f : d);
             }
-            if (el == Sim.Moon) fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * .8f, Yaw = e.V, Size = r * 1.22f, SizeZ = -1, Roll = 8, Life = .36f, P1 = e.B.x * .8f, P2 = Random.value * 9, P3 = .8f, Col = Pal.Moon * .8f });
+            if (el == Sim.Moon) fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * .8f, Yaw = e.V, Size = r * 1.22f, SizeZ = -1, Roll = 8, Life = .36f, P1 = e.B.x * .8f, P2 = Random.value * 9, P3 = .8f, Col = Pal.Moon * .8f * Mathf.Clamp(3.2f / r, .4f, 1) });
         }
         // What her upgrades look like while they work: the blade, shield, cloud, burning ground.
         void Magic(float dt, float tm, Transform cam)

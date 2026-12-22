@@ -52,7 +52,7 @@ Shader "Night/Fx"
                     float st = NNoise(float2(u.y * 16 + k.z * 7, u.x * 3.5)); float edge = smoothstep(0, 0.35, u.y) * smoothstep(1.0, 0.93, u.y);
                     a = body * edge * smoothstep(0.62 - u.y * 0.55, 0.75 - u.y * 0.4, st + 0.12);
                     float hot = smoothstep(0.72, 0.95, u.y) * body;
-                    return half4((c.rgb * a * 0.72 + hot * lerp(c.rgb, 1, 0.45) * 0.8), saturate(a * c.a));
+                    return half4((c.rgb * a * 0.72 + hot * lerp(c.rgb, saturate(c.a), 0.45) * 0.8), saturate(a * c.a));
                 }
                 float2 q = u * 2 - 1; float r = length(q);
                 if (_Mode < 1.5)
