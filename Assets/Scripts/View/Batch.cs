@@ -37,6 +37,13 @@ namespace Night
             m.uv = upright ? new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector2.zero, Vector2.right, Vector2.one, Vector2.up } : new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up };
             m.triangles = upright ? new[] { 0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6 } : new[] { 0, 2, 1, 0, 3, 2 }; return m;
         }
+        // One stroke of air: a ribbon along z that is thin at both ends, flat and upright halves crossed.
+        public static Mesh Streak()
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); const int n = 8;
+            for (int k = 0; k < 2; k++) for (int i = 0; i <= n; i++) for (int j = -1; j < 2; j += 2) { float z = i / (float)n, w = j * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(z, 1.6f)), .8f), bow = .5f * Mathf.Sin(Mathf.PI * z); int o = v.Count; v.Add(k == 0 ? new Vector3(w + bow, 0, z) : new Vector3(bow, w, z)); uv.Add(new Vector2(j * .5f + .5f, z)); if (i < n && j < 0) t.AddRange(new[] { o, o + 2, o + 1, o + 1, o + 2, o + 3 }); }
+            var m = new Mesh(); m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); return m;
+        }
         public static Mesh Strip(int n)
         {
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
@@ -53,6 +60,12 @@ namespace Night
                 Quad(P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1), k); Quad(P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), P(-1, -1, 1), k); Quad(P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), k);
                 Quad(P(-1, -1, 1), P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), k); Quad(P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), P(-1, -1, -1), k); Quad(P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1), k);
             }
+            public void Disc(Vector3 c, float r, float thick, int n, Color k) // faces z
+            {
+                Vector3 P(int i, float z) { float a = (i + .5f) * Mathf.PI * 2 / n; return c + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z * thick / 2); }
+                for (int i = 0; i < n; i++) { Tri(c + Vector3.forward * thick / 2, P(i, 1), P(i + 1, 1), k); Tri(c - Vector3.forward * thick / 2, P(i + 1, -1), P(i, -1), k); Quad(P(i + 1, -1), P(i + 1, 1), P(i, 1), P(i, -1), k); }
+            }
+            public void Tube(float y0, float r0, float y1, float r1, int n, Color k) { Vector3 P(int i, float y, float r) { float a = i * Mathf.PI * 2 / n; return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r); } for (int i = 0; i < n; i++) Quad(P(i, y0, r0), P(i, y1, r1), P(i + 1, y1, r1), P(i + 1, y0, r0), k); }
             public Mesh Done() { var m = new Mesh(); m.SetVertices(V); m.SetNormals(N); m.SetColors(C); m.SetTriangles(T, 0); m.RecalculateBounds(); return m; } }
         static Color K(string h, float a) => Pal.Hex(h, a);
         public static Mesh Gem(string hex, float w = 0.16f, float h = 0.3f)
@@ -74,6 +87,18 @@ namespace Night
             for (int j = 0; j < m; j++) for (int i = 0; i < n; i++) { var k = Color.Lerp(l, t, j / (m - 1f)); k.a = 1; if (j > 0) b.Tri(P(i, j), P(i, j + 1), P(i + 1, j), k); if (j < m - 1) b.Tri(P(i + 1, j), P(i, j + 1), P(i + 1, j + 1), k); }
             for (int i = 0; i < b.V.Count; i++) b.N[i] = b.V[i]; return b.Done();
         }
+        // What shield bearers hide behind: a no-entry sign, a cafe door, a riot plate. All about the size of the chest and belly, facing z.
+        public static Mesh Guard(int city)
+        {
+            var b = new B(); Color white = K("#ffefd2", 1);
+            if (city == 0) { b.Disc(Vector3.zero, .66f, .05f, 14, white); b.Disc(Vector3.zero, .6f, .075f, 14, K("#d8342a", 1)); b.Box(Vector3.zero, new Vector3(.84f, .2f, .1f), white); b.Box(new Vector3(0, -.85f, -.03f), new Vector3(.07f, .5f, .05f), K("#8d93a8", .5f)); }
+            else if (city == 1) { Color wood = K("#a8683a", 1), dark = K("#6b3d26", 1); b.Box(Vector3.zero, new Vector3(.98f, 1.42f, .06f), wood); foreach (float y in new[] { -.34f, .34f }) { b.Box(new Vector3(0, y, 0), new Vector3(.72f, .52f, .075f), dark); b.Box(new Vector3(0, y, 0), new Vector3(.56f, .38f, .09f), wood); } b.Box(new Vector3(.4f, -.02f, .05f), new Vector3(.08f, .08f, .1f), K("#ffc23a", .5f)); }
+            else { Color steel = K("#aeb6cc", .5f), edge = K("#4b5168", 1), lit = K("#5affd8", 0); b.Box(Vector3.zero, new Vector3(.9f, 1.34f, .06f), edge); b.Box(Vector3.zero, new Vector3(.78f, 1.22f, .09f), steel); b.Box(new Vector3(0, .32f, 0), new Vector3(.6f, .12f, .11f), lit); b.Box(new Vector3(0, -.36f, 0), new Vector3(.78f, .2f, .1f), K("#ffc23a", 1)); foreach (int x in new[] { -1, 0, 1 }) b.Box(new Vector3(x * .26f, -.36f, 0), new Vector3(.11f, .2f, .11f), edge); }
+            return b.Done();
+        }
+        // Chargers wear a traffic cone, flankers a bright headband with two tails. The origin is the top of the head.
+        public static Mesh Cone() { var b = new B(); Color o = K("#ff6a1e", 1), w = K("#ffefd2", 0); b.Box(new Vector3(0, -.02f, 0), new Vector3(.46f, .05f, .46f), o); b.Tube(0, .18f, .16f, .135f, 9, o); b.Tube(.16f, .135f, .3f, .095f, 9, w); b.Tube(.3f, .095f, .52f, .03f, 9, o); b.Tube(.52f, .03f, .53f, 0, 9, o); return b.Done(); }
+        public static Mesh Band() { var b = new B(); Color k = K("#ff4fc8", 0); b.Tube(-.14f, .155f, -.05f, .15f, 10, k); foreach (int x in new[] { -1, 1 }) for (int i = 0; i < 4; i++) b.Box(new Vector3(x * (.03f + i * .03f), -.1f - i * i * .02f, -.18f - i * .11f), new Vector3(.055f, .07f - i * .008f, .12f), k); return b.Done(); }
         public static Mesh ParcelBox()
         {
             var b = new B(); b.Box(new Vector3(0, .25f, 0), new Vector3(.55f, .5f, .55f), K("#c98d4e", 1)); b.Box(new Vector3(0, .25f, 0), new Vector3(.14f, .515f, .565f), K("#8c2338", .5f)); b.Box(new Vector3(0, .25f, 0), new Vector3(.565f, .515f, .14f), K("#8c2338", .5f));

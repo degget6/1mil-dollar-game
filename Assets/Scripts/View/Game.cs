@@ -71,9 +71,9 @@ namespace Night
             if (run)
             {
                 if (probe != null && !probe.Keys) { probe.Drive(real, dt); }
-                else { var mv = Move(); int steps = Mathf.CeilToInt(dt / .034f); for (int i = 0; i < steps; i++) { Sim.Tick(dt / steps, new Input2 { Move = mv, Dash = dash && i == 0, Sprint = sprint }); } }
+                else { var mv = Move(); int steps = Mathf.CeilToInt(dt / .034f); for (int i = 0; i < steps; i++) { Sim.Tick(dt / steps, new Input2 { Move = mv, Dash = dash && i == 0, Jump = jump && i == 0, Sprint = sprint }); } }
             }
-            else if (probe != null && !probe.Keys) probe.Choices(real);
+            else if (probe != null && !probe.Keys) probe.Choices(real); ran = run;
             if (over) { if (EndAge == 0) { AudioHub.Song("music_menu"); AudioHub.Play(Sim.Phase == Phase.Won ? "win" : "lose", .9f, 1, 0); } EndAge += real; }
             fx.Consume(); hero.Update(dt);
             if (State == St.Title) { Sim.Yaw = MoonYaw + 182; Sim.Pos = MenuSpot; } else if (over && EndAge > .5f) Rig.Yaw += real * 14;
@@ -91,15 +91,15 @@ namespace Night
         }
         void SetScale() { var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (rp) rp.renderScale = Mathf.Min(1, 1200f / Cam.pixelHeight) * scale; }
 
-        bool dash, sprint, skip, calm;
+        bool dash, jump, sprint, skip, calm, ran; // ran: the street was already moving a frame ago, so the press that closed a card, a shop or the Mayor's entrance is not a jump
         void Keys()
         {
-            var k = Keyboard.current; var m = Mouse.current; var p = Gamepad.current; dash = skip = false; bool playing = State == St.Play && Sim.Phase == Phase.Running;
+            var k = Keyboard.current; var m = Mouse.current; var p = Gamepad.current; dash = jump = skip = false; bool playing = State == St.Play && Sim.Phase == Phase.Running;
             if (k != null)
             {
                 skip |= k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame;
                 if (k.escapeKey.wasPressedThisFrame) { if (State == St.Grid) State = St.Play; else if (State == St.Paused) Pause(false); else if (playing) Pause(true); } if (k.tabKey.wasPressedThisFrame) { if (State == St.Grid) State = St.Play; else if (playing) State = St.Grid; }
-                if (playing) dash |= k.leftShiftKey.wasPressedThisFrame || k.rightShiftKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame; sprint = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
+                if (playing) dash |= k.leftShiftKey.wasPressedThisFrame || k.rightShiftKey.wasPressedThisFrame; jump |= playing && ran && k.spaceKey.wasPressedThisFrame; sprint = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
                 if (Sim.Phase == Phase.Cards && State == St.Play) { if (k.digit1Key.wasPressedThisFrame) Hud.Pick(0); if (k.digit2Key.wasPressedThisFrame) Hud.Pick(1); if (k.digit3Key.wasPressedThisFrame) Hud.Pick(2); if (k.rKey.wasPressedThisFrame) Hud.Reroll(); }
                 if (Sim.Phase == Phase.Shop && State == St.Play && (k.escapeKey.wasPressedThisFrame || k.eKey.wasPressedThisFrame)) Hud.LeaveShop();
                 if (Hud.Open("end") && k.enterKey.wasPressedThisFrame) Restart(true); if (State == St.Title && k.enterKey.wasPressedThisFrame) Begin();
@@ -108,7 +108,7 @@ namespace Night
             if (p != null)
             {
                 skip |= p.buttonSouth.wasPressedThisFrame;
-                if (playing) { dash |= p.buttonSouth.wasPressedThisFrame || p.rightTrigger.wasPressedThisFrame; sprint |= p.rightTrigger.isPressed; Rig.Look(p.rightStick.ReadValue() * Time.unscaledDeltaTime * 170); if (p.selectButton.wasPressedThisFrame) State = St.Grid; } else if (State == St.Grid && (p.selectButton.wasPressedThisFrame || p.buttonEast.wasPressedThisFrame)) State = St.Play;
+                if (playing) { jump |= ran && p.buttonSouth.wasPressedThisFrame; dash |= ran && p.buttonEast.wasPressedThisFrame || p.rightTrigger.wasPressedThisFrame; sprint |= p.rightTrigger.isPressed; Rig.Look(p.rightStick.ReadValue() * Time.unscaledDeltaTime * 170); if (p.selectButton.wasPressedThisFrame) State = St.Grid; } else if (State == St.Grid && (p.selectButton.wasPressedThisFrame || p.buttonEast.wasPressedThisFrame)) State = St.Play;
                 if (p.startButton.wasPressedThisFrame) Pause(State == St.Play);
                 if (Sim.Phase == Phase.Shop && p.buttonEast.wasPressedThisFrame) Hud.LeaveShop();
                 if (Sim.Phase == Phase.Cards && State == St.Play) { if (p.buttonWest.wasPressedThisFrame) Hud.Pick(0); if (p.buttonNorth.wasPressedThisFrame || p.buttonSouth.wasPressedThisFrame) Hud.Pick(1); if (p.buttonEast.wasPressedThisFrame) Hud.Pick(2); }
@@ -169,12 +169,12 @@ namespace Night
         }
         public void Choices(float dt) { if (g.Sim.Phase != Phase.Cards && g.Sim.Phase != Phase.Shop) return; wait += dt; if (wait < (seen.Contains(g.Sim.Phase + "x") ? .15f : 1.4f)) { if (wait > 1.1f && seen.Add(g.Sim.Phase.ToString())) Snap(g.Sim.Phase.ToString()); return; } seen.Add(g.Sim.Phase + "x"); wait = 0; bot.Step(0); }
         // -keys: the real keyboard and mouse path, with key events queued into the input system. Use with -title
-        int ks, bn; float burst = -1; float kt, stam; Vector2 at; string keys = "";
+        int ks, bn, dashes; float burst = -1; float kt, stam, peak1; Vector2 at; string keys = "";
         void K(params Key[] k) { InputSystem.QueueStateEvent(Keyboard.current ?? InputSystem.AddDevice<Keyboard>(), new UnityEngine.InputSystem.LowLevel.KeyboardState(k)); }
         void Say(string what, bool ok) { keys += (ok ? "ok   " : "FAIL ") + what + "\n"; File.WriteAllText(Path.Combine(dir, "keys.txt"), keys); }
         public void Press(float dt)
         {
-            if ((kt += dt) < (ks == 0 ? 3 : .5f)) return; kt = 0; var s = g.Sim;
+            var s = g.Sim; peak1 = Mathf.Max(peak1, s.Air); if (s.DashT > 0) dashes++; if ((kt += dt) < (ks == 0 ? 3 : .5f)) return; kt = 0;
             switch (ks++)
             {
                 case 0: K(Key.Enter); break;
@@ -182,22 +182,29 @@ namespace Night
                 case 2: Say("W runs forward, into the picture", s.Pos.y - at.y > 1); at = s.Pos; K(Key.D); break;
                 case 3: Say("D runs right", s.Pos.x - at.x > 1); stam = s.Stamina; K(Key.D, Key.LeftShift); break;
                 case 4: Say("Shift dashes and spends stamina", s.Stamina < stam - 5); K(); break;
-                case 5: at = s.Pos; break;
-                case 6: Say("no keys, she stands", (s.Pos - at).magnitude < .1f); K(Key.Tab); break;
-                case 7: Say("Tab opens the sword shelf", g.State == Game.St.Grid); Snap("grid"); K(); break;
-                case 8: K(Key.Tab); break;
-                case 9: Say("Tab closes it", g.State == Game.St.Play); K(Key.Escape); break;
-                case 10: Say("Esc pauses", g.State == Game.St.Paused); stam = s.Time; Snap("pause"); K(); break;
-                case 11: Say("time stands still in pause", s.Time == stam); K(Key.Escape); break;
-                case 12: Say("Esc continues", g.State == Game.St.Play); K(); break;
-                case 13: s.Gems.Add(new Gem { Pos = s.Pos, Xp = 10 }); break;
-                case 14: Say("level gives cards", s.Phase == Phase.Cards); kt = -1; break;
-                case 15: kl = s.LevelPoints; K(Key.Digit2); break;
-                case 16: K(); break;
-                case 17: Say("key 2 takes a card", s.Phase != Phase.Cards || s.LevelPoints < kl); while (s.Phase == Phase.Cards) s.Pick(0); for (int i = 0; i < s.EN; i++) s.E[i].Hp = -999; if (s.Map.Shops.Count == 0) { quitReal = real; break; } s.Coins = 500; s.Pos = s.Map.Shops[1].Pos; kt = -1.2f; break;
-                case 18: Say("walking up to the counter opens the shop", s.Phase == Phase.Shop && g.Hud.Open("shop")); Snap("shop"); g.Hud.BuyNode("f1"); break;
-                case 19: Say("a click buys fire and takes the coins", s.Has("f1") && s.Coins < 500); Snap("bought"); K(Key.Escape); break;
-                case 20: Say("Esc leaves the shop, not into pause", s.Phase == Phase.Running && g.State == Game.St.Play); K(); quitReal = real + .3f; break;
+                case 5: peak1 = 0; dashes = 0; K(Key.Space); break;
+                case 6: Say($"Space jumps ({peak1:0.00} m) and does not dash", peak1 > .5f && dashes == 0); K(); kt = -.6f; break;
+                case 7: Say("she lands", s.Air == 0 && s.Grounded); break;
+                case 8: K(); break;
+                case 9: at = s.Pos; break;
+                case 10: Say("no keys, she stands", (s.Pos - at).magnitude < .1f); K(Key.Tab); break;
+                case 11: Say("Tab opens the sword shelf", g.State == Game.St.Grid); Snap("grid"); K(); break;
+                case 12: K(Key.Tab); break;
+                case 13: Say("Tab closes it", g.State == Game.St.Play); K(Key.Escape); break;
+                case 14: Say("Esc pauses", g.State == Game.St.Paused); stam = s.Time; Snap("pause"); K(); break;
+                case 15: Say("time stands still in pause", s.Time == stam); K(Key.Escape); break;
+                case 16: Say("Esc continues", g.State == Game.St.Play); K(); break;
+                case 17: s.Gems.Add(new Gem { Pos = s.Pos, Xp = 10 }); break;
+                case 18: Say("level gives cards", s.Phase == Phase.Cards); kt = -1; break;
+                case 19: kl = s.LevelPoints; K(Key.Digit2); break;
+                case 20: K(); break;
+                case 21: Say("key 2 takes a card", s.Phase != Phase.Cards || s.LevelPoints < kl); while (s.Phase == Phase.Cards) s.Pick(0); s.LevelPoints = 1; kt = -1; break;
+                case 22: foreach (var b in UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude)) if (b.name.StartsWith("card")) { UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(b.gameObject); break; } peak1 = 0; K(Key.Space); break;
+                case 23: K(); break;
+                case 24: Say("a card taken with Space does not make her jump", s.Phase == Phase.Running && peak1 == 0); while (s.Phase == Phase.Cards) s.Pick(0); for (int i = 0; i < s.EN; i++) s.E[i].Hp = -999; if (s.Map.Shops.Count == 0) { quitReal = real; break; } s.Coins = 500; s.Pos = s.Map.Shops[1].Pos; kt = -1.2f; break;
+                case 25: Say("walking up to the counter opens the shop", s.Phase == Phase.Shop && g.Hud.Open("shop")); Snap("shop"); g.Hud.BuyNode("f1"); break;
+                case 26: Say("a click buys fire and takes the coins", s.Has("f1") && s.Coins < 500); Snap("bought"); K(Key.Escape); break;
+                case 27: Say("Esc leaves the shop, not into pause", s.Phase == Phase.Running && g.State == Game.St.Play); K(); quitReal = real + .3f; break;
             }
         }
         void Snap(string n) => Photo($"{shot++ + (second ? 50 : 0):00}_{n}.png");

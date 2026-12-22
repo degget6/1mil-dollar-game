@@ -5,7 +5,7 @@ namespace Night
     // Orbit camera behind the hero. Walls are read from the city grid, so it never needs physics.
     public class CameraRig
     {
-        public readonly Camera Cam; readonly Sim s; public float Yaw, Pitch = 17, Shake, Kick; float dist = 7, seed, lift, steep = 66, boss, crowd, looked; Vector3 focus; public static float Sens = 1;
+        public readonly Camera Cam; readonly Sim s; public float Yaw, Pitch = 17, Shake, Kick; float dist = 7, seed, lift, steep = 66, boss, crowd, looked; Vector3 focus; public static float Sens = 1; float rise, dip = 9, dipBy; public void Land(float v) { dip = 0; dipBy = Mathf.Clamp(v * .016f, .05f, .17f); }
         public const float IntroLength = 3.2f; public float IntroT; Vector2 star; // the Mayor's entrance
         public CameraRig(Camera c, Sim sim) { Cam = c; s = sim; focus = Focus(); }
         Vector3 Focus() => new Vector3(s.Pos.x, 1.75f, s.Pos.y);
@@ -21,7 +21,7 @@ namespace Night
             Vector3 aim = Focus(); if (fight) { Vector2 k = Vector2.ClampMagnitude(to * .22f, 2.2f) * boss; aim += new Vector3(k.x, .5f * boss, k.y); }
             focus = Vector3.Lerp(focus, aim, 1 - Mathf.Exp(-(boss > .1f ? 8 : 16) * dt)); if ((focus - aim).sqrMagnitude > 60) focus = aim;
             float pitch = Mathf.Min(52, Pitch + 5 * crowd * (1 - boss) + 5 * boss), ya = Yaw * Mathf.Deg2Rad, room = s.Map.Ray(new Vector2(focus.x, focus.z), new Vector2(-Mathf.Sin(ya), -Mathf.Cos(ya)), 6, CityMap.Tall); // little room behind her: look from above instead of from her shoulder
-            lift = Mathf.Lerp(lift, Mathf.Clamp01((5 - room) / 3.8f), 1 - Mathf.Exp(-8 * dt)); steep = Mathf.Lerp(steep, Mathf.Clamp(Mathf.Acos(Mathf.Clamp01((room - .45f) / 5)) * Mathf.Rad2Deg, 66, 82), 1 - Mathf.Exp(-8 * dt)); var rot = Quaternion.Euler(Mathf.Lerp(pitch, Mathf.Max(pitch, steep), lift), Yaw, 0); Vector3 back = rot * Vector3.back; Vector2 flat = new Vector2(back.x, back.z); float fl = flat.magnitude, want = 6.1f + pitch * .035f + 1.1f * crowd * (1 - boss) + 2.3f * boss;
+            lift = Mathf.Lerp(lift, Mathf.Clamp01((5 - room) / 3.8f), 1 - Mathf.Exp(-8 * dt)); steep = Mathf.Lerp(steep, Mathf.Clamp(Mathf.Acos(Mathf.Clamp01((room - .45f) / 5)) * Mathf.Rad2Deg, 66, 82), 1 - Mathf.Exp(-8 * dt)); rise = Mathf.Lerp(rise, s.Air * .38f, 1 - Mathf.Exp(-7 * dt)); dip += dt / .26f; var rot = Quaternion.Euler(Mathf.Lerp(pitch, Mathf.Max(pitch, steep), lift), Yaw, 0); Vector3 back = rot * Vector3.back; Vector2 flat = new Vector2(back.x, back.z); float fl = flat.magnitude, want = 6.1f + pitch * .035f + 1.1f * crowd * (1 - boss) + 2.3f * boss;
             Vector3 side = rot * Vector3.right * .55f; Vector2 f2 = new Vector2(focus.x, focus.z);
             if (fl > .05f)
             {
@@ -29,7 +29,8 @@ namespace Night
                 float free = Mathf.Min(s.Map.Ray(f2, flat / fl, want * fl + .6f, CityMap.Tall), s.Map.Ray(f2 + new Vector2(side.x, side.z), flat / fl, want * fl + .6f, CityMap.Tall)) - .45f; want = Mathf.Clamp(free / fl, 3.4f, want);
             }
             dist = want < dist ? Mathf.Lerp(dist, want, 1 - Mathf.Exp(-25 * dt)) : Mathf.Lerp(dist, want, 1 - Mathf.Exp(-4 * dt));
-            Vector3 p = focus + back * dist + side * Mathf.Clamp01(dist / 4); p.y = Mathf.Max(.35f, p.y); Kick = Mathf.Lerp(Kick, 0, 1 - Mathf.Exp(-7 * dt)); Put(p, rot, 60 + Kick * 9, dt);
+            // follows a jump late and only a third of the way, so her height is seen; a small nod when she lands
+            Vector3 p = focus + back * dist + side * Mathf.Clamp01(dist / 4); p.y = Mathf.Max(.35f, p.y + rise - (dip < 1 ? dipBy * Mathf.Sin(Mathf.PI * Mathf.Sqrt(dip)) : 0)); Kick = Mathf.Lerp(Kick, 0, 1 - Mathf.Exp(-7 * dt)); Put(p, rot, 60 + Kick * 9, dt);
         }
         void Put(Vector3 p, Quaternion rot, float fov, float dt)
         {
