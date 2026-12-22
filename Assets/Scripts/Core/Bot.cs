@@ -10,7 +10,7 @@ namespace Night
     public class Bot
     {
         public const int Owner = 3; // Owner: plans like a practised player, dodges almost like a beginner; fitted to one real run of 8:57 on 22.12.2026
-        public string Prefer; public static bool Same = Environment.GetEnvironmentVariable("SAME") == "1"; public bool Hopper, NoJump, NoShops, NoQuests, NoCards; public int Branch; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe; int scares; bool scared, walk; // walk: crosses the city on purpose, so he runs. LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first
+        public string Prefer; public static bool Same = Environment.GetEnvironmentVariable("SAME") == "1"; public bool Hopper, NoJump, NoShops, NoQuests, NoCards; public int Branch; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe, going; int scares; bool scared, walk; // walk: crosses the city on purpose, so he runs. LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first
         readonly Sim s; readonly int skill, row; Flow way; float shopThink; int goShop = -1; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
         readonly int[] near; int nearN;
         static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f, 0.4f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f, 0.85f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f, 0.35f }, Panic = { 8f, 6f, 4.5f, 3.4f, 6.2f }, Judge = { 0.78f, 0.85f, 0.93f, 1f, 0.84f }, Rash = { 0.4f, 0.3f, 0.08f, 0f, 0.14f }, Lost = { 0.06f, 0, 0, 0, 0 };
@@ -18,10 +18,10 @@ namespace Night
 
         public Input2 Step(float dt)
         {
-            Choose(); if (way.Map != s.Map) { way = new Flow(s.Map); wayTo = new Vector2(1e6f, 0); Going = scared = false; health = 1; scares = 0; ripe = rng.Range(0.65f, 1.05f); goShop = -1; }
+            Choose(); if (way.Map != s.Map) { way = new Flow(s.Map); wayTo = new Vector2(1e6f, 0); Going = scared = false; health = 1; scares = 0; going = 0; ripe = rng.Range(0.65f, 1.05f); goShop = -1; }
             health = Mathf.Lerp(health, s.Hp / s[Stat.MaxHp], dt / 25); // how the last half a minute went
             if (!scared && s.Hp < s[Stat.MaxHp] * 0.35f) { scared = true; scares++; } else if (s.Hp > s[Stat.MaxHp] * 0.7f) scared = false;
-            if (!Going) Going = LeaveAt < ByFeel ? s.Danger >= LeaveAt : s.Danger >= ripe || s.Danger > 0.35f && (health < 0.5f || scares > 1);
+            if (Going) going += dt; else Going = LeaveAt < ByFeel ? s.Danger >= LeaveAt : s.Danger >= ripe || s.Danger > 0.35f && (health < 0.5f || scares > 1);
             think -= dt; shopThink -= dt; last.Dash = last.Jump = false; if (Hopper && s.Grounded && s.LandT <= 0) last.Jump = true; if (think > 0) return last;
             think = React[row] * rng.Range(0.7f, 1.3f);
             if (rng.F() < Lost[row]) { last.Move = default; think += 0.5f; return last; } // stops to look at the keys or the screen
@@ -56,7 +56,7 @@ namespace Night
         {
             Vector2 goal = default; gw = 0;
             if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.8f ? 0.8f : -0.3f; return goal.normalized; }
-            walk = false; if (Going && !s.LastStage || s.LastStage && s.BossAsleep && s.Danger > ripe * 0.5f) { gw = 2.4f; walk = true; if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * (0.4f + 0.15f * skill)) return WayTo(s.DoorPos); } // to the sleeping boss, or out
+            walk = false; if (Going && !s.LastStage || s.LastStage && s.BossAsleep && s.Danger > ripe * 0.5f) { gw = 2.4f + Mathf.Min(4, going * 0.03f); walk = true; if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * 0.45f) return WayTo(s.DoorPos); } // to the sleeping boss, or out
             Shopping(); bool rich = goShop >= 0 && s.Hp > s[Stat.MaxHp] * 0.2f * skill; if (rich && s.QuestStage < 2) { gw = 0.9f; return WayTo(s.Map.Shops[goShop].Pos); }
             if (s.QuestStage != stage) { stage = s.QuestStage; if (stage == 1) carry = rng.F() < (skill == 0 ? 0.3f : 1); } // a beginner mostly ignores the marker
             if (stage > 0 && carry && !NoQuests && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(stage == 1 ? s.QuestFrom : s.QuestTo); }
