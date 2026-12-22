@@ -56,14 +56,15 @@ namespace Night
         {
             readonly RectTransform box, arrow; readonly TextMeshProUGUI text; readonly string name;
             public Arrow(Transform p, string icon, string label) { name = label + "\n"; box = Ui.Box(p, "arrow", C, Vector2.zero, Vector2.one * 90, C); Ui.Icon(box, icon, C, Vector2.zero, 62); arrow = Ui.Box(box, "turn", C, Vector2.zero, Vector2.one, C); Ui.Icon(arrow, "icon_arrow", C, new Vector2(0, 52), 30, Pal.Yellow); text = Ui.Text(box, "", 22, Pal.Cream, C, new Vector2(0, -60), new Vector2(200, 56), bold: true); }
-            public void Set(bool on, Vector2 local, float shift = 0)
+            public bool On => box.gameObject.activeSelf; public Vector2 Pos => box.anchoredPosition;
+            public void Set(bool on, Vector2 local, float shift = 0, Arrow beside = null)
             {
-                box.gameObject.SetActive(on); if (!on) return; Vector2 d = local.normalized; box.anchoredPosition = new Vector2(d.x * (640 + shift), Mathf.Max(d.y * (350 + shift * .5f) - 20, -270)); arrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-d.x, d.y) * Mathf.Rad2Deg); text.text = name + Mathf.RoundToInt(local.magnitude) + " м"; box.localScale = Vector3.one * (1 + .06f * Mathf.Sin(Time.unscaledTime * 5));
+                box.gameObject.SetActive(on); if (!on) return; Vector2 d = local.normalized; box.anchoredPosition = new Vector2(d.x * (640 + shift), Mathf.Max(d.y * (350 + shift * .5f) - 20, -270)); if (beside != null && beside.On && Mathf.Abs(Pos.x - beside.Pos.x) < 150 && Mathf.Abs(Pos.y - beside.Pos.y) < 130) box.anchoredPosition = new Vector2(beside.Pos.x + (beside.Pos.x > 0 ? -150 : 150), Pos.y); /* labels never overlap */ arrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-d.x, d.y) * Mathf.Rad2Deg); text.text = name + Mathf.RoundToInt(local.magnitude) + " м"; box.localScale = Vector3.one * (1 + .06f * Mathf.Sin(Time.unscaledTime * 5));
             }
         }
         // First run: one short tip at a time, gone as soon as the player has done it. Remembered between runs.
         int hintsDone, hintNow = -1; float hintT, moved, turned, lastYaw; Vector2 lastPos;
-        static readonly (string key, string text)[] Tips = { ("WASD", "Біжи вулицями"), ("Миша", "Озирнись навколо"), ("Меч", "Б'є сам. Підійди ближче до зомбі"), ("Shift", "Ривок. У ривку тебе не можна поранити"), ("Кристали", "Збирай їх: це досвід і нові картки"), ("Стрілка", "Веде до посилки. За доставку дають сильну нагороду"), ("Червоне", "Сюди зараз вдарять. Відбіжи!"), ("Tab", "Показує бафи твого меча"), ("Монети", "Випадають із зомбі. За них крамниці покращують меч"), ("Крамниця", "Вистачає на баф! Іди за стрілкою до кольорового променя"), ("Бос", "Відбігай із червоного, а потім бий"), ("Двері", "Місто пройдено! За дверима наступне, усе твоє лишиться з тобою") };
+        static readonly (string key, string text)[] Tips = { ("WASD", "Біжи вулицями"), ("Миша", "Озирнись навколо"), ("Меч", "Б'є сам. Підійди ближче до зомбі"), ("Shift", "Ривок. У ривку тебе не можна поранити"), ("Кристали", "Збирай їх: це досвід і нові картки"), ("Стрілка", "Веде до посилки. За доставку дають сильну нагороду"), ("Червоне", "Сюди зараз вдарять. Відбіжи!"), ("Tab", "Показує бафи твого меча"), ("Монети", "Випадають із зомбі. За них крамниці покращують меч"), ("Крамниця", "Вистачає на баф! Іди за стрілкою до кольорового променя"), ("Бос", "Відбігай із червоного, а потім бий"), ("Двері", "За ними нове місто. Меч, монети й бафи лишаться") };
         void Tip(float dt)
         {
             var s = S; moved += Mathf.Min(1, (s.Pos - lastPos).magnitude); lastPos = s.Pos; turned += Mathf.Abs(Mathf.DeltaAngle(lastYaw, g.Rig.Yaw)); lastYaw = g.Rig.Yaw; if (s.DashT > 0) dashed = true; if (hintNow == 7 && g.State == Game.St.Grid) hintT = 99;
@@ -221,7 +222,7 @@ namespace Night
             for (int i = 0; i < 4; i++)
             {   // shops and the open door on the map; an arrow on the screen only to the nearest shop with something to buy
                 bool on = i < 3 ? i < s.Map.Shops.Count : s.DoorOpen; shopPins[i].gameObject.SetActive(on); if (!on) { arrows[i].Set(false, default); continue; }
-                Vector2 to = Turn((i < 3 ? s.Map.Shops[i].Pos : s.DoorPos) - mp, yaw); shopPins[i].rectTransform.anchoredPosition = Vector2.ClampMagnitude(to / zoom * 214, 90); bool can = i == 3 || s.CanAfford(i); shopPins[i].color = can ? Color.white : new Color(.62f, .6f, .7f, .9f); shopPins[i].transform.localScale = Vector3.one * (can ? 1 + .12f * Mathf.Sin(Time.unscaledTime * 5) : .8f); arrows[i].Set(want == "hud" && (i == 3 || i == nearShop) && to.magnitude > 7, to, i * 34);
+                Vector2 to = Turn((i < 3 ? s.Map.Shops[i].Pos : s.DoorPos) - mp, yaw); shopPins[i].rectTransform.anchoredPosition = Vector2.ClampMagnitude(to / zoom * 214, 90); bool can = i == 3 || s.CanAfford(i); shopPins[i].color = can ? Color.white : new Color(.62f, .6f, .7f, .9f); shopPins[i].transform.localScale = Vector3.one * (can ? 1 + .12f * Mathf.Sin(Time.unscaledTime * 5) : .8f); arrows[i].Set(want == "hud" && (i == 3 || i == nearShop) && to.magnitude > 7, to, i * 34, i == 3 && nearShop >= 0 ? arrows[nearShop] : null);
             }
             bool q = s.QuestStage > 0; questBox.gameObject.SetActive(q && want == "hud"); mapPin.gameObject.SetActive(q);
             if (q)
