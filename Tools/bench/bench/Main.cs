@@ -61,7 +61,7 @@ static class Bench {
   else if(mode=="ways") foreach(var k in sk) foreach(var w in new[]{"all","noshop","noquest","neither"}) Console.WriteLine($"skill {k} {w,-8} "+Line(Many(json,k,runs,seed,(s,t)=>{t.NoShops=w=="noshop"||w=="neither";t.NoQuests=w=="noquest"||w=="neither";},cap)));
 #if !OLD
   // Is jumping all the time better than running? hop = a jump whenever she can, none = never
-  else if(mode=="hop") foreach(var k in sk) foreach(var w in A("only","normal,hop,none").Split(',')) { var r=Many(json,k,runs,seed,(s,t)=>{t.Hopper=w=="hop";t.NoJump=w=="none";},cap); Console.WriteLine($"skill {k} {w,-7} jumps/min {r.Average(x=>x.Jumps/x.T*60):0.0} air {100*r.Average(x=>x.AirT/x.T):0}% hurt/min {r.Average(x=>x.By.Sum()/x.T*60):0} "+Line(r)); }
+  else if(mode=="hop") foreach(var k in sk) foreach(var w in A("only","normal,hop,none").Split(',')) { var r=Many(json,k,runs,seed,(s,t)=>{t.Hopper=w=="hop";t.NoJump=w=="none";if(A("e","")!="")t.Branch=int.Parse(A("e","1"));},cap); Console.WriteLine($"skill {k} {w,-7} jumps/min {r.Average(x=>x.Jumps/x.T*60):0.0} air {100*r.Average(x=>x.AirT/x.T):0}% hurt/min {r.Average(x=>x.By.Sum()/x.T*60):0} "+Line(r)); }
 #endif
   else if(mode=="branch") foreach(var e in A("e","1,2,3").Split(',').Select(int.Parse)) { var r=Many(json,sk[0],runs,seed,(s,t)=>t.Branch=e,cap); Console.WriteLine($"element {e} "+Line(r)); Detail(r); }
   else { var b=Balance.Parse(json); string only=A("only",""); int dose=int.Parse(A("dose","1")); var ids=new[]{"none"}.Concat(only!=""?only.Split(','):mode=="nodes"?b.nodes.Skip(1).Select(n=>n.id):mode=="rewards"?b.rewards.Select(x=>x.id):b.stats.Select(x=>x.id).Concat(b.skills.Select(x=>x.id)));

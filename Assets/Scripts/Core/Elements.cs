@@ -72,7 +72,7 @@ namespace Night
             foreach (int i in Around(Pos, len))
             {
                 Vector2 o = E[i].Pos - Pos; float d = o.magnitude; if (d > 1.2f && Vector2.Dot(o / d, fwd) < 0.64f) continue; // who is too heavy to fly takes the whole blow
-                Damage(i, ElementDmg * B.magic.gust * (E[i].Type == 4 || E[i].Type == 2 || E[i].Champion ? 2.2f : 1), default, false); Blow(i, (fwd * 2 + o.normalized).normalized * (17 - d)); if (Has("x4") && bolts < 4 && E[i].Hp > 0) { bolts++; Chain(i, 2, ElementDmg * 0.8f, E[i].Pos, false); }
+                Damage(i, ElementDmg * B.magic.gust * (E[i].Type == 4 || E[i].Type == 2 || E[i].Champion ? Has("w3") ? 3.4f : 2.4f : 1), default, false); Blow(i, (fwd * 2 + o.normalized).normalized * (17 - d)); if (Has("x4") && bolts < 4 && E[i].Hp > 0) { bolts++; Chain(i, 2, ElementDmg * 0.8f, E[i].Pos, false); }
             }
             if (Has("w7")) for (int k = Shots.Count - 1; k >= 0; k--)
             {
@@ -115,7 +115,7 @@ namespace Night
             if (Has("l9") && swings % 7 == 0) { Shoot(Shot.Ball, Pos + fwd, fwd * 4.5f, 3.2f, 0.9f, ElementDmg * 0.7f); Emit(Ev.BallOut, Pos); }
             if (Has("f6") && swings % 4 == 0) { Shoot(Shot.FireWave, Pos + fwd, fwd * 14, 0.9f, 1.5f * this[Stat.Area], ElementDmg * 1.3f); Emit(Ev.FireWave, Pos, SwingYaw); }
             if (Has("w1") && swings % 3 == 0) Gust(fwd);
-            if (Has("w5") && swings % 7 == 0) Whirl(Pos + fwd * 1.5f, fwd * 5, 3.4f, 1.8f, ElementDmg * 0.75f);
+            if (Has("w5") && swings % 7 == 0) Whirl(Pos + fwd * 1.5f, fwd * 5, 3.4f, 1.8f, ElementDmg * 1.2f);
             if (Has("m1") && swings % 3 == 0) Pull(Pos + fwd * 2.2f, 5.5f * r);
             if (Has("m3") && swings % 4 == 0)
             {
