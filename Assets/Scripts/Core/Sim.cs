@@ -46,7 +46,7 @@ namespace Night
         public float OrbitA; public int Combo; public float SwingT, SwingYaw, SwingArc, SwingRange; float hitT = -1, hitMul; bool hitWhirl; int swings;
         public int QuestStage; public Vector2 QuestFrom, QuestTo; public float QuestT; // 0 none, 1 go and take, 2 carry
         public float HordeT; int hordeN, champN; float spawnAcc, flowT; int nextId = 1; Vector2 flowAt = new Vector2(1e6f, 0);
-        int[] head; readonly int[] next = new int[MaxE]; const float HC = 2f; int hw, hh;
+        int[] head; readonly int[] next = new int[MaxE]; const float HC = 2f; int hw, hh; struct Disc { public float X, Y, R; } readonly Disc[] body = new Disc[MaxE]; int ticks; // body: place and radius of everyone, close together in memory for the push-apart
 
         public Sim(Balance b, CityMap m, int seed, Flow flow = null, int stage = 0)
         {
@@ -183,7 +183,7 @@ namespace Night
         void Rehash()
         {
             Array.Fill(head, -1);
-            for (int i = 0; i < EN; i++) { int c = Hash(E[i].Pos); next[i] = head[c]; head[c] = i; }
+            for (int i = 0; i < EN; i++) { ref Enemy e = ref E[i]; int c = Hash(e.Pos); next[i] = head[c]; head[c] = i; body[i] = new Disc { X = e.Pos.x, Y = e.Pos.y, R = e.Radius }; }
         }
         int Hash(Vector2 p) => Mathf.Clamp((int)((p.y - Map.Origin.y) / HC), 0, hh - 1) * hw + Mathf.Clamp((int)((p.x - Map.Origin.x) / HC), 0, hw - 1);
         // Collect enemies whose body touches the circle.
@@ -196,20 +196,29 @@ namespace Night
             for (int j = j0; j <= j1; j++)
                 for (int i = i0; i <= i1; i++)
                     for (int e = head[j * hw + i]; e >= 0; e = next[e])
-                    { float rr = r + E[e].Radius; if (E[e].Hp > 0 && (E[e].Pos - p).sqrMagnitude < rr * rr) found[n++] = e; }
+                    { float rr = r + E[e].Radius; if ((E[e].Pos - p).sqrMagnitude < rr * rr && E[e].Hp > 0) found[n++] = e; }
             return n;
         }
 
+        // Whoever is far away and only walks thinks on every third tick and keeps going straight in between.
+        const float FarOff = 20; const int Lazy = 3;
+        void Coast(int i, float dt)
+        {
+            ref Enemy e = ref E[i]; float edt = dt * EnemySpeed; e.Flash = Mathf.Max(0, e.Flash - dt * 7); e.OrbitT -= dt; e.Cool -= dt; e.See -= dt; e.Anim += edt * Mathf.Clamp(e.Vel.magnitude / Mathf.Max(0.1f, Foes[e.Type].speed), 0.25f, 1.5f);
+            Vector2 p = e.Pos + e.Vel * edt; if (Map.Free(p)) { e.Pos = p; body[i].X = p.x; body[i].Y = p.y; }
+        }
         void MoveEnemies(float dt)
         {
+            ticks++;
             float eager = B.roles.lunge * Mathf.Clamp01(Minute / 2); // in the first two minutes they mostly swing on the spot
             for (int i = 0; i < EN; i++)
             {
                 ref Enemy e = ref E[i]; var d = Foes[e.Type]; Vector2 to = Pos - e.Pos; float dist = to.magnitude; Vector2 dir = dist > 0.01f ? to / dist : Vector2.up;
+                bool lazy = dist > FarOff && e.Type < 4 && e.Atk <= 0 && e.Stun <= 0 && e.Blown <= 0 && (e.Role != Charger || e.Mode == 0) && e.Push.sqrMagnitude < 0.01f; if (lazy && (ticks + e.Id) % Lazy != 0) { Coast(i, dt); continue; } int late = lazy ? Lazy : 1; // late: ticks this thought stands for
                 e.Flash = Mathf.Max(0, e.Flash - dt * 7); e.OrbitT -= dt; e.Cool -= dt; e.See -= dt;
                 if (e.See <= 0) { e.See = 0.25f; e.Sees = dist < 40 && Map.Ray(e.Pos, dir, dist, CityMap.Blocked) >= dist; }
                 float edt = dt * EnemySpeed; if (dist < 6 && Has("r_freeze")) edt *= 0.65f; if (EyeOn && dist < 5) edt *= 0.55f; if (e.Stun > 0) edt = e.Type == 4 ? dt * 0.4f : 0;
-                if (e.Type == 4) { MoveBoss(i, edt, dir, dist); continue; }
+                if (e.Type == 4) { MoveBoss(i, edt, dir, dist); body[i].X = e.Pos.x; body[i].Y = e.Pos.y; continue; }
                 float reach = d.reach * (e.Type == 3 ? 1 : e.Scale) + e.Radius + B.hero.radius, sp = d.speed * SpeedMul * (e.Champion ? B.run.championSpeed : 1);
                 Vector2 want = default;
                 if (Rush(ref e, edt, dir, dist, ref want, ref sp)) { }
@@ -232,26 +241,26 @@ namespace Night
                     if (e.Atk >= d.attack) { e.Atk = 0; e.Cool = e.Type == 2 ? 0.9f : e.Type == 3 ? Rng.Range(2.2f, 3.4f) : 0.35f; }
                 }
                 else if (dist < reach && e.Sees) { if (e.Cool <= 0) { e.Atk = 0.001f; e.Struck = false; if (e.Type == 2) { e.Aim = e.Pos + dir * (e.Radius + 0.95f); Warns.Add(new Warn { Pos = e.Aim, R = BruteR * e.Scale, Max = d.attack * 0.5f, By = e.Id }); } } if (e.Type == 3 && dist < 5) want = -dir * 0.7f; }
-                else want = Approach(ref e, dir, dist, edt) * (e.Role == Flanker ? 1.1f : e.Guard > 0 ? 0.85f : 1);
+                else want = Approach(ref e, dir, dist, edt * late) * (e.Role == Flanker ? 1.1f : e.Guard > 0 ? 0.85f : 1);
                 // keep apart
-                Vector2 sep = default; int c = Hash(e.Pos), ci = c % hw, cj = c / hw, seen = 0;
+                Vector2 sep = default; int c = Hash(e.Pos), ci = c % hw, cj = c / hw, seen = 0; float ex = e.Pos.x, ey = e.Pos.y, er = e.Radius;
                 for (int y = Mathf.Max(0, cj - 1); y <= Mathf.Min(hh - 1, cj + 1); y++)
                     for (int x = Mathf.Max(0, ci - 1); x <= Mathf.Min(hw - 1, ci + 1); x++)
                         for (int o = head[y * hw + x]; o >= 0 && seen < 10; o = next[o])
                         {
-                            if (o == i) continue; Vector2 df = e.Pos - E[o].Pos; float rr = (e.Radius + E[o].Radius) * 1.05f, q = df.sqrMagnitude;
-                            if (q >= rr * rr) continue; seen++;
-                            float m = Mathf.Sqrt(q); sep += (m > 0.001f ? df / m : Dir(e.Id * 77)) * ((rr - m) / rr) * (E[o].Radius > e.Radius * 1.3f ? 2 : 1);
+                            ref Disc b = ref body[o]; float dx = ex - b.X, dy = ey - b.Y, rr = (er + b.R) * 1.05f, q = dx * dx + dy * dy;
+                            if (q >= rr * rr || o == i) continue; seen++; Vector2 df = new Vector2(dx, dy);
+                            float m = Mathf.Sqrt(q); sep += (m > 0.001f ? df / m : Dir(e.Id * 77)) * ((rr - m) / rr) * (b.R > er * 1.3f ? 2 : 1);
                             if (e.Blown > 0 && e.Push.sqrMagnitude > 20) Crash(i, o);
                         }
-                e.Vel = Vector2.MoveTowards(e.Vel, want * sp, sp * (e.Mode == 2 ? 60 : 6) * edt); e.Push = Vector2.MoveTowards(e.Push, default, (e.Push.magnitude * 5 + 4) * dt);
+                e.Vel = Vector2.MoveTowards(e.Vel, want * sp, sp * (e.Mode == 2 ? 60 : 6) * edt * late); e.Push = Vector2.MoveTowards(e.Push, default, (e.Push.magnitude * 5 + 4) * dt);
                 Vector2 from = e.Pos; e.Pos += e.Vel * edt + (e.Push + Vector2.ClampMagnitude(sep, 1.2f) * 4.5f) * dt;
-                float body = e.Radius + B.hero.radius; Vector2 off = e.Pos - Pos; // never stand inside the hero
-                if (off.sqrMagnitude < body * body && DashT <= 0 && !High) e.Pos = Pos + (off.sqrMagnitude > 1e-4f ? off.normalized : Vector2.up) * body;
-                Vector2 go = e.Pos - from; e.Pos = from; if (Map.Move(ref e.Pos, go, Mathf.Min(e.Radius, 0.45f)) && e.Blown > 0 && e.Push.sqrMagnitude > 20) Crash(i, -1);
+                float room = e.Radius + B.hero.radius; Vector2 off = e.Pos - Pos; // never stand inside the hero
+                if (off.sqrMagnitude < room * room && DashT <= 0 && !High) e.Pos = Pos + (off.sqrMagnitude > 1e-4f ? off.normalized : Vector2.up) * room;
+                Vector2 go = e.Pos - from; e.Pos = from; if (Map.Move(ref e.Pos, go, Mathf.Min(e.Radius, 0.45f)) && e.Blown > 0 && e.Push.sqrMagnitude > 20) Crash(i, -1); body[i].X = e.Pos.x; body[i].Y = e.Pos.y;
                 Vector2 look = e.Role == Charger && e.Mode > 0 && e.Mode < 3 ? e.Aim : e.Guard > 0 && dist < 9 ? dir : e.Atk > 0 ? (e.Type == 2 ? e.Aim - e.Pos : dir) : e.Vel.sqrMagnitude > 0.2f ? e.Vel : dir;
-                e.Yaw = Mathf.MoveTowardsAngle(e.Yaw, YawOf(look), (e.Guard > 0 ? 110 : 420) * edt); e.Anim += edt * (e.Atk > 0 ? 1 : Mathf.Clamp(e.Vel.magnitude / Mathf.Max(0.1f, d.speed), 0.25f, 1.5f));
-                if (dist > 62 && Rng.F() < dt) { e.Hp = -999; } // lost far behind: comes back near the hero as a new one
+                e.Yaw = Mathf.MoveTowardsAngle(e.Yaw, YawOf(look), (e.Guard > 0 ? 110 : 420) * edt * late); e.Anim += edt * (e.Atk > 0 ? 1 : Mathf.Clamp(e.Vel.magnitude / Mathf.Max(0.1f, d.speed), 0.25f, 1.5f));
+                if (dist > 62 && Rng.F() < dt * late) { e.Hp = -999; } // lost far behind: comes back near the hero as a new one
             }
         }
 
