@@ -84,6 +84,7 @@ def color(P, p, b, n, h, uv=None, L=None):
     elif nm == 'plate': c = f('#2a1c18'); g[:] = .6
     elif nm == 'gem': c = M(f('#b3162a'), '#ff6a5a', ss(.1, 1, n[:, 2]) * .8); c = M(c, '#5c0616', ss(0, -1, n[:, 2]) * .7); g[:] = .95
     elif nm == 'frame': c = M(f('#0d0c12'), '#3a3c4c', .6 * ss(.4, 1, n[:, 2])); g[:] = .8
+    elif nm == 'lens': u, w = b[:, 0] * b[:, 2] - .45 * b[:, 1], b[:, 1]; c = M(f('#07070b'), '#1c2030', .5 * ss(-.2, 1., w)); c = M(c, '#c3cfec', .85 * ss(.17, .11, np.abs(u + .30)) * ss(-.62, -.25, w) * ss(.86, .62, w)); g[:] = .86      # black glass, one slanted light, on the same side in both
     elif nm == 'k_blade' and L is not None:
         zz = (L[:, 2] - .06) / BLADE; w = .0152 * (1 - .25 * zz.clip(0, 1)); q = (L[:, 1] - sori(zz * BLADE)) / w; c = M(f('#aab4c8'), '#e9eef8', .45 + .4 * ss(.2, .32, q)); ham = q + .52 + .10 * np.sin(zz * 95) + .05 * np.sin(zz * 41 + 1); c = M(c, '#f7faff', ss(.06, -.06, ham)); c = M(c, '#7f8aa3', .55 * line(q - .28, .05) + .25 * ga(ham, .05)); c = M(c, '#8a94b0', .35 * ss(.35, 1, zz)); g = .82 - .25 * ss(.06, -.06, ham); mt[:] = 1
     elif nm == 'k_hilt' and L is not None:

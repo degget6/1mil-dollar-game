@@ -16,14 +16,15 @@ class Hero:
         if game: s.hold['S'] = (V(.160, -.030, 1.055), unit(V(.20, .86, -.46)), unit(V(.10, -.45, -.88)))
         for pre, S, D in (('k_', 'R', katana()), ('s_', 'L', scabbard(grip=.10 if game else .086))):
             for n, (v_, f) in D.items(): s.cloth.append(sew(B, Part(pre + n, seat(v_, *s.hold['S' if S == 'L' else S]), f, v_), 'Hips' if game and S == 'L' else 'Hand_' + S))
-        s.cloth.append(sew(B, s.ribbon(s.hold['S']), 'Hips' if game else 'Hand_L')); s.lens = [hd('lens', glasses()[1])]
-        T = tree(s.skin[0].v - UP, s.skin[0].f); rnd = np.random.RandomState(4); s.ink = []; s.eyes = []; s.T = T
+        s.cloth.append(sew(B, s.ribbon(s.hold['S']), 'Hips' if game else 'Hand_L')); q = glasses()[1]; s.cloth.append(hd('lens', q)); s.cloth[-1].b = np.c_[q[2], np.repeat((1, -1), len(q[0]) // 2)]; s.lens = []
+        T = tree(s.skin[0].v - UP, s.skin[0].f); rnd = np.random.RandomState(4); s.ink = []; s.lash = []; s.eyes = [];      # nobody sees lashes behind black shades, their tips would only stick out above
+        s.T = T
         for g, S in ((1, 'L'), (-1, 'R')):
-            li, la = lashes(T, g, rnd); s.ink += [hd('liner' + S, li), hd('lash' + S, la), hd('brow' + S, brow(T, g, rnd))]; v_, f, uv, th, a = eyeball(g); p = hd('eye' + S, (v_, f), 'eye'); p.uv = uv; p.t = th; p.a = a; s.eyes.append(p)
+            li, la = lashes(T, g, rnd); s.lash += [hd('liner' + S, li), hd('lash' + S, la)]; s.ink.append(hd('brow' + S, brow(T, g, rnd))); v_, f, uv, th, a = eyeball(g); p = hd('eye' + S, (v_, f), 'eye'); p.uv = uv; p.t = th; p.a = a; s.eyes.append(p)
         v_, f, uv, r = locks(); p = hd('hair', (v_, f), 'hair'); p.uv = uv; p.rand = r; q = shell(); sh = hd('shell', q, 'hair'); sh.uv = np.c_[q[2][:, 0] * 0 + .5, q[2][:, 1] * .5 + .1]; sh.rand = np.zeros(len(q[0])); s.hair = [p, sh]
         for p in s.skin: p.v = p.v0 = big(p.v, 1.395 + UP[2], 1.443 + UP[2])
-        for p in s.lens + s.ink + s.eyes + s.hair + [p for p in s.cloth if p.name == 'frame']: p.v = p.v0 = big(p.v)
-        for p in s.all(): s.fist(p)
+        for p in s.lash + s.ink + s.eyes + s.hair + [p for p in s.cloth if p.name in ('frame', 'lens')]: p.v = p.v0 = big(p.v)
+        for p in s.all() + s.lash: s.fist(p)
     def all(s): return s.skin + s.cloth + s.lens + s.ink + s.eyes + s.hair
     def ribbon(s, hold):
         """Red cord ends on the scabbard."""
