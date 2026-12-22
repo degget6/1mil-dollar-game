@@ -7,13 +7,32 @@ namespace Night
     public class CrowdView
     {
         struct Corpse { public int Type; public Vector2 Pos, Vel; public float Yaw, Scale, T, Up, Spin; public bool Champ; }
-        readonly Sim s; readonly Batch[][] sets; Batch[] draw; GameAssets.Crowd[] c; readonly List<Corpse> dead = new List<Corpse>(); public int Drawn; public float Entrance, EntranceYaw; // 1..0 while the Mayor is presented
+        readonly Sim s; readonly Kind[][] sets; Kind[] draw; GameAssets.Crowd[] c; readonly List<Corpse> dead = new List<Corpse>(); public int Drawn; public float Entrance, EntranceYaw; // 1..0 while the Mayor is presented
+        // One kind of people in six calls: near and middle bodies, each whole or see-through, far ones without outline, and shadows. Only whole bodies let the chip skip what they hide.
+        class Kind
+        {
+            readonly Batch[] all; public readonly CrowdClip Move, Attack, Death, Charge;
+            public Kind(GameAssets.Crowd c)
+            {
+                Material M(bool solid, bool line) { var m = new Material(c.mat); if (solid) { m.EnableKeyword("_SOLID"); m.SetFloat("_A2C", 0); } if (!line) m.SetShaderPassEnabled("SRPDefaultUnlit", false); return m; }
+                int half = Mathf.Min(1, c.mesh.subMeshCount - 1), few = Mathf.Min(2, c.mesh.subMeshCount - 1); var whole = M(true, true); var soft = M(false, true); Batch B(int part, Material m, bool shadow = false) => new Batch(c.mesh, m, "_Anim", "_Look", false, part, shadow);
+                all = new[] { B(0, whole), B(half, whole), B(few, M(true, false)), B(0, soft), B(half, soft), B(half, soft), B(half, whole, true) }; CrowdClip Clip(string n) { foreach (var x in c.clips) if (x.name == n) return x; return c.clips[0]; } Move = Clip("Move"); Attack = Clip("Attack"); Death = Clip("Death"); Charge = Clip("Charge");
+            }
+            public void Add(int lod, in Matrix4x4 at, Vector4 row, Vector4 look) { if (lod == 2) { if (row.z > .5f) row.x = row.y; row.z = 0; } all[look.w == 0 ? lod : lod + 3].Add(at, row, look); }
+            public void Shade(in Matrix4x4 at, Vector4 row, Vector4 look) => all[6].Add(at, row, look);
+            public void Warm(Matrix4x4 m) { foreach (var b in all) b.Add(m, Vector4.zero, Vector4.one); }
+            public void Flush() { foreach (var b in all) b.Flush(); }
+        }
+        const float Far = 34, ShadowR = 36; // both faded out by the shader before they end
+        readonly Plane[] planes = new Plane[6]; Vector3 eye, ahead;
+        bool Seen(Vector3 p, float r) { for (int i = 0; i < 5; i++) if (planes[i].GetDistanceToPoint(p) < -r) return false; return true; }
+        int Lod(Vector3 p, float tall) { float z = Vector3.Dot(p - eye, ahead); return z > Far ? 2 : z > 9 * tall ? 1 : 0; }
         public CrowdView(Sim sim)
         {
-            s = sim; for (int i = 0; i < 3; i++) guards[i] = new Batch(Shapes.Guard(i), GameAssets.I.toon, null, null, true); cone = new Batch(Shapes.Cone(), GameAssets.I.toon, null, null, true); flag = new Batch(Shapes.Flag(), GameAssets.I.toonGlow); sets = System.Array.ConvertAll(GameAssets.I.crowds, k => System.Array.ConvertAll(k.kinds, x => new Batch(x.mesh, x.mat, "_Anim", "_Look", true))); Stage();
+            s = sim; for (int i = 0; i < 3; i++) guards[i] = new Batch(Shapes.Guard(i), GameAssets.I.toon, null, null, true); cone = new Batch(Shapes.Cone(), GameAssets.I.toon, null, null, true); flag = new Batch(Shapes.Flag(), GameAssets.I.toonGlow); sets = System.Array.ConvertAll(GameAssets.I.crowds, k => System.Array.ConvertAll(k.kinds, x => new Kind(x))); Stage();
         }
         public void Stage() { int i = Mathf.Min(s.Stage, sets.Length - 1); draw = sets[i]; c = GameAssets.I.crowds[i].kinds; dead.Clear(); thrown.Clear(); tracks = System.Array.ConvertAll(c, Track.Of); } // every level has its own people
-        public void Warm(Vector3 at) { for (int i = 0; i < draw.Length; i++) draw[i].Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f), Vector4.zero, Vector4.one); foreach (var x in guards) x.Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f)); cone.Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f)); flag.Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f)); }
+        public void Warm(Vector3 at) { foreach (var k in draw) k.Warm(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f)); foreach (var x in guards) x.Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f)); cone.Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f)); flag.Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f)); }
         // Things in the hands and on the heads. The crowd has no bones, so the way of the head is read once from the baked poses.
         class Track
         {
@@ -41,7 +60,6 @@ namespace Night
             if (e.Role != 3 || e.Guard <= 0) return; float k = 0; if (bumped.TryGetValue(e.Id, out k)) { if (k > 0) bumped[e.Id] = k - dt * 6; else bumped.Remove(e.Id); k = Mathf.Max(0, k); }
             guards[City].Add(body * Matrix4x4.TRS(new Vector3(head.x * .4f, head.y * .54f, head.z * .4f + .52f - .16f * k), Quaternion.Euler(-14 * k, 0, 5 * Mathf.Sin(e.Anim * 6) + 9 * k), Vector3.one));
         }
-        static CrowdClip Clip(GameAssets.Crowd c, string n) { foreach (var x in c.clips) if (x.name == n) return x; return c.clips[0]; }
         static Vector4 Row(CrowdClip k, float t, float flash)
         {
             if (k.frames < 2) return new Vector4(k.start, k.start, 0, flash);
@@ -57,27 +75,28 @@ namespace Night
         public static double Since(long t) => (System.Diagnostics.Stopwatch.GetTimestamp() - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         void DrawAll(float dt, Camera cam)
         {
-            Vector3 cp = cam.transform.position, cf = cam.transform.forward; Drawn = 0; if (Probe.NoCrowd) return; Vector3 heroAt = new Vector3(s.Pos.x, 1.1f, s.Pos.y) - cp; float heroD = heroAt.magnitude; heroAt /= Mathf.Max(heroD, .01f);
+            Vector3 cp = cam.transform.position, cf = cam.transform.forward; Drawn = 0; eye = cp; ahead = cf; GeometryUtility.CalculateFrustumPlanes(cam, planes); if (Probe.NoCrowd) return; Vector3 heroAt = new Vector3(s.Pos.x, 1.1f, s.Pos.y) - cp; float heroD = heroAt.magnitude; heroAt /= Mathf.Max(heroD, .01f);
             for (int i = 0; i < s.EN; i++)
             {
-                ref var e = ref s.E[i]; var k = c[e.Type]; Vector3 p = new Vector3(e.Pos.x, s.Map.Height(e.Pos.x, e.Pos.y), e.Pos.y);
-                if (Vector3.Dot(p - cp, cf) < -6) continue; // behind the camera, its shadow cannot be seen either
-                string clip = "Move"; float t = e.Anim * (e.Type == 4 || e.Champion ? 0.9f : 1); bool boss = e.Type == 4;
-                if (boss && e.Mode == 3) clip = "Charge"; else if (e.Atk > 0 || (boss && e.Mode == 4)) { clip = "Attack"; t = boss && e.Mode == 4 ? e.ModeT * 0.6f : e.Atk; }
-                var kc = Clip(k, clip); if (clip == "Attack") t = t / s.Foes[e.Type].attack * kc.length;
-                if (boss && Entrance > 0) { clip = "Attack"; kc = Clip(k, clip); t = Mathf.Clamp01((1 - Entrance) * 1.5f - .25f) * kc.length * .55f; }
-                Vector4 look = Tint(e.Id, e.Champion); if (e.Burn > 0) { float w = .85f + .25f * Mathf.Sin(Time.time * 17 + e.Id); look = Vector4.Scale(look, new Vector4(1.75f * w, 1.05f * w, .55f, 1)); } if (e.Stun > 0) look = Vector4.Scale(look, new Vector4(.7f, 1.15f, 1.6f, 1)); if (e.Lift > 0) p.y += Mathf.Min(1, e.Lift * 3) * (.75f + .15f * Mathf.Sin(Time.time * 4 + e.Id)); float tall = k.height * e.Scale; Vector3 mid = p + Vector3.up * Mathf.Min(tall * .55f, cp.y) - cp; float along = Vector3.Dot(mid, heroAt), off = (mid - heroAt * Mathf.Clamp(along, 0, heroD)).magnitude, wide = tall * .3f + .25f; if (e.Type == 2) { Vector3 top = mid + Vector3.up * tall * .5f; off = Mathf.Min(off, (top - heroAt * Mathf.Clamp(Vector3.Dot(top, heroAt), 0, heroD)).magnitude); } /* brutes lift barrels over their heads */ // whoever stands between the lens and her turns to glass
+                ref var e = ref s.E[i]; float tall = c[e.Type].height * e.Scale; Vector3 p = new Vector3(e.Pos.x, 0, e.Pos.y), centre = new Vector3(p.x, tall * .5f, p.z); bool seen = Seen(centre, tall * .8f + (e.Lift > 0 ? 1 : 0)), shade = (e.Pos - s.Pos).sqrMagnitude < ShadowR * ShadowR && (seen || Seen(centre, tall * 2.4f)); // a shadow reaches into the picture from outside
+                if (!seen && !shade) continue; p.y = s.Map.Height(p.x, p.z); var k = draw[e.Type];
+                float t = e.Anim * (e.Type == 4 || e.Champion ? 0.9f : 1); bool boss = e.Type == 4;
+                var kc = k.Move; if (boss && e.Mode == 3) kc = k.Charge; else if (e.Atk > 0 || (boss && e.Mode == 4)) { kc = k.Attack; t = (boss && e.Mode == 4 ? e.ModeT * 0.6f : e.Atk) / s.Foes[e.Type].attack * kc.length; }
+                if (boss && e.Mode < 0) { kc = k.Death; t = kc.length * (Nap + .02f * Mathf.Sin(Time.time * 1.3f)); } // sleeps on his feet: sunk together, only the chest moves
+                if (boss && Entrance > 0) { kc = k.Attack; t = Mathf.Clamp01((1 - Entrance) * 1.5f - .25f) * kc.length * .55f; }
+                Vector4 look = Tint(e.Id, e.Champion); if (e.Burn > 0) { float w = .85f + .25f * Mathf.Sin(Time.time * 17 + e.Id); look = Vector4.Scale(look, new Vector4(1.75f * w, 1.05f * w, .55f, 1)); } if (e.Stun > 0) look = Vector4.Scale(look, new Vector4(.7f, 1.15f, 1.6f, 1)); if (e.Lift > 0) p.y += Mathf.Min(1, e.Lift * 3) * (.75f + .15f * Mathf.Sin(Time.time * 4 + e.Id)); Vector3 mid = p + Vector3.up * Mathf.Min(tall * .55f, cp.y) - cp; float along = Vector3.Dot(mid, heroAt), off = (mid - heroAt * Mathf.Clamp(along, 0, heroD)).magnitude, wide = tall * .3f + .25f; if (e.Type == 2) { Vector3 top = mid + Vector3.up * tall * .5f; off = Mathf.Min(off, (top - heroAt * Mathf.Clamp(Vector3.Dot(top, heroAt), 0, heroD)).magnitude); } /* brutes lift barrels over their heads */ // whoever stands between the lens and her turns to glass
                 float near = boss ? Mathf.InverseLerp(wide + 2.1f, wide + .9f, mid.magnitude) : Mathf.InverseLerp(wide * 3 + (e.Type == 2 ? 2.4f : 1), wide * 3 - (e.Type == 2 ? -.6f : .4f), mid.magnitude) * Mathf.InverseLerp(heroD + .3f, heroD - .8f, along); // the bigger the body, the earlier it clears the lens
                 float hide = Entrance > 0 ? 0 : Mathf.Max(Mathf.InverseLerp(wide, wide * .55f, off) * Mathf.InverseLerp(heroD - .5f, heroD - 1.3f, along) * (boss ? .72f : .78f), near); if (Entrance > 0 && !boss && (mid.magnitude < 8 || s.BossIndex >= 0 && (e.Pos - s.E[s.BossIndex].Pos).sqrMagnitude < 9)) continue; if (hide > .97f && !boss) continue; look.w = -Mathf.Min(hide, boss ? .8f : 1);
                 if (e.Role == 2) look = Vector4.Scale(look, new Vector4(1.35f, .8f, .6f, 1)); else if (e.Role == 1) look = Vector4.Scale(look, new Vector4(1.05f, .75f, 1.4f, 1)); float hit = e.Flash * e.Flash, bend = Mathf.Min(e.Push.magnitude * 5, 26); var turn = Quaternion.Euler(0, e.Yaw, 0); if (bend > 1) turn = Quaternion.AngleAxis(bend, new Vector3(e.Push.y, 0, -e.Push.x)) * turn; if (boss && Entrance > 0) turn = Quaternion.Euler(0, EntranceYaw, 0); if (e.Role == 2) turn *= Quaternion.Euler(e.Mode == 1 ? -14 : e.Mode == 2 ? 24 : e.Mode == 3 ? 30 : 9, 0, 0); // leans back before the rush, dives into it, then pants bent over
-                var at = Matrix4x4.TRS(p, turn, Vector3.one * e.Scale * (1 + hit * (boss ? .015f : .06f))); var row = Row(kc, t, hit * (boss ? .3f : e.Type == 2 ? .6f : .9f)); draw[e.Type].Add(at, row, look); Drawn++; if (e.Role > 0 && hide < (e.Role == 3 ? .1f : .5f)) Wear(ref e, at, turn, tracks[e.Type], row, dt);
+                var at = Matrix4x4.TRS(p, turn, Vector3.one * (e.Scale * (1 + hit * (boss ? .015f : .06f)))); var row = Row(kc, t, hit * (boss ? .3f : e.Type == 2 ? .6f : .9f)); if (shade) k.Shade(at, row, look); if (!seen) continue; k.Add(boss ? 0 : Lod(centre, tall), at, row, look); Drawn++; if (e.Role > 0 && hide < (e.Role == 3 ? .1f : .5f)) Wear(ref e, at, turn, tracks[e.Type], row, dt);
             }
             for (int i = dead.Count - 1; i >= 0; i--)
             {
-                var d = dead[i]; d.T += dt; var k = c[d.Type]; var kc = Clip(k, "Death"); float hold = kc.length + 0.25f, fade = d.Type == 4 ? 2.5f : 0.7f;
+                var d = dead[i]; d.T += dt; var k = draw[d.Type]; var kc = k.Death; float hold = kc.length + 0.25f, fade = d.Type == 4 ? 2.5f : 0.7f;
                 if (d.T > hold + fade) { dead[i] = dead[dead.Count - 1]; dead.RemoveAt(dead.Count - 1); continue; }
                 d.Vel *= Mathf.Exp(-(d.T < d.Up / 4.5f ? 1.5f : 7) * dt); s.Map.Move(ref d.Pos, d.Vel * dt, .3f); d.Yaw += d.Spin * dt * Mathf.Exp(-3 * d.T); dead[i] = d; Vector4 look = Tint(i, d.Champ); look.w = Mathf.Clamp01((d.T - hold) / fade);
-                draw[d.Type].Add(Matrix4x4.TRS(new Vector3(d.Pos.x, s.Map.Height(d.Pos.x, d.Pos.y) + Hop(ref d), d.Pos.y), Quaternion.Euler(0, d.Yaw, 0), Vector3.one * d.Scale), Row(kc, d.T, Mathf.Clamp01(1 - d.T * 12)), look);
+                float big = c[d.Type].height * d.Scale; Vector3 mid = new Vector3(d.Pos.x, big * .3f, d.Pos.y); bool seen = Seen(mid, big), shade = (d.Pos - s.Pos).sqrMagnitude < ShadowR * ShadowR && (seen || Seen(mid, big * 2.4f)); if (!seen && !shade) continue;
+                var at = Matrix4x4.TRS(new Vector3(d.Pos.x, s.Map.Height(d.Pos.x, d.Pos.y) + Hop(ref d), d.Pos.y), Quaternion.Euler(0, d.Yaw, 0), Vector3.one * d.Scale); var row = Row(kc, d.T, Mathf.Clamp01(1 - d.T * 12)); if (shade) k.Shade(at, row, look); if (seen) k.Add(d.Type == 4 ? 0 : Lod(mid, big), at, row, look);
             }
             for (int i = thrown.Count - 1; i >= 0; i--)
             {
@@ -86,6 +105,7 @@ namespace Night
             }
             foreach (var b in draw) b.Flush(); foreach (var b in guards) b.Flush(); cone.Flush(); flag.Flush();
         }
+        const float Nap = .3f; // how far into the fall he stops
         static Vector4 Tint(int id, bool champ)
         {
             if (champ) return new Vector4(1.5f, 0.85f, 0.65f, 0);

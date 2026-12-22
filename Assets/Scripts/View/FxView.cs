@@ -9,7 +9,8 @@ namespace Night
     {
         enum M { Slash, Circle, Glow, Beam, Lane, Ring, Streak, Arc }
         struct T { public M Mode; public Vector3 Pos; public float Yaw, Roll, Size, SizeZ, Age, Life, P1, P2, P3; public Color Col; public Vector3 To, Move; public float Grow, Spin, From; public bool Follow, Back; } // Age below 0: waits. Move: metres, Grow: times, Spin: degrees over its life, From: skips the first part of the stroke
-        readonly Sim s; readonly CameraRig rig; readonly HeroView hero; readonly CrowdView crowd; readonly List<T> fx = new List<T>(); readonly Batch[] b = new Batch[8]; readonly Batch ring, twister; readonly Dictionary<Vector2, Vector2> blows = new Dictionary<Vector2, Vector2>(); // last blow of this frame by place, a death happens on the same spot
+        class Strokes : List<T> { public new void Add(T t) { if (Count < 220) base.Add(t); } } // a crowd of a thousand may not cover the picture with light
+        readonly Sim s; readonly CameraRig rig; readonly HeroView hero; readonly CrowdView crowd; readonly Strokes fx = new Strokes(); readonly Batch[] b = new Batch[8]; readonly Batch ring, twister; readonly Dictionary<Vector2, Vector2> blows = new Dictionary<Vector2, Vector2>(); // last blow of this frame by place, a death happens on the same spot
         readonly Batch gem1, gem2, gem3, box, moon, bigMoon, rock, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball; readonly Batch[] solids; readonly ParticleSystem add, solid; readonly TextMeshPro[] nums = new TextMeshPro[18]; readonly float[] numT = new float[18], numSum = new float[18]; readonly Vector3[] numV = new Vector3[18]; readonly Vector2[] numP = new Vector2[18]; int numI; float stopWait, load; int warm = 6;
         readonly Vector4[] fp = new Vector4[4], fc = new Vector4[4]; readonly float[] fl = new float[4]; int fi; float stepT, gemPitch, gemT; public float Slow; Vector3 dronePos; int hitsThisFrame;
         public static bool Numbers = true; public System.Action<string, Color> Say; public System.Action Entrance; int combo;
@@ -72,7 +73,7 @@ namespace Night
 
         public void Consume()
         {
-            hitsThisFrame = 0; ignites = 0; blows.Clear(); stopWait -= Time.unscaledDeltaTime; load = Mathf.Lerp(load, fx.Count, .2f); float calm = 1 / (1 + .07f * Mathf.Max(0, load - 4)); int swingHits = 0;
+            hitsThisFrame = 0; ignites = 0; int falls = 0, bolts = 0; blows.Clear(); stopWait -= Time.unscaledDeltaTime; load = Mathf.Lerp(load, fx.Count, .2f); float calm = 1 / (1 + .07f * Mathf.Max(0, load - 4)); int swingHits = 0;
             foreach (var e in s.Events)
             {
                 hero.On(e); Vector3 at = W(e.A, 1);
@@ -94,7 +95,7 @@ namespace Night
                         Snd(cr ? "crit" : "hit", e.A, cr ? .6f : .45f, 1, .035f); break;
                     }
                     case Ev.Kill:
-                        blows.TryGetValue(e.A, out var blow); crowd.Died(e, blow); Burst(solid, at, load > 8 ? 2 : 4, Pal.Hex(SkinHex[Look], .7f), 1.6f, .45f, .45f); Burst(add, at, load > 8 ? 3 : 6, Goo[Look], 4, .1f, .35f, new Vector3(blow.x, 0, blow.y) * .12f); if (Random.value < .35f || e.N == 2) Snd((s.Stage == 2 ? "robot_death" : "zombie_death"), e.A, .5f, e.N == 2 ? .7f : 1, .09f);
+                        blows.TryGetValue(e.A, out var blow); crowd.Died(e, blow); if (falls++ > 7 && e.N != 2 && e.B.y == 0) break; Burst(solid, at, load > 8 ? 2 : 4, Pal.Hex(SkinHex[Look], .7f), 1.6f, .45f, .45f); Burst(add, at, load > 8 ? 3 : 6, Goo[Look], 4, .1f, .35f, new Vector3(blow.x, 0, blow.y) * .12f); if (Random.value < .35f || e.N == 2) Snd((s.Stage == 2 ? "robot_death" : "zombie_death"), e.A, .5f, e.N == 2 ? .7f : 1, .09f);
                         if (e.N == 2 || e.B.y > 0) { rig.Hit(.4f); Stop(.07f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = 3, Life = .45f, Col = Pal.Warm }); } break;
                     case Ev.PlayerHurt: rig.Hit(.55f); Stop(.06f); AudioHub.Play("player_hurt", .9f); Burst(add, W(s.Pos, 1.2f), 10, Pal.Danger, 5, .18f, .35f); if (Numbers) Number(s.Pos, "-" + Mathf.CeilToInt(e.V), Pal.Danger, 6); break;
                     case Ev.Dash: rig.Kick = 1; AudioHub.Play("dash", .8f); Burst(solid, W(s.Pos, .2f), 12, Pal.Hex("#8a84b8", .5f), 2.2f, .55f, .5f, -new Vector3(e.B.x, 0, e.B.y), .1f); fx.Add(new T { Mode = M.Ring, Pos = W(s.Pos, .08f), Size = 1.8f, Life = .3f, Col = Pal.Blue }); { var d = new Vector3(e.B.x, 0, e.B.y); var sd = new Vector3(e.B.y, 0, -e.B.x); for (int k = -1; k < 2; k++) { var from = W(s.Pos, 1.05f + k * .45f) + sd * k * .22f; fx.Add(new T { Mode = M.Beam, Pos = from + d * (s.B.hero.dashSpeed * s.B.hero.dashTime), To = from, Size = .13f, Life = .34f, P1 = 2, P2 = 1, P3 = 3, Col = Pal.Xp * .8f }); } } break;
@@ -152,6 +153,7 @@ namespace Night
                     case Ev.ParcelDrop: AudioHub.Play("parcel_drop", .6f); break;
                     case Ev.Explosion: Snd("explosion", e.A, .85f); rig.Hit(.42f); Flash(at, e.V * 2.2f, Pal.Warm, 1.8f * calm, .25f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.25f, Life = .42f, Col = Pal.Warm * 1.2f * calm }); fx.Add(new T { Mode = M.Glow, Pos = at, Size = e.V * .8f, Life = .12f, Col = Pal.Yellow * calm }); Burst(add, at, load > 8 ? 10 : 18, Pal.Yellow, 8, .15f, .32f); Burst(solid, at, 14, Pal.Hex("#4a2c5e", .75f), 3, 1.2f, .8f); break;
                     case Ev.Bolt:
+                        if (bolts++ > 9) break;
                         if (e.V > 0) { fx.Add(new T { Mode = M.Beam, Pos = W(e.A), Size = .7f, SizeZ = 16, Life = .18f, P1 = 14, P2 = Random.value * 50, P3 = 1, Col = Pal.Blue * 1.5f * calm }); Snd("lightning", e.A, .6f); Flash(at, 6, Pal.Blue, 1.5f * calm, .12f); }
                         else { bool self = (e.A - e.B).sqrMagnitude < .01f; if (self && !s.Has("x4")) break; fx.Add(new T { Mode = M.Beam, Pos = self ? W(e.A + new Vector2(.4f, .3f), 6) : at, To = W(e.B, 1), Size = .32f, Life = .24f, P1 = 5, P2 = Random.value * 50, P3 = 2, Col = Pal.Blue * 1.4f * calm }); Burst(add, W(e.B, 1), 5, Pal.Blue, 5, .15f, .3f); } break;
                     case Ev.Wave: AudioHub.Play("wave", .5f); break;

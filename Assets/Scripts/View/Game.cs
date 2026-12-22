@@ -121,7 +121,7 @@ namespace Night
         }
     }
 
-    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..2] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-jump: she jumps during the burst, twice] [-crowd n: keeps n alive around her and writes what the frame is spent on, use with -god]
+    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..2] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-jump: she jumps during the burst, twice] [-crowd n: keeps n alive around her and writes what the frame is spent on, use with -god; -nap: next to the sleeping boss]
     // A bot plays, screenshots and frame times go to the folder. Never active in a normal launch.
     public class Probe
     {
@@ -154,12 +154,13 @@ namespace Night
         int crowd; float turn; double aliveSum, drawnSum, simMs, renderMs, waitMs; readonly List<float>[] part = { new List<float>(), new List<float>(), new List<float>(), new List<float>() }; Rng dice = new Rng(4);
         void Swarm(float dt)
         {
-            var s = g.Sim; s.God = god; var w = s.B.waves[s.B.waves.Length - 1]; var f = s.Flow; bool first = s.Time < 1; crowd = Mathf.Min(crowd, Sim.MaxE - 20);
+            var s = g.Sim; s.God = god; var w = s.B.waves[s.B.waves.Length - 1]; var f = s.Flow; bool first = turn == 0; crowd = Mathf.Min(crowd, Sim.MaxE - 20);
             for (int tries = 0; s.EN < crowd && f.VisitedCount > 0 && tries < 9000; tries++)
             {
                 Vector2 p = f.Center(f.Visited[dice.Int(f.VisitedCount)]); float d = (p - s.Pos).magnitude; if (d > 38 || d < (first ? 4 : 15)) continue;
                 float x = dice.F(), z = dice.F(); int t = 0; while (t < 3 && x > w.mix[t]) x -= w.mix[t++]; s.Add(t, p, false); s.SetRole(s.EN - 1, t == 1 && z < w.roles[0] ? Sim.Flanker : t == 0 && z < w.roles[1] ? Sim.Charger : t == 0 && z < w.roles[1] + w.roles[2] ? Sim.Bearer : 0);
             }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nap") >= 0 && s.BossAsleep) { s.Pos = s.DoorPos + (s.Map.Spawn - s.DoorPos).normalized * (s.WakeR + 1); s.Face = (s.DoorPos - s.Pos).normalized; }
             long at = System.Diagnostics.Stopwatch.GetTimestamp(); turn += dt * .45f; s.Tick(dt, new Input2 { Move = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn)) }); simMs = CrowdView.Since(at);
             var q = s.Face; g.Rig.Yaw = Mathf.LerpAngle(g.Rig.Yaw, Mathf.Atan2(q.x, q.y) * Mathf.Rad2Deg, 1 - Mathf.Exp(-1.1f * dt));
         }
