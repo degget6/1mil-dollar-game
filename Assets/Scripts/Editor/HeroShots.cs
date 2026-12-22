@@ -29,7 +29,7 @@ namespace Night.EditorTools
             }
             if (args.Contains("-portraits"))
             {   // big pictures for the owner: face, front, back; height of the camera, height it looks at, distance, turn, lens
-                foreach (var (n, h, at, d, yaw, fov) in new[] { ("1_face", 1.60f, 1.575f, 1.25f, -8f, 22f), ("2_front", 1.05f, .90f, 5.2f, 18f, 25f), ("2b_threequarter", 1.05f, .90f, 5.2f, 40f, 25f), ("2c_left", 1.05f, .90f, 5.2f, 90f, 25f), ("2d_right", 1.05f, .90f, 5.2f, -90f, 25f), ("3_back", 1.15f, .90f, 5.2f, 205f, 25f), ("5_model", .98f, .90f, 4.62f, 3f, 25f) })
+                foreach (var (n, h, at, d, yaw, fov) in new[] { ("1_face", 1.60f, 1.575f, 1.25f, -8f, 22f), ("2_front", 1.05f, .90f, 5.2f, 3f, 25f), ("2b_threequarter", 1.05f, .90f, 5.2f, -35f, 25f), ("2c_left", 1.05f, .90f, 5.2f, -90f, 25f), ("2d_right", 1.05f, .90f, 5.2f, 90f, 25f), ("3_back", 1.15f, .90f, 5.2f, 205f, 25f), ("5_model", .98f, .90f, 4.62f, 3f, 25f) })
                 {
                     cam.fieldOfView = fov; var look = body.position + Vector3.up * at; var from = body.position + Vector3.up * h + body.rotation * Quaternion.Euler(0, yaw, 0) * Vector3.forward * d; cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(look - from)); Gaze(); var rt = new RenderTexture(1200, 1600, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 8 };
                     cam.targetTexture = rt; for (int w = 0; w < 5; w++) cam.Render(); RenderTexture.active = rt; var t = new Texture2D(1200, 1600, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 1200, 1600), 0, 0); t.Apply(); File.WriteAllBytes(Path.Combine(outDir, n + ".png"), t.EncodeToPNG()); cam.targetTexture = null;
@@ -37,7 +37,7 @@ namespace Night.EditorTools
                 var hands = new Texture2D(3 * 700, 2 * 700, TextureFormat.RGB24, false); var hr = new RenderTexture(700, 700, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 8 }; cam.targetTexture = hr; cam.fieldOfView = 20;
                 for (int i = 0; i < 6; i++)
                 {   // each hand from the front, from outside, from behind
-                    var hand = g.GetComponentsInChildren<Transform>().First(t => t.name == (i < 3 ? "Hand_R" : "Hand_L")); var at = hand.position + Vector3.down * .07f; float yaw = new[] { 0f, i < 3 ? -90f : 90f, 180f }[i % 3]; var from = at + body.rotation * Quaternion.Euler(0, yaw, 0) * new Vector3(0, .1f, 1.15f); cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at - from));
+                    var hand = g.GetComponentsInChildren<Transform>().First(t => t.name == (i < 3 ? "Hand_R" : "Hand_L")); var at = hand.position + Vector3.down * .07f; float yaw = new[] { 0f, i < 3 ? 90f : -90f, 180f }[i % 3]; var from = at + body.rotation * Quaternion.Euler(0, yaw, 0) * new Vector3(0, .1f, 1.15f); cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at - from));
                     cam.Render(); cam.Render(); RenderTexture.active = hr; hands.ReadPixels(new Rect(0, 0, 700, 700), i % 3 * 700, (1 - i / 3) * 700);
                 }
                 hands.Apply(); File.WriteAllBytes(Path.Combine(outDir, "7_hands.png"), hands.EncodeToPNG()); cam.targetTexture = null;

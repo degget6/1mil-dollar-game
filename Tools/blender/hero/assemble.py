@@ -7,7 +7,7 @@ def two(p): v, f = p; n = normals(v, f); return join((v + n * .0005, f), (v - n 
 class Hero:
     def __init__(s, L=1, game=False):
         """game: the scabbard hangs on her left hip and the left hand is free."""
-        s.B = B = Body(L); J = B.J; s.game = game; s.hold = {}; s.FM = {}
+        s.B = B = Body(L); J = B.J; s.game = game; s.hold = {}; s.FM = {}; s.touch = []
         for S in 'LR': M, *_ = finger_pose(J, S, GRIP if S == 'R' else LOOSE if game else HELD, 0. if game and S == 'L' else -1.); s.FM.update(M); s.hold[S] = grip_axes(J, S, 20 if S == 'R' else 8)
         hd = lambda n, q, kind='cloth': sew(B, Part(n, q[0] + UP, q[1], kind=kind), 'Head')
         t, v = top(B), vest(B); tr = trousers(B); be = belt(tr, t); s.skin = [bare(B)]; s.cloth = [t, v, collar(B), tr] + [gloves(B, S) for S in 'LR'] + [sew(B, p, 'Foot_' + S) for S in 'LR' for p in shoe(S)] + [sew(B, be)]
@@ -36,9 +36,23 @@ class Hero:
         """Fingers close around what she holds and from then on belong to the hand."""
         N = s.B.N; fi = [i for i, n in enumerate(N) if n in s.FM]
         p.vr = p.v; p.v = skin_to(p.v, p.W, N, s.FM) if p.W[:, fi].any() else p.v      # vr: cloth with folds before the hand closes, the shape textures are made on
+        if p.name == 'skin' or p.name.startswith('glove'):      # flesh gives way to a handle and closes the last millimetres around it
+            for S in 'R' if s.game else 'LR':
+                h = np.flatnonzero(p.W[:, [i for i, n in enumerate(N) if n[-2:] == '_' + S and (n in s.FM or n.startswith('Hand'))]].sum(1) > .6); q = p.v[h]; n = normals(p.v, p.f)[h]
+                d, o = handle(q, s.hold[S], S); face = ss(.05, .35, -(n * o).sum(1)); pull = np.where(d < .0004, d - .0004, (d - .0004) * face * ss(.0240, .0150, d)); p.v = p.v.copy(); p.v[h] = q - o * pull[:, None]
+                s.touch.append((S, np.array(N)[p.W[h].argmax(1)], q, d, p.v[h], handle(p.v[h], s.hold[S], S)[0], np.abs((p.v[h] - s.hold[S][0]) @ s.hold[S][1])))
         W = p.W.copy()
         for i in fi: W[:, N.index('Hand_' + N[i][-1])] += W[:, i]; W[:, i] = 0
         p.W = W
+def contact_faults(H):
+    """The fist is closed: the palm and every finger pad within 3 mm of what they hold, nothing more than 2 mm inside it. Pads are measured before the flesh gives way, so the bones alone must bring them there."""
+    r = []; low = lambda d, k=6: np.sort(d)[:k].mean() * 1000
+    for S in sorted({t[0] for t in H.touch}):
+        T = [t for t in H.touch if t[0] == S]; b, q, d, v, e, x = (np.concatenate([t[i] for t in T]) for i in range(1, 7)); m = {'palm': low(e[(b == 'Hand_' + S) & (x < .04)], 20)}
+        for n in ('Index', 'Middle', 'Ring', 'Pinky') + (('Thumb',) if S == 'L' else ()): m[n] = low(d[b == f'{n}3_{S}'])
+        if S == 'R': t = v[b == 'Thumb3_R']; w = v[np.isin(b, ['Middle2_R', 'Middle3_R'])]; m['Thumb to the middle finger'] = low(np.linalg.norm(t[:, None] - w[None], axis=2).min(1), 3)
+        m['deepest'] = min(0, e.min() * 1000); print('contact', S, {k: round(float(y), 1) for k, y in m.items()}); r += [f'{S} {k} {y:.1f} mm' for k, y in m.items() if not -2 <= y <= 3]
+    return r
 def lids(H, p):
     """Weights of the upper lids: 1 on the edge, fading out under the brow."""
     q = p.b if p.kind == 'skin' else p.v0 - UP; w = np.zeros((len(p.v), 2))

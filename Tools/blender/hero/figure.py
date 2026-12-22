@@ -19,9 +19,9 @@ class Body:
 TILES = {'headR': (0,), 'headL': (20,), 'mouth': (1, 21), 'torso': (10, 30, 11, 31, 12, 32), 'handR': (2,), 'handL': (22,), 'armR': (3,), 'armL': (23,), 'foot': (4, 24), 'leg': (5, 6, 7, 8, 25, 26, 27, 28)}
 def region(B, *names): return np.isin(B.t, sum((TILES[n] for n in names), ()))
 # curl angles per joint: grip around a hilt, and a loose open hand
-# solved so that every finger bone touches a handle of 27 mm lying across the palm from its heel to the root of the index finger, and the thumb lies on the middle finger
-GRIP = {'Index': (27, 96, 10), 'Middle': (56, 79, 18), 'Ring': (79, 44, 37), 'Pinky': (95, 31, 33), 'Thumb': ((-10.5, 5.6, 42.7), (-7.0, 5.1, 5.0), (-1.1, .8, .8))}
-HELD = {'Index': (56, 84, 10), 'Middle': (67, 72, 26), 'Ring': (80, 41, 39), 'Pinky': (88, 35, 36), 'Thumb': ((-30.5, 16.9, 30.0), (38.6, -27.8, -27.6), (40.4, -29.1, -29.0))}      # the scabbard lies straighter across the palm, the thumb on top of it by the mouth
+# solved on the skin itself: every finger pad presses on the handle, which lies across the palm from its heel to the root of the index finger; the thumb closes over the middle finger
+GRIP = {'Index': (7.6, 102.4, 5.0), 'Middle': (38.7, 98.2, 5.0), 'Ring': (68.0, 73.1, 15.0), 'Pinky': (88.6, 58.4, 29.0), 'Thumb': ((11.3, -5.1, 80.0), (-4.6, 3.3, 3.3), (-5.5, 4.0, 3.9))}
+HELD = {'Index': (32.4, 108.0, 5.0), 'Middle': (47.8, 97.9, 5.4), 'Ring': (65.2, 74.1, 17.8), 'Pinky': (70.3, 70.2, 28.6), 'Thumb': ((-28.4, 14.0, 18.2), (33.7, -24.3, -24.1), (38.6, -27.8, -27.6))}      # the scabbard lies straighter across the palm, the thumb on top of it by the mouth
 OPEN = ((.9, .45, 0), (.35, .75, .25))                             # bend planes of the thumb joints: palm, across, along the hand
 LOOSE = {'Index': (10, 18, 10), 'Middle': (18, 24, 14), 'Ring': (24, 28, 16), 'Pinky': (28, 28, 16), 'Thumb': (6, 6, 8)}
 def finger_pose(J, S, ang, spread=.0):

@@ -98,6 +98,7 @@ def export(H):
         c = None
         if n in vc.files: r = np.concatenate([p.rand if hasattr(p, 'rand') else np.zeros(len(p.v)) for p in L]); c = np.c_[vc[n][:, 0], r, 0 * r, vc[n][:, 1]]
         O.append(bind(mesh_of(n, L, 'v', c), W, N, rig))
+    bad = contact_faults(H) + [x for i in range(48) for S in 'LR' for x in arm_faults(H.B.J, S, rig.solve(idle(i / 48))[1])]; assert not bad, bad
     rig.clip('Idle', 8, idle, True); cl.OUT = ART; cl.export('hero_menu.fbx', rig, O); print('exported', {o.name: len(o.data.polygons) for o in O})
 if __name__ == '__main__':
     clear(); H = Hero(1); print('built', {n: sum(len(p.f) for p in L) * 2 for n, L in fused(H)})
