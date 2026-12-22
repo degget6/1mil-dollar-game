@@ -7,19 +7,19 @@ namespace Night
     // Collects small things during a frame and draws each kind in one instanced call.
     public class Batch
     {
-        const int Max = 500; readonly Mesh mesh; readonly RenderParams rp; readonly Matrix4x4[] m = new Matrix4x4[Max]; int n;
+        const int Max = 500; readonly Mesh mesh; readonly int part; readonly RenderParams rp; readonly Matrix4x4[] m = new Matrix4x4[Max]; int n;
         readonly Vector4[] a = new Vector4[Max], b = new Vector4[Max]; readonly MaterialPropertyBlock block = new MaterialPropertyBlock(); readonly int ia, ib; readonly bool props;
-        public Batch(Mesh mesh, Material mat, string pa = null, string pb = null, bool shadows = false)
+        public Batch(Mesh mesh, Material mat, string pa = null, string pb = null, bool shadows = false, int part = 0, bool shadowOnly = false)
         {
-            this.mesh = mesh; props = pa != null; if (props) { ia = Shader.PropertyToID(pa); ib = Shader.PropertyToID(pb); }
-            rp = new RenderParams(mat) { worldBounds = new Bounds(Vector3.zero, Vector3.one * 600), shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, matProps = props ? block : null };
+            this.mesh = mesh; this.part = part; props = pa != null; if (props) { ia = Shader.PropertyToID(pa); ib = Shader.PropertyToID(pb); }
+            rp = new RenderParams(mat) { worldBounds = new Bounds(Vector3.zero, Vector3.one * 600), shadowCastingMode = shadowOnly ? ShadowCastingMode.ShadowsOnly : shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, matProps = props ? block : null };
         }
-        public void Add(Matrix4x4 t, Vector4 pa = default, Vector4 pb = default) { if (n >= Max) return; m[n] = t; a[n] = pa; b[n] = pb; n++; }
+        public void Add(Matrix4x4 t, Vector4 pa = default, Vector4 pb = default) { if (n >= Max) Flush(); m[n] = t; a[n] = pa; b[n] = pb; n++; }
         public void Flush()
         {
             if (n == 0) return;
             if (props) { block.SetVectorArray(ia, a); block.SetVectorArray(ib, b); }
-            Graphics.RenderMeshInstanced(rp, mesh, 0, m, n); n = 0;
+            Graphics.RenderMeshInstanced(rp, mesh, part, m, n); n = 0;
         }
     }
 

@@ -120,8 +120,20 @@ namespace Night.EditorTools
             {
                 var x = new Texture2D(w, h, TextureFormat.RGBAHalf, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color[w * h]; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { var v = d[j][i]; px[j * w + i] = new Color(v.x, v.y, v.z, 1); } x.SetPixels(px); x.Apply(false, true); AssetDatabase.DeleteAsset(Out + n + ".asset"); AssetDatabase.CreateAsset(x, Out + n + ".asset"); return x;
             }
-            var pt = Tex(pos, id + "_pos"); var nt = Tex(nrm, id + "_nrm"); c.height = pos[0].Max(v => v.y); mesh.bounds = new Bounds(Vector3.up * c.height / 2, Vector3.one * c.height * 3); mesh.name = id; c.mesh = Save(mesh, Out + id + ".asset"); c.clips = clips.ToArray();
-            c.mat = Mat(id, "Night/Crowd", m => { m.SetTexture("_PosTex", pt); m.SetTexture("_NrmTex", nt); m.SetFloat("_OutlineWidth", 1.7f); m.SetFloat("_Rim", .8f); m.SetColor("_FlashColor", new Color(1, .95f, .8f)); }); Debug.Log($"NIGHT crowd {id}: verts {w} tris {mesh.triangles.Length / 3} rows {h} height {c.height:0.00} clips " + string.Join(", ", clips.Select(x => x.name + " " + x.length.ToString("0.00")))); return c;
+            var pt = Tex(pos, id + "_pos"); var nt = Tex(nrm, id + "_nrm"); c.height = pos[0].Max(v => v.y); mesh.bounds = new Bounds(Vector3.up * c.height / 2, Vector3.one * c.height * 3); mesh.name = id; int full = mesh.triangles.Length / 3; Simplify(mesh); c.mesh = Save(mesh, Out + id + ".asset"); c.clips = clips.ToArray();
+            c.mat = Mat(id, "Night/Crowd", m => { m.SetTexture("_PosTex", pt); m.SetTexture("_NrmTex", nt); m.SetFloat("_OutlineWidth", 1.7f); m.SetFloat("_Rim", .8f); m.SetColor("_FlashColor", new Color(1, .95f, .8f)); }); Debug.Log($"NIGHT crowd {id}: verts {w} tris {full} / {mesh.GetIndexCount(1) / 3} / {mesh.GetIndexCount(2) / 3} rows {h} height {c.height:0.00} clips " + string.Join(", ", clips.Select(x => x.name + " " + x.length.ToString("0.00")))); return c;
+        }
+
+        // Parts 1 and 2 of the mesh: the same body with about a half and a quarter (when it still looks whole) of the triangles. They use the same vertices, so the baked poses fit them too.
+        static void Simplify(Mesh mesh)
+        {
+            var m = UnityEngine.Object.Instantiate(mesh); MeshLodUtility.GenerateMeshLods(m, -1); var lods = m.GetLods(0); var full = mesh.triangles; int[] half = full, few = full;
+            using (var d = Mesh.AcquireReadOnlyMeshData(m))
+            {
+                int[] all = m.indexFormat == IndexFormat.UInt16 ? d[0].GetIndexData<ushort>().ToArray().Select(x => (int)x).ToArray() : d[0].GetIndexData<int>().ToArray();
+                foreach (var l in lods) { int n = (int)l.indexCount; var t = all.Skip((int)l.indexStart).Take(n).ToArray(); if (n >= full.Length * .4f) half = t; if (n >= full.Length * .24f) few = t; }
+            }
+            UnityEngine.Object.DestroyImmediate(m); var b = mesh.bounds; mesh.subMeshCount = 3; mesh.SetTriangles(half, 1, false); mesh.SetTriangles(few, 2, false); mesh.bounds = b;
         }
 
         static TMP_FontAsset Font()
