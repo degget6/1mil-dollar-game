@@ -38,16 +38,16 @@ MonoBehaviour:
     mesh: {fileID: 4300000, guid: a1a2bdf19ec3a48f5b4f1297753b1f37, type: 2}
     mat: {fileID: 2100000, guid: 3ffa268314b874c488ccadc5294bcf84, type: 2}
     clips:
-    - name: Death
-      start: 0
-      frames: 16
-      length: 0.8000001
-      loop: 0
     - name: Move
-      start: 16
+      start: 0
       frames: 10
       length: 0.5
       loop: 1
+    - name: Death
+      start: 10
+      frames: 16
+      length: 0.8000001
+      loop: 0
     - name: Attack
       start: 26
       frames: 14
@@ -98,27 +98,27 @@ MonoBehaviour:
     mesh: {fileID: 4300000, guid: 506df25e5e22b4a18a4dcbc3a3023c27, type: 2}
     mat: {fileID: 2100000, guid: 46bdbc447807348a4bc3a75247a86410, type: 2}
     clips:
-    - name: Charge
-      start: 0
-      frames: 12
-      length: 0.6
-      loop: 1
-    - name: Attack
-      start: 12
-      frames: 27
-      length: 1.4000001
-      loop: 0
     - name: Move
-      start: 39
+      start: 0
       frames: 30
       length: 1.6000001
       loop: 1
     - name: Death
-      start: 69
+      start: 30
       frames: 16
       length: 0.8000001
       loop: 0
-    height: 3.8817532
+    - name: Charge
+      start: 46
+      frames: 12
+      length: 0.6
+      loop: 1
+    - name: Attack
+      start: 58
+      frames: 27
+      length: 1.4000001
+      loop: 0
+    height: 5.1032114
   toon: {fileID: 2100000, guid: e5f79d6f9d0c64ff1a81ca5e07e45043, type: 2}
   toonBold: {fileID: 2100000, guid: 522c8e723a16f4dcfb9c3a82ee105b31, type: 2}
   toonGlow: {fileID: 2100000, guid: 0f8ff141f769b44079c6b5911809a9eb, type: 2}

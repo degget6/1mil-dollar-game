@@ -24,7 +24,7 @@ def zhead(add, base, H, W=1.0, jaw=0.0, cols=(0, 13, 27, 44, 66, 98, 138, 180), 
     h = grid(P * H, 'skin').move(b); h.ao = .5; add(h, HW).paint(paint); FB = bvh(h); at = lambda x, u: V(b[0] + x * H * W, float(FB.ray_cast(Vector((b[0] + x * H * W, b[1] - H, b[2] + u * H)), Vector((0, 1, 0)))[0].y), b[2] + u * H)
     for s, r in zip((1, -1), eyes):  # one eye bigger than the other
         c = at(.15 * s, .54); e = ball(c + V(0, .012 * H, 0), (r * H, r * .62 * H, r * H), 'eye', ball_n, 4); add(e, HW)
-        q = c + V(-.012 * s * H, .012 * H - r * .60 * H, -.008 * H * s); w = r * .30 * H; add(Part([q + V(-w, 0, -w), q + V(w, 0, -w), q + V(w, 0, w), q + V(-w, 0, w)], [(0, 1, 2, 3)], 'pup', False), HW)
+        q = c + V(-.012 * s * H, .012 * H - r * .70 * H, -.008 * H * s); w = r * .30 * H; add(Part([q + V(-w, 0, -w), q + V(w, 0, -w), q + V(w, 0, w), q + V(-w, 0, w)], [(0, 1, 2, 3)], 'pup', False), HW)
     mz = lambda x: b[2] + H * (.215 + .035 * smile * (abs(x - b[0]) / (.2 * H)) ** 2 + .02 * (x - b[0]) / (.2 * H)); mw = .20 * H * W
     add(decal(FB, b[0] - mw, b[0] + mw, lambda x: mz(x) + .042 * H * (1 - (abs(x - b[0]) / mw) ** 3), lambda x: mz(x) - .062 * H * (1 - (abs(x - b[0]) / mw) ** 2), 7, 2, 'mouth', .006 * H, start=b[1] - H), HW)
     for x, w, up in [(-.10, .028, 1), (.02, .034, 1), (.11, .026, 1), (-.045, .030, 0), (.07, .026, 0)][:3 + lowteeth]:
@@ -234,10 +234,10 @@ def boss():
     for s in (1, -1):
         m = at(.03 * s, .335); add(limb([(*(m + V(0, -.02, 0)), .040, .034), (m[0] + s * .10, m[1] - .02, m[2] - .035, .048, .036), (m[0] + s * .20, m[1] + .03, m[2] - .045, .036, .030), (m[0] + s * .285, m[1] + .07, m[2] + .01, .022, .020), (m[0] + s * .30, m[1] + .065, m[2] + .075, .010, .010)], 8, 'hair', (0, 0, 1), (.4, .5)), HW)
         for z, r in ((.62, .055), (.50, .070), (.38, .078), (.27, .055)): add(ball((s * .355 * H * 1.12, b[1] + .02, b[2] + z * H), (r * .7, r * 1.1, r * 1.15), 'hair', 7, 4), HW)
-    c = at(.15, .54) + V(0, -.045, 0); a = np.linspace(0, tau, 18, endpoint=False); lp = [c + V(math.cos(q) * .082, 0, math.sin(q) * .082) for q in a]
+    c = at(.15, .54) + V(0, -.105, 0); a = np.linspace(0, tau, 18, endpoint=False); lp = [c + V(math.cos(q) * .082, 0, math.sin(q) * .082) for q in a]
     add(tube([(*q, .010, .010) for q in lp + [lp[0]]], 5, 19, 'gold', side=(0, 1, 0), round_=(0, 0)), HW); add(tube([(*(c + V(.075, .01, -.03)), .006, .006), (c[0] + .16, c[1] + .06, c[2] - .22, .006, .006), (c[0] + .12, c[1] + .05, 3.0, .006, .006)], 4, 7, 'gold', round_=(0, 0)), HW)
     th = np.linspace(0, tau, 20, endpoint=False); hr = lambda r, z, x=0, y=0, br=0: [(x + math.sin(q) * r * 1.03, -.10 + y - math.cos(q) * r * 1.06, z + br * math.sin(q) ** 2) for q in th]
-    add(grid(np.array([hr(.24, 3.545), hr(.41, 3.54, 0, 0, .06), hr(.42, 3.56, 0, 0, .06), hr(.27, 3.575), hr(.262, 3.60), hr(.262, 3.70, .004), hr(.265, 3.86, .012, .01), hr(.292, 4.12, .04, .03), hr(.296, 4.15, .045, .035), hr(.27, 4.165, .045, .035), hr(.255, 4.13, .045, .035)]), lambda j, i: 'band' if j == 4 else 'hat'), HW)
+    add(grid(np.array([hr(.24, 3.545), hr(.41, 3.54, 0, 0, .06), hr(.42, 3.56, 0, 0, .06), hr(.305, 3.575), hr(.295, 3.60), hr(.292, 3.70, .004), hr(.288, 3.86, .012, .01), hr(.305, 4.12, .04, .03), hr(.308, 4.15, .045, .035), hr(.282, 4.165, .045, .035), hr(.255, 4.13, .045, .035)]), lambda j, i: 'band' if j == 4 else 'hat'), HW)
     # club: the minute hand of the town-hall clock
     cl = []; U = 2.95 / 1.0; c0 = V(.078, 0, .034); L_ = lambda t, d=0, p=0: (c0[0] + d, t, c0[2] + p)
     cl.append(limb([(*L_(t), r, r) for t, r in ((-.15, .020), (-.13, .024), (-.12, .015), (.10, .015), (.42, .017))], 10, 'iron', (1, 0, 0)))

@@ -24,6 +24,12 @@ namespace Night
             Vector3 n = new Vector3(Mathf.PerlinNoise(seed, 0) - .5f, Mathf.PerlinNoise(0, seed) - .5f, Mathf.PerlinNoise(seed, seed) - .5f);
             Cam.transform.SetPositionAndRotation(p + rot * new Vector3(n.x, n.y, 0) * k * 1.2f, rot * Quaternion.Euler(n.y * k * 9, n.x * k * 9, n.z * k * 8)); Cam.fieldOfView = 60 + Kick * 9;
         }
+        // Menu shot: heroine on the right, close, the moon behind her.
+        public void Portrait(float t, float moonYaw)
+        {
+            var rot = Quaternion.Euler(-3.5f, moonYaw + Mathf.Sin(t * .25f) * 5, 0); Vector3 at = new Vector3(s.Pos.x, s.Map.Height(s.Pos.x, s.Pos.y) + 1.12f, s.Pos.y); Cam.fieldOfView = 42;
+            Cam.transform.SetPositionAndRotation(at + rot * new Vector3(-1.05f, .02f, -3.5f), rot);
+        }
         public void Hit(float v) => Shake = Mathf.Min(1, Mathf.Max(Shake, v));
     }
 }
