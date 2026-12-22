@@ -106,7 +106,7 @@ namespace Night
                     case Ev.Ring: AudioHub.Play("explosion", .5f, .7f); break;
                     case Ev.Roar: Snd("boss_roar", e.A, .9f); rig.Hit(.5f); break;
                     case Ev.Horde: AudioHub.Play("boss_warn", .8f, .8f); AudioHub.Play("brute_roar", .5f); Say?.Invoke("Орда йде!", Pal.Danger); break;
-                    case Ev.Champion: AudioHub.Play("brute_roar", .9f); Say?.Invoke("Великий громило поруч: у нього вузол для меча", Pal.Yellow); break;
+                    case Ev.Champion: AudioHub.Play("brute_roar", .9f); Say?.Invoke("Великий громило! У нього вузол меча", Pal.Yellow); break;
                     case Ev.BossIn: AudioHub.Play("boss_roar", 1); AudioHub.Song("music_boss"); rig.Hit(.7f); Entrance?.Invoke(); break;
                     case Ev.QuestStart: AudioHub.Play("quest_start", .7f); break;
                     case Ev.QuestPick: AudioHub.Play("pickup_big", .8f); break;
