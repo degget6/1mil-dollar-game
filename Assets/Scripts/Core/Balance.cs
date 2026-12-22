@@ -26,7 +26,7 @@ namespace Night
 
         [Serializable] public class Magic { public float burnTime, burn, stun, firm, chain, clash, gust, crash, coinChance, coinsPerMin, priceStep, rankStep, swordStep, coreStep; public int forks, championCoins, questCoins, bossCoins; }
         [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
-        [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, horde, champion; public bool endless; public Enemy[] enemies, extra; public Boss boss; public float sticky; } // extra: stilts, mime, doll, balloon (Sim.Stilt and on); sticky: seconds in the candy
+        [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, waveTo, horde, champion; public bool endless; public Enemy[] enemies, extra; public Boss boss; public float sticky; } // extra: stilts, mime, doll, balloon (Sim.Stilt and on); sticky: seconds in the candy
         // mode 0: three cities as before. 1: the park is the last, endless place. 2: the park has a door too (for a place after it). cities: other numbers of the first cities when the park is on, a shorter stay in each.
         [Serializable] public class Park { public int mode, walls; public float wallWarn, wallTime, wallPause, wallHalf, stickSlow; public Level[] cities; public Level level; }
 
@@ -40,7 +40,7 @@ namespace Night
             foreach (var s in b.stats) { s.S = (Stat)Enum.Parse(typeof(Stat), s.stat); if (!string.IsNullOrEmpty(s.stat2)) s.S2 = (Stat)Enum.Parse(typeof(Stat), s.stat2); }
             if (b.park.mode > 0)
             {
-                for (int i = 0; i < b.park.cities.Length; i++) { var c = b.park.cities[i]; var l = b.levels[i]; l.goal = c.goal; l.relief = c.relief; l.rise = c.rise; l.climb = c.climb; l.steep = c.steep; l.waveFrom = c.waveFrom; l.horde = c.horde; l.champion = c.champion; l.endless = false; }
+                for (int i = 0; i < b.park.cities.Length; i++) { var c = b.park.cities[i]; var l = b.levels[i]; l.goal = c.goal; l.relief = c.relief; l.rise = c.rise; l.climb = c.climb; l.steep = c.steep; l.waveFrom = c.waveFrom; l.waveTo = c.waveTo; l.horde = c.horde; l.champion = c.champion; l.endless = false; }
                 Array.Resize(ref b.levels, b.levels.Length + 1); b.levels[b.levels.Length - 1] = b.park.level;
             }
             foreach (var r in b.rewards) { if (!string.IsNullOrEmpty(r.stat)) Enum.Parse(typeof(Stat), r.stat); if (!string.IsNullOrEmpty(r.stat2)) Enum.Parse(typeof(Stat), r.stat2); }
