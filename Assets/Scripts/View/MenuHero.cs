@@ -12,7 +12,8 @@ namespace Night
         public void Update(bool on, Transform body, Camera cam, float dt)
         {
             if (!GameAssets.I.menuHero) return; if (on != shown || (on && small == null)) Show(on, body); if (!on) return;
-            g.transform.SetPositionAndRotation(body.position, body.rotation); Lamps(body.rotation); if (dt <= 0) return;
+            g.transform.SetPositionAndRotation(body.position, body.rotation); Lamps(body.rotation); cam.transform.position = body.position + Vector3.up * 1.21f + cam.transform.rotation * new Vector3(-.74f, 0, -2.45f); if (dt <= 0) return; // a portrait: closer than the camera of the game stands
+           
             // eyes: small jumps, then rest; the head follows a little; now and then a quick blink
             if ((lookIn -= dt) < 0) { lookIn = Random.Range(.9f, 3.2f); want = Random.value < .55f ? Vector2.zero : new Vector2(Random.Range(-9f, 9f), Random.Range(-3f, 4f)); } look = Vector2.Lerp(look, want, 1 - Mathf.Exp(-28 * dt));
             if ((blinkIn -= dt) < 0) { blinkIn = Random.value < .18f ? .28f : Random.Range(2.2f, 5.2f); blink = 0; } blink += dt; float shut = blink < .07f ? Mathf.SmoothStep(0, 1, blink / .07f) : blink < .10f ? 1 : 1 - Mathf.SmoothStep(0, 1, (blink - .10f) / .13f);
@@ -41,10 +42,10 @@ namespace Night
             if (head) neckRest = head.parent.rotation; var a = g.GetComponentInChildren<Animation>(); if (a && a["Idle"]) { a["Idle"].wrapMode = WrapMode.Loop; a.cullingType = AnimationCullingType.AlwaysAnimate; a.Play("Idle"); }
         }
         // Warm key from her right, orange rim from behind on her left, cool fill: directions belong to her body, so the baked shadow of the key always fits.
-        static void Lamps(Quaternion q)
+        public static void Lamps(Quaternion q)
         {
-            Shader.SetGlobalVector(KeyDir, q * new Vector3(.62f, .72f, .95f).normalized); Shader.SetGlobalVector(RimDir, q * new Vector3(-.80f, .45f, -.75f).normalized); Shader.SetGlobalVector(FillDir, q * new Vector3(-.80f, .10f, .60f).normalized);
-            Shader.SetGlobalVector("_HKeyCol", new Vector4(1.55f, 1.22f, .96f)); Shader.SetGlobalVector("_HRimCol", new Vector4(1.55f, .72f, .30f)); Shader.SetGlobalVector("_HFillCol", new Vector4(.17f, .22f, .42f)); Shader.SetGlobalVector("_HSky", new Vector4(.17f, .16f, .30f)); Shader.SetGlobalVector("_HGround", new Vector4(.16f, .085f, .075f));
+            Shader.SetGlobalVector(KeyDir, q * new Vector3(.80f, .85f, .88f).normalized); Shader.SetGlobalVector(RimDir, q * new Vector3(-.80f, .45f, -.75f).normalized); Shader.SetGlobalVector(FillDir, q * new Vector3(-.80f, .10f, .60f).normalized);
+            Shader.SetGlobalVector("_HKeyCol", new Vector4(1.16f, .90f, .70f)); Shader.SetGlobalVector("_HRimCol", new Vector4(2.1f, .95f, .38f)); Shader.SetGlobalVector("_HFillCol", new Vector4(.12f, .16f, .34f)); Shader.SetGlobalVector("_HSky", new Vector4(.13f, .12f, .23f)); Shader.SetGlobalVector("_HGround", new Vector4(.13f, .07f, .06f));
         }
     }
 }

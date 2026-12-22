@@ -11,7 +11,7 @@ namespace Night
     {
         [Serializable] public class Crowd { public string id; public Mesh mesh; public Material mat; public CrowdClip[] clips; public float height; }
         [Serializable] public class Set { public Crowd[] kinds; }
-        public GameObject hero; public GameObject[] keepers; public Set[] crowds; public Material toon, toonBold, toonGlow, fontPlain, seeThrough, partAdd, partSolid; public Material[] fx; public TMP_FontAsset font;
+        public GameObject hero, menuHero; public GameObject[] keepers; public Set[] crowds; public Material toon, toonBold, toonGlow, fontPlain, seeThrough, partAdd, partSolid; public Material[] fx; public TMP_FontAsset font;
         static GameAssets it; public static GameAssets I => it ? it : it = Resources.Load<GameAssets>("GameAssets");
     }
 

@@ -4,25 +4,26 @@ from charlib import OUT, ASSETS
 import shutil
 import numpy as np
 Z = {'Move', 'Attack', 'Death'}
-WANT = {'hero': (20000, 1.75, dict(Idle=2, Run=.6, Dash=.3, Slash1=.4, Slash2=.4, Slash3=.5, Hurt=.3, Death=1.2, Victory=2)), 'walker': (2200, 1.77, dict(Move=1.2, Attack=.7, Death=.8)), 'runner': (2200, 1.67, dict(Move=.5, Attack=.7, Death=.8)),
+WANT = {'hero': (25000, 1.76, dict(Idle=2, Run=.567, Dash=.3, Slash1=.4, Slash2=.4, Slash3=.5, Hurt=.3, Death=1.2, Victory=2, Jump=.4, Fall=.6, Land=.3)), 'walker': (2200, 1.77, dict(Move=1.2, Attack=.7, Death=.8)), 'runner': (2200, 1.67, dict(Move=.5, Attack=.7, Death=.8)),
         'brute': (2800, 2.5, dict(Move=1.3, Attack=.7, Death=.8)), 'spitter': (2200, 1.74, dict(Move=1.1, Attack=.7, Death=.8)), 'boss': (9000, 4.2, dict(Move=1.6, Attack=1.4, Death=.8, Charge=.6)),
         'robot_walker': (2200, 1.84, dict(Move=1.2, Attack=.7, Death=.8)), 'robot_runner': (2200, 1.67, dict(Move=.5, Attack=.7, Death=.8)), 'robot_brute': (2800, 2.35, dict(Move=1.3, Attack=.7, Death=.8)), 'robot_spitter': (2200, 1.70, dict(Move=1.1, Attack=.7, Death=.8)),
         'robot_boss': (9000, 5.0, dict(Move=1.6, Attack=1.4, Death=.8, Charge=.6)), 'shop_grim': (8000, 1.85, dict(Idle=2.4, Greet=1.6)), 'shop_zhar': (8000, 1.97, dict(Idle=3, Greet=1.6)), 'shop_misyats': (8000, 2.40, dict(Idle=3, Greet=1.8))}
 WANT.update({'old_walker': (2800, 1.92, dict(Move=1.2, Attack=.7, Death=.8)), 'old_runner': (2800, 1.60, dict(Move=.5, Attack=.7, Death=.8)), 'old_brute': (2800, 2.45, dict(Move=1.3, Attack=.7, Death=.8)), 'old_spitter': (2800, 1.80, dict(Move=1.1, Attack=.7, Death=.8)), 'old_boss': (7500, 4.8, dict(Move=1.6, Attack=1.4, Death=.8, Charge=.6))})
 if '--' in sys.argv: WANT = {k: WANT[k] for k in sys.argv[sys.argv.index('--') + 1:]}
-LOOPS = {'Idle', 'Run', 'Move', 'Charge'}; bad = []
+LOOPS = {'Idle', 'Run', 'Fall', 'Move', 'Charge'}; bad = []
 def need(ok, msg):
     if not ok: bad.append(msg); print('  FAIL', msg)
 for name, (tri, H, clips) in WANT.items():
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = 30
     bpy.ops.import_scene.fbx(filepath=os.path.join(OUT, name + '.fbx')); arm = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]; ms = [o for o in bpy.data.objects if o.type == 'MESH']
-    need({o.name for o in ms} == ({'Body', 'Katana'} if name == 'hero' else {'Body'}), f'{name} meshes {[o.name for o in ms]}'); n = 0
+    need({o.name for o in ms} == ({'Body', 'Hair'} if name == 'hero' else {'Body'}), f'{name} meshes {[o.name for o in ms]}'); n = 0
     for o in ms:
-        o.data.calc_loop_triangles(); n += len(o.data.loop_triangles); a = o.data.color_attributes.get('Col'); need(a and a.domain == 'CORNER' and a.data_type == 'BYTE_COLOR', f'{name} Col {a}')
+        o.data.calc_loop_triangles(); n += len(o.data.loop_triangles); a = o.data.color_attributes.get('Col'); need(name == 'hero' or (a and a.domain == 'CORNER' and a.data_type == 'BYTE_COLOR'), f'{name} Col {a}')      # the heroine wears textures (Tools/blender/hero)
         need(max(len([g for g in v.groups if g.weight > 0]) for v in o.data.vertices) <= 4 and min(sum(g.weight for g in v.groups) for v in o.data.vertices) > .98, f'{name} weights')
+        if name == 'hero': need(o.data.uv_layers.active, f'{name} {o.name} has no UV'); continue
         al = np.empty(len(a.data) * 4, 'f'); a.data.foreach_get('color_srgb', al); print(name, o.name, 'alpha codes', sorted(set(np.round(al[3::4], 2).tolist())), 'scale', tuple(round(x, 4) for x in o.matrix_world.to_scale()))
     need(n <= tri, f'{name} tris {n} > {tri}'); split = 0
-    for o in ms:   # vertices after Unity splits them by normal and colour: the crowd texture is that wide
+    for o in ms if name != 'hero' else ():   # vertices after Unity splits them by normal and colour: the crowd texture is that wide
         d = o.data; vi = np.empty(len(d.loops), 'i'); d.loops.foreach_get('vertex_index', vi); no = np.array([c.vector for c in d.corner_normals]); a = np.empty(len(vi) * 4, 'f'); d.color_attributes['Col'].data.foreach_get('color_srgb', a); split += len(np.unique(np.c_[vi, np.round(no, 3), np.round(a.reshape(-1, 4) * 255)], axis=0))
     print(f'{name}: about {split} vertices in Unity'); need(split <= 16384, f'{name} vertices {split}')
     def pts():

@@ -11,7 +11,7 @@ def dash(d, along, w=.0007, per=.0058): return ga(d, w) * ss(.18, .32, np.abs(np
 def flds(name, b, p):
     """Distances to the edges and seams of a garment, metres; >= 0 inside."""
     ax = np.abs(b[:, 0]); z = b[:, 2]
-    if name == 'vest': return dict(front=np.where(b[:, 1] < -.02, np.abs(p[:, 0]) - vest_open(b), 1), arm=np.where(z > 1.232, arm_x(b, .163, .016) - ax, np.where(z > 1.20, side_x(b) - ax + (1.232 - z) * .8, 1)), hem=z - .996, yoke=np.where(b[:, 1] > .0, z - 1.318, 1), side=np.where(z < 1.24, b[:, 1] + .012, 1), dart=np.where(b[:, 1] < -.03, ax - .118 - .02 * (z - 1.1), 1))
+    if name == 'vest': return dict(front=np.where(b[:, 1] < -.02, np.abs(p[:, 0]) - vest_open(b), 1), arm=np.where(z > 1.232, arm_x(b, .163, .016) - .016 * ga(z - 1.238, .016) - ax, np.where(z > 1.20, side_x(b) - ax + (1.232 - z) * .8, 1)), hem=z - .996, yoke=np.where(b[:, 1] > .0, z - 1.318, 1), side=np.where(z < 1.24, b[:, 1] + .012, 1), dart=np.where(b[:, 1] < -.03, ax - .118 - .02 * (z - 1.1), 1))
     if name == 'top': return dict(neck=neck_v(b) - z, arm=np.where(z > 1.232, arm_x(b, .149, .010) - ax, 1), side=b[:, 1] + .012)
     if name == 'trousers':
         cy = np.interp(z, [.07, .25, .49, .75, .95], [.045, .040, -.004, -.008, -.02]); cx = np.interp(z, [.07, .25, .49, .75, .95], [.124, .121, .103, .090, .0]); return dict(out=np.where(ax > cx, b[:, 1] - cy, 1), inn=np.where((ax < cx) & (z < .79), b[:, 1] - cy, 1), mid=np.where(z > .81, b[:, 0], 1), hem=z - .070, k1=np.where(b[:, 1] < cy, z - .560 - .5 * (ax - cx) ** 2 * 60 * .02, 1), k2=np.where(b[:, 1] < cy, z - .425 + .5 * (ax - cx) ** 2 * 60 * .02, 1), pocket=np.where((b[:, 1] < -.01) & (z > .872) & (z < .965), (ax - .072) - (.965 - z) * .62, 1), fly=np.where((b[:, 1] < 0) & (z > .855), (b[:, 0] - .021) + .30 * ss(.885, .855, z) * .06, 1), back=np.where((b[:, 1] > .02) & (z > .89), z - .932 + .25 * ax, 1))
@@ -31,7 +31,7 @@ def height(p_, p, b):
     elif n == 'trousers':
         for k in ('out', 'inn', 'mid', 'k1', 'k2', 'pocket', 'back'): h -= .0011 * line(d[k], .0010); 
         for k in ('out', 'k1', 'k2', 'pocket', 'back'): h -= .0004 * dash(d[k] - .0045, z if k == 'out' else al)
-        h -= .0005 * dash(d['fly'], z) ; h += .0008 * ss(.0165, .0150, d['hem']) + .00025 * noise(p * (260, 260, 120), 4) * ss(.5, 1, np.abs(noise(p * 14, 5)) + .5)
+        h -= .0005 * dash(d['fly'], z) ; h += .0008 * ss(.0165, .0150, d['hem']) + .00006 * noise(p * (260, 260, 120), 4) * ss(.5, 1, np.abs(noise(p * 14, 5)) + .5)
     elif n == 'glove':
         q = mirror(b); t = (q - V(.335, -.022, .872)) @ unit(V(.054, -.044, -.088)); h += .0013 * ss(-.027, -.0255, t) * ss(-.006, -.0075, t); h -= .0008 * line(t - .046, .0010) * (q[:, 0] > 0) + .0004 * dash(t + .0245, q[:, 1]) + .0004 * dash(t + .0095, q[:, 1])
     elif n == 'shoe': y = b[:, 1]; h -= .0010 * line(y + .118 + .10 * (np.abs(b[:, 0]) - .143) ** 2 * 60, .0010) + .0004 * dash(y + .1135 + .10 * (np.abs(b[:, 0]) - .143) ** 2 * 60, b[:, 0]) + .0009 * line(y - .012 + (z - .08) * .35, .0010); h += .0008 * noise(p * (120, 200, 90), 2) * ga(y + .070, .018) * ss(.03, .06, z)
@@ -65,7 +65,7 @@ def color(P, p, b, n, h, uv=None, L=None):
         for (x0, z0, w, hh), side in ((BADGE, b[:, 1] < -.02), (EMB, b[:, 1] > .02)): u, w_ = (b[:, 0] - x0) / w, (z - z0) / hh; pa, ink, bd = envelope(u, w_); bd = bd * side; e = M(f('#ece4d6'), '#b9aeb4', .5 * ss(.4, -1, w_)); e = M(e, '#33283c', ink); e = mix(f('#2a2433'), e, pa[:, None]); c = mix(c, e, bd[:, None])
         inn = L is None and P.pid is not None
     elif nm == 'top':
-        c = f('#8a2a45'); c = M(c, '#4c1429', .62 * ss(1.17, .98, z) + .55 * v + .3 * ss(.10, .15, np.abs(b[:, 0]))); c = M(c, '#b34a62', .40 * ss(1.20, 1.31, z) * (b[:, 1] < 0) + .5 * r); c *= (1 + .07 * br + .03 * np.sin(al * 5200))[:, None]; e = ss(.0092, .0075, d['neck']); c = mix(c, f('#5a1830') * (1 + .06 * br)[:, None], e[:, None]); c = M(c, '#c9707f', .5 * dash(d['neck'] - .0065, al * .8, .0007) + .35 * ss(.0018, .0004, d['neck'])); g[:] = .22
+        c = f('#8a2a45'); c = M(c, '#4c1429', .62 * ss(1.17, .98, z) + .55 * v + .3 * ss(.10, .15, np.abs(b[:, 0]))); c = M(c, '#b34a62', .40 * ss(1.20, 1.31, z) * (b[:, 1] < 0) + .5 * r); c *= (1 + .07 * br + .03 * noise(p * (900, 900, 120), 12))[:, None]; e = ss(.0092, .0075, d['neck']); c = mix(c, f('#5a1830') * (1 + .06 * br)[:, None], e[:, None]); c = M(c, '#c9707f', .5 * dash(d['neck'] - .0065, al * .8, .0007) + .35 * ss(.0018, .0004, d['neck'])); g[:] = .22
     elif nm == 'trousers':
         c = f('#1b1a24'); fr = -n[:, 1]; c = M(c, '#3d4560', .55 * ss(.3, .95, fr) * (.5 + .5 * ss(.2, .9, r + .3)) + .35 * r); c = M(c, '#3a2430', .35 * ss(.1, .9, n[:, 1]) + .25 * ss(.35, .10, z)); c = M(c, '#0c0b12', .8 * v + .35 * ss(.80, .86, z) * ss(.05, .0, np.abs(b[:, 0]))); c *= (1 + .10 * br)[:, None]
         for k in ('out', 'inn', 'mid', 'k1', 'k2', 'pocket', 'back'): c = M(c, '#08070d', .8 * line(d[k], .0014))

@@ -10,7 +10,7 @@ class Body:
         if z is None or abs(float(z['key']) - key) > 1e-6: N, W = heat(s.v, s.f, s.J); np.savez(c, N=N, W=W, key=key); z = np.load(c, allow_pickle=True)
         s.N = [str(x) for x in z['N']]; s.W = z['W']
         for S in 'LR':   # slimmer arms: towards the bone
-            for k, q in (('UpperArm_', .07), ('LowerArm_', .08)): h, t = (np.array(x) for x in s.J[k + S][:2]); u = np.clip(((s.v - h) @ (t - h)) / ((t - h) @ (t - h)), 0, 1); s.v += (h + u[:, None] * (t - h) - s.v) * (q * s.W[:, s.N.index(k + S)] * ss(0, .22, u))[:, None]
+            for k, q in (('UpperArm_', .11), ('LowerArm_', .09)): h, t = (np.array(x) for x in s.J[k + S][:2]); u = np.clip(((s.v - h) @ (t - h)) / ((t - h) @ (t - h)), 0, 1); s.v += (h + u[:, None] * (t - h) - s.v) * (q * s.W[:, s.N.index(k + S)] * ss(0, .22, u))[:, None]
         s.n = normals(s.v, s.f)
 TILES = {'headR': (0,), 'headL': (20,), 'mouth': (1, 21), 'torso': (10, 30, 11, 31, 12, 32), 'handR': (2,), 'handL': (22,), 'armR': (3,), 'armL': (23,), 'foot': (4, 24), 'leg': (5, 6, 7, 8, 25, 26, 27, 28)}
 def region(B, *names): return np.isin(B.t, sum((TILES[n] for n in names), ()))

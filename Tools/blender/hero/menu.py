@@ -50,7 +50,7 @@ def pose_parts(H, P):
     rig = make_rig(H.B.J, H.hold); D = {k: v for k, v in deltas(rig, P).items() if k in H.B.N}; bpy.data.objects.remove(rig.ob)
     for p in H.all(): p.pv = skin_to(p.v, p.W, H.B.N, D)
     return D
-KEY = V(-.62, -.95, .72)                                           # where the warm key stands, seen from her chest
+KEY = V(-.80, -.88, .85)                                           # where the warm key stands, seen from her chest
 def occlusion(H):
     """Ambient occlusion and the soft shadow of the key light, baked in the menu pose. Skin and cloth: mask textures; hair and eyes: vertex colours."""
     clear(); O = {n: mesh_of(n, L, 'pv') for n, L in fused(H) if n not in ('Lens', 'Ink')}; fl = make('floor', V((-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0)), [[0, 1, 2, 3]]); T = {O['Skin']: SK // 2, O['Cloth']: CL // 2}; ao = bake_ao(O, T, .16, 64); l = bpy.data.lights.new('k', 'SUN'); l.angle = math.radians(14); l.energy = 3; lo = bpy.data.objects.new('k', l); lo.rotation_euler = Vector(-KEY).to_track_quat('-Z', 'Y').to_euler(); bpy.context.scene.collection.objects.link(lo); sh = bake_ao(O, T, .16, 64, 'SHADOW'); VC = {}

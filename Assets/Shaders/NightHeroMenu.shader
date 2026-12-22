@@ -68,13 +68,13 @@ Shader "Night/HeroMenu"
                 if (_Mode > 1.5) // hair: two silky bands that slide along the strands
                 {
                     float a = tex.a; clip(a - 0.18); float ao = i.col.r, sh = lerp(0.25, 1, smoothstep(0.1, 0.8, i.col.a)); float s = tex.r - 0.32 + (i.col.g - 0.5) * 0.18; float3 st = normalize(bn);
-                    float3 t1 = normalize(st + ng * (0.10 + s * 0.30)), t2 = normalize(st + ng * (-0.12 + s * 0.40)); float3 alb = lerp(float3(0.0055, 0.0045, 0.0105), float3(0.030, 0.027, 0.052), saturate(tex.r * 1.2)) * (0.75 + 0.5 * i.col.g);
+                    float3 t1 = normalize(st + ng * (0.10 + s * 0.30)), t2 = normalize(st + ng * (-0.12 + s * 0.40)); float3 alb = lerp(float3(0.0040, 0.0032, 0.0066), float3(0.017, 0.015, 0.027), saturate(tex.r * 1.2)) * (0.75 + 0.5 * i.col.g);
                     float3 hk = normalize(kl + v), hr = normalize(rl + v), hf = normalize(fl + v); 
                     #define KK(t,h,p) pow(saturate(sqrt(saturate(1 - dot(t, h) * dot(t, h)))), p)
                     float nk = saturate(dot(ng, kl) * 0.75 + 0.25), nr = saturate(dot(ng, rl) * 0.7 + 0.3); float3 c = alb * (_HKeyCol.rgb * nk * sh + _HSky.rgb * 2 + _HFillCol.rgb * saturate(dot(ng, fl) * 0.5 + 0.5)) * lerp(0.5, 1, ao);
-                    float3 cool = float3(0.36, 0.42, 0.66); c += _HKeyCol.rgb * cool * (KK(t1, hk, 190) * 0.30 + KK(t2, hk, 42) * 0.085) * nk * sh * ao * (0.45 + tex.r * 1.5);
-                    c += _HRimCol.rgb * (KK(t1, hr, 60) * 0.20 + 0.10 * pow(1 - saturate(dot(ng, v)), 3)) * nr * (0.4 + tex.r) + _HFillCol.rgb * cool * KK(t2, hf, 50) * 0.35 * ao * (0.4 + tex.r);
-                    float3 r = reflect(-v, normalize(ng + st * (s * 0.35))); c += cool * _HSky.rgb * smoothstep(0.35, 0.85, r.y) * 0.32 * ao; return half4(c, saturate((a - 0.18) / 0.35));
+                    float3 cool = float3(0.36, 0.42, 0.66); c += _HKeyCol.rgb * cool * (KK(t1, hk, 220) * 0.26 + KK(t2, hk, 60) * 0.035) * nk * sh * ao * (0.45 + tex.r * 1.5);
+                    c += _HRimCol.rgb * (KK(t1, hr, 60) * 0.20 + 0.10 * pow(1 - saturate(dot(ng, v)), 3)) * nr * (0.4 + tex.r) + _HFillCol.rgb * cool * KK(t2, hf, 70) * 0.22 * ao * (0.4 + tex.r);
+                    float3 r = reflect(-v, normalize(ng + st * (s * 0.35))); c += cool * _HSky.rgb * smoothstep(0.35, 0.85, r.y) * 0.10 * ao; return half4(c, saturate((a - 0.18) / 0.35));
                 }
                 float4 m = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv); float3 q = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv)); float3 n = normalize(tn * q.x + bn * q.y + ng * q.z);
                 float brush = BrushUV(i.uv * 34) - 0.5; float ao = m.r, sh = smoothstep(0.06, 0.85, m.a), nv = saturate(dot(n, v)), fr = pow(1 - nv, 5);

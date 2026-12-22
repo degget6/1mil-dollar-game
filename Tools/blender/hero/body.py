@@ -15,16 +15,16 @@ def warp_face(p):
     p[:, 2] += (.0030 * ss(1.492, 1.474, z) + .0075 * ss(1.462, 1.425, z)) * front                                                       # shorter chin
     p[:, 1] -= .0030 * ga(p[:, 0], .014) * ga(z - 1.434, .010) * front                                    # pointed but soft
     # nose: slimmer, shorter, tip slightly up
-    n = ga(ax, .016) * ss(1.482, 1.492, z) * ss(1.548, 1.525, z) * ss(-.128, -.140, p[:, 1]); p[:, 0] *= 1 - .30 * ss(.032, .014, ax) * ss(1.480, 1.490, z) * ss(1.530, 1.504, z) * ss(-.120, -.134, p[:, 1])
+    n = ga(ax, .016) * ss(1.482, 1.492, z) * ss(1.548, 1.525, z) * ss(-.128, -.140, p[:, 1]); p[:, 0] *= 1 - .36 * ss(.032, .014, ax) * ss(1.480, 1.490, z) * ss(1.530, 1.504, z) * ss(-.120, -.134, p[:, 1])
     y0 = -.1385; d = np.minimum(p[:, 1] - y0, 0); p[:, 1] -= d * .17 * ss(1.484, 1.494, z) * ss(1.545, 1.520, z) * ga(ax, .022)
     p[:, 2] += .0022 * blob(p, (0, -.160, 1.500), (.012, .012, .012)); p[:, 1] += .0006 * ga(ax, .007) * ga(z - 1.524, .010) * front
     # brow ridge back, forehead smooth
     p[:, 1] += .0024 * ga(ax - .022, .018) * ga(z - 1.560, .010) * front
     # mouth: fuller lips, a little narrower, corners up, one corner more (the smirk)
     zm = .0030 + curve([(0, 1.4668), (.012, 1.4664), (.025, 1.4650), (.04, 1.465)], ax); z = p[:, 2]; w = ss(.036, .022, ax) * front; dz = z - zm; up = ss(.024, .010, dz) * ss(-.022, -.009, dz) * w
-    p[:, 2] += dz * up * np.where(dz > 0, -.04, .08); p[:, 1] += up * (.0012 * ga(dz - .0060, .0050) + .0002 * ga(dz + .0055, .0050)) * ss(.024, .010, ax)
-    p[:, 0] *= 1 - .07 * ss(.045, .025, ax) * ga(dz, .016) * front
-    c = ga(ax - .0245, .0080) * ga(dz, .0090) * front; p[:, 2] += c * np.where(p[:, 0] > 0, .0034, .0014); p[:, 0] += c * sg * np.where(p[:, 0] > 0, .0012, 0)
+    p[:, 2] += dz * up * np.where(dz > 0, -.13, -.10); p[:, 1] += up * (.0012 * ga(dz - .0060, .0050) + .0002 * ga(dz + .0055, .0050)) * ss(.024, .010, ax)
+    p[:, 0] *= 1 - .01 * ss(.045, .025, ax) * ga(dz, .016) * front
+    c = ga(ax - .0245, .0080) * ga(dz, .0090) * front; p[:, 2] += c * np.where(p[:, 0] > 0, .0044, .0026); p[:, 0] += c * sg * np.where(p[:, 0] > 0, .0012, 0)
     # eyes: bigger, outer corner lifted
     for s in (1, -1):
         e = EYE * (s, 1, 1); q = p - e; r = np.linalg.norm(q * (1, .8, 1.05), axis=1); w = ss(np.where(q[:, 0] * s < 0, .036, .046), .0150, r) * front
