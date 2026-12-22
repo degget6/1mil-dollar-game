@@ -58,7 +58,7 @@ f = []; zz = []; used = {}
 for j in range(len(vz) - 1):
     for i in range(nc - 1):
         q = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
-        if hole(*np.mean([par[a][b] for a, b in q], 0)) < 1: continue
+        if hole(*np.mean([par[a][b] for a, b in q], 0)) < 1 or vz[j] >= 1.39 and min(par[j][i][0], 2 * math.pi - par[j][i + 1][0]) < math.radians(72): continue
         f.append(tuple(a * nc + b for a, b in q)); zz.append('black' if j < 3 or vz[j] > 1.36 and min(i, nc - 2 - i) < 5 or vz[j] > 1.38 else 'yellow')
 edge = {}
 for q in f:
@@ -79,14 +79,14 @@ for s in (0, 1):
 # collar: two flat pointed flaps in front, a low fold behind the neck
 CA = np.r_[30, 36, 42, 48, 54, 60, 68, 80, 95, 115, 135, 157]; CA = np.r_[CA, 180, 360 - CA[::-1]]; CP = np.zeros((8, len(CA), 3))
 for i, a in enumerate(CA):
-    d = min(a, 360 - a); sg = 1 if a <= 180 else -1; zi = interp([(30, 1.402), (60, 1.412), (110, 1.420), (180, 1.424)], d)[0, 0]; zo = interp([(30, 1.283), (36, 1.300), (60, 1.374), (68, 1.381), (100, 1.380), (180, 1.366)], d)[0, 0]
-    zk = lambda k: mix(interp([(30, 1.402), (60, 1.412)], 30)[0, 0], 1.283, k); fx = lambda k: min(range(10, 80), key=lambda a_: abs(T(math.radians(a_), zk(k), .0205)[0] - mix(.047, .083, k)))   # the front edge is a straight line from the neck to the point
+    d = min(a, 360 - a); sg = 1 if a <= 180 else -1; zi = interp([(30, 1.402), (62, 1.404), (100, 1.418), (180, 1.424)], d)[0, 0]; zo = interp([(30, 1.283), (36, 1.300), (60, 1.374), (68, 1.381), (100, 1.380), (180, 1.366)], d)[0, 0]
+    zk = lambda k: mix(interp([(30, 1.402), (60, 1.402)], 30)[0, 0], 1.283, k); fx = lambda k: min(range(10, 80), key=lambda a_: abs(T(math.radians(a_), zk(k), .0205)[0] - mix(.047, .083, k)))   # the front edge is a straight line from the neck to the point
     tp = lambda k: math.radians((lambda q: q if sg > 0 else 360 - q)(d + (fx(k) - 30) * float(sstep(66, 30, d))))
-    rl = float(sstep(30, 70, d)); CP[0, i] = T(tp(0), zi - .008, .002); CP[1, i] = V(*T(tp(0), zi, .006)) + V(0, 0, .007 * rl); CP[2, i] = V(*T(tp(0), zi, .013)) + V(0, 0, .006 * rl)
+    rl = float(sstep(30, 70, d)); CP[0, i] = T(tp(0), zi - .008, .002); CP[1, i] = V(*T(tp(0), zi, .009)) + V(0, 0, .007 * rl); CP[2, i] = V(*T(tp(0), zi, .0165)) + V(0, 0, .006 * rl)
     for j, k in enumerate((.2, .4, .6, .8, 1)): CP[3 + j, i] = T(tp(k), mix(zi, zo, k), .0205)
 add(thicken(grid(CP, 'black', wrap=False, caps=(False, False), closed=False), -.006, keep=lambda k: False), BW).paint(lambda z, p, n, c: mix(c, hexc('#4c5268'), (.45 * sstep(.2, .9, n[:, 2]))[:, None]))
 for s in (1, -1):   # grey stitched edge, as in the picture
-    ii = [i for i, a in enumerate(CA) if (a <= 68 if s > 0 else a >= 292)]; ii = ii if s > 0 else ii[::-1]; e = np.array([CP[j, ii[0]] for j in range(2, 8)] + [CP[7, i] for i in ii[1:]]); q = np.array([CP[min(j, 6), ii[1]] * .5 + CP[min(j, 6), ii[0]] * .5 for j in range(2, 8)] + [CP[6, i] * .35 + CP[7, i] * .65 for i in ii[1:]])
+    ii = [i for i, a in enumerate(CA) if (a <= 68 if s > 0 else a >= 292)]; ii = ii if s > 0 else ii[::-1]; e = np.array([CP[j, ii[0]] for j in range(3, 8)] + [CP[7, i] for i in ii[1:]]); q = np.array([CP[min(j, 6), ii[1]] * .5 + CP[min(j, 6), ii[0]] * .5 for j in range(3, 8)] + [CP[6, i] * .35 + CP[7, i] * .65 for i in ii[1:]])
     band(e, mix(e, q, .8), .003, 'edge_g', BW, (0, .03, 1.32))
 
 # ---------------------------------------------------------------- decal helper on any surface
@@ -118,19 +118,19 @@ def arm(S):   # slim but athletic
     k = [(*q[:3], q[3] * .94, q[4] * .94) for q in k]; p = tube(k, 14, 17, 'skin', side=(0, 1, 0), round_=(.8, 0)); return p if g == 1 else p.mirrored()
 AL = arm('L'); ab = bvh(AL)
 add(AL, arm_w(J, 'L')).paint(skin_paint); add(arm('R'), arm_w(J, 'R')).paint(skin_paint)
-u = norm(V(*EL) - V(*SH)); o = V(*SH) + u * .115; dd = norm(np.cross(u, (0, 1, 0))); dd = dd if dd[0] < 0 else -dd; dd = norm(dd * .5 + V(0, .8, 0)); dd = norm(dd - u * (dd @ u))
-stick(ab, o, np.cross(dd, u), -u, dd, [(.004, .036), (.022, .036), (.010, .008), (.022, .010), (-.012, -.040), (-.001, -.004), (-.016, -.004)], [(0, 1, 2, 6), (6, 2, 5), (2, 3, 5), (3, 4, 5)], 'bolt', .0034, arm_w(J, 'L'))
+u = norm(V(*EL) - V(*SH)); o = V(*SH) + u * .115; dd = norm(np.cross(u, (0, 1, 0))); dd = dd if dd[0] < 0 else -dd; dd = norm(dd + V(0, .35, 0))
+stick(ab, o, (0, -1, 0), -u, dd, [(.004, .036), (.022, .036), (.010, .008), (.022, .010), (-.012, -.040), (-.001, -.004), (-.016, -.004)], [(0, 1, 2, 6), (6, 2, 5), (2, 3, 5), (3, 4, 5)], 'bolt', .0034, arm_w(J, 'L'))
 HK = 1.08
 def hand(S, pose):
     gf = []; base = [palm('glove', 16, 9), ball((-.002, 0, .0008), .0252, 'glove', 12, 8)]; tips = []; wt = arm_w(J, S, wr=.022); fl = {}
     for nme in FINGERS:
         pth, r = finger_path(nme, pose, 1.0, 2.2); q = np.array(pth); fl[nme] = (q, r); ss = np.linspace(0, 1, len(q)); at = lambda t: interp(np.c_[ss, q], t)[0]
-        cut = .40 if pose == 'grip' else .36; gf.append(tube([(*at(t), r * 1.10, r * 1.12) for t in np.linspace(0, cut, 5)], 9, 6, 'glove', side=(0, 1, 0), round_=(.6, .15)))
+        cut = .40 if pose == 'grip' else .36; gf.append(tube([(*at(t), r * 1.10, r * 1.12) for t in np.linspace(0, cut, 5)], 8, 4, 'glove', side=(0, 1, 0), round_=(0, .15)))
         tips.append(tube([(*at(t), r * (1.02 - .16 * t), r * (1.0 - .2 * t)) for t in np.linspace(cut * .75, 1, 7)], 8, 7, 'skin', side=(0, 1, 0), round_=(0, .9)))
     pth, r = thumb_path(pose); q = np.array(pth); ss = np.linspace(0, 1, len(q)); at = lambda t: interp(np.c_[ss, q], t)[0]
     base.append(tube([(*at(t), r * mix(1.35, 1.12, t * 2), r * mix(1.3, 1.12, t * 2)) for t in np.linspace(0, .5, 5)], 10, 8, 'glove', side=(0, 0, 1)))
     tips.append(tube([(*at(t), r * (1.06 - .2 * t), r * (1.0 - .2 * t)) for t in np.linspace(.4, 1, 6)], 8, 7, 'skin', side=(0, 0, 1), round_=(0, .9)))
-    gl = remesh(merge(base), .0022, 460, 5, 'glove'); cuff = tube([(-.030, 0, .0005, .0262, .0222), (-.024, 0, .0005, .0282, .0238), (-.012, 0, .0005, .0282, .0238), (-.006, 0, .0008, .0268, .0225)], 16, 4, 'glove2', side=(0, 1, 0), round_=(0, 0))
+    gl = remesh(merge(base), .0022, 390, 5, 'glove'); cuff = tube([(-.030, 0, .0005, .0262, .0222), (-.024, 0, .0005, .0282, .0238), (-.012, 0, .0005, .0282, .0238), (-.006, 0, .0008, .0268, .0225)], 16, 4, 'glove2', side=(0, 1, 0), round_=(0, 0))
     for p in [gl, cuff] + gf + tips: add(to_hand(J, S, p, HK), wt)
     gl.paint(lambda z, p, n, c: mix(c, hexc('#4a4760'), (.5 * sstep(.1, .8, -(n @ hand_axes(J, S)[2])))[:, None]))
     for p in gf: p.paint(lambda z, p, n, c: mix(c, hexc('#4a4760'), .30))
@@ -271,7 +271,7 @@ HQ = np.array(HR); HN = vnormals(ho.v, ho.f); HN = HN * np.sign((HN * (ho.v - V(
 for k in [k for k in range(NH) if (min(k, NH - k) % 3 == 0 if min(k, NH - k) <= 11 else min(k, NH - k) % 3 == 1)]:   # painted strands: thin tapered one-sided ribbons
     js = range(1, 14); q = np.array([HQ[j, k] + HN[j * NH + k] * .0013 for j in js]); q[-1] = mix(q[-1], q[-2], .25); q[0] = mix(q[0], q[1], .3)
     sd = np.array([norm(HQ[j, (k + 1) % NH] - HQ[j, k - 1]) for j in js]) * np.array([.0010 * min(1, .15 + i * .3, .1 + (12 - i) * .35) for i in range(13)])[:, None]
-    g = grid(np.array([q - sd, q + sd]), 'strand', wrap=False, caps=(False, False), closed=False)
+    kp = [0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 12]; q, sd = q[kp], sd[kp]; g = grid(np.array([q - sd, q + sd]), 'strand', wrap=False, caps=(False, False), closed=False)
     if (vnormals(g.v, g.f) * (g.v - V(0, HC[1], 1.58))).sum() < 0: g.f = [f_[::-1] for f_ in g.f]
     add(g, HW)
 
@@ -350,8 +350,8 @@ slash2 = keyed([(0, READY), (.14, dict(Spine=(10, 0, 22), Chest=(9, 4, 28), Neck
     (.66, dict(Spine=(-9, 0, -24), Chest=(-10, -6, -32), hand_R=(-.42, -.14, 1.67), blade_R=(-.22, -.12, .97))), (1, READY)])   # left to right, rising
 slash3 = keyed([(0, READY), (.13, dict(hips=(0, .03, -.02), Hips=(-4, 0, -8), Spine=(-12, 0, -10), Chest=(-14, 0, -12), Neck=(8, 0, 8), Head=(8, 0, 10), hand_R=(-.10, -.10, 1.76), blade_R=(-.22, .30, .92), hand_L=(.00, -.13, 1.69), pole_R=(-1, -.1, .1), pole_L=(1, -.1, .1))),
     (.225, dict(hips=(0, -.03, -.08), Spine=(10, 0, 2), Chest=(12, 0, 4), Neck=(-4, 0, -2), Head=(-6, 0, -2), hand_R=(-.06, -.47, 1.44), blade_R=(-.05, -.86, .50), hand_L=(.04, -.44, 1.36))),
-    (.38, dict(hips=(0, -.06, -.17), Hips=(12, 0, 2), Spine=(28, 0, 18), Chest=(24, 0, 24), Neck=(-20, 0, -16), Head=(-22, 0, -18), hand_R=(.12, -.42, 1.06), blade_R=(.42, -.80, -.36), hand_L=(.20, -.36, 1.08), foot_L=(.03, -.24, 0, 0, 5), foot_R=(-.04, .24, .04, 25, -10), Ribbon_1=(-25, 10, 0), Ribbon_2=(-30, 10, 0))),
-    (.66, dict(Spine=(29, 0, 20), Chest=(25, 0, 26), hand_R=(.14, -.39, 1.03), blade_R=(.52, -.72, -.42), hand_L=(.22, -.33, 1.05))), (1, READY)])   # two-handed chop from above, body folds into a lunge
+    (.38, dict(hips=(0, -.06, -.12), Hips=(8, 0, 2), Spine=(28, 0, 18), Chest=(24, 0, 24), Neck=(-20, 0, -16), Head=(-22, 0, -18), hand_R=(.12, -.42, 1.06), blade_R=(.50, -.84, -.06), hand_L=(.20, -.36, 1.08), foot_L=(.03, -.24, 0, 0, 5), foot_R=(-.04, .24, .04, 25, -10), Ribbon_1=(-25, 10, 0), Ribbon_2=(-30, 10, 0))),
+    (.66, dict(Spine=(29, 0, 20), Chest=(25, 0, 26), hand_R=(.14, -.39, 1.03), blade_R=(.62, -.77, -.08), hand_L=(.22, -.33, 1.05))), (1, READY)])   # two-handed chop from above, body folds into a lunge
 RUNP = {k: tuple(np.ravel(v)) for k, v in run(.0).items()}; IDP = {k: tuple(np.ravel(v)) for k, v in idle(0).items()}
 dash = keyed([(0, {**RUNP}), (.35, dict(hips=(0, -.05, -.30), Hips=(34, 0, -10), Spine=(14, 0, 4), Chest=(8, 0, 12), Neck=(-22, 0, -4), Head=(-24, 0, -4), foot_L=(-.01, -.36, 0, 0, 0), foot_R=(.0, .50, .06, 48, 0), hand_L=(.20, -.30, 1.12), hand_R=(-.33, .27, 1.10), blade_R=(-.30, .63, -.70), Ribbon_1=(70, 0, 0), Ribbon_2=(25, 0, 0))),
     (.72, dict(hips=(0, -.05, -.28), foot_R=(.0, .46, .08, 50, 0))), (1, {**RUNP, 'hips': (0, -.03, -.12)})])
