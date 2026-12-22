@@ -125,6 +125,7 @@ namespace Night
 
         // ---------- enemies ----------
         public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Time / 60f, 1.15f);
+        public float SpeedMul => 1 + B.run.speedPerMin * Time / 60f;
         public float DmgMul => 1 + B.run.dmgPerMin * Time / 60f;
 
         void WaveNow(out float alive, out float rate, float[] mix)
@@ -199,7 +200,7 @@ namespace Night
                 e.Flash = Mathf.Max(0, e.Flash - dt * 7); e.OrbitT -= dt; e.Cool -= dt; e.See -= dt;
                 if (e.See <= 0) { e.See = 0.25f; e.Sees = dist < 40 && Map.Ray(e.Pos, dir, dist, CityMap.Blocked) >= dist; }
                 if (e.Type == 4) { MoveBoss(i, dt, dir, dist); continue; }
-                float reach = d.reach * (e.Type == 3 ? 1 : e.Scale) + e.Radius + B.hero.radius, sp = d.speed * (e.Champion ? 1.25f : 1);
+                float reach = d.reach * (e.Type == 3 ? 1 : e.Scale) + e.Radius + B.hero.radius, sp = d.speed * SpeedMul * (e.Champion ? 1.25f : 1);
                 Vector2 want = default;
                 if (e.Atk > 0)
                 {
@@ -244,7 +245,7 @@ namespace Night
         void MoveBoss(int i, float dt, Vector2 dir, float dist)
         {
             ref Enemy e = ref E[i]; var d = B.enemies[4]; var b = B.boss; BossHp = e.Hp; BossMax = e.MaxHp; BossIndex = i;
-            bool angry = e.Hp < e.MaxHp * 0.5f; float rate = angry ? 1.3f : 1; e.ModeT += dt * rate; e.Push = default; Vector2 v = default; float dmg = d.dmg * DmgMul;
+            bool angry = e.Hp < e.MaxHp * 0.5f; float rate = (angry ? 1.3f : 1) * (1 + Mathf.Max(0, Time - B.run.length) / 60f * b.ragePerMin); e.ModeT += dt * rate; e.Push = default; Vector2 v = default; float dmg = d.dmg * DmgMul * (1 + Mathf.Max(0, Time - B.run.length) / 60f * b.ragePerMin);
             switch (e.Mode)
             {
                 case 0:
@@ -295,7 +296,7 @@ namespace Night
         {
             ref Enemy e = ref E[i]; if (e.Hp <= 0) return;
             bool big = e.Type == 2 || e.Type == 4 || e.Champion, crit = canCrit && Rng.F() < this[Stat.Crit];
-            dmg *= this[Stat.Damage] * Rng.Range(0.9f, 1.1f) * (big ? this[Stat.BigDmg] : 1) * (crit ? this[Stat.CritDmg] : 1);
+            dmg *= (this[Stat.Damage] + B.run.dmgPerLevel * (Level - 1)) * Rng.Range(0.9f, 1.1f) * (big ? this[Stat.BigDmg] : 1) * (crit ? this[Stat.CritDmg] : 1);
             if (crit && Has("h2")) Heal(1);
             dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; e.Flash = 1; e.Push += push / B.enemies[e.Type].heavy;
             if (Has("h1") && !big && e.Hp > 0 && e.Hp < e.MaxHp * 0.15f) e.Hp = 0;

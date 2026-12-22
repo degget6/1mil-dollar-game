@@ -33,21 +33,21 @@ MonoBehaviour:
       frames: 14
       length: 0.70000005
       loop: 0
-    height: 1.6435561
+    height: 1.6828187
   - id: runner
     mesh: {fileID: 4300000, guid: a1a2bdf19ec3a48f5b4f1297753b1f37, type: 2}
     mat: {fileID: 2100000, guid: 3ffa268314b874c488ccadc5294bcf84, type: 2}
     clips:
-    - name: Move
-      start: 0
-      frames: 10
-      length: 0.5
-      loop: 1
     - name: Death
-      start: 10
+      start: 0
       frames: 16
       length: 0.8000001
       loop: 0
+    - name: Move
+      start: 16
+      frames: 10
+      length: 0.5
+      loop: 1
     - name: Attack
       start: 26
       frames: 14
@@ -73,7 +73,7 @@ MonoBehaviour:
       frames: 14
       length: 0.70000005
       loop: 0
-    height: 2.277448
+    height: 2.4427712
   - id: spitter
     mesh: {fileID: 4300000, guid: 31edf0b02f3ab433cb5ddd83bd76d2fa, type: 2}
     mat: {fileID: 2100000, guid: a7decd0b6a60b45eab45a00c8ff8f9f8, type: 2}
@@ -93,34 +93,36 @@ MonoBehaviour:
       frames: 14
       length: 0.70000005
       loop: 0
-    height: 1.7017825
+    height: 1.7444838
   - id: boss
     mesh: {fileID: 4300000, guid: 506df25e5e22b4a18a4dcbc3a3023c27, type: 2}
     mat: {fileID: 2100000, guid: 46bdbc447807348a4bc3a75247a86410, type: 2}
     clips:
-    - name: Move
-      start: 0
-      frames: 30
-      length: 1.6000001
-      loop: 1
-    - name: Death
-      start: 30
-      frames: 16
-      length: 0.8000001
-      loop: 0
     - name: Charge
-      start: 46
+      start: 0
       frames: 12
       length: 0.6
       loop: 1
     - name: Attack
-      start: 58
+      start: 12
       frames: 27
       length: 1.4000001
       loop: 0
-    height: 4.587455
+    - name: Move
+      start: 39
+      frames: 30
+      length: 1.6000001
+      loop: 1
+    - name: Death
+      start: 69
+      frames: 16
+      length: 0.8000001
+      loop: 0
+    height: 3.8817532
   toon: {fileID: 2100000, guid: e5f79d6f9d0c64ff1a81ca5e07e45043, type: 2}
   toonBold: {fileID: 2100000, guid: 522c8e723a16f4dcfb9c3a82ee105b31, type: 2}
+  toonGlow: {fileID: 2100000, guid: 0f8ff141f769b44079c6b5911809a9eb, type: 2}
+  fontPlain: {fileID: 2100000, guid: bb96fde7f0591496591a38ce2efbd31c, type: 2}
   partAdd: {fileID: 2100000, guid: 877ee3ec3f42b4826927270d382be5f0, type: 2}
   partSolid: {fileID: 2100000, guid: 74e6ef337ee384fdda3fcc33516b8f8b, type: 2}
   fx:

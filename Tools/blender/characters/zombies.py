@@ -72,12 +72,12 @@ def on(T, t, z, off): return V(*T(t, z, off))
 # ---------------------------------------------------------------- motion shared by every zombie
 STEP = [(0, -.24, .0, -10), (.30, .02, 0, 0), (.55, .25, .03, 24), (.72, .10, .11, 32), (.88, -.18, .08, 2), (1, -.24, 0, -10)]
 def foot(t, sc, st=1, lift=1, x=0, yaw=0, tab=STEP): y, z, p = interp(tab, t, True)[0]; return (x, y * sc * st, z * sc * lift, p, yaw)
-def die(first, J, back, lie, arms, dx=0):
+def die(first, J, back, lie, arms, mid={}):
     """Buckle, then drop on the back (back=1) or on the face (back=-1). lie = height of the hips when flat."""
-    h = J['Hips'][0][2]; L = h - J['Foot_L'][0][2]; a = J['Foot_L'][0][2]; s = back; ft = (lambda d, z: (d, -s * L * .93, z, -78 * s if s > 0 else 88, 0))
-    base = dict(Neck=(0, 0, 0), Head=(0, 0, 0)); end = dict(hips=(dx, s * L * .30, lie - h), Hips=(-86 * s, 0, 6), Spine=(0, 4, 0), Chest=(-3 * s, -5, 0), Neck=(6 * s, 0, 14), Head=(4 * s, 8, 26), foot_L=(.06, -s * L * .55, lie * .75 - a, -70 if s > 0 else 95, 14), foot_R=(-.05, -s * L * .62, lie * .75 - a, -74 if s > 0 else 95, -10), **arms)
-    up = {**end, 'hips': (dx, s * L * .30, lie - h + .05 * L)}
-    return keyed([(0, {**base, **first}), (.18, dict(Head=(-18, 10, 0), Chest=(-12, 0, 8), hips=(0, .04, -.06 * L))), (.42, dict(hips=(0, s * .16 * L, -.46 * L), Hips=(-28 * s, 0, 4), Spine=(8, 0, 0), Head=(18, -8, 0), foot_L=(.03, -.10 * L, 0, 0, 14), foot_R=(-.03, .04 * L, 0, 10, -10))), (.70, end), (.80, up), (.90, end), (1, end)])
+    h = J['Hips'][0][2]; L = h - J['Foot_L'][0][2]; a = J['Foot_L'][0][2]; s = back
+    base = dict(Neck=(0, 0, 0), Head=(0, 0, 0)); end = dict(hips=(0, s * L * .30, lie - h), Hips=(-86 * s, 0, 6), Spine=(0, 4, 0), Chest=(-3 * s, -5, 0), Neck=(6 * s, 0, 14), Head=(4 * s, 8, 26), foot_L=(.06, -s * L * .55, lie * .75 - a, -70 if s > 0 else 95, 14), foot_R=(-.05, -s * L * .62, lie * .75 - a, -74 if s > 0 else 95, -10), **arms)
+    up = {**end, 'hips': (0, s * L * .30, lie - h + .05 * L)}
+    return keyed([(0, {**base, **first}), (.18, dict(Head=(-18, 10, 0), Chest=(-12, 0, 8), hips=(0, .04, -.06 * L))), (.42, dict(hips=(0, s * .16 * L, -.46 * L), Hips=(-28 * s, 0, 4), Spine=(8, 0, 0), Head=(18, -8, 0), foot_L=(.03, -.10 * L, 0, 0, 14), foot_R=(-.03, .04 * L, 0, 10, -10), **mid)), (.70, end), (.80, up), (.90, end), (1, end)])
 def flat(P): return {k: tuple(np.ravel(v)) for k, v in P.items()}
 def common(rig): return rig.clips
 
@@ -112,7 +112,7 @@ def walker():
             hand_L=(.13 + .03 * S(t), -.50 + .02 * C(2 * t), 1.44 + .035 * S(t - .1)), pole_L=(.9, .4, -.7), Hand_L=(-25 + 8 * S(2 * t), 0, 0), hand_R=(-.37, -.02 - .07 * y, .945), pole_R=(-.5, 1, 0), Hand_R=(0, -14, 0), Tie=(-26 + 9 * C(2 * t - .2), 10 * S(t - .1), 0))
     M = flat(move(0)); rig.clip('Move', 1.2, move, True)
     rig.clip('Attack', .7, keyed([(0, M), (.28, dict(Spine=(2, 0, -10), Chest=(-4, 0, -14), Head=(-18, -6, 8), hips=(0, .05, -.06), hand_L=(.26, -.22, 1.72), hand_R=(-.34, .10, 1.20), Tie=(-10, 0, 0))), (.50, dict(Hips=(14, 0, 4), Spine=(22, 0, 12), Chest=(26, 0, 16), Head=(-26, 8, -6), hips=(0, -.14, -.12), foot_L=(.02, -.32, 0, 0, 8), hand_L=(.02, -.53, 1.18), hand_R=(-.28, -.42, 1.16), Tie=(-50, 0, 0))), (.66, dict(hand_L=(-.02, -.48, 1.08))), (1, M)]), False)
-    rig.clip('Death', .8, die(M, J, 1, .15, dict(hand_L=(.52, -.02, 1.62), pole_L=(1, .1, -.5), hand_R=(-.50, .02, 1.20), pole_R=(-1, .1, .4), Tie=(20, 30, 0))), False); return rig, [body], 1.77, (0, 0, 1.62)
+    rig.clip('Death', .8, die(M, J, 1, .15, dict(hand_L=(.52, -.02, 1.62), pole_L=(1, .1, -.5), hand_R=(-.50, -.16, 1.20), pole_R=(-1, .1, .4), Tie=(20, 30, 0)), dict(hand_R=(-.46, -.16, 1.24))), False); return rig, [body], 1.77, (0, 0, 1.62)
 S = lambda t: math.sin(tau * t); C = lambda t: math.cos(tau * t)
 
 # ================================================================ runner: tracksuit sprinter
@@ -161,7 +161,7 @@ def brute():
     add(limb([(0, b[1] - .125, b[2] + .235, .022, .012), (0, b[1] - .075, b[2] + .345, .022, .014), (0, b[1] + .01, b[2] + .372, .022, .014), (0, b[1] + .10, b[2] + .34, .022, .014), (0, b[1] + .145, b[2] + .23, .022, .012)], 5, 'hat', (1, 0, 0)), HW)
     body = build('Body', parts, PAL, rig, ao=.45, ao_dist=.35, seed=2)
     def move(t):
-        y = C(t); return dict(hips=V(.07 * S(t + .02), 0, -.07 - .035 * C(2 * t - .16)), Hips=(6, 6 * S(t), -9 * y), Spine=(8, -5 * S(t), 5 * y), Chest=(10, -7 * S(t), 12 * y), Neck=(-6, 4 * S(t), -4 * y), Head=(-8, 4 * S(t), -6 * y), foot_L=foot(t, 1.25, 1, 1.35, .04, 14), foot_R=foot(t + .5, 1.25, 1, 1.35, -.04, -14),
+        y = C(t); return dict(hips=V(.07 * S(t + .02), 0, -.035 - .035 * C(2 * t - .16)), Hips=(3, 6 * S(t), -9 * y), Spine=(4, -5 * S(t), 5 * y), Chest=(6, -7 * S(t), 12 * y), Neck=(-1, 4 * S(t), -4 * y), Head=(-8, 4 * S(t), -6 * y), foot_L=foot(t, 1.25, 1, 1.35, .04, 14), foot_R=foot(t + .5, 1.25, 1, 1.35, -.04, -14),
             hand_L=(.74, -.18 + .26 * y, 1.16), pole_L=(1, .5, 0), Hand_L=(-14, 0, 0), hand_R=(-.74, -.18 - .26 * y, 1.16), pole_R=(-1, .5, 0), Hand_R=(-14, 0, 0))
     M = flat(move(0)); rig.clip('Move', 1.3, move, True)
     rig.clip('Attack', .7, keyed([(0, M), (.28, dict(hips=(0, .08, -.04), Hips=(-6, 0, 0), Spine=(-10, 0, 0), Chest=(-14, 0, 0), Neck=(6, 0, 0), Head=(2, 0, 0), foot_L=(.04, -.18, 0, 0, 12), foot_R=(-.04, .16, 0, 0, -12), hand_L=(.30, -.38, 2.62), pole_L=(1, .2, -.2), hand_R=(-.30, -.38, 2.62), pole_R=(-1, .2, -.2))),
@@ -183,7 +183,7 @@ def spitter():
     zlegs(add, J, [(.80, .180, .150, .140, .01, 2.2), (.62, .190, .120, .135, .01, 2.2)], (.090, .074, .078, .080), .62, 'pants')
     for S_ in 'LR': zarm(add, J, S_, (.062, .060, .054, .056, .058), 'coat', tt=(-.05, .15, .5, .9, 1.15, 1.95)); zshoe(add, J, S_, 1.05, 'shoe', big=1.15)
     zhand(add, J, 'L', 1.15); zhand(add, J, 'R', 1.1, pose='grip')
-    add(limb([(*to_hand(J, 'R', Part([(.078, t, .034)], [], 'x'), 1.1).v[0], r, r) for t, r in ((-.09, .010), (.32, .010))], 5, 'steel', (1, 0, 0)), rigid('Hand_R')); add(to_hand(J, 'R', ball((.11, .345, .034), (.060, .045, .060), 'steel', 6, 4), 1.1), rigid('Hand_R'))
+    add(limb([(*to_hand(J, 'R', tilt(Part([(.078, t, .034)], [], 'x')), 1.1).v[0], r, r) for t, r in ((-.09, .010), (.32, .010))], 5, 'steel', (1, 0, 0)), rigid('Hand_R')); add(to_hand(J, 'R', tilt(ball((.11, .345, .034), (.060, .045, .060), 'steel', 6, 4)), 1.1), rigid('Hand_R'))
     add(ball((0, -.100, 1.225), (.085, .075, .060), 'glow', 7, 4), chain('Chest', [(J['Neck'][0], (0, 0, 1), .05, 'Neck')]))
     a = np.radians(np.linspace(0, 360, 8, endpoint=False)); add(grid(np.array([[(math.sin(q) * r, .012 - math.cos(q) * r * .95, z - .035 * max(0, math.cos(q))) for q in a] for r, z in ((.115, 1.185), (.135, 1.20), (.110, 1.245), (.080, 1.24))]), 'scarf'), rigid('Chest'))
     for s in (1, -1): ribbon(add, [(0, -.135, 1.16), (s * .045, -.165, 1.11), (s * .07, -.19, 1.05)], (1, 0, 0), (.014, .026, .010), 'scarf', rigid('Chest'), .01)
@@ -250,23 +250,23 @@ def boss():
         for x, y in o[::-1]: x = max(x, .002); xb = max(x - bv, .001); rows.append([(c0[0] - x, y, c0[2]), (c0[0] - xb, y, c0[2] + tk), (c0[0] + xb, y, c0[2] + tk), (c0[0] + x, y, c0[2]), (c0[0] + xb, y, c0[2] - tk), (c0[0] - xb, y, c0[2] - tk)])
         return grid(np.array(rows), zone)
     cl.append(loft(q, .017, .012, 'iron')); cl.append(loft([(0, .84), (.045, .765), (.070, .70), (.040, .665), (0, .655)], .022, .006, 'face')); cl.append(tube([(*L_(.44, 0, -.030), .048, .048), (*L_(.44, 0, .030), .048, .048)], 14, 2, 'gold', side=(1, 0, 0), round_=(.3, .3)))
-    for p in cl: add(to_hand(J, 'R', p, 2.95), rigid('Hand_R'))
+    for p in cl: add(to_hand(J, 'R', tilt(p), 2.95), rigid('Hand_R'))
     body = build('Body', parts, PAL, rig, ao=.5, ao_dist=.55, seed=2)
     def move(t):
         y = C(t); return dict(hips=V(.12 * S(t + .02), 0, -.10 - .05 * C(2 * t - .16)), Hips=(0, 5 * S(t), -8 * y), Spine=(4, -4 * S(t), 4 * y), Chest=(4, -5 * S(t), 9 * y), Neck=(0, 3 * S(t), -3 * y), Head=(-4, 4 * S(t), -5 * y), foot_L=foot(t, 1.95, 1, 1.1, .05, 14), foot_R=foot(t + .5, 1.95, 1, 1.1, -.05, -14),
             hand_L=(1.02, -.20 + .34 * y, 1.92), pole_L=(1, .6, 0), Hand_L=(-10, 0, 0), hand_R=(-.92, -.42 - .10 * y, 2.42 + .04 * S(2 * t)), pole_R=(-1, .5, -.5), blade_R=(.05, .72, .72), Tail=(14 + 10 * C(2 * t - .2), 5 * S(t), 0))
     M = flat(move(0)); rig.clip('Move', 1.6, move, True)
     rig.clip('Attack', 1.4, keyed([(0, M), (.22, dict(hips=(0, .16, -.10), Hips=(-6, 0, -10), Spine=(-8, 0, -6), Chest=(-10, 0, -8), Neck=(4, 0, 6), Head=(2, 0, 8), foot_L=(.05, -.40, 0, 0, 12), foot_R=(-.05, .34, 0, 0, -14))), (.42, dict(Chest=(-14, 0, -8), hand_R=(-.36, -.30, 3.92), pole_R=(-1, .2, -.1), blade_R=(-.05, .85, .50), hand_L=(-.02, -.28, 3.75), pole_L=(1, .2, -.1), Tail=(5, 0, 0))), (.50, dict(hand_R=(-.36, -.24, 3.95), blade_R=(-.05, .95, .30))),
-        (.60, dict(hips=(0, -.22, -.42), Hips=(18, 0, 4), Spine=(20, 0, 2), Chest=(20, 0, 4), Neck=(-18, 0, 0), Head=(-20, 0, 0), foot_L=(.05, -.60, 0, 0, 12), foot_R=(-.05, .50, .08, 22, -14), hand_R=(-.14, -1.12, 2.30), blade_R=(.02, -.83, .56), hand_L=(.16, -1.05, 2.20), Tail=(50, 0, 0))), (.66, dict(hips=(0, -.22, -.38), Tail=(0, 0, 0))), (.78, dict(hips=(0, -.22, -.42))), (1, M)]), False)
+        (.60, dict(hips=(0, -.22, -.42), Hips=(18, 0, 4), Spine=(20, 0, 2), Chest=(20, 0, 4), Neck=(-18, 0, 0), Head=(-20, 0, 0), foot_L=(.05, -.60, 0, 0, 12), foot_R=(-.05, .50, .08, 22, -14), hand_R=(-.14, -1.12, 2.30), blade_R=(.02, -.74, .72), hand_L=(.16, -1.05, 2.20), Tail=(50, 0, 0))), (.66, dict(hips=(0, -.22, -.38), Tail=(0, 0, 0))), (.78, dict(hips=(0, -.22, -.42))), (1, M)]), False)
     CT = [(0, -.34, .02, -4), (.12, -.08, 0, 0), (.32, .34, .07, 40), (.46, .44, .24, 72), (.64, .10, .30, 60), (.82, -.34, .22, 14), (.93, -.44, .08, -6), (1, -.34, .02, -4)]
     def charge(t):
         y = C(t); return dict(hips=V(0, -.15, -.24 - .07 * C(2 * t - .24)), Hips=(26, 3 * S(t), -9 * y), Spine=(16, 0, 5 * y), Chest=(12, 0, 10 * y), Neck=(-8, 0, -3 * y), Head=(-14, 4 * S(2 * t), -4 * y), foot_L=foot(t, 1.65, tab=CT, x=-.02, yaw=6), foot_R=foot(t + .5, 1.65, tab=CT, x=.02, yaw=-6),
             hand_L=(.70, -.62 + .30 * y, 2.35), pole_L=(1, .5, 0), Hand_L=(-10, 0, 0), hand_R=(-1.0, .10 - .10 * y, 2.15), pole_R=(-1, .5, .3), blade_R=(-.25, .95, .12), Tail=(62 + 10 * S(2 * t), 6 * S(t), 0))
     rig.clip('Charge', .6, charge, True)
-    rig.clip('Death', .8, die(M, J, 1, .46, dict(hand_L=(1.45, .02, 3.1), pole_L=(1, .1, -.5), hand_R=(-1.32, .02, 2.3), pole_R=(-1, .1, .4), blade_R=(-.75, -.12, .65), Tail=(-12, 0, 0))), False); return rig, [body], 4.2, (0, -.1, 3.45)
+    rig.clip('Death', .8, die(M, J, 1, .46, dict(hand_L=(1.45, .02, 3.1), pole_L=(1, .1, -.5), hand_R=(-1.32, .02, 2.3), pole_R=(-1, .1, .4), blade_R=(-.75, -.12, .65), Tail=(-12, 0, 0)), dict(blade_R=(-.62, -.35, .70), hand_R=(-1.15, -.30, 2.45), Tail=(-42, 0, 0))), False); return rig, [body], 4.2, (0, -.1, 3.45)
 
 FIVE = (0, .25, .5, .7, .95)
 for name in [a for a in sys.argv if a in ('walker', 'runner', 'brute', 'spitter', 'boss')] or ['walker', 'runner', 'brute', 'spitter', 'boss']:
     reset(); rig, obs, H, head = globals()[name]()
-    clips = [('Move', (0, .2, .4, .6, .8), 70), ('Move', (0, .2, .4, .6, .8), 20), ('Attack', FIVE, 60), ('Death', (.15, .4, .6, .8, 1), 60)] + ([('Charge', (0, .2, .4, .6, .8), 70)] if name == 'boss' else [])
+    rig.ground(obs[0]); clips = [('Move', (0, .2, .4, .6, .8), 70), ('Move', (0, .2, .4, .6, .8), 20), ('Attack', FIVE, 60), ('Death', (.15, .4, .6, .8, 1), 60)] + ([('Charge', (0, .2, .4, .6, .8), 70)] if name == 'boss' else [])
     finish(name, rig, obs, H, head, clips)

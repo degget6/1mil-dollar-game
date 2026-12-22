@@ -11,7 +11,7 @@ namespace Night
     public class Game : MonoBehaviour
     {
         public enum St { Title, Play, Paused, Grid }
-        public Camera Cam; public St State; public Sim Sim; public CameraRig Rig; public Hud Hud; public Texture2D MapTexture; public float EndAge; public bool Leaving;
+        public Camera Cam; public St State; public Sim Sim; public CameraRig Rig; public Hud Hud; public Texture2D MapTexture; public float EndAge; public bool Leaving; public bool Testing => probe != null;
         HeroView hero; CrowdView crowd; FxView fx; static bool skipTitle; float leaveT; bool leaveSkip; Probe probe;
 
         void Awake()
@@ -91,7 +91,7 @@ namespace Night
             string d = Arg("-probe", null); if (d == null) return null; Directory.CreateDirectory(d); var a = Environment.GetCommandLineArgs();
             return new Probe { dir = d, skill = (int)Num("-skill", 2), every = Num("-every", 20), speed = Num("-speed", 1), quit = Num("-quitat", 120), from = Num("-from", 0), Seed = (int)Num("-seed", 1), god = Array.IndexOf(a, "-god") >= 0, StayOnTitle = Array.IndexOf(a, "-title") >= 0 };
         }
-        public void Start(Game game) { g = game; bot = new Bot(g.Sim, skill, Seed); if (from > 0) g.Sim.Time = from; next = 2; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
+        public void Start(Game game) { g = game; bot = new Bot(g.Sim, skill, Seed); if (from > 0) g.Sim.Time = from; next = StayOnTitle ? 5 : 2; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
         public void Drive(float real, float dt)
         {
             int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { if (god) g.Sim.Hp = Mathf.Max(g.Sim.Hp, 60); g.Sim.Tick(speed * dt / n, bot.Step(speed * dt / n)); }

@@ -3,7 +3,7 @@ from human import *
 reset()
 PAL = {'skin': ('#f4c6a6', MATTE), 'yellow': ('#f0b01e', MATTE), 'wine': ('#8c2338', MATTE), 'wine_d': ('#5a1426', MATTE), 'black': ('#23212e', MATTE),
        'pants': ('#201f2b', GLOSS), 'shoe': ('#1b1a24', GLOSS), 'sole': ('#0f0e15', MATTE), 'belt': ('#5a3a2a', MATTE), 'gold': ('#e2b04a', GLOSS), 'hair': ('#1b1926', GLOSS),
-       'glass': ('#14131b', GLOSS), 'white': ('#fbf3ea', MATTE), 'iris': ('#8a4a1c', MATTE), 'iris2': ('#c98235', MATTE), 'pupil': ('#120c10', MATTE), 'spark': ('#ffffff', MATTE),
+       'hair_in': ('#14121d', MATTE), 'glass': ('#14131b', GLOSS), 'white': ('#fbf3ea', MATTE), 'iris': ('#8a4a1c', MATTE), 'iris2': ('#c98235', MATTE), 'pupil': ('#120c10', MATTE), 'spark': ('#ffffff', MATTE),
        'lash': ('#17121a', MATTE), 'brow': ('#1d1822', MATTE), 'lip': ('#b5636a', MATTE), 'lip2': ('#9c4f59', MATTE), 'lipline': ('#6d2f3b', MATTE), 'nose': ('#b9775f', MATTE), 'lid': ('#d99d80', MATTE),
        'gem': ('#c62f35', GLOSS), 'badge': ('#e9e2d6', MATTE), 'ink': ('#2a2733', MATTE), 'glove': ('#24222e', MATTE), 'glove2': ('#3b384b', MATTE), 'ribbon': ('#d8342c', MATTE),
        'sheath': ('#1c1a26', GLOSS), 'blade': ('#cfd6e6', GLOSS), 'edge': ('#f4f7ff', GLOSS), 'wrap': ('#f0b01e', MATTE), 'bolt': ('#3a2f52', MATTE)}
@@ -104,6 +104,7 @@ def envelope(surf, o, ax, ay, d, w, h, wt, rot=0.0):
     for sg in (1, -1): stick(surf, o, ax, ay, d, [(sg * .5 * w, .5 * h), (sg * .25 * w, .2 * h), (0, -.08 * h), (0, -.08 * h - l * 1.6), (sg * .25 * w, .2 * h - l * 1.6), (sg * .5 * w, .5 * h - l * 1.6)], [(0, 1, 4, 5), (1, 2, 3, 4)], 'ink', .0048, wt)
 envelope(VB, (.098, 0, 1.262), (1, 0, 0), (0, 0, 1), norm((-.35, 1, 0)), .036, .025, BW)
 
+envelope(VB, (.040, 0, 1.315), (-1, 0, 0), (0, 0, 1), (0, -1, 0), .092, .062, BW, math.radians(-7))
 # ---------------------------------------------------------------- arms and hands
 def arm(S):   # slim but athletic
     g = 1 if S == 'L' else -1; s, e, w = (V(q[0], q[1], q[2]) for q in (SH, EL, WR)); L = lambda a, b, t: a + (b - a) * t
@@ -116,7 +117,7 @@ u = norm(V(*EL) - V(*SH)); o = V(*SH) + u * .115; dd = norm(np.cross(u, (0, 1, 0
 stick(ab, o, (0, -1, 0), -u, dd, [(.004, .036), (.022, .036), (.010, .008), (.022, .010), (-.012, -.040), (-.001, -.004), (-.016, -.004)], [(0, 1, 2, 6), (6, 2, 5), (2, 3, 5), (3, 4, 5)], 'bolt', .0034, arm_w(J, 'L'))
 HK = 1.08
 def hand(S, pose):
-    base = [palm('glove', 16, 9)]; tips = []; wt = rigid('Hand_' + S); fl = {}
+    base = [palm('glove', 16, 9), ball((-.002, 0, .0008), .0252, 'glove', 12, 8)]; tips = []; wt = arm_w(J, S, wr=.022); fl = {}
     for nme in FINGERS:
         pth, r = finger_path(nme, pose); q = np.array(pth); fl[nme] = (q, r); ss = np.linspace(0, 1, len(q)); at = lambda t: interp(np.c_[ss, q], t)[0]
         cut = .40; base.append(tube([(*at(t), r * 1.18, r * 1.18) for t in np.linspace(0, cut, 5)], 10, 8, 'glove', side=(0, 1, 0)))
@@ -168,10 +169,10 @@ HK_ = [(1.470, .012, .068, .010, 2.0), (1.474, .0205, .076, .020, 2.0), (1.482, 
        (1.65, .0695, .086, .091, 2.2), (1.675, .0615, .075, .081, 2.1), (1.695, .045, .054, .060, 2.0), (1.706, .024, .028, .030, 2.0)]
 def face(x, y, z):
     fr = float(sstep(.02, -.05, y)); ax = abs(x); d = 0
-    d += .0195 * gauss(x, mix(.0050, .0085, float(sstep(1.585, 1.553, z)))) * (float(sstep(1.603, 1.556, z)) ** 1.5) * float(sstep(1.5385, 1.549, z))   # nose
+    d += .0170 * gauss(x, mix(.0050, .0085, float(sstep(1.585, 1.553, z)))) * (float(sstep(1.603, 1.556, z)) ** 1.5) * float(sstep(1.5385, 1.549, z))   # nose
     d += .0045 * gauss(ax - .0095, .0045) * gauss(z - 1.548, .0055)                                                   # nostril wings
     d -= .0085 * gauss(ax - .031, .0165) * gauss(z - 1.586, .0125); d += .0028 * gauss(ax - .030, .02) * gauss(z - 1.612, .008)
-    d += .0040 * gauss(ax - .046, .015) * gauss(z - 1.556, .013); d += .0025 * gauss(x, .021) * gauss(z - 1.519, .012); d -= .0030 * gauss(x, .016) * gauss(z - 1.500, .005); d += .0045 * gauss(x, .014) * gauss(z - 1.486, .009)
+    d += .0040 * gauss(ax - .046, .015) * gauss(z - 1.556, .013); d += .0025 * gauss(x, .021) * gauss(z - 1.519, .012); d -= .0014 * gauss(x, .016) * gauss(z - 1.500, .006); d += .0025 * gauss(x, .016) * gauss(z - 1.486, .009)
     d -= .003 * gauss(ax - .046, .010) * gauss(z - 1.525, .012); return d * fr
 fc = np.r_[np.linspace(0, 58, 17), [68, 80, 95, 115, 140, 180]]; ft = np.radians(np.r_[fc, 360 - fc[1:-1][::-1]])
 fzs = np.r_[1.470, 1.474, 1.480, np.linspace(1.487, 1.625, 27), 1.645, 1.67, 1.69, 1.703]
@@ -189,7 +190,7 @@ hd = grid(np.array(FP), 'skin'); hd = clean(Part(hd.v, [q for q in hd.f if not (
 def dec(x0, x1, top, bot, nx, nz, zone, off, bulge=0.0, mirror=False):
     for s in ((1, -1) if mirror else (1,)): add(decal(FB, x0 if s == 1 else -x1, x1 if s == 1 else -x0, (lambda x: top(abs(x))) if mirror else top, (lambda x: bot(abs(x))) if mirror else bot, nx, nz, zone, off, bulge), HW)
 E0, E1 = .0135, .0490; eu = lambda x: (x - E0) / (E1 - E0)
-etop = lambda x: 1.5835 + .0035 * eu(x) + .0082 * max(0, math.sin(math.pi * min(max(eu(x), 0), 1) ** .85)) ** .7
+etop = lambda x: 1.5835 + .0035 * eu(x) + .0088 * max(0, math.sin(math.pi * min(max(eu(x), 0), 1) ** .85)) ** .7
 ebot = lambda x: 1.5835 + .0035 * eu(x) - .0074 * max(0, math.sin(math.pi * min(max(eu(x), 0), 1) ** 1.15)) ** .8
 dec(E0, E1, etop, ebot, 11, 4, 'white', .0010, mirror=True)
 def disc(cx, cz, r, zone, off, n=9, sx=1.0, clip=True):
@@ -211,7 +212,7 @@ for s, lift in ((1, .0030), (-1, .0)):   # one brow rides higher: cocky, not ang
 # lips with a slight one-sided smirk
 LW = .0205; sm = lambda x: .0022 * (x / LW) ** 2 + .0016 * max(0, x / LW)
 lm = lambda x: 1.5200 + sm(x) + .0007 * math.cos(x / LW * 3 * math.pi) * (abs(x) < LW)
-lu = lambda x: lm(x) + .0058 * (1 - (abs(x) / LW) ** 1.7) - .0016 * float(gauss(x, .0030)); ld = lambda x: lm(x) - .0076 * max(0, 1 - (abs(x) / LW) ** 2.2) ** .9
+lu = lambda x: lm(x) + .0062 * (1 - (abs(x) / LW) ** 1.7) - .0016 * float(gauss(x, .0030)); ld = lambda x: lm(x) - .0084 * max(0, 1 - (abs(x) / LW) ** 2.2) ** .9
 add(decal(FB, -LW, LW, lambda x: max(lu(x), lm(x) + .0001), lm, 13, 4, 'lip2', .0006, .0012), HW); add(decal(FB, -LW * .93, LW * .93, lm, lambda x: min(ld(x), lm(x) - .0001), 13, 4, 'lip', .0006, .0020), HW).paint(lambda z, p, n, c: mix(c, hexc('#e0a09f'), (.55 * gauss(p[:, 0] - .002, .006) * gauss(p[:, 2] - 1.5160, .0016))[:, None]))
 add(decal(FB, -LW * 1.08, LW * 1.10, lambda x: lm(x) + .0007, lambda x: lm(x) - .0007, 13, 2, 'lipline', .0016), HW)
 for s in (1, -1): add(decal(FB, s * .0058 - .0024, s * .0058 + .0024, lambda x: 1.5462, lambda x: 1.5444, 3, 2, 'nose', .0010), HW)
@@ -219,7 +220,7 @@ for s in (1, -1): add(decal(FB, s * .0058 - .0024, s * .0058 + .0024, lambda x: 
 GY = -.1035
 def gpt(x, z): return (x, GY + 2.6 * max(0, abs(x) - .012) ** 2 * 2.2, z)
 def lens(s):
-    x0, x1, z0, z1, r = .0075, .0570, 1.5690, 1.6030, .007; p = []
+    x0, x1, z0, z1, r = .0075, .0570, 1.5672, 1.6042, .007; p = []
     for cx, cz, a0 in ((x1 - r, z1 - r, 0), (x0 + r, z1 - r, 90), (x0 + r, z0 + r, 180), (x1 - r, z0 + r, 270)):
         for a in (0, 45, 90): q = math.radians(a0 + a); p.append((cx + r * math.cos(q), cz + r * math.sin(q)))
     d = []
@@ -228,7 +229,7 @@ def lens(s):
         if math.dist(a, b) > .02: d += [tuple(mix(np.array(a), np.array(b), t)) for t in (.33, .66)]
     return np.array([gpt(s * x, z + .0012 * (x - .03) / .03) for x, z in d])
 for s in (1, -1):
-    L_ = lens(s); add(loop_tube(L_, .0014, 6, 'glass'), HW)
+    L_ = lens(s); add(loop_tube(L_, .0011, 6, 'glass'), HW)
     e = gpt(s * .0560, 1.594); add(tube([(*e, .0013, .0017), (s * .068, e[1] + .020, 1.595, .0013, .0019), (s * .074, -.03, 1.594, .0013, .0019), (s * .075, .02, 1.59, .0013, .0019)], 6, 8, 'glass'), HW)
 add(tube([(*gpt(-.0088, 1.5915), .0013, .0013), (0, GY - .0005, 1.5940, .0013, .0013), (*gpt(.0088, 1.5915), .0013, .0013)], 6, 7, 'glass'), HW)
 
@@ -251,12 +252,12 @@ ho = grid(np.array(HR), 'hair', caps=(True, False), closed=False)
 def hair_paint(z, p, n, c):
     a = np.degrees(np.arctan2(p[:, 0], -(p[:, 1] - HC[1]))); i = np.abs(np.abs(a)[:, None] - hc[None]).argmin(1); line = (i % 4 == 2) * 1.0; out = (n[:, 0] * p[:, 0] + n[:, 1] * (p[:, 1] + .008) + n[:, 2] * (p[:, 2] - 1.6)) > 0
     halo = gauss(p[:, 2] - 1.700 - .006 * np.cos(np.radians(a) * 9), .010); low = gauss(p[:, 2] - 1.505, .016) * .35
-    c = mix(c, hexc('#5d6a96'), ((.30 * line + .60 * halo + low * .7) * out).clip(0, .9)[:, None]); return mix(c, hexc('#3b2a52'), (.35 * sstep(1.60, 1.48, p[:, 2]))[:, None])
-add(thicken(ho, -.011, keep=lambda k: 10 * NH <= k < 13 * NH), HW).paint(hair_paint)
+    c = mix(c, hexc('#5d6a96'), ((.42 * line + .60 * halo + low * .7) * out).clip(0, .9)[:, None]); return mix(c, hexc('#3b2a52'), (.35 * sstep(1.60, 1.48, p[:, 2]))[:, None])
+add(thicken(ho, -.011, inner='hair_in', keep=lambda k: 10 * NH <= k < 13 * NH), HW).paint(hair_paint)
 
 # ---------------------------------------------------------------- necklace
 nk = [(s * x, T(math.atan2(x, 1) * 1.0, 1.4)[1], z) for s, x, z in ()]
-ch = [T(math.radians(a), interp([(0, 1.338), (25, 1.362), (55, 1.408), (90, 1.432)], abs(a))[0, 0], .0022) for a in np.linspace(-90, 90, 13)]
+ch = [T(math.radians(a), interp([(0, 1.338), (25, 1.362), (55, 1.408), (90, 1.432)], abs(a))[0, 0], .0022) for a in np.linspace(-56, 56, 13)]
 add(tube([(*p, .0016, .0016) for p in ch], 4, 13, 'gold'), BW); q = V(*T(0, 1.330, .004)); add(ball(q, (.0085, .005, .0105), 'gold', 10, 6), BW); add(ball(q + V(0, -.0025, 0), (.0065, .005, .0085), 'gem', 10, 6), BW)
 
 # ---------------------------------------------------------------- scabbard with ribbon, on her back
@@ -288,11 +289,11 @@ kt.append(tube([(KD, .079, KP, .040, .033), (KD, .082, KP, .043, .036), (KD, .08
 kt.append(tube([(KD, .080, KP, .0170, .0140), (KD, 0, KP, .0165, .0135), (KD + .004, -.150, KP, .0175, .0145)], 12, 15, 'wrap', side=(1, 0, 0), round_=(0, 0)))
 h = kt[-1]; h.z = ['ink' if (k // 12 + k % 12) % 4 == 0 or (k // 12 - k % 12) % 4 == 0 else 'wrap' for k in range(len(h.f))]
 kt.append(tube([(KD + .004, -.146, KP, .0190, .0160), (KD + .004, -.172, KP, .0195, .0165)], 12, 3, 'gold', side=(1, 0, 0), round_=(0, .5)))
-for p in kt: to_hand(J, 'R', p, HK).weight(rigid('Hand_R'))
+for p in kt: to_hand(J, 'R', tilt(p), HK).weight(rigid('Hand_R'))
 
 for p in parts:   # the whole head is a touch wider than the profile above, like the approved picture
     if p.w is HW: p.v = (p.v - V(0, HC[1], 1.47)) * V(1.18, 1.10, 1.05) + V(0, HC[1], 1.467); p.ao = .45
-    elif p.z[0] == 'skin': p.ao = .7
+    elif p.z[0] == 'skin': p.ao = .4
 body = build('Body', parts, PAL, rig); katana = build('Katana', kt, PAL, rig, ao=.35)
 
 # ================================================================ animation (hands and blade are in chest space)
@@ -329,10 +330,13 @@ death = keyed([(0, READY), (.14, dict(hips=(0, .06, -.10), Hips=(-6, 0, 0), Spin
 victory = keyed([(0, IDP), (.16, dict(Spine=(0, 0, -8), Chest=(-4, 0, -12), hand_R=(-.42, -.22, 1.16), blade_R=(-.72, -.60, .30), hand_L=(.24, -.06, 1.03))), (.34, dict(Spine=(-3, 3, 2), Chest=(-6, 2, 4), Neck=(2, 0, 2), Head=(-6, -6, 6), hand_R=(-.27, -.29, 1.42), pole_R=(-1, .3, -.5), blade_R=(-.10, .55, .85), hand_L=(.218, -.03, 1.045))),
     (.46, dict(hand_R=(-.235, -.225, 1.300), blade_R=(.10, .93, .36))), (.52, dict(hand_R=(-.235, -.225, 1.312), blade_R=(.10, .92, .40), Head=(-7, -9, 10))), (.60, dict(hand_R=(-.235, -.225, 1.300), blade_R=(.10, .93, .36))), (.8, dict(Chest=(-8, 2, 4), Head=(-8, -10, 12))), (1, dict(Chest=(-6, 2, 4)))])
 for n, d, fn, lp in (('Idle', 2, idle, True), ('Run', .6, run, True), ('Dash', .3, dash, False), ('Slash1', .4, slash1, False), ('Slash2', .4, slash2, False), ('Slash3', .5, slash3, False), ('Hurt', .3, hurt, False), ('Death', 1.2, death, False), ('Victory', 2, victory, False)): rig.clip(n, d, fn, lp)
+rig.ground(body)
 f5 = (0, .15, .34, .55, .9)
 finish('hero', rig, [body, katana], 1.74, (0, 0, 1.58), [('Idle', (0, .25, .5, .75), 25), ('Run', (0, .2, .4, .6, .8), 70), ('Run', (0, .2, .4, .6, .8), 180), ('Dash', (.1, .35, .6, .8, 1), 70), ('Slash1', f5, 20), ('Slash1', f5, 200), ('Slash2', f5, 20), ('Slash3', f5, 60), ('Hurt', (0, .3, .6), 60), ('Death', (.15, .42, .6, .8, 1), 60), ('Victory', (0, .16, .34, .5, .9), 20)])
 
 if '--nopic' not in sys.argv:
     rig.show('Idle', 0); g = lambda b: tuple(np.array(rig.ob.pose.bones[b].tail)); [setattr(o.modifiers['Ink'], 'thickness', .0018) for o in (body, katana)]
     sheet('hero_close', [shot(TMP, g('Hand_R'), .75, -30, 5, size=(420, 420)), shot(TMP, g('Hand_R'), .75, 150, 10, size=(420, 420)), shot(TMP, g('Hand_L'), .75, 40, 5, size=(420, 420)), shot(TMP, (0, 0, 1.35), 1.7, 200, 12, size=(420, 420))], 4)
-    [setattr(o.modifiers['Ink'], 'thickness', .009) for o in (body, katana)]; rig.show('Run', .4); sheet('hero_game', [shot(TMP, (0, 0, 1.1), 7, y, 18, 50, (420, 420)) for y in (180, 205)], 2)
+    [setattr(o.modifiers['Ink'], 'thickness', .005) for o in (body, katana)]
+    sheet('hero_poses', [shot(TMP, (0, 0, .95), 3.6, yw, 14, size=(400, 400)) for nm, fr, yw in [('Run', 0, 200), ('Run', .3, 200), ('Run', .55, 200), ('Run', .3, 30), ('Dash', .5, 200), ('Slash1', .12, 200), ('Slash1', .24, 200), ('Slash1', .34, 200), ('Slash1', .5, 200), ('Slash2', .12, 200),
+        ('Slash2', .24, 200), ('Slash2', .34, 200), ('Slash3', .13, 200), ('Slash3', .24, 200), ('Slash3', .34, 200), ('Hurt', .3, 30), ('Death', 1, 200), ('Victory', .34, 25), ('Victory', .7, 25), ('Victory', .7, 200)] if rig.show(nm, fr) is None], 5)

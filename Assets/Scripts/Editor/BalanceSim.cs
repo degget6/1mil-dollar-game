@@ -11,7 +11,7 @@ namespace Night.EditorTools
     // Headless: bots of three skill levels play full runs of the real rules. Report goes to docs/balance-report.md
     public static class BalanceSim
     {
-        class R { public float Time, Dmg; public bool Won, Boss; public int Level, Kills, Peak, Nodes, Deliveries; public float[] LevelAt = new float[60]; }
+        class R { public float Time, Dmg; public bool Won, Boss; public int Level, Kills, Peak, Nodes, Deliveries; public float[] LevelAt = new float[60]; public float Dps5, Dps10, BossTime; }
 
         static CityMap Map()
         {
@@ -34,6 +34,7 @@ namespace Night.EditorTools
                     var t = res.Select(r => r.Time).OrderBy(x => x).ToArray(); Func<float, string> q = f => TimeSpan.FromSeconds(t[(int)(f * (runs - 1))]).ToString(@"m\:ss");
                     string line = $"| {names[k]} | {runs} | {res.Count(r => r.Won) * 100 / runs}% | {res.Count(r => r.Boss) * 100 / runs}% | {q(.5f)} | {q(.25f)}-{q(.75f)} | {res.Average(r => r.Level):0} | {res.Average(r => r.Kills):0} | {res.Average(r => r.Nodes):0.0} | {res.Average(r => r.Deliveries):0.0} | {res.Max(r => r.Peak)} |";
                     sb.AppendLine(line); Debug.Log("NIGHT " + line);
+                    var bs = res.Where(r => r.Boss).ToArray(); var ws = res.Where(r => r.Won).ToArray(); if (bs.Length > 0) Debug.Log($"NIGHT {names[k]} dps 0-5 {bs.Average(r => r.Dps5):0} dps 5-10 {bs.Average(r => r.Dps10):0}; boss fight when won {(ws.Length > 0 ? ws.Average(r => r.BossTime) : 0):0} s; stuck at time limit {res.Count(r => r.Time > 835)}");
                     Debug.Log("NIGHT level times " + names[k] + ": " + string.Join(" ", new[] { 2, 3, 5, 10, 15, 20, 25, 30 }.Select(l => { var a = res.Select(r => r.LevelAt[l]).Where(x => x > 0).ToArray(); return a.Length == 0 ? l + ":-" : $"{l}:{a.Average():0}s"; })));
                 }
                 Directory.CreateDirectory("docs");
@@ -46,11 +47,12 @@ namespace Night.EditorTools
         static R Play(Balance b, CityMap map, Flow flow, int skill, int seed)
         {
             var s = new Sim(b, map, seed, flow); var bot = new Bot(s, skill, seed); var r = new R(); const float dt = 1 / 30f;
-            while (s.Phase != Phase.Won && s.Phase != Phase.Lost && s.Time < 1000)
+            while (s.Phase != Phase.Won && s.Phase != Phase.Lost && s.Time < 840)
             {
                 s.Tick(dt, bot.Step(dt)); r.Peak = Math.Max(r.Peak, s.EN); if (s.Level < 60 && r.LevelAt[s.Level] == 0) r.LevelAt[s.Level] = s.Time; s.Events.Clear();
+                if (r.Dps5 == 0 && s.Time > 300) r.Dps5 = s.DamageDone; if (r.Dps10 == 0 && s.Time > 600) { r.Dps10 = s.DamageDone; }
             }
-            r.Time = s.Time; r.Won = s.Phase == Phase.Won; r.Boss = s.BossCame; r.Level = s.Level; r.Kills = s.Kills; r.Nodes = s.Nodes.Count - 1; r.Deliveries = s.Deliveries; return r;
+            r.BossTime = s.Time - 600; r.Dps10 = (r.Dps10 - r.Dps5) / 300; r.Dps5 /= 300; r.Time = s.Time; r.Won = s.Phase == Phase.Won; r.Boss = s.BossCame; r.Level = s.Level; r.Kills = s.Kills; r.Nodes = s.Nodes.Count - 1; r.Deliveries = s.Deliveries; return r;
         }
     }
 }

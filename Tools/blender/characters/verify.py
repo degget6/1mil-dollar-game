@@ -1,6 +1,7 @@
-"""Re-imports every FBX and checks the contract. blender -b -P verify.py"""
+"""Re-imports every FBX and checks the contract; files that pass are copied into Assets. blender -b -P verify.py"""
 import bpy, os, sys, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from charlib import OUT
+from charlib import OUT, ASSETS
+import shutil
 import numpy as np
 Z = {'Move', 'Attack', 'Death'}
 WANT = {'hero': (20000, 1.75, dict(Idle=2, Run=.6, Dash=.3, Slash1=.4, Slash2=.4, Slash3=.5, Hurt=.3, Death=1.2, Victory=2)), 'walker': (2200, 1.77, dict(Move=1.2, Attack=.7, Death=.8)), 'runner': (2200, 1.67, dict(Move=.5, Attack=.7, Death=.8)),
@@ -25,7 +26,7 @@ for name, (tri, H, clips) in WANT.items():
     arm.data.pose_position = 'REST'; bpy.context.view_layer.update(); P = pts(); b = P['Body']; h = np.ptp(b[:, 2]); foot = arm.data.bones['Foot_L']; f = arm.matrix_world.to_3x3() @ (foot.tail_local - foot.head_local)
     print(f'{name}: tris {n}, rest z {b[:,2].min():.3f}..{b[:,2].max():.3f}, left foot x {(arm.matrix_world @ foot.head_local).x:+.2f}')
     need(abs(b[:, 2].min()) < .02 and abs(h - H) < H * .06, f'{name} height {h:.3f}'); need(foot and (arm.matrix_world @ foot.head_local).x > 0, f'{name} side'); arm.data.pose_position = 'POSE'
-    acts = {a.name.split('|')[-2 if a.name.count('|') > 1 else -1]: a for a in bpy.data.actions}; need(set(acts) == set(clips), f'{name} clips {sorted(a.name for a in bpy.data.actions)}')
+    acts = {a.name.split('|')[-1]: a for a in bpy.data.actions}; need(set(acts) == set(clips), f'{name} clips {sorted(a.name for a in bpy.data.actions)}')
     for c, d in clips.items():
         a = acts[c]; r = a.frame_range; L = (r[1] - r[0]) / 30; need(abs(L - d) < .02, f'{name}.{c} length {L:.3f}')
         arm.animation_data.action = a; arm.animation_data.action_slot = a.slots[0]; lo = 9; hi = -9; first = None; fw = []
@@ -34,3 +35,5 @@ for name, (tri, H, clips) in WANT.items():
         gap = np.abs(P['Body'] - first).max(); need(c not in LOOPS or gap < 1e-3, f'{name}.{c} loop gap {gap:.4f}'); need(lo > -.03 * H, f'{name}.{c} goes {lo:.3f} below ground')
         print(f'   {a.name:12} {L:.2f}s  lowest point {lo:+.3f}..{hi:+.3f}  end height {np.ptp(P["Body"][:, 2]):.2f}')
 print('RESULT', 'OK' if not bad else bad)
+for name in WANT:   # only files that passed reach the game
+    if not any(b.startswith((name + ' ', name + '.')) for b in bad): shutil.copyfile(os.path.join(OUT, name + '.fbx'), os.path.join(ASSETS, name + '.fbx')); print('installed', name)

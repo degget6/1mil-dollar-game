@@ -3,7 +3,7 @@
             "stamina":100, "staminaRegen":24, "staminaDelay":0.7, "dashCost":34, "dashSpeed":21, "dashTime":0.22, "dashSafe":0.32,
             "sprintMul":1.32, "sprintCost":20, "rerolls":2 },
   "sword": { "damage":15, "cooldown":0.82, "range":2.7, "arc":150, "knock":3.2, "thirdMul":1.5, "hitDelay":0.10 },
-  "run": { "length":600, "xpBase":3, "xpPow":2, "xpMul":0.4, "forgeEvery":4, "hpPerMin":0.30, "dmgPerMin":0.12, "maxAlive":300,
+  "run": { "length":600, "xpBase":3, "xpPow":2, "xpMul":0.36, "forgeEvery":3, "hpPerMin":0.28, "dmgPerMin":0.12, "speedPerMin":0.02, "dmgPerLevel":0.02, "maxAlive":300,
            "hordes":[150,285,430], "hordeTime":18, "champions":[180,340,500], "championHp":9, "championXp":25,
            "questFirst":45, "questPause":35, "questTime":75, "healChance":0.012, "healAmount":20, "magnetChance":0.004 },
   "waves": [
@@ -19,9 +19,9 @@
     { "id":"runner",  "name":"Бігун",   "hp":11,  "dmg":6,  "speed":5.3, "radius":0.36, "reach":0.7,  "attack":0.6, "xp":2, "heavy":0.8 },
     { "id":"brute",   "name":"Громило", "hp":120, "dmg":20, "speed":2.3, "radius":0.8,  "reach":1.1,  "attack":0.9, "xp":9, "heavy":5 },
     { "id":"spitter", "name":"Плювака", "hp":22,  "dmg":12, "speed":2.9, "radius":0.42, "reach":10,   "attack":0.8, "xp":3, "heavy":1 },
-    { "id":"boss",    "name":"Мер",     "hp":5200,"dmg":26, "speed":3.4, "radius":1.5,  "reach":3.2,  "attack":1.4, "xp":0, "heavy":60 }
+    { "id":"boss",    "name":"Мер",     "hp":32000,"dmg":26, "speed":3.4, "radius":1.5,  "reach":3.2,  "attack":1.4, "xp":0, "heavy":60 }
   ],
-  "boss": { "slamRadius":4.6, "chargeSpeed":15, "chargeTime":1.3, "chargeWarn":0.9, "summon":10, "ringCount":14, "ringSpeed":6, "pause":2.4 },
+  "boss": { "slamRadius":4.6, "chargeSpeed":15, "chargeTime":1.3, "chargeWarn":0.9, "summon":10, "ringCount":14, "ringSpeed":6, "pause":2.4, "ragePerMin":0.35 },
   "rarities": [
     { "name":"Звичайна",   "weight":70, "luck":0,   "mul":1.0 },
     { "name":"Рідкісна",   "weight":22, "luck":0.6, "mul":1.5 },
@@ -33,8 +33,8 @@
     { "id":"hp",     "stat":"MaxHp",    "add":15,   "name":"Міцні нерви",      "text":"+{0} здоров'я",                 "icon":"heart" },
     { "id":"regen",  "stat":"Regen",    "add":0.45, "name":"Гаряча кава",      "text":"+{0} здоров'я за секунду",      "icon":"cup" },
     { "id":"armor",  "stat":"Armor",    "add":3,    "name":"Щільний жилет",    "text":"+{0} захисту",                  "icon":"shield" },
-    { "id":"damage", "stat":"Damage",   "add":0.10, "name":"Сталева рука",     "text":"+{0}% шкоди всім",              "icon":"blade" },
-    { "id":"tempo",  "stat":"AtkSpeed", "add":0.08, "name":"Терміново!",       "text":"+{0}% швидкості атаки",         "icon":"clock" },
+    { "id":"damage", "stat":"Damage",   "add":0.12, "name":"Сталева рука",     "text":"+{0}% шкоди всім",              "icon":"blade" },
+    { "id":"tempo",  "stat":"AtkSpeed", "add":0.10, "name":"Терміново!",       "text":"+{0}% швидкості атаки",         "icon":"clock" },
     { "id":"crit",   "stat":"Crit",     "add":0.05, "name":"Гостре око",       "text":"+{0}% шанс криту",              "icon":"eye" },
     { "id":"critd",  "stat":"CritDmg",  "add":0.20, "name":"Холодний розрахунок","text":"+{0}% шкоди криту",            "icon":"star" },
     { "id":"speed",  "stat":"Speed",    "add":0.05, "name":"Зручні підбори",   "text":"+{0}% швидкості бігу",          "icon":"shoe" },

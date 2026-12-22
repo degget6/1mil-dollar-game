@@ -6,7 +6,9 @@ from mathutils import Vector, Matrix, Quaternion, Euler
 from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
-OUT = os.path.join(ROOT, 'Assets/Art/Characters')
+ASSETS = os.path.join(ROOT, 'Assets/Art/Characters')
+OUT = os.path.join(ROOT, 'Logs/shots/characters/staging')   # verify.py copies files that pass into ASSETS
+os.makedirs(OUT, exist_ok=True)
 SHOTS = os.path.join(ROOT, 'Logs/shots/characters')
 FPS = 30
 MATTE, GLOSS, GLOW = 1.0, 0.5, 0.0
@@ -274,7 +276,7 @@ class Rig:
         bpy.ops.object.mode_set(mode='OBJECT')
         s.rest = {k: np.array(ad.bones[k].matrix_local.to_3x3()) for k in s.b}; s.order = list(s.b)
         for pb in s.ob.pose.bones: pb.rotation_mode = 'QUATERNION'
-        s.clips = {}
+        s.clips = {}; s.bend = 55; s.wrist = 0
     def solve(s, P):
         """P: dict of channels, see clip(). Returns bone -> (local rot 3x3 in armature axes, D world, head pos)."""
         D = {}; pos = {}; loc = {}
@@ -309,14 +311,21 @@ class Rig:
             else:  # blade axis (thumb side) exact, knuckles follow the forearm
                 d0, t0 = s.grip[S]; dr = D['LowerArm_' + S] @ norm(s.b['Hand_' + S][0] - s.b['LowerArm_' + S][0])
                 if 'knuck_' + S in P: dr = dr + Dc @ V(*P['knuck_' + S])
-                put('Hand_' + S, world=frame(Dc @ V(*bl), dr) @ frame(t0, d0).T)
+                lo, D1 = 'LowerArm_' + S, D['LowerArm_' + S]; ax = norm(s.b['Hand_' + S][0] - s.b[lo][0])  # forearm axis at rest
+                q = Matrix(D1.T @ (frame(Dc @ V(*bl), dr) @ frame(t0, d0).T)).to_quaternion(); q = q if q.w >= 0 else -q
+                k = float(V(q.x, q.y, q.z) @ ax); tw = Quaternion((q.w, *(ax * k))).normalized(); sw = q @ tw.inverted()
+                if sw.w < 0: sw.negate()
+                a = 2 * math.acos(min(1, sw.w)); s.wrist = max(s.wrist, math.degrees(a)); lim = math.radians(s.bend)
+                if a > lim: sw = Quaternion(sw.axis, lim)      # wrists do not fold further than this
+                half = Quaternion(Vector(ax), 2 * math.atan2(k, q.w) * .6); D1 = D1 @ np.array(half.to_matrix()); put(lo, world=D1)
+                put('Hand_' + S, world=D1 @ np.array((half.inverted() @ sw @ tw).to_matrix()))
         for k in s.order:
             if k not in D: put(k, e(k))
         return loc, D, pos
     def clip(s, name, dur, fn, loop):
         """fn(t in 0..1) -> pose channels. Every frame is keyed; a loop repeats frame 0 at the end."""
         act = bpy.data.actions.new(name); act.use_fake_user = True
-        ad = s.ob.animation_data_create(); ad.action = act; n = round(dur * FPS); prev = {}
+        ad = s.ob.animation_data_create(); ad.action = act; n = round(dur * FPS); prev = {}; s.wrist = 0
         for i in range(n + 1):
             loc, _, _ = s.solve(P := fn(0.0 if loop and i == n else i / n))
             for k in s.order:
@@ -324,8 +333,18 @@ class Rig:
                 if k in prev and prev[k].dot(q) < 0: q.negate()
                 prev[k] = q; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=i)
                 if k == 'Hips': pb.location = r.T @ P.get('hips', V(0, 0, 0)); pb.keyframe_insert('location', frame=i)
-        act.frame_range  # evaluated so the range is stored
-        s.clips[name] = (act, n)
+        s.clips[name] = (act, n); print(f'  {name}: wrist asks for {s.wrist:.0f} deg')
+    def ground(s, body, skip=('Hand_', 'LowerArm_', 'Tail')):
+        """Lift every frame that sinks; let the end of Death settle on the ground. Arms and weapons do not count, they are reported."""
+        gi = {g.index for g in body.vertex_groups if g.name.startswith(skip)}; arm = np.array([any(g.group in gi and g.weight > .3 for g in v.groups) for v in body.data.vertices])
+        for name, (act, n) in s.clips.items():
+            off = []; low = []; pb = s.ob.pose.bones['Hips']
+            for i in range(n + 1):
+                s.show(name, i / n); e = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = e.to_mesh(); c = np.empty(len(m.vertices) * 3); m.vertices.foreach_get('co', c); e.to_mesh_clear(); z = c[2::3]
+                lo = z[~arm].min(); settle = float(sstep(.45, .7, i / n)) if name == 'Death' else 0; d = max(0, -lo) if lo < 0 else -lo * settle; off.append(d); low.append(z[arm].min() + d)
+            for i, d in enumerate(off):
+                s.show(name, i / n); pb.location = Vector(pb.location) + Vector(s.rest['Hips'].T @ V(0, 0, d)); pb.keyframe_insert('location', frame=i)
+            print(f'  {name}: lifted {min(off):+.3f}..{max(off):+.3f}, lowest arm/weapon point {min(low):+.3f} at frame {int(np.argmin(low))}/{n}')
     def show(s, name, fr):
         act, n = s.clips[name]; s.ob.animation_data.action = act
         if not s.ob.animation_data.action_slot: s.ob.animation_data.action_slot = act.slots[0]

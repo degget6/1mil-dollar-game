@@ -75,8 +75,11 @@ def joints(hip, knee, ankle, toe, sh, el, wr, hips, spine, chest, neck, head, to
 
 def make_rig(J):
     r = Rig(J); r.pole = {'LowerLeg_L': V(0, -1, 0), 'LowerLeg_R': V(0, -1, 0), 'LowerArm_L': V(0, 1, 0), 'LowerArm_R': V(0, 1, 0)}; r.grip = {}
-    for S in 'LR': d, t, p = hand_axes(J, S); r.grip[S] = (d, t)
+    for S in 'LR': d, t, p = hand_axes(J, S); r.grip[S] = (d, t if S == 'L' else t * math.cos(TILT) + d * math.sin(TILT))
     return r
+TILT = math.radians(28)   # a hilt lies diagonally across the palm
+def tilt(part):
+    c, s, o = math.cos(TILT), math.sin(TILT), V(.078, 0, .034); q = part.v - o; part.v = np.c_[q[:, 0] * c + q[:, 1] * s, q[:, 1] * c - q[:, 0] * s, q[:, 2]] + o; return part
 def hand_axes(J, S):
     """d: wrist to knuckles, t: thumb side (forward at rest), p: where the palm looks (towards the body)."""
     d = norm(V(*J['Hand_' + S][1]) - V(*J['Hand_' + S][0])); t = V(0, -1, 0); t = norm(t - d * (d @ t)); p = np.cross(d, t)
@@ -90,13 +93,13 @@ FINGERS = {'index': (.030, .070, .0092), 'middle': (.0105, .078, .0096), 'ring':
 def finger_path(name, pose, curl=1.0):
     t, L, r = FINGERS[name]
     if pose == 'grip':  # wraps a hilt lying along t at d=.078, p=.034
-        R = .0275; return [(.078 + R * math.sin(a) * 1.05, t * .93, .034 - R * math.cos(a)) for a in np.radians([-8, 35, 80, 125, 170, 215, 245])], r
+        R = .0275; return [(.078 + t * math.tan(TILT) * .9 + R * math.sin(a) * 1.05, t * .93, .034 - R * math.cos(a)) for a in np.radians([-8, 35, 80, 125, 170, 215, 245])], r
     P = [(.078, t, .002)]; ang = math.radians(8 + (6 if name == 'pinky' else 0)); spread = t * 1.0
     for seg, bend in ((.10, 0), (.40, 22 * curl), (.28, 34 * curl), (.22, 26 * curl)):
         ang += math.radians(bend); q = P[-1]; P.append((q[0] + L * 1.12 * seg * math.cos(ang), q[1] + spread * seg * .35, q[2] + L * 1.12 * seg * math.sin(ang)))
     return P, r
 def thumb_path(pose):
-    if pose == 'grip': return [(.018, .024, .010), (.040, .044, .026), (.064, .047, .050), (.086, .036, .066), (.098, .022, .068)], .0108
+    if pose == 'grip': return [(.018, .024, .010), (.042, .046, .024), (.070, .050, .050), (.096, .040, .067), (.112, .026, .068)], .0108
     return [(.015, .022, .008), (.036, .044, .020), (.058, .056, .030), (.078, .060, .036)], .0108
 def palm(zone, n=16, m=8, fat=1.0):
     return tube([(-.022, 0, 0, .0235 * fat, .0185 * fat), (.004, 0, .001, .026 * fat, .019 * fat), (.035, .003, .002, .0375, .0185 * fat), (.065, .001, .001, .041, .0165 * fat), (.086, .001, .000, .0395, .0125 * fat)], n, m, zone, side=(0, 1, 0), exp=2.5)

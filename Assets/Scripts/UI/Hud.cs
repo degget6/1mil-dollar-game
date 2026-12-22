@@ -120,6 +120,7 @@ namespace Night
         {
             bool win = S.Phase == Phase.Won; float best = PlayerPrefs.GetFloat("best", 0); bool record = S.Time > best; endTitle.text = win ? "Місто врятовано!" : "Зміну закінчено"; endTitle.color = win ? Pal.Yellow : Pal.Danger;
             endText.text = (win ? "Мер більше не прокинеться" : S.BossCame ? "Мер виявився сильнішим" : "Зомбі тебе наздогнали") + "\n\nЧас  <b>" + Clock(S.Time) + "</b>" + (record ? "  <color=#ffc65a>рекорд</color>" : "") + "\nУбито зомбі  <b>" + S.Kills + "</b>\nРівень  <b>" + S.Level + "</b>\nДоставок  <b>" + S.Deliveries + "</b>\nВузлів меча  <b>" + (S.Nodes.Count - 1) + "</b>";
+            if (g.Testing) return; // bot runs must not touch the player's records
             if (record) PlayerPrefs.SetFloat("best", S.Time); if (win) PlayerPrefs.SetInt("wins", PlayerPrefs.GetInt("wins", 0) + 1); PlayerPrefs.Save();
         }
         public static string Clock(float t) => (int)(t / 60) + ":" + ((int)t % 60).ToString("00");

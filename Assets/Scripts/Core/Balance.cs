@@ -12,12 +12,12 @@ namespace Night
         [Serializable] public class Sword { public float damage, cooldown, range, arc, knock, thirdMul, hitDelay; }
         [Serializable] public class Run
         {
-            public float length, xpBase, xpPow, xpMul, hpPerMin, dmgPerMin, hordeTime, championHp, questFirst, questPause, questTime, healChance, healAmount, magnetChance;
+            public float length, xpBase, xpPow, xpMul, hpPerMin, dmgPerMin, speedPerMin, dmgPerLevel, hordeTime, championHp, questFirst, questPause, questTime, healChance, healAmount, magnetChance;
             public int forgeEvery, maxAlive, championXp; public float[] hordes, champions;
         }
         [Serializable] public class Wave { public float t, alive, rate; public float[] mix; }
         [Serializable] public class Enemy { public string id, name; public float hp, dmg, speed, radius, reach, attack, heavy; public int xp; }
-        [Serializable] public class Boss { public float slamRadius, chargeSpeed, chargeTime, chargeWarn, ringSpeed, pause; public int summon, ringCount; }
+        [Serializable] public class Boss { public float slamRadius, chargeSpeed, chargeTime, chargeWarn, ringSpeed, pause, ragePerMin; public int summon, ringCount; }
         [Serializable] public class Rarity { public string name; public float weight, luck, mul; }
         [Serializable] public class StatCard { public string id, stat, name, text, icon; public float add; [NonSerialized] public Stat S; }
         [Serializable] public class Skill { public string id, name, icon, text; public float[] damage, radius, cooldown; public int[] count; }

@@ -6,7 +6,7 @@ namespace Night
     public class Bot
     {
         readonly Sim s; readonly int skill; Rng rng; float think; Input2 last; float noise;
-        static readonly float[] React = { 0.42f, 0.24f, 0.12f }, Noise = { 0.9f, 0.45f, 0.15f }, DashAt = { 6f, 3.6f, 2.6f };
+        static readonly float[] React = { 0.42f, 0.24f, 0.12f }, Noise = { 1.3f, 0.5f, 0.2f }, DashAt = { 6f, 3.6f, 2.6f };
         public Bot(Sim sim, int skill, int seed) { s = sim; this.skill = skill; rng = new Rng(seed * 31 + 7); }
 
         public Input2 Step(float dt)
@@ -40,13 +40,13 @@ namespace Night
             float t = 0;
             for (int i = 0; i < s.EN; i++)
             {
-                ref var e = ref s.E[i]; float d = (e.Pos + e.Vel * 0.3f - p).magnitude - e.Radius; if (d > 6) continue;
+                ref var e = ref s.E[i]; float d = (e.Pos + e.Vel * 0.3f - p).magnitude - e.Radius; if (d > 6) continue; if (skill == 0 && d > 2.2f && Vector2.Dot(e.Pos - s.Pos, last.Move) < 0) continue; // a beginner forgets what is behind
                 float w = s.B.enemies[e.Type].dmg / 8f; if (e.Type == 3) w *= 0.3f;
-                if (d < 1.3f) t += w * (1.9f - d) * 1.6f; else t += w * 0.35f / d; // sword reach is comfortable, touching is not
+                if (d < 1.3f) t += w * (1.9f - d) * 1.6f; else t += w * (skill == 0 ? 0.2f : 0.11f) / d; // sword reach is comfortable, touching is not
             }
             if (skill == 0 && t < 3) t *= 0.55f;
             int ring = 0; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - p).magnitude - s.E[i].Radius; if (d > 1.2f && d < s.Range) ring++; }
-            t -= Mathf.Min(ring, 6) * 0.35f;
+            t -= Mathf.Min(ring, 6) * (0.3f + 0.12f * skill);
             foreach (var w in s.Warns)
                 if (w.Kind == 0) { if ((w.Pos - p).magnitude < w.R + 0.4f) t += 3 + skill * 3; }
                 else { Vector2 o = p - w.Pos; float a = Vector2.Dot(o, w.Dir); if (a > 0 && a < 20 && Mathf.Abs(o.x * w.Dir.y - o.y * w.Dir.x) < w.R + 0.6f) t += 3 + skill * 3; }

@@ -68,7 +68,7 @@ Shader "Night/Fx"
                     a = rim * 0.9 + 0.16 + 0.35 * step(0.5, ar) + 0.3 * step(u.y, k.x); a *= 0.8; return half4(c.rgb * a, a * c.a);
                 }
                 // 5 shock ring
-                float w2 = 0.22 * (1 - k.x) + 0.01; float rr = lerp(0.15, 0.98, 1 - (1 - k.x) * (1 - k.x));
+                float w2 = 0.11 * (1 - k.x) + 0.01; float rr = lerp(0.15, 0.98, 1 - (1 - k.x) * (1 - k.x));
                 a = smoothstep(w2, 0, abs(r - rr)) * (1 - k.x) * (0.5 + NNoise(float2(atan2(q.y, q.x) * 9, k.z)));
                 return half4(c.rgb * a, a * c.a);
             }
