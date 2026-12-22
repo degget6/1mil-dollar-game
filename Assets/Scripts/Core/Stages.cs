@@ -10,7 +10,7 @@ namespace Night
     {
         public int Stage { get; private set; } public Balance.Level Lv { get; private set; } public Balance.Enemy[] Foes { get; private set; } public Balance.Boss Chief { get; private set; }
         public float Total, StageT; public bool BossDead, DoorOpen; public Vector2 DoorPos; float endlessT, doorT;
-        public float Minute => Lv.minute + Time / 60f; // how hard the night is by now
+        public float Minute => Lv.minute + Time / 60f + Lv.rush * Time * Time / 3600f; // how hard the night is by now; rush makes the endless level end
         public bool LastStage => Stage >= B.levels.Length - 1;
 
         void Enter(CityMap m, int stage, Flow flow)

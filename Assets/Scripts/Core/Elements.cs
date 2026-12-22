@@ -27,7 +27,7 @@ namespace Night
             ref Enemy e = ref E[i]; if (e.Hp <= 0 || !Has("f1")) return; if (e.Burn <= 0) Emit(Ev.Ignite, e.Pos);
             e.Burn = Mathf.Max(e.Burn, Has("f2") ? B.magic.burnTime * 1.7f : B.magic.burnTime);
         }
-        void StunIt(int i, float t) { ref Enemy e = ref E[i]; if (e.Type == 4) t *= 0.15f; else if (e.Champion) t *= 0.4f; if (t > e.Stun) e.Stun = t; if (e.Type != 4) e.Atk = 0; }
+        void StunIt(int i, float t) { ref Enemy e = ref E[i]; if (e.Firm > 0) return; if (e.Type == 4) t *= 0.15f; else if (e.Champion) t *= 0.4f; e.Stun = t; e.Firm = t + B.magic.firm; if (e.Type != 4) e.Atk = 0; } // without the pause a quick sword keeps the whole crowd asleep for ever
         void Chain(int cur, int jumps, float dmg, Vector2 from, bool stun)
         {
             if (inChain) return; inChain = true; int guard = nextId++; Vector2 last = from; if (Has("l2")) jumps += 2;
@@ -52,7 +52,7 @@ namespace Night
             foreach (int i in Around(to, r))
             {
                 ref Enemy e = ref E[i]; if (e.Type == 4) continue; Vector2 o = to - e.Pos; float d = o.magnitude; e.Push = o / Mathf.Max(d, 0.1f) * Mathf.Min(d * 4.5f, 17) / (e.Champion || e.Type == 2 ? 1.8f : 1);
-                if (Has("m8")) { StunIt(i, 1.1f); if (!e.Champion) e.Lift = 1.1f; }
+                if (Has("m8") && e.Firm <= 0) { StunIt(i, 1.1f); if (!e.Champion) e.Lift = 1.1f; }
             }
             if (Has("x3")) for (int k = 0; k < 3; k++) { int c = Nearest(to, r * 0.7f, -1); if (c >= 0) Chain(c, 3, ElementDmg * 0.9f, E[c].Pos + Dir(k * 120) * 0.5f, true); }
         }
@@ -122,13 +122,13 @@ namespace Night
 
         void Elements(float dt)
         {
-            burstBudget = 3; coinBudget = Mathf.Min(coinBudget + (B.magic.coinsPerMin + B.magic.coinsPerStage * Stage) * dt / 60, 8); SlowT -= dt; EclipseOn -= dt; TimeCool -= dt; RodT -= dt; ShadowT -= dt; burning = 0;
+            burstBudget = 3; foodBudget = Mathf.Min(foodBudget + B.run.foodPerMin * (Has("f10") ? 1.8f : 1) * (1 + this[Stat.Luck] * 0.5f) * dt / 60, 4); float drink = Mathf.Min(leechAcc, B.run.leechMax * dt); leechAcc -= drink; Heal(drink); coinBudget = Mathf.Min(coinBudget + (B.magic.coinsPerMin + B.magic.coinsPerStage * Stage) * dt / 60, 8); SlowT -= dt; EclipseOn -= dt; TimeCool -= dt; RodT -= dt; ShadowT -= dt; burning = 0;
             for (int i = 0, n = fallen.Count; i < n; i++) ElementKill(fallen[i]); fallen.Clear();
             // burning
             burnClock += dt; bool tick = burnClock >= 0.5f; if (tick) burnClock = 0;
             for (int i = 0; i < EN; i++)
             {
-                ref Enemy e = ref E[i]; e.Stun -= dt; e.Lift = Mathf.Max(0, e.Lift - dt); if (e.Burn <= 0) continue; burning++; e.Burn -= dt;
+                ref Enemy e = ref E[i]; e.Stun -= dt; e.Firm -= dt; e.Lift = Mathf.Max(0, e.Lift - dt); if (e.Burn <= 0) continue; burning++; e.Burn -= dt;
                 if (tick) Damage(i, ElementDmg * B.magic.burn * (Has("f2") ? 1.5f : 1) * (e.Type == 4 ? 1 : 1 + 0.004f * e.MaxHp / Mathf.Max(1, HpMul)), default, false, false);
             }
             fireClock += dt; bool ftick = fireClock >= 0.25f; if (ftick) fireClock = 0;
@@ -154,7 +154,7 @@ namespace Night
             // The crowd grows a hundred times during the night, so coins come by a budget per minute, not by the number of the dead.
             if (coinBudget >= 1 && Rng.F() < B.magic.coinChance * Foes[e.Type].coins) { coinBudget--; Gems.Add(new Gem { Pos = e.Pos - Vector2.right * 0.5f, Kind = 3, Xp = 1 }); }
         }
-        float coinBudget = 3;
+        float coinBudget = 3, foodBudget = 2, sweepAt;
         float payAcc; public void Pay(int c) { payAcc += c * this[Stat.CoinGain]; int w = (int)payAcc; payAcc -= w; Coins += w; CoinsEarned += w; }
         public int Price(Balance.Node n) => Mathf.RoundToInt(n.price * (1 + B.magic.priceStep * Bought));
         // A shop sells its own element, and a mix is sold in both of its shops.
@@ -180,8 +180,9 @@ namespace Night
         // The keeper sweeps the crowd away from the door, so leaving is never a trap.
         public void LeaveShop()
         {
-            if (Phase != Phase.Shop) return; Rehash(); Phase = Phase.Running; ShopIndex = -1; SafeT = Mathf.Max(SafeT, 1.5f); Emit(Ev.ShopOut, Pos, 7);
-            foreach (int i in Around(Pos, 7)) { E[i].Push = (E[i].Pos - Pos).normalized * 14; StunIt(i, 1); } NextChoice();
+            if (Phase != Phase.Shop) return; Rehash(); Phase = Phase.Running; ShopIndex = -1; bool sweep = Total >= sweepAt; SafeT = Mathf.Max(SafeT, sweep ? 1.5f : 0.4f); Emit(Ev.ShopOut, Pos, sweep ? 7 : 0);
+            if (sweep) { sweepAt = Total + 20;
+            foreach (int i in Around(Pos, 7)) { E[i].Push = (E[i].Pos - Pos).normalized * 14; StunIt(i, 1); } } NextChoice(); // not twice in 20 seconds: the door must not be a shield
         }
     }
 }

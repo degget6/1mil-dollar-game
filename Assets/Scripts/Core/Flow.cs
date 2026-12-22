@@ -12,6 +12,7 @@ namespace Night
         public readonly bool[] Walk;
         public readonly int[] Dist;     // 5 per straight metre, 7 per diagonal
         public readonly int[] Visited; public int VisitedCount;
+        readonly byte[] links; readonly int[] step = new int[8]; // open neighbours of a cell, one bit each, and where they are
         readonly int[] queue; readonly bool[] queued;
         static readonly int[] DX = { 1, -1, 0, 0, 1, 1, -1, -1 }, DZ = { 0, 0, 1, -1, 1, -1, 1, -1 };
 
@@ -21,6 +22,14 @@ namespace Night
             Walk = new bool[W * H]; Dist = new int[W * H]; Visited = new int[W * H]; queue = new int[W * H]; queued = new bool[W * H];
             for (int j = 0; j < H; j++)
                 for (int i = 0; i < W; i++) { var p = Center(j * W + i); Walk[j * W + i] = !m.Resolve(ref p, 0.45f); Dist[j * W + i] = Far; }
+            links = new byte[W * H]; for (int k = 0; k < 8; k++) step[k] = DZ[k] * W + DX[k];
+            for (int c = 0; c < links.Length; c++)
+                for (int k = 0; k < 8 && Walk[c]; k++)
+                {
+                    int ci = c % W, cj = c / W, i = ci + DX[k], j = cj + DZ[k]; if (i < 0 || j < 0 || i >= W || j >= H || !Walk[j * W + i]) continue;
+                    if (k > 3 && (!Walk[cj * W + i] || !Walk[j * W + ci])) continue; // no cutting corners
+                    links[c] |= (byte)(1 << k);
+                }
         }
 
         public Vector2 Center(int c) => new Vector2(map.Origin.x + c % W + 0.5f, map.Origin.y + c / W + 0.5f);
@@ -44,7 +53,7 @@ namespace Night
             return -1;
         }
 
-        public void Build(Vector2 from)
+        public void Build(Vector2 from, int reach = Reach)
         {
             for (int k = 0; k < VisitedCount; k++) Dist[Visited[k]] = Far;
             VisitedCount = 0;
@@ -53,19 +62,14 @@ namespace Night
             Dist[s] = 0; Visited[VisitedCount++] = s; queue[tail++] = s; queued[s] = true;
             while (head != tail)
             {
-                int c = queue[head]; head = (head + 1) % n; queued[c] = false;
-                int ci = c % W, cj = c / W, d0 = Dist[c];
+                int c = queue[head]; if (++head == n) head = 0; queued[c] = false; int d0 = Dist[c], open = links[c];
                 for (int k = 0; k < 8; k++)
                 {
-                    int i = ci + DX[k], j = cj + DZ[k];
-                    if (i < 0 || j < 0 || i >= W || j >= H || i - si > Reach || si - i > Reach || j - sj > Reach || sj - j > Reach) continue;
-                    int o = j * W + i; if (!Walk[o]) continue;
-                    if (k > 3 && (!Walk[cj * W + i] || !Walk[j * W + ci])) continue; // no cutting corners
-                    int d = d0 + (k > 3 ? 7 : 5);
-                    if (d >= Dist[o]) continue;
+                    if ((open >> k & 1) == 0) continue; int o = c + step[k], d = d0 + (k > 3 ? 7 : 5); if (d >= Dist[o]) continue;
+                    int i = o % W - si, j = o / W - sj; if (i > reach || i < -reach || j > reach || j < -reach) continue;
                     if (Dist[o] == Far) Visited[VisitedCount++] = o;
                     Dist[o] = d;
-                    if (!queued[o]) { queued[o] = true; queue[tail] = o; tail = (tail + 1) % n; }
+                    if (!queued[o]) { queued[o] = true; queue[tail] = o; if (++tail == n) tail = 0; }
                 }
             }
         }

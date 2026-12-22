@@ -16,7 +16,7 @@ namespace Night
         public float Atk;      // > 0 while an attack plays, counts seconds
         public bool Struck;    // the attack already landed
         public float Cool, Flash, Anim, OrbitT, See; public bool Sees, Champion;
-        public float Burn, Stun, Lift; // seconds left
+        public float Burn, Stun, Lift, Firm; // seconds left; Firm: just woke up, cannot be stunned again yet
         public int Mode; public float ModeT; public Vector2 Aim; // boss
     }
     public enum Shot { Wave, Moon, Bullet, Scooter, Spit, Ring, Ball, FireWave }
@@ -315,15 +315,15 @@ namespace Night
         {
             var e = E[i]; bool lost = e.Hp < -900; E[i] = E[--EN]; if (BossIndex == EN) BossIndex = i;
             if (lost) return;
-            Kills++; if (this[Stat.Leech] > 0 && (leechAcc += this[Stat.Leech]) >= 1) { int w = (int)leechAcc; leechAcc -= w; Heal(w); } Emit(Ev.Kill, e.Pos, e.Yaw, e.Type, new Vector2(e.Scale, e.Champion ? 1 : 0));
+            Kills++; leechAcc = Mathf.Min(leechAcc + this[Stat.Leech], B.run.leechMax); Emit(Ev.Kill, e.Pos, e.Yaw, e.Type, new Vector2(e.Scale, e.Champion ? 1 : 0));
             if (e.Burn > 0 || e.Stun > 0) fallen.Add(e);
             if (e.Type == 4) { BossIndex = -1; BossHp = 0; BossDead = true; Pay(B.magic.bossCoins); Emit(Ev.Win, Pos); if (!Lv.endless) OpenDoor(); return; }
             int xp = e.Champion ? B.run.championXp : Foes[e.Type].xp;
             if (Gems.Count < 350) Gems.Add(new Gem { Pos = e.Pos, Xp = xp });
             else { int k = Rng.Int(Gems.Count); var g = Gems[k]; if (g.Kind == 0) { g.Xp += xp; Gems[k] = g; } }
             DropCoins(e);
-            float r = Rng.F(); if (Hp < this[Stat.MaxHp] * 0.35f) r /= B.run.healLuck; r /= (1 + this[Stat.Luck]) * (1 + B.run.healEarly * Mathf.Clamp01(1 - Time / 240)); // food turns up more often for the lucky, for a hero in trouble and in the first minutes
-            if (e.Burn > 0 && Has("f10")) r /= 3; if (r < B.run.healChance) Gems.Add(new Gem { Pos = e.Pos + Vector2.right * 0.6f, Kind = 1 });
+            float r = Rng.F(); if (Hp < this[Stat.MaxHp] * 0.35f) r /= B.run.healLuck; r /= (1 + this[Stat.Luck]) * (1 + B.run.healEarly * Mathf.Clamp01(1 - Total / 240)); // food turns up more often for the lucky, for a hero in trouble and in the first minutes
+            if (e.Burn > 0 && Has("f10")) r /= 3; if (r < B.run.healChance) { if (foodBudget >= 1) { foodBudget--; Gems.Add(new Gem { Pos = e.Pos + Vector2.right * 0.6f, Kind = 1 }); } } // by a budget, like coins
             else if (r < B.run.healChance + B.run.magnetChance) Gems.Add(new Gem { Pos = e.Pos + Vector2.right * 0.6f, Kind = 2 });
         }
 

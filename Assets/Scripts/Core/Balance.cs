@@ -12,7 +12,7 @@ namespace Night
         [Serializable] public class Sword { public float damage, cooldown, range, arc, knock, thirdMul, hitDelay; }
         [Serializable] public class Run
         {
-            public float xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, magnetChance, carryCrowd, carryRate;
+            public float xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, foodPerMin, leechMax, magnetChance, carryCrowd, carryRate;
             public int maxAlive, championXp;
         }
         [Serializable] public class Wave { public float t, alive, rate; public float[] mix; }
@@ -23,9 +23,9 @@ namespace Night
         [Serializable] public class Skill { public string id, name, icon, text; public float[] damage, radius, cooldown; public int[] count; }
         [Serializable] public class Node { public string id, name, text, stat, stat2, special; public string[] need; public int branch, price; public float x, y, add, add2; public bool big; }
 
-        [Serializable] public class Magic { public float burnTime, burn, stun, chain, coinChance, coinsPerMin, coinsPerStage, priceStep, swordStep; public int championCoins, questCoins, bossCoins; }
+        [Serializable] public class Magic { public float burnTime, burn, stun, firm, chain, coinChance, coinsPerMin, coinsPerStage, priceStep, swordStep; public int championCoins, questCoins, bossCoins; }
         [Serializable] public class Reward { public string id, name, text, stat, stat2; public float add, add2; public int coins; }
-        [Serializable] public class Level { public string id, name, goal; public float length, minute, waveFrom; public bool endless; public float[] hordes, champions; public Enemy[] enemies; public Boss boss; }
+        [Serializable] public class Level { public string id, name, goal; public float length, minute, waveFrom, rush; public bool endless; public float[] hordes, champions; public Enemy[] enemies; public Boss boss; }
 
         public Magic magic; public Reward[] rewards; public Level[] levels;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Enemy[] enemies; public Boss boss;
