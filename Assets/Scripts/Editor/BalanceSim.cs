@@ -44,6 +44,18 @@ namespace Night.EditorTools
             catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
         }
 
+        // Compare variants: every json in Logs/try is played, one short line per skill, nothing is saved
+        public static void Try()
+        {
+            int runs = 20; var map = Map();
+            foreach (var f in Directory.GetFiles("Logs/try", "*.json").OrderBy(x => x)) for (int k = 0; k < 3; k++)
+            {
+                string json = File.ReadAllText(f); int skill = k; var res = new R[runs]; Parallel.For(0, runs, () => (Balance.Parse(json), new Flow(map)), (i, _, loc) => { res[i] = Play(loc.Item1, map, loc.Item2, skill, 1000 * skill + i); return loc; }, _ => { });
+                var t = res.Select(r => r.Time).OrderBy(x => x).ToArray(); Debug.Log($"NIGHT {Path.GetFileNameWithoutExtension(f)} skill {k} wins {res.Count(r => r.Won) * 100 / runs}% boss {res.Count(r => r.Boss) * 100 / runs}% deaths at " + string.Join(" ", res.Where(r => !r.Won).Where((_, n) => n % 2 == 0).Select(r => (r.Time / 60).ToString("0.0")).OrderBy(x => float.Parse(x))) + $" | level {res.Average(r => r.Level):0} fight {res.Where(r => r.Won).Select(r => r.BossTime).DefaultIfEmpty(0).Average():0} s");
+            }
+            EditorApplication.Exit(0);
+        }
+
         static R Play(Balance b, CityMap map, Flow flow, int skill, int seed)
         {
             var s = new Sim(b, map, seed, flow); var bot = new Bot(s, skill, seed); var r = new R(); const float dt = 1 / 30f;

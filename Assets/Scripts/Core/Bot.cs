@@ -21,13 +21,15 @@ namespace Night
             if (s.BossIndex < 0 && s.QuestStage == 0) { int near = -1; float bd = 26; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - s.Pos).magnitude; if (d < bd) { bd = d; near = i; } } if (near >= 0 && (bd > s.Range || goal == default) && Threat(s.Pos) < 3) { goal = goal.normalized * 0.7f + (s.E[near].Pos - s.Pos).normalized; gw = 1.1f; } }
             goal = goal.sqrMagnitude > 0 ? goal.normalized : default;
             bool rash = skill == 0 && rng.F() < 0.3f; // a beginner often runs for a crystal without looking
+            int crowd = 0; for (int i = 0; i < s.EN; i++) if ((s.E[i].Pos - s.Pos).sqrMagnitude < 100) crowd++;
             float best = -1e9f, here = 0; Vector2 pick = default; noise = Noise[skill];
             for (int k = 0; k <= 12; k++)
             {
                 Vector2 d = k == 12 ? default : new Vector2(Mathf.Sin(k * Mathf.PI / 6), Mathf.Cos(k * Mathf.PI / 6));
                 float threat = Threat(s.Pos + d * 1.6f) + 0.7f * Threat(s.Pos + d * 3.6f); if (k == 12) { here = threat; threat += 0.4f; }
                 if (rash) threat *= 0.2f;
-                if (d != default) { float w = s.Map.Ray(s.Pos, d, 5, CityMap.Blocked); if (w < 1.2f) threat += 6; else if (w < 5) threat += (5 - w) * (skill == 0 ? 0.15f : 0.4f); }
+                if (d != default) { float see = skill == 0 ? 5 : 11, w = s.Map.Ray(s.Pos, d, see, CityMap.Blocked); if (w < 1.2f) threat += 6; else if (w < 5) threat += (5 - w) * (skill == 0 ? 0.15f : 0.4f);
+                    if (skill > 0) { threat += 0.55f * Threat(s.Pos + d * Mathf.Min(7, Mathf.Max(0, w - 0.6f))); if (crowd > 14) threat += (see - w) * 0.22f * skill; } } // in a crowd a practised player keeps to open streets
                 float v = -threat + Vector2.Dot(d, goal) * gw + Vector2.Dot(d, last.Move) * 0.35f + rng.Range(-noise, noise);
                 if (v > best) { best = v; pick = d; }
             }
@@ -43,7 +45,7 @@ namespace Night
             for (int i = 0; i < s.EN; i++)
             {
                 ref var e = ref s.E[i]; float d = (e.Pos + e.Vel * 0.3f - p).magnitude - e.Radius; if (d > 6) continue; if (skill == 0 && d > 2.2f && Vector2.Dot(e.Pos - s.Pos, last.Move) < 0) continue; // a beginner forgets what is behind
-                float w = s.B.enemies[e.Type].dmg / 8f; if (e.Type == 3) w *= 0.3f;
+                float w = s.B.enemies[e.Type].dmg / 8f; if (e.Type == 3) w *= 0.3f; if (e.Champion) w *= 1 + 0.4f * skill;
                 if (d < 1.3f) t += w * (1.9f - d) * 1.6f; else t += w * (skill == 0 ? 0.2f : 0.11f) / d; // sword reach is comfortable, touching is not
             }
             if (skill == 0 && t < 3) t *= 0.55f;

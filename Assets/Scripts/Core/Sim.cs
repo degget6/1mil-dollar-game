@@ -124,7 +124,7 @@ namespace Night
         void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
 
         // ---------- enemies ----------
-        public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Time / 60f, 1.15f);
+        public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Time / 60f, B.run.hpPow);
         public float SpeedMul => 1 + B.run.speedPerMin * Time / 60f;
         public float DmgMul => 1 + B.run.dmgPerMin * Time / 60f;
 
@@ -207,7 +207,7 @@ namespace Night
                     e.Atk += dt;
                     if (!e.Struck && e.Atk >= d.attack * 0.5f)
                     {
-                        e.Struck = true; float dmg = d.dmg * DmgMul * (e.Champion ? 1.6f : 1);
+                        e.Struck = true; float dmg = d.dmg * DmgMul * (e.Champion ? B.run.championDmg : 1);
                         if (e.Type == 3)
                         {
                             Vector2 at = Pos + Vel * 0.35f; Map.Resolve(ref at, 0.2f);
