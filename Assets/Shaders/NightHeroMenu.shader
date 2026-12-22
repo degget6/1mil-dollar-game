@@ -61,29 +61,30 @@ Shader "Night/HeroMenu"
                 if (_Mode > 3.5) return half4(_Tint.rgb * (0.6 + 0.8 * saturate(dot(ng, kl))) + _HRimCol.rgb * 0.02, 1);
                 if (_Mode > 2.5) // eyes: soft ball, clear cornea with the lamp and the sky in it
                 {
-                    float ao = i.col.r, sh = lerp(0.45, 1, i.col.a); float d = saturate(dot(ng, kl) * 0.5 + 0.5); float3 c = tex.rgb * (_HKeyCol.rgb * d * sh * 0.62 + _HFillCol.rgb * saturate(dot(ng, fl) * 0.5 + 0.5) + _HSky.rgb * 0.6) * lerp(0.35, 1, ao);
-                    float3 up = float3(0, 1, 0), sd = normalize(cross(up, v)); float3 r = reflect(-v, ng); float2 w = float2(dot(r, normalize(cross(up, kl))), r.y - kl.y * 0.86); float lamp = smoothstep(0.15, 0.10, abs(w.x)) * smoothstep(0.20, 0.14, abs(w.y)) * step(0, dot(r, kl));
-                    c += _HKeyCol.rgb * lamp * 0.85 + _HRimCol.rgb * smoothstep(0.955, 0.985, dot(r, normalize(fl * float3(1, 0.4, 1) - up * 0.2))) * 0.10; return half4(c, 1);
+                    float ao = i.col.r, sh = lerp(0.45, 1, i.col.a); float3 el = normalize(kl + v * 0.7); /* pulled to the viewer, so the lamp sits on the iris */ float d = saturate(dot(ng, kl) * 0.5 + 0.5); float3 c = tex.rgb * (_HKeyCol.rgb * d * sh * 0.62 + _HFillCol.rgb * saturate(dot(ng, fl) * 0.5 + 0.5) + _HSky.rgb * 0.6) * lerp(0.35, 1, ao);
+                    float3 up = float3(0, 1, 0), sd = normalize(cross(up, v)); float3 r = reflect(-v, ng); float2 w = float2(dot(r, normalize(cross(up, el))), r.y - el.y - 0.05); float lamp = smoothstep(0.20, 0.14, abs(w.x)) * smoothstep(0.26, 0.19, abs(w.y)) * step(0, dot(r, kl));
+                    c += _HKeyCol.rgb * lamp * 1.25 + _HRimCol.rgb * smoothstep(0.955, 0.985, dot(r, normalize(fl * float3(1, 0.4, 1) - up * 0.2))) * 0.10; return half4(c, 1);
                 }
                 if (_Mode > 1.5) // hair: two silky bands that slide along the strands
                 {
                     float a = tex.a; clip(a - 0.18); float ao = i.col.r, sh = lerp(0.25, 1, smoothstep(0.1, 0.8, i.col.a)); float s = tex.r - 0.32 + (i.col.g - 0.5) * 0.18; float3 st = normalize(bn);
-                    float3 t1 = normalize(st + ng * (0.10 + s * 0.30)), t2 = normalize(st + ng * (-0.12 + s * 0.40)); float3 alb = lerp(float3(0.0040, 0.0032, 0.0066), float3(0.017, 0.015, 0.027), saturate(tex.r * 1.2)) * (0.75 + 0.5 * i.col.g);
+                    float3 t1 = normalize(st + ng * (0.10 + s * 0.30)), t2 = normalize(st + ng * (-0.12 + s * 0.40)); float3 alb = lerp(float3(0.0032, 0.0028, 0.0044), float3(0.0115, 0.0105, 0.0165), saturate(tex.r * 1.2)) * (0.75 + 0.5 * i.col.g);
                     float3 hk = normalize(kl + v), hr = normalize(rl + v), hf = normalize(fl + v); 
                     #define KK(t,h,p) pow(saturate(sqrt(saturate(1 - dot(t, h) * dot(t, h)))), p)
                     float nk = saturate(dot(ng, kl) * 0.75 + 0.25), nr = saturate(dot(ng, rl) * 0.7 + 0.3); float3 c = alb * (_HKeyCol.rgb * nk * sh + _HSky.rgb * 2 + _HFillCol.rgb * saturate(dot(ng, fl) * 0.5 + 0.5)) * lerp(0.5, 1, ao);
-                    float3 cool = float3(0.36, 0.42, 0.66); c += _HKeyCol.rgb * cool * (KK(t1, hk, 220) * 0.26 + KK(t2, hk, 60) * 0.035) * nk * sh * ao * (0.45 + tex.r * 1.5);
-                    c += _HRimCol.rgb * (KK(t1, hr, 60) * 0.20 + 0.10 * pow(1 - saturate(dot(ng, v)), 3)) * nr * (0.4 + tex.r) + _HFillCol.rgb * cool * KK(t2, hf, 70) * 0.22 * ao * (0.4 + tex.r);
+                    float3 cool = float3(0.36, 0.42, 0.66); c += _HKeyCol.rgb * cool * (KK(t1, hk, 220) * 0.21 + KK(t2, hk, 60) * 0.018) * nk * sh * ao * (0.45 + tex.r * 1.5);
+                    float3 rc = lerp(_HRimCol.rgb, Lum(_HRimCol.rgb) * float3(0.62, 0.74, 1.15), 0.75); /* an orange rim turns black hair brown */ c += rc * (KK(t1, hr, 60) * 0.06 + 0.06 * pow(1 - saturate(dot(ng, v)), 3)) * nr * (0.4 + tex.r) + _HFillCol.rgb * cool * KK(t2, hf, 70) * 0.15 * ao * (0.4 + tex.r);
                     float3 r = reflect(-v, normalize(ng + st * (s * 0.35))); c += cool * _HSky.rgb * smoothstep(0.35, 0.85, r.y) * 0.10 * ao; return half4(c, saturate((a - 0.18) / 0.35));
                 }
                 float4 m = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv); float3 q = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv)); float3 n = normalize(tn * q.x + bn * q.y + ng * q.z);
                 float brush = BrushUV(i.uv * 34) - 0.5; float ao = m.r, sh = smoothstep(0.06, 0.85, m.a), nv = saturate(dot(n, v)), fr = pow(1 - nv, 5);
                 if (_Mode > 0.5) // skin: light sinks in, so red spreads further than blue and shadow edges glow
                 {
-                    float rough = 1 - m.g, thin = m.b; float3 soft = normalize(lerp(n, ng, 0.65)); float3 ndl = float3(dot(soft, kl), dot(lerp(soft, n, 0.6), kl), dot(n, kl)) + brush * 0.05; float3 w = float3(0.42, 0.24, 0.17) * (0.7 + thin * 0.6); float3 d = saturate((ndl + w) / (1 + w)); d *= lerp(pow(max(sh, 1e-3), float3(0.55, 0.95, 1.1)), 1, 0.04);
+                    float rough = 1 - m.g, thin = m.b; float3 soft = normalize(lerp(n, ng, 0.65)), sn = normalize(lerp(n, ng, 0.5)); // broad soft shine, no wet dots on the nose
+                    float3 ndl = float3(dot(soft, kl), dot(lerp(soft, n, 0.6), kl), dot(n, kl)) + brush * 0.05; float3 w = float3(0.42, 0.24, 0.17) * (0.7 + thin * 0.6); float3 d = saturate((ndl + w) / (1 + w)); d *= lerp(pow(max(sh, 1e-3), float3(0.55, 0.95, 1.1)), 1, 0.04);
                     float3 c = _HKeyCol.rgb * d + _HFillCol.rgb * saturate(dot(soft, fl) * 0.55 + 0.45) * lerp(0.4, 1, ao) + lerp(_HGround.rgb, _HSky.rgb, n.y * 0.5 + 0.5) * pow(max(ao, 1e-3), float3(0.8, 1.15, 1.25));
                     c += _HRimCol.rgb * saturate((dot(soft, rl) + 0.25) / 1.25) * 0.55 * lerp(0.35, 1, ao) + _HKeyCol.rgb * float3(0.9, 0.22, 0.10) * thin * pow(saturate(dot(v, -rl)), 2) * 0.10; c *= tex.rgb;
-                    c += _HKeyCol.rgb * sh * (GGX(n, v, kl, rough) * 0.030 + GGX(n, v, kl, rough * 0.62) * 0.012) + _HRimCol.rgb * (GGX(n, v, rl, rough) * 0.028 + 0.32 * pow(1 - nv, 3) * saturate(dot(n, rl) + 0.35)) * ao + Around(reflect(-v, n), rough) * (0.028 + fr * 0.25) * ao * 0.5; return half4(c, 1);
+                    c += _HKeyCol.rgb * sh * (GGX(sn, v, kl, rough) * 0.030) + _HRimCol.rgb * (GGX(sn, v, rl, rough) * 0.016 + 0.32 * pow(1 - nv, 3) * saturate(dot(n, rl) + 0.35)) * ao + Around(reflect(-v, sn), rough) * (0.028 + fr * 0.25) * ao * 0.5; return half4(c, 1);
                 }
                 {
                     float rough = max(1 - m.g, 0.07) , metal = m.b; float nk = dot(n, kl) + brush * 0.10; float d = saturate((nk + 0.12) / 1.12) * lerp(sh, 1, 0.05); float3 f0 = lerp(0.04, tex.rgb, metal); float3 c = _HKeyCol.rgb * d + _HFillCol.rgb * saturate(dot(n, fl) * 0.6 + 0.4) * ao + lerp(_HGround.rgb, _HSky.rgb, n.y * 0.5 + 0.5) * ao + _HRimCol.rgb * saturate(dot(n, rl) * 0.8 + 0.2) * 0.45 * ao;

@@ -61,17 +61,18 @@ def top(B):
         S += [(on(T, spline([(sg * .135, -.075, up(1.245)), (sg * .095, -.125, up(1.232)), (sg * .045, -.140, up(1.238))], 9)), .0050, .0022), (on(T, spline([(sg * .130, -.085, up(1.215)), (sg * .085, -.135, up(1.155)), (sg * .050, -.140, up(1.100))], 9)), .0060, .0020)]
         for k in range(5): z = 1.000 + .023 * k + rnd.uniform(-.004, .004); x = rnd.uniform(.02, .06); S.append((on(T, spline([(sg * x, -.15, up(z)), (sg * (x + .035), -.14, up(z + rnd.uniform(-.012, .006))), (sg * .118, -.06, up(z + rnd.uniform(-.004, .016)))], 9)), .0048, .0026 * rnd.uniform(.7, 1.2)))
     v, f, b, W, pid = rim(v, f, .0025, b, W, pid=pid, depth=1); return Part('top', v, f, b, trunk(B, W, .35), pid, fold=strokes(S))
+def vest_edge(b): return mix(side_x(b), arm_x(b, .160, .012), ss(1.225, 1.275, b[:, 2]))      # one smooth line: side of the trunk, armhole, shoulder
 def vest_open(b): return curve([(.97, .088), (1.10, .082), (1.24, .070), (1.33, .060), (1.40, .058)], b[:, 2])
 def vest_ease(b): z = b[:, 2]; ax = np.abs(b[:, 0]); return .017 * ss(1.190, 1.10, z) + .008 * ss(1.12, 1.00, z) + .006 * ss(1.225, 1.26, z) * ss(1.36, 1.32, z) * (b[:, 1] < -.03) + .003 * np.sin(ax * 60) * ss(1.12, 1.0, z)
 def vest_sheet(B, off=.0105):
     v, f, b, W, pid = drape(B, region(B, 'torso', 'armL', 'armR', 'headL', 'headR', 'leg') & (B.b[B.f][:, :, 2].min(1) > .90) & (B.b[B.f][:, :, 2].max(1) < 1.44), off, 30, 16, ease=vest_ease); return hang(v, f, b, 1.), f, b, W, pid
-def side_x(b): return curve([(1.00, .150), (1.15, .149), (1.20, .148), (1.235, .149)], b[:, 2])      # between the trunk and the hanging arm
+def side_x(b): return curve([(1.00, .150), (1.15, .147), (1.18, .146), (1.20, .1435), (1.22, .1420), (1.245, .1465)], b[:, 2])      # between the trunk and the hanging arm
 def hang(v, f, b, k):
     """Cloth falls straight from the chest instead of following it back in; the same above, up to the shoulder."""
     ax = np.abs(b[:, 0]); z = b[:, 2]; m = (z > 1.165) & (z < 1.225) & (b[:, 1] < -.02) & (ax < .16); g = np.linspace(0, .16, 17); Y = np.array([v[m & (np.abs(ax - q) < .012), 1].min(initial=-.02) for q in g]); Y = np.convolve(np.pad(Y, 2, 'edge'), [.1, .2, .4, .2, .1], 'valid'); y = np.interp(ax, g, Y)
     t = np.where(z < 1.195, y - .004 * ss(1.15, 1.0, z), mix(y, np.interp(ax, [0, .05, .10, .14], [-.078, -.082, -.080, -.05]), ss(1.19, 1.355, z))); w = k * (b[:, 1] < -.02) * ss(.165, .13, ax) * (z < 1.36); v = v.copy(); v[:, 1] += np.minimum(t - v[:, 1], 0) * w; return smooth(v, f, 10, .5, ss(1.37, 1.33, z))
 def vest(B):
-    v, f, b, W, pid = vest_sheet(B); ax = np.abs(b[:, 0]); fr = b[:, 1] < -.020; s = np.minimum.reduce([arm_x(b, .163, .016) - .016 * ga(b[:, 2] - 1.238, .016) - ax, np.where(b[:, 2] < 1.235, side_x(b) - ax, 1), b[:, 2] - .996, 1.392 - b[:, 2], np.where(fr, np.abs(v[:, 0]) - vest_open(b), 1)]); v, f, b, W, pid = cut(v, f, s, b, W, pid=pid); T = tree(v, f); S = []; rnd = np.random.RandomState(7)
+    v, f, b, W, pid = vest_sheet(B); ax = np.abs(b[:, 0]); fr = b[:, 1] < -.020; s = np.minimum.reduce([vest_edge(b) - ax, b[:, 2] - .996, 1.392 - b[:, 2], np.where(fr, np.abs(v[:, 0]) - vest_open(b), 1)]); v, f, b, W, pid = cut(v, f, s, b, W, pid=pid); T = tree(v, f); S = []; rnd = np.random.RandomState(7)
     for sg in (1, -1):
         for k in range(4): x = .10 + .012 * k; S.append((on(T, spline([(sg * x, -.12 + .03 * k, up(1.002)), (sg * (x + .004), -.12 + .03 * k, up(1.07)), (sg * (x - .006), -.12 + .03 * k, up(1.13 + .02 * k))], 8)), .0075, .0032 * rnd.uniform(.7, 1.2)))
         for k in range(4): x = .025 + .032 * k; S.append((on(T, spline([(sg * x, .10, up(1.010)), (sg * (x + .003), .10, up(1.06)), (sg * (x + .010), .10, up(1.12 + .015 * (k % 2)))], 8)), .0080, .0030 * rnd.uniform(.7, 1.2)))
@@ -120,7 +121,8 @@ def gloves(B, S):
 def bare(B):
     """The skin that shows: head, neck, arms, fingers. Everything clothes cover is dropped here."""
     b = B.b; ax = np.abs(b[:, 0]); z = b[:, 2]; isarm = np.isin(np.arange(len(b)), B.f[region(B, 'armL', 'armR', 'handL', 'handR')]); shoulder = np.where(isarm, .02, np.where(z > 1.215, ax - arm_x(b, .119, .010) - .020 * ss(1.26, 1.29, z) * ss(-.03, .02, b[:, 1]) - .010 * ss(1.26, 1.29, z), -.02)); neck = np.where(z > 1.40, .02, np.where(z > 1.25, z - neck_v(b) + .014, -.02))
-    s = np.minimum(np.maximum(shoulder, neck), .010 - np.maximum(glove_field(B, 'L'), glove_field(B, 'R'))); keep = region(B, 'headL', 'headR', 'torso', 'armL', 'armR', 'handL', 'handR'); v, f, s, b2, W = sub(B.v, B.f, keep, s, b, B.W); v, f, b2, W, pid = cut(v, f, s, b2, W, pid=B.t[keep]); return Part('skin', v, f, b2, W, pid, kind='skin')
+    s = np.minimum(np.maximum(shoulder, neck), .010 - np.maximum(glove_field(B, 'L'), glove_field(B, 'R'))); keep = region(B, 'headL', 'headR', 'torso', 'armL', 'armR', 'handL', 'handR'); v, f, s, b2, W = sub(B.v, B.f, keep, s, b, B.W); v, f, b2, W, pid = cut(v, f, s, b2, W, pid=B.t[keep]); d = vest_edge(b2) - np.abs(b2[:, 0]); v = v - normals(v, f) * (ss(-.012, .012, d) * ss(1.19, 1.22, b2[:, 2]) * ss(1.38, 1.33, b2[:, 2]) * mix(.003, .010, ss(-.02, .03, b2[:, 1])))[:, None]      # the arm sinks under the armhole, or it pokes through when it hangs
+    return Part('skin', v, f, b2, W, pid, kind='skin')
 
 # ---------------------------------------------------------------- shoes: ankle high, block heel, almond toe (our rest space)
 def shoe(S):

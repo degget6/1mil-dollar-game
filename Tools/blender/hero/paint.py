@@ -11,7 +11,7 @@ def dash(d, along, w=.0007, per=.0058): return ga(d, w) * ss(.18, .32, np.abs(np
 def flds(name, b, p):
     """Distances to the edges and seams of a garment, metres; >= 0 inside."""
     ax = np.abs(b[:, 0]); z = b[:, 2]
-    if name == 'vest': return dict(front=np.where(b[:, 1] < -.02, np.abs(p[:, 0]) - vest_open(b), 1), arm=np.where(z > 1.232, arm_x(b, .163, .016) - .016 * ga(z - 1.238, .016) - ax, np.where(z > 1.20, side_x(b) - ax + (1.232 - z) * .8, 1)), hem=z - .996, yoke=np.where(b[:, 1] > .0, z - 1.318, 1), side=np.where(z < 1.24, b[:, 1] + .012, 1), dart=np.where(b[:, 1] < -.03, ax - .118 - .02 * (z - 1.1), 1))
+    if name == 'vest': return dict(front=np.where(b[:, 1] < -.02, np.abs(p[:, 0]) - vest_open(b), 1), arm=np.where(z > 1.20, vest_edge(b) - ax + np.maximum(1.232 - z, 0) * .8, 1), hem=z - .996, yoke=np.where(b[:, 1] > .0, z - 1.318, 1), side=np.where(z < 1.24, b[:, 1] + .012, 1), dart=np.where(b[:, 1] < -.03, ax - .118 - .02 * (z - 1.1), 1))
     if name == 'top': return dict(neck=neck_v(b) - z, arm=np.where(z > 1.232, arm_x(b, .149, .010) - ax, 1), side=b[:, 1] + .012)
     if name == 'trousers':
         cy = np.interp(z, [.07, .25, .49, .75, .95], [.045, .040, -.004, -.008, -.02]); cx = np.interp(z, [.07, .25, .49, .75, .95], [.124, .121, .103, .090, .0]); return dict(out=np.where(ax > cx, b[:, 1] - cy, 1), inn=np.where((ax < cx) & (z < .79), b[:, 1] - cy, 1), mid=np.where(z > .81, b[:, 0], 1), hem=z - .070, k1=np.where(b[:, 1] < cy, z - .560 - .5 * (ax - cx) ** 2 * 60 * .02, 1), k2=np.where(b[:, 1] < cy, z - .425 + .5 * (ax - cx) ** 2 * 60 * .02, 1), pocket=np.where((b[:, 1] < -.01) & (z > .872) & (z < .965), (ax - .072) - (.965 - z) * .62, 1), fly=np.where((b[:, 1] < 0) & (z > .855), (b[:, 0] - .021) + .30 * ss(.885, .855, z) * .06, 1), back=np.where((b[:, 1] > .02) & (z > .89), z - .932 + .25 * ax, 1))
@@ -53,7 +53,7 @@ def skin_all(b, p, n, J):
     c = skin(b, n); g = np.abs(b[:, 0]); arm = (g > .14) & (b[:, 2] < 1.33); hnd = arm & (b[:, 2] < .88); q = mirror(b); el = V(.236, .055, 1.068)
     c = M(c, '#dd9a80', .50 * blob(q, el, (.030, .030, .036)) + .30 * arm * ss(.2, -.8, n[:, 0] * np.sign(b[:, 0])) + .25 * hnd); c = M(c, '#f6cfb2', .35 * arm * ss(.4, .95, n[:, 0] * np.sign(b[:, 0])))
     for k in _F: tip = np.array(_F[k][3]); jn = np.array(_F[k][1 if k != 'Thumb' else 2]); c = M(c, '#e08f7c', .55 * blob(q, tip, (.010, .010, .011)) + .40 * blob(q, jn, (.009, .009, .008)))
-    c = M(c, '#d18b74', .45 * ss(1.445, 1.415, b[:, 2]) * ss(1.36, 1.385, b[:, 2]) * (b[:, 1] < -.03)); c = M(c, '#f7d3b6', .30 * ga(b[:, 2] - 1.352, .006) * (g > .02) * (g < .13) * (b[:, 1] < 0))      # under the jaw, collar bones
+    c = M(c, '#d18b74', .28 * ss(1.445, 1.415, b[:, 2]) * ss(1.36, 1.385, b[:, 2]) * (b[:, 1] < -.03)); c = M(c, '#f7d3b6', .30 * ga(b[:, 2] - 1.352, .006) * (g > .02) * (g < .13) * (b[:, 1] < 0))      # under the jaw, collar bones
     m = np.maximum(nails(p, J, 'L'), nails(p, J, 'R')); c = mix(c, hexc('#2a1a26'), m[:, None]); s = BOLT; y, z = -(b[:, 1] - .018) / .020, (b[:, 2] - 1.222) / .040; k = np.where((b[:, 0] > .15) & (n[:, 0] > .15), inside(s, y * .9, z), -1.); t = ss(-.03, .05, k) * .86; c = mix(c, hexc('#33284a') * (1 + .10 * noise(b * 300, 9))[:, None], t[:, None]); return np.clip(c, 0, 1), m
 def color(P, p, b, n, h, uv=None, L=None):
     """-> rgb (sRGB), smoothness, metal. L: local prop coordinates for the katana."""

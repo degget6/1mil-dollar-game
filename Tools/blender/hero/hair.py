@@ -12,8 +12,8 @@ def profile(phi, z_end, off=0., n=60, curl=1.):
 FR = math.radians(47)                                  # half width of the fringe
 def end_z(phi, rnd):
     a = abs((phi + math.pi) % (2 * math.pi) - math.pi)
-    if a < FR: return 1.5655 - .0050 * (a / FR) ** 2 + (rnd.uniform(-.0060, .0050) if rnd else 0)
-    return 1.4120 + .010 * ss(math.radians(100), math.pi, a) + (rnd.uniform(-.0035, .0035) if rnd else 0)
+    if a < FR: return 1.5690 - .0060 * (a / FR) ** 2 + (rnd.uniform(-.0018, .0014) if rnd else 0)
+    return 1.4120 + .010 * ss(math.radians(100), math.pi, a) + (rnd.uniform(-.0010, .0010) if rnd else 0)
 def lock(phi, z_end, off, w, rnd, seg, ac, tip=.35, bulge=.0022):
     """One lock: ribbon of ac+1 points across, tapered at the crown and at the tip."""
     C, d = profile(phi, z_end, off, seg + 1); t = np.linspace(0, 1, seg + 1); P = np.zeros((seg + 1, ac + 1, 3)); u = np.linspace(-1, 1, ac + 1)
@@ -27,7 +27,7 @@ def build(seg=16, ac=4, layers=((.0000, 40, .0125), (.0022, 36, .0120), (.0042, 
     rnd = np.random.RandomState(seed); parts = []
     for li, (off, n, w) in enumerate(layers):
         for k in range(n):
-            phi = (k + .5 * (li % 2) + rnd.uniform(-.22, .22)) / n * 2 * math.pi - math.pi; v, f, uv = lock(phi, end_z(phi, rnd), off + rnd.uniform(0, .0012), w * rnd.uniform(.85, 1.2), rnd, seg, ac, tip=rnd.uniform(.12, .30) if abs(phi) < FR else rnd.uniform(.55, .85)); parts.append((v, f, uv, np.full(len(v), rnd.rand())))
+            phi = (k + .5 * (li % 2) + rnd.uniform(-.22, .22)) / n * 2 * math.pi - math.pi; v, f, uv = lock(phi, end_z(phi, rnd), off + rnd.uniform(0, .0012), w * rnd.uniform(.85, 1.2), rnd, seg, ac, tip=rnd.uniform(.66, .92) if abs(phi) < FR else rnd.uniform(.80, 1.0)); parts.append((v, f, uv, np.full(len(v), rnd.rand())))
     for k in range(fly):   # a few loose hairs keep the outline alive
         phi = rnd.uniform(-math.pi, math.pi); v, f, uv = lock(phi, end_z(phi, rnd) + rnd.uniform(-.006, .02), rnd.uniform(.0055, .0085), .0011, rnd, seg, 1, tip=.2, bulge=0); parts.append((v, f, uv * (.06, 1) + (.47, 0), np.full(len(v), rnd.rand())))
     return join(*parts)
@@ -38,8 +38,8 @@ def shell(seg=14, n=56):
     v, f, uv = grid(np.array(P).transpose(1, 0, 2), True); return v, (f if (normals(v, f) * (v - V(0, -.047, 1.55))).sum() > 0 else f[:, ::-1]), uv
 def strands_tex(w=512, h=1024, n=70, seed=3):
     """Lock texture: rgb = streak brightness, a = coverage; v = 0 root, 1 tip."""
-    rnd = np.random.RandomState(seed); x = (np.arange(w) + .5) / w; y = (np.arange(h) + .5) / h; L = np.full((h, w), .32); X, Y = np.meshgrid(x, y); base = ss(0, .05, x) * ss(1, .95, x); A = np.where(Y < .955 + .02 * np.sin(X * 40), base[None], 0)
+    rnd = np.random.RandomState(seed); x = (np.arange(w) + .5) / w; y = (np.arange(h) + .5) / h; L = np.full((h, w), .32); X, Y = np.meshgrid(x, y); base = ss(0, .05, x) * ss(1, .95, x); A = np.where(Y < .982, base[None], 0)
     for k in range(n):
-        c = rnd.uniform(.03, .97); wd = rnd.uniform(.010, .030); br = rnd.uniform(.20, .85); end = 1 - rnd.rand() ** 2 * .05 - .002; ph = rnd.uniform(0, 6); cx = c + .006 * np.sin(Y * rnd.uniform(2, 5) + ph) + (.5 - c) * .06 * ss(.80, 1.0, Y); ww = wd * (1 - .75 * ss(end - .05, end, Y)); m = ss(1, .55, np.abs(X - cx) / ww) * (Y < end)
+        c = rnd.uniform(.03, .97); wd = rnd.uniform(.010, .030); br = rnd.uniform(.20, .85); end = 1 - rnd.rand() ** 2 * .022 - .001; ph = rnd.uniform(0, 6); cx = c + .006 * np.sin(Y * rnd.uniform(2, 5) + ph) + (.5 - c) * .02 * ss(.80, 1.0, Y); ww = wd * (1 - .7 * ss(end - .03, end, Y)); m = ss(1, .55, np.abs(X - cx) / ww) * (Y < end)
         L = L + (br - L) * m * .75; A = np.maximum(A, m)
     return np.dstack([L, L, L, A])

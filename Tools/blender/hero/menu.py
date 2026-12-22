@@ -31,9 +31,9 @@ def textures(H):
     for i, q in enumerate(P): m = at.part == i; h[m] = paint.height(q, p[m], b[m]); C[m], G[m], Mt[m] = paint.color(q, p[m], b[m], n[m], h[m], L=b[m] if q.name[:2] in ('k_', 's_') else None)
     save(at.image(C), f'{ART}/hero_cloth.png'); save(at.image(to_tangent(at, relief(at, h)), .5), f'{ART}/hero_cloth_n.png', False); np.savez(f'{WORK}/cloth_tex.npz', uv=np.concatenate(at.uv), G=at.image(G), M=at.image(Mt))
     s = H.skin[0]; s.n0 = normals(s.v0, s.f); s.pid = clean_pid(s.f, halves(s, H.B)); s.nb = normals(s.b, s.f); w = s.b[s.f].mean(1); at = Atlas([s], SK, {'skin': 1.}, face=np.where((s.pid % 1000 == 310), 2.6, np.where(s.pid % 1000 > 310, .8, 1.))); b, p, n = at.vert('b'), at.vert('v0'), unit(at.vert('n0'))
-    c, nail = paint.skin_all(b, p, n, H.B.J); br = brow_mask(warp_face(b)); c = mix(c, hexc('#2c1c1c'), .8 * br[:, None]); N = hires(H, b); nb = unit(at.vert('nb')); fine = N - nb; pore = np.zeros(len(b)); h = .00003 * noise(b * 2300, 7) + .00004 * noise(b * 900, 8) - .00012 * nail + .0003 * nail; N = unit(relief(at, h) + fine * 1.0)
-    m, _ = lips(b); head = ss(1.40, 1.43, b[:, 2]); q = np.c_[np.abs(b[:, 0]), b[:, 1:]]; g = .36 + .10 * head * blob(q, (0, -.15, 1.52), (.018, .03, .035)) + .16 * m + .30 * nail - .06 * br; th = np.clip(.35 + .5 * blob(q, (.012, -.155, 1.495), (.010, .02, .010)) + .4 * m + .5 * ss(-.10, .0, b[:, 1] + .06) * ss(.06, .075, q[:, 0]) * head, 0, 1)
-    save(at.image(c), f'{ART}/hero_skin.png'); save(at.image(to_tangent(at, N), .5), f'{ART}/hero_skin_n.png', False); np.savez(f'{WORK}/skin_tex.npz', uv=np.concatenate(at.uv), G=at.image(g), M=at.image(th))
+    c, nail = paint.skin_all(b, p, n, H.B.J); br = brow_mask(warp_face(b)); c = mix(c, hexc('#1c1922'), .9 * br[:, None]); N = hires(H, b); nb = unit(at.vert('nb')); fine = N - nb; pore = np.zeros(len(b)); h = .00003 * noise(b * 2300, 7) + .00004 * noise(b * 900, 8) - .00012 * nail + .0003 * nail; N = unit(relief(at, h) + fine * 1.0)
+    m, _ = lips(b); head = ss(1.40, 1.43, b[:, 2]); q = np.c_[np.abs(b[:, 0]), b[:, 1:]]; g = .36 + .14 * m + .30 * nail - .06 * br; th = np.clip(.35 + .5 * blob(q, (.012, -.155, 1.495), (.010, .02, .010)) + .4 * m + .5 * ss(-.10, .0, b[:, 1] + .06) * ss(.06, .075, q[:, 0]) * head, 0, 1)
+    save(at.image(c), f'{ART}/hero_skin.png'); save(at.image(to_tangent(at, N), .5), f'{ART}/hero_skin_n.png', False); np.savez(f'{WORK}/skin_tex.npz', uv=np.concatenate(at.uv), G=at.image(g), M=at.image(th), F=at.image((.62 * m + .40 * head * (1 - m)) * (1 - blob(q, (.0058, -.1548, 1.4975), (.006, .007, .005)))))
     save(strands_tex()[..., :], f'{ART}/hero_hair.png', False); e = (np.arange(512) + .5) / 512 * 2 - 1; X, Y = np.meshgrid(e, e); save(eye_paint(np.hypot(X, Y).ravel() * 1.9, np.arctan2(Y, X).ravel()).reshape(512, 512, 3), f'{ART}/hero_eye.png')
 def layout(H):
     """Puts the packed UVs back on the parts."""
@@ -50,16 +50,16 @@ def pose_parts(H, P):
     rig = make_rig(H.B.J, H.hold); D = {k: v for k, v in deltas(rig, P).items() if k in H.B.N}; bpy.data.objects.remove(rig.ob)
     for p in H.all(): p.pv = skin_to(p.v, p.W, H.B.N, D)
     return D
-KEY = V(-.80, -.88, .85)                                           # where the warm key stands, seen from her chest
+KEY = V(-.78, -.90, .60)                                           # where the warm key stands, seen from her chest
 def occlusion(H):
     """Ambient occlusion and the soft shadow of the key light, baked in the menu pose. Skin and cloth: mask textures; hair and eyes: vertex colours."""
-    clear(); O = {n: mesh_of(n, L, 'pv') for n, L in fused(H) if n not in ('Lens', 'Ink')}; fl = make('floor', V((-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0)), [[0, 1, 2, 3]]); T = {O['Skin']: SK // 2, O['Cloth']: CL // 2}; ao = bake_ao(O, T, .16, 64); l = bpy.data.lights.new('k', 'SUN'); l.angle = math.radians(14); l.energy = 3; lo = bpy.data.objects.new('k', l); lo.rotation_euler = Vector(-KEY).to_track_quat('-Z', 'Y').to_euler(); bpy.context.scene.collection.objects.link(lo); sh = bake_ao(O, T, .16, 64, 'SHADOW'); VC = {}
+    clear(); O = {n: mesh_of(n, L, 'pv') for n, L in fused(H) if n not in ('Lens', 'Ink')}; fl = make('floor', V((-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0)), [[0, 1, 2, 3]]); T = {O['Skin']: SK // 2, O['Cloth']: CL // 2}; ao = bake_ao(O, T, .16, 64); l = bpy.data.lights.new('k', 'SUN'); l.angle = math.radians(24); l.energy = 3; lo = bpy.data.objects.new('k', l); lo.rotation_euler = Vector(-KEY).to_track_quat('-Z', 'Y').to_euler(); bpy.context.scene.collection.objects.link(lo); sh = bake_ao(O, T, .16, 64, 'SHADOW'); VC = {}
     for n in ('Hair', 'Eyes'):
         o = O[n]; at = o.data.color_attributes.new('bake', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = at; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; r = []
         for t in ('AO', 'SHADOW'): bpy.ops.object.bake(type=t, target='VERTEX_COLORS'); a = np.empty(len(o.data.vertices) * 4, 'f'); at.data.foreach_get('color', a); r.append(a[::4].copy())
         VC[n] = np.stack(r, 1)
-    big = lambda a: np.repeat(np.repeat(a, 2, 0), 2, 1); soft = lambda a: (a + np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1)) / 5
-    for n, f in (('Skin', 'skin'), ('Cloth', 'cloth')): z = np.load(f'{WORK}/{f}_tex.npz'); save(np.dstack([soft(big(ao[n])), z['G'][..., 0], z['M'][..., 0], soft(big(sh[n]))]), f'{ART}/hero_{f}_m.png', False)
+    big = lambda a: np.repeat(np.repeat(a, 2, 0), 2, 1); soft = lambda a, R=(1,): a if not R else soft((a + np.roll(a, R[0], 0) + np.roll(a, -R[0], 0) + np.roll(a, R[0], 1) + np.roll(a, -R[0], 1)) / 5, R[1:])
+    for n, f in (('Skin', 'skin'), ('Cloth', 'cloth')): z = np.load(f'{WORK}/{f}_tex.npz'); r = (4, 3, 2, 1) if n == 'Skin' else (1,); a = soft(big(ao[n]), r); a = np.maximum(a, z['F'][..., 0]) if 'F' in z else a; save(np.dstack([a, z['G'][..., 0], z['M'][..., 0], soft(big(sh[n]), r)]), f'{ART}/hero_{f}_m.png', False)
     np.savez(f'{WORK}/hair_ao.npz', **VC)
 # ---------------------------------------------------------------- Blender preview with the finished textures
 def tex_mat(name, col, nrm=None, mask=None, sss=0., coat=0., rough=.5, metal=False, alpha=False, ao=.75):
