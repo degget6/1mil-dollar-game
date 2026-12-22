@@ -13,7 +13,7 @@ namespace Night
         [Serializable] public class Run
         {
             public float xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, hordeCrowd, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, foodPerMin, leechMax, magnetChance, carryCrowd, carryRate;
-            public float wakeR, relief, lootDanger, lootStage, hordeEvery, championEvery, bossHpPow; public int maxAlive, championXp;
+            public float wakeR, relief, lootDanger, lootStage, hordeEvery, championEvery, bossHpPow, hpDouble, dmgDouble; public int maxAlive, championXp;
         }
         [Serializable] public class Wave { public float at, alive, rate; public float[] mix, roles; }
         [Serializable] public class Roles { public float chargerHp, bearerHp, guard, rushWarn, rushSpeed, rushLength, rushDmg, rushTired, ambush, lunge; }

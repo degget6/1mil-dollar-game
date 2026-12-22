@@ -129,9 +129,9 @@ namespace Night
         void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
 
         // ---------- enemies ----------
-        public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Heat, B.run.hpPow);
+        public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Heat, B.run.hpPow) * Mathf.Pow(2, Heat / B.run.hpDouble); // the second part is what no build outgrows for ever
         public float SpeedMul => 1 + B.run.speedPerMin * Mathf.Min(Heat, 16);
-        public float DmgMul => 1 + Mathf.Pow(B.run.dmgPerMin * Heat, B.run.dmgPow); // slow at first, steep at the end
+        public float DmgMul => (1 + Mathf.Pow(B.run.dmgPerMin * Heat, B.run.dmgPow)) * Mathf.Pow(2, Heat / B.run.dmgDouble); // slow at first, steep at the end
 
         void WaveNow(out float alive, out float rate, float[] mix)
         {
@@ -563,7 +563,7 @@ namespace Night
         readonly Dictionary<string, int> ranks = new Dictionary<string, int> { ["core"] = 1 };
         public int Rank(string id) => ranks.TryGetValue(id, out int r) ? r : 0;
         public int MaxRank(Balance.Node n) => n.ranks > 0 ? n.ranks : int.MaxValue; // the blade itself can be sharpened for ever
-        float More(string id, float step) => 1 + step * Mathf.Max(0, Rank(id) - 1); // what the ranks after the first add
+        float More(string id, float step) => Mathf.Pow(1 + step, Mathf.Max(0, Rank(id) - 1)); // the ranks after the first: each one stronger by the same share, as its text says
         public bool CanTake(Balance.Node n) { if (Rank(n.id) >= MaxRank(n)) return false; foreach (var q in n.need) if (!Nodes.Contains(q)) return false; return true; }
         public List<Balance.Node> Available() { var l = new List<Balance.Node>(); foreach (var n in B.nodes) if (CanTake(n)) l.Add(n); return l; }
         public string CardText(Card c)

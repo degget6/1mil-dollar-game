@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Night
@@ -9,11 +10,11 @@ namespace Night
     public class Bot
     {
         public const int Owner = 3; // Owner: plans like a practised player, dodges almost like a beginner; fitted to one real run of 8:57 on 22.12.2026
-        public string Prefer; public bool Hopper, NoJump, NoShops, NoQuests, NoCards; public int Branch; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe; // LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first
+        public string Prefer; public static bool Same = Environment.GetEnvironmentVariable("SAME") == "1"; public bool Hopper, NoJump, NoShops, NoQuests, NoCards; public int Branch; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe; // LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first
         readonly Sim s; readonly int skill, row; Flow way; float shopThink; int goShop = -1; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
         readonly int[] near; int nearN;
         static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f, 0.4f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f, 0.85f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f, 0.35f }, Panic = { 8f, 6f, 4.5f, 3.4f, 6.2f }, Judge = { 0.78f, 0.85f, 0.93f, 1f, 0.84f }, Rash = { 0.4f, 0.3f, 0.08f, 0f, 0.14f }, Lost = { 0.06f, 0, 0, 0, 0 };
-        public Bot(Sim sim, int level, int seed) { s = sim; skill = level == Owner ? 1 : Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(4); near = new int[sim.E.Length]; ripe = rng.Range(0.75f, 1.1f); }
+        public Bot(Sim sim, int level, int seed) { s = sim; skill = level == Owner || level == 2 && Same ? 1 : Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(4); near = new int[sim.E.Length]; ripe = rng.Range(0.75f, 1.1f); }
 
         public Input2 Step(float dt)
         {

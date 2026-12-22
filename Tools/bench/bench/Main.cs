@@ -2,19 +2,19 @@ using System; using System.IO; using System.Linq; using System.Threading.Tasks; 
 // Whole runs over the three cities without Unity. Every run ends with death or at -cap minutes.
 static class Bench {
  public class City { public float In=-1, Woke=-1, Fight=-1, Out=-1, Danger, Level, Bought, Coins, Hp, Heat; public int Kills; }
- public class R { public float T, EndDanger; public bool Alive; public int Stage, Level, Kills, Del, Bought, Coins, Earned, Core, Full, By=-1, Peak, Jumps; public City[] C={new(),new(),new()};
+ public class R { public float T, EndDanger; public bool Alive; public long BotT, SimT; public int Stage, Level, Kills, Del, Bought, Coins, Earned, Core, Full, By=-1, Peak, Jumps; public City[] C={new(),new(),new()};
   public float[] Lv=new float[40], Buy=new float[40], Dps=new float[40], Hurt=new float[40], Crowd=new float[40], Kill=new float[40], Purse=new float[40], Earn=new float[40], Low=new float[40], Heat=new float[40]; public float[] M1=new float[200]; }
- static CityMap map; static CityMap[] maps; static int TH=4; static float DT=1/30f;
+ static double BotAll, SimAll; static CityMap map; static CityMap[] maps; static int TH=4; static float DT=1/30f;
  public static R Play(Balance b, Flow[] flows, int skill, int seed, Action<Sim,Bot> setup, float cap) {
   var s=new Sim(b,map,seed,flows[0]); var bot=new Bot(s,skill,seed); setup?.Invoke(s,bot); var r=new R(); float dmg=0, woke=0; int kills=0; r.C[0].In=0;
   while(s.Phase!=Phase.Won&&s.Phase!=Phase.Lost&&s.Total<cap){ var c=r.C[s.Stage];
    if(s.Phase==Phase.Travel) { c.Out=s.Total; c.Danger=s.Danger; c.Level=s.Level; c.Bought=s.Bought; c.Coins=s.Coins; c.Hp=s[Stat.MaxHp]; c.Heat=s.Heat; c.Kills=s.Kills; s.NextStage(maps[s.Stage+1],flows[s.Stage+1]); c=r.C[s.Stage]; c.In=s.Total; }
-   s.Tick(DT,bot.Step(DT)); int m=Math.Min(39,(int)(s.Total/300)), q=Math.Min(199,(int)(s.Total/60)); r.Peak=Math.Max(r.Peak,s.EN); r.Crowd[m]+=s.EN*DT/300; if(s.Hp<s[Stat.MaxHp]*0.35f) r.Low[m]+=DT/3;
+   long t0=System.Diagnostics.Stopwatch.GetTimestamp(); var press=bot.Step(DT); long t1=System.Diagnostics.Stopwatch.GetTimestamp(); s.Tick(DT,press); long t2=System.Diagnostics.Stopwatch.GetTimestamp(); r.BotT+=t1-t0; r.SimT+=t2-t1; int m=Math.Min(39,(int)(s.Total/300)), q=Math.Min(199,(int)(s.Total/60)); r.Peak=Math.Max(r.Peak,s.EN); r.Crowd[m]+=s.EN*DT/300; if(s.Hp<s[Stat.MaxHp]*0.35f) r.Low[m]+=DT/3;
    foreach(var e in s.Events){ if(e.Kind==Ev.PlayerHurt){ r.Hurt[m]+=e.V/s[Stat.MaxHp]*20; r.M1[q]+=e.V/s[Stat.MaxHp]*100; } if(e.Kind==Ev.Jump) r.Jumps++; if(e.Kind==Ev.BossIn){ c.Woke=s.Total; woke=s.Time; } if(e.Kind==Ev.Win) c.Fight=s.Time-woke; }
    s.Events.Clear(); r.Lv[m]=s.Level; r.Buy[m]=s.Bought; r.Purse[m]=s.Coins; r.Earn[m]=s.CoinsEarned; r.Heat[m]=s.Heat; r.Dps[m]+=(s.DamageDone-dmg)/300; dmg=s.DamageDone; r.Kill[m]+=(s.Kills-kills)/5f; kills=s.Kills; }
   r.T=s.Total; r.Alive=s.Phase!=Phase.Lost; r.EndDanger=s.Danger; r.Stage=s.Stage; r.Level=s.Level; r.Kills=s.Kills; r.Del=s.Deliveries; r.Bought=s.Bought; r.Coins=s.Coins; r.Earned=s.CoinsEarned; r.Core=s.Rank("core")-1; r.Full=b.nodes.Count(n=>n.branch>0&&s.Rank(n.id)==s.MaxRank(n)); r.By=s.LastHurt; return r; }
  static (double,double) Wilson(int w,int n){ double p=(double)w/n,z=1.96,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.Sqrt(p*(1-p)/n+z*z/(4.0*n*n))/d; return (Math.Max(0,(c-h)*100),(c+h)*100); }
- static R[] Many(string json,int skill,int runs,int seed,Action<Sim,Bot> setup,float cap){ var res=new R[runs]; Parallel.For(0,runs,new ParallelOptions{MaxDegreeOfParallelism=TH},()=>(Balance.Parse(json),maps.Select(m=>new Flow(m)).ToArray()),(i,_,l)=>{res[i]=Play(l.Item1,l.Item2,skill,seed+i,setup,cap);return l;},_=>{}); return res; }
+ static R[] Many(string json,int skill,int runs,int seed,Action<Sim,Bot> setup,float cap){ var res=new R[runs]; Parallel.For(0,runs,new ParallelOptions{MaxDegreeOfParallelism=TH},()=>(Balance.Parse(json),maps.Select(m=>new Flow(m)).ToArray()),(i,_,l)=>{res[i]=Play(l.Item1,l.Item2,skill,seed+i,setup,cap);return l;},_=>{}); BotAll+=res.Sum(x=>(double)x.BotT); SimAll+=res.Sum(x=>(double)x.SimT); return res; }
  static float Q(IEnumerable<float> x,float q){var a=x.OrderBy(v=>v).ToArray(); return a.Length==0?0:a[(int)(q*(a.Length-1)+.5f)];}
  static string P(int w,int n){var c=Wilson(w,n); return $"{100.0*w/n:0}% [{c.Item1:0}-{c.Item2:0}]";}
  static string T(IEnumerable<float> x,string f="0.0",float k=60)=>string.Join("/",new[]{.1f,.5f,.9f}.Select(q=>(Q(x,q)/k).ToString(f)));
@@ -49,7 +49,7 @@ static class Bench {
   else if(mode=="ways") foreach(var w in A("only","all,noshop,noquest,neither,hop").Split(',')) Show($"skill {sk[0]} {w}",Many(json,sk[0],runs,seed,(s,t)=>{t.NoShops=w=="noshop"||w=="neither";t.NoQuests=w=="noquest"||w=="neither";t.Hopper=w=="hop";},cap));
   else { var b=Balance.Parse(json); string only=A("only",""); int dose=int.Parse(A("dose","1")); var ids=new[]{"none"}.Concat(only!=""?only.Split(','):mode=="nodes"?b.nodes.Skip(1).Select(n=>n.id):mode=="rewards"?b.rewards.Select(x=>x.id):b.stats.Select(x=>x.id).Concat(b.skills.Select(x=>x.id)));
    foreach(var id in ids) Console.WriteLine($"{id,-10} "+Line(Many(json,sk[0],runs,seed,(s,t)=>{ if(id=="none") return; for(int q=0;q<dose;q++) if(mode=="nodes") s.Give(id); else if(mode=="rewards") s.GiveReward(id); else s.GiveCard(id); },cap))); }
-  Console.WriteLine($"took {clock.Elapsed.TotalSeconds:0} s"); return 0; }
+  Console.WriteLine($"cpu bot {BotAll/1e9:0} s rules {SimAll/1e9:0} s"); Console.WriteLine($"took {clock.Elapsed.TotalSeconds:0} s"); return 0; }
  // -set "run.hpPerMin=0.3;enemies.4.hp=60000"
  public static string Mod(string json,string set){ if(set=="") return json; var o=System.Text.Json.Nodes.JsonNode.Parse(json); foreach(var one in set.Split(';')){ var kv=one.Split('='); var p=kv[0].Split('.'); System.Text.Json.Nodes.JsonNode q=o; for(int i=0;i<p.Length-1;i++) q=int.TryParse(p[i],out int ix)?q[ix]:q[p[i]]; var v=System.Text.Json.Nodes.JsonNode.Parse(kv[1]); if(int.TryParse(p[^1],out int jx)) q[jx]=v; else q[p[^1]]=v; } return o.ToJsonString(); }
 }
