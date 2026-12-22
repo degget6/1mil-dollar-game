@@ -202,6 +202,7 @@ namespace Night
 
         void MoveEnemies(float dt)
         {
+            float eager = B.roles.lunge * Mathf.Clamp01(Minute / 2); // in the first two minutes they mostly swing on the spot
             for (int i = 0; i < EN; i++)
             {
                 ref Enemy e = ref E[i]; var d = Foes[e.Type]; Vector2 to = Pos - e.Pos; float dist = to.magnitude; Vector2 dir = dist > 0.01f ? to / dist : Vector2.up;
@@ -214,7 +215,7 @@ namespace Night
                 if (Rush(ref e, edt, dir, dist, ref want, ref sp)) { }
                 else if (e.Atk > 0)
                 {
-                    e.Atk += edt; if (e.Type < 2 && !e.Struck) want = dir * (e.Type == 1 ? B.roles.lunge * 1.6f : B.roles.lunge); // steps into the blow
+                    e.Atk += edt; if (e.Type < 2 && !e.Struck) want = dir * (e.Type == 1 ? eager * 1.6f : eager); // steps into the blow
                     if (!e.Struck && e.Type < 2 && High && e.Atk >= d.attack * 0.5f && (e.Type == 1 || e.Champion)) e.Atk = d.attack * 0.5f - 0.12f; // quick ones keep the hand raised and wait for her to land
                     if (!e.Struck && e.Atk >= d.attack * 0.5f)
                     {

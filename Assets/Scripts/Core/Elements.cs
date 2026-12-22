@@ -72,7 +72,7 @@ namespace Night
             foreach (int i in Around(Pos, len))
             {
                 Vector2 o = E[i].Pos - Pos; float d = o.magnitude; if (d > 1.2f && Vector2.Dot(o / d, fwd) < 0.64f) continue; // who is too heavy to fly takes the whole blow
-                Damage(i, ElementDmg * B.magic.gust * (E[i].Type == 4 || E[i].Type == 2 || E[i].Champion ? 1.8f : 1), default, false); Blow(i, (fwd * 2 + o.normalized).normalized * (17 - d)); if (Has("x4") && bolts < 4 && E[i].Hp > 0) { bolts++; Chain(i, 2, ElementDmg * 0.8f, E[i].Pos, false); }
+                Damage(i, ElementDmg * B.magic.gust * (E[i].Type == 4 || E[i].Type == 2 || E[i].Champion ? 2.2f : 1), default, false); Blow(i, (fwd * 2 + o.normalized).normalized * (17 - d)); if (Has("x4") && bolts < 4 && E[i].Hp > 0) { bolts++; Chain(i, 2, ElementDmg * 0.8f, E[i].Pos, false); }
             }
             if (Has("w7")) for (int k = Shots.Count - 1; k >= 0; k--)
             {
