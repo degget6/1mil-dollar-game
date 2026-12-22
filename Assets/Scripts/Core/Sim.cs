@@ -110,7 +110,7 @@ namespace Night
             }
             if (StaminaWait <= 0) Stamina = Mathf.Min(this[Stat.Stamina], Stamina + h.staminaRegen * this[Stat.StaminaRegen] * dt);
             Stamina = Mathf.Max(0, Stamina);
-            Pos += Vel * dt; Map.Resolve(ref Pos, h.radius);
+            Map.Move(ref Pos, Vel * dt, h.radius);
             if (Vel.sqrMagnitude > 0.5f) Face = Vel.normalized;
             Yaw = Mathf.MoveTowardsAngle(Yaw, YawOf(Face), 900 * dt);
             Hp = Mathf.Min(this[Stat.MaxHp], Hp + this[Stat.Regen] * dt);
@@ -231,10 +231,10 @@ namespace Night
                             float m = Mathf.Sqrt(q); sep += (m > 0.001f ? df / m : Dir(e.Id * 77)) * ((rr - m) / rr) * (E[o].Radius > e.Radius * 1.3f ? 2 : 1);
                         }
                 e.Vel = Vector2.MoveTowards(e.Vel, want * sp, sp * 6 * dt); e.Push = Vector2.MoveTowards(e.Push, default, (e.Push.magnitude * 5 + 4) * dt);
-                e.Pos += (e.Vel + e.Push + Vector2.ClampMagnitude(sep, 1.2f) * 4.5f) * dt;
+                Vector2 from = e.Pos; e.Pos += (e.Vel + e.Push + Vector2.ClampMagnitude(sep, 1.2f) * 4.5f) * dt;
                 float body = e.Radius + B.hero.radius; Vector2 off = e.Pos - Pos; // never stand inside the hero
                 if (off.sqrMagnitude < body * body && DashT <= 0) e.Pos = Pos + (off.sqrMagnitude > 1e-4f ? off.normalized : Vector2.up) * body;
-                Map.Resolve(ref e.Pos, Mathf.Min(e.Radius, 0.45f));
+                Vector2 go = e.Pos - from; e.Pos = from; Map.Move(ref e.Pos, go, Mathf.Min(e.Radius, 0.45f));
                 Vector2 look = e.Atk > 0 ? dir : e.Vel.sqrMagnitude > 0.2f ? e.Vel : dir;
                 e.Yaw = Mathf.MoveTowardsAngle(e.Yaw, YawOf(look), 420 * dt); e.Anim += dt * (e.Atk > 0 ? 1 : Mathf.Clamp(e.Vel.magnitude / Mathf.Max(0.1f, d.speed), 0.25f, 1.5f));
                 if (dist > 62 && Rng.F() < dt) { e.Hp = -999; } // lost far behind: comes back near the hero as a new one
@@ -275,13 +275,13 @@ namespace Night
                 case 4:
                     if (!e.Struck && e.ModeT > 0.7f)
                     {
-                        e.Struck = true; for (int k = 0; k < b.summon && EN < B.run.maxAlive; k++) { Vector2 p = e.Pos + Dir(k * 360f / b.summon) * 3.2f; Map.Resolve(ref p, 0.45f); Add(k % 3 == 0 ? 1 : 0, p, false); }
+                        e.Struck = true; for (int k = 0; k < b.summon && EN < B.run.maxAlive; k++) { Vector2 p = e.Pos + Dir(k * 360f / b.summon) * 3.2f; Map.Resolve(ref p, 0.45f); if (!Map.Free(p)) p = e.Pos; Add(k % 3 == 0 ? 1 : 0, p, false); }
                         if (angry) RingOfRubble(e.Pos, dmg * 0.5f);
                     }
                     if (e.ModeT > 1.3f) { e.Mode = 0; e.ModeT = 0; }
                     break;
             }
-            e.Vel = v; Vector2 before = e.Pos; e.Pos += v * dt; bool wall = Map.Resolve(ref e.Pos, 0.45f);
+            e.Vel = v; Vector2 before = e.Pos; bool wall = Map.Move(ref e.Pos, v * dt, 0.45f);
             if (e.Mode == 3 && wall && (e.Pos - before).magnitude < b.chargeSpeed * dt * 0.4f) { e.Mode = 0; e.ModeT = -0.8f; Emit(Ev.Slam, e.Pos, 2.5f); }
             e.Atk = e.Mode == 1 ? e.ModeT : 0; e.Anim += dt * (v.sqrMagnitude > 0.1f ? rate : 0.3f);
         }

@@ -49,9 +49,10 @@ namespace Night.EditorTools
             var s = new Sim(b, map, seed, flow); var bot = new Bot(s, skill, seed); var r = new R(); const float dt = 1 / 30f;
             while (s.Phase != Phase.Won && s.Phase != Phase.Lost && s.Time < 840)
             {
-                s.Tick(dt, bot.Step(dt)); r.Peak = Math.Max(r.Peak, s.EN); if (s.Level < 60 && r.LevelAt[s.Level] == 0) r.LevelAt[s.Level] = s.Time; s.Events.Clear();
+                s.Tick(dt, bot.Step(dt)); r.Peak = Math.Max(r.Peak, s.EN); if (s.Level < 60 && r.LevelAt[s.Level] == 0) r.LevelAt[s.Level] = s.Time; s.Events.Clear(); if (!map.Free(s.Pos)) throw new Exception($"NIGHT hero in a wall at {s.Pos}, seed {seed}, time {s.Time}");
                 if (r.Dps5 == 0 && s.Time > 300) r.Dps5 = s.DamageDone; if (r.Dps10 == 0 && s.Time > 600) { r.Dps10 = s.DamageDone; }
             }
+            if (s.Time >= 840) { string l = $"NIGHT timeout seed {seed} skill {skill} hero {s.Pos} hp {s.Hp:0} level {s.Level} kills {s.Kills} alive {s.EN} phase {s.Phase}"; for (int i = 0; i < s.EN; i++) if (s.E[i].Type == 4) l += $" boss {s.E[i].Pos} mode {s.E[i].Mode} hp {s.E[i].Hp:0}/{s.E[i].MaxHp:0} away {(s.E[i].Pos - s.Pos).magnitude:0} flow {flow.Dir(s.E[i].Pos)}"; int near = 0; for (int i = 0; i < s.EN; i++) if ((s.E[i].Pos - s.Pos).magnitude < 12) near++; Debug.Log(l + " near " + near); }
             r.BossTime = s.Time - 600; r.Dps10 = (r.Dps10 - r.Dps5) / 300; r.Dps5 /= 300; r.Time = s.Time; r.Won = s.Phase == Phase.Won; r.Boss = s.BossCame; r.Level = s.Level; r.Kills = s.Kills; r.Nodes = s.Nodes.Count - 1; r.Deliveries = s.Deliveries; return r;
         }
     }

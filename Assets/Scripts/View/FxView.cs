@@ -156,7 +156,7 @@ namespace Night
             foreach (var x in b) x.Flush(); foreach (var x in new[] { gem1, gem2, gem3, box, moon, bigMoon, spit, rock, scooter, drone, pizza, magnet, wave }) x.Flush();
             for (int i = 0; i < nums.Length; i++)
             {
-                if (numT[i] <= 0) continue; numT[i] -= dt * 1.7f; var n = nums[i]; if (numT[i] <= 0) { n.gameObject.SetActive(false); continue; } numV[i].y -= dt * 5; n.transform.position += (cam.right * numV[i].x + Vector3.up * numV[i].y) * dt; n.transform.rotation = cam.rotation; float a = 1 - numT[i]; n.transform.localScale = Vector3.one * (a < .15f ? Mathf.Lerp(.4f, 1.25f, a / .15f) : Mathf.Lerp(1.25f, .8f, a)); n.alpha = Mathf.Clamp01(numT[i] * 3);
+                if (numT[i] <= 0) continue; numT[i] -= dt * 1.7f; var n = nums[i]; if (numT[i] <= 0) { n.gameObject.SetActive(false); continue; } numV[i].y -= dt * 5; n.transform.position += (cam.right * numV[i].x + Vector3.up * numV[i].y) * dt; n.transform.rotation = cam.rotation; float a = 1 - numT[i]; n.transform.localScale = Vector3.one * Mathf.Min(1, (n.transform.position - cam.position).magnitude / 7) * (a < .15f ? Mathf.Lerp(.4f, 1.25f, a / .15f) : Mathf.Lerp(1.25f, .8f, a)); n.alpha = Mathf.Clamp01(numT[i] * 3);
             }
             for (int i = 0; i < 4; i++) { fl[i] -= dt; if (fl[i] <= 0) fp[i].w = 0; else fc[i] *= Mathf.Exp(-6 * dt); } Shader.SetGlobalVectorArray("_FlashPos", fp); Shader.SetGlobalVectorArray("_FlashCol", fc); Shader.SetGlobalVector("_HeroPos", hero.Root.position);
             stepT -= dt * s.Vel.magnitude / 6; if (stepT < 0 && s.DashT <= 0 && s.Vel.magnitude > 1) { stepT = .3f; AudioHub.Play("step", .3f); Burst(solid, W(s.Pos, .05f), 2, Pal.Hex("#8a84b8", .25f), .8f, .3f, .35f); }

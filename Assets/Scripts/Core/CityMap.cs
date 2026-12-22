@@ -65,6 +65,15 @@ namespace Night
             return hit;
         }
 
+        public bool Free(Vector2 p) => (At(p.x, p.y) & Blocked) == 0;
+        // Walk by d in steps shorter than a wall is thick, so no speed can carry a body through. Returns true if it touched something.
+        public bool Move(ref Vector2 p, Vector2 d, float r)
+        {
+            int n = Mathf.Clamp(Mathf.CeilToInt(d.magnitude / 0.25f), 1, 40); bool hit = false; d /= n;
+            for (int k = 0; k < n; k++) { Vector2 old = p; p += d; hit |= Resolve(ref p, r); if (!Free(p) && Free(old)) { p = old; return true; } }
+            return hit;
+        }
+
         // Distance along dir until a cell with the flag, up to max.
         public float Ray(Vector2 from, Vector2 dir, float max, byte flag)
         {

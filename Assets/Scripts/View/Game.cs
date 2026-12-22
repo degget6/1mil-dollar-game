@@ -37,14 +37,14 @@ namespace Night
         void Update()
         {
             float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (Leaving) { leaveT -= real; if (leaveT <= 0) { skipTitle = leaveSkip; Time.timeScale = 1; SceneManager.LoadScene(0); return; } }
-            Keys(); bool run = State == St.Play && Sim.Phase == Phase.Running, over = Sim.Phase == Phase.Won || Sim.Phase == Phase.Lost; float speed = over ? (EndAge < 1.2f ? .35f : 1) : fx.Slow > 0 ? .12f : 1; fx.Slow -= real; Time.timeScale = run || (over && State == St.Play) || State == St.Title ? speed : 0; float dt = real * Time.timeScale;
+            if (probe != null && probe.Keys) probe.Press(real); Keys(); bool run = State == St.Play && Sim.Phase == Phase.Running, over = Sim.Phase == Phase.Won || Sim.Phase == Phase.Lost; float speed = over ? (EndAge < 1.2f ? .35f : 1) : fx.Slow > 0 ? .12f : 1; fx.Slow -= real; Time.timeScale = run || (over && State == St.Play) || State == St.Title ? speed : 0; float dt = real * Time.timeScale;
             AudioHub.Duck = run || over ? 1 : .45f;
             if (run)
             {
-                if (probe != null) { probe.Drive(real, dt); }
+                if (probe != null && !probe.Keys) { probe.Drive(real, dt); }
                 else { var mv = Move(); int steps = Mathf.CeilToInt(dt / .034f); for (int i = 0; i < steps; i++) { Sim.Tick(dt / steps, new Input2 { Move = mv, Dash = dash && i == 0, Sprint = sprint }); } }
             }
-            else probe?.Choices(real);
+            else if (probe != null && !probe.Keys) probe.Choices(real);
             if (over) { if (EndAge == 0) { AudioHub.Song("music_menu"); AudioHub.Play(Sim.Phase == Phase.Won ? "win" : "lose", .9f, 1, 0); } EndAge += real; }
             fx.Consume(); hero.Update(dt);
             if (State == St.Title) { Sim.Yaw = MoonYaw + 182; Sim.Pos = MenuSpot; } else if (over && EndAge > .5f) Rig.Yaw += real * 14;
@@ -94,7 +94,7 @@ namespace Night
     {
         // Tests are always silent, from before the first scene. Only a normal launch has sound.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Mute() { if (Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), "-probe") >= 0) { AudioListener.volume = 0; AudioListener.pause = true; } }
-        public int Seed; public bool StayOnTitle; public bool Measuring => pc >= 0; bool win; static bool second; string hitches = ""; string dir; int skill, shot; float every, speed, quit, from, next, wait, real; bool god; Bot bot; Game g; readonly List<float> frames = new List<float>(); readonly HashSet<string> seen = new HashSet<string>(); int peak; float quitReal = -1; string best = "";
+        public bool Keys => Array.IndexOf(Environment.GetCommandLineArgs(), "-keys") >= 0; public int Seed; public bool StayOnTitle; public bool Measuring => pc >= 0; bool win; static bool second; string hitches = ""; string dir; int skill, shot; float every, speed, quit, from, next, wait, real; bool god; Bot bot; Game g; readonly List<float> frames = new List<float>(); readonly HashSet<string> seen = new HashSet<string>(); int peak; float quitReal = -1; string best = "";
         static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
         static float Num(string n, float d) => float.Parse(Arg(n, d.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.Globalization.CultureInfo.InvariantCulture);
         public static Probe Make()
@@ -129,6 +129,35 @@ namespace Night
             city ??= Array.ConvertAll(Array.FindAll(UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude), r => r.sharedMaterial && r.sharedMaterial.name.StartsWith("City")), r => r.gameObject); foreach (var c in city) c.SetActive(k != 4);
         }
         public void Choices(float dt) { if (g.Sim.Phase != Phase.Cards && g.Sim.Phase != Phase.Forge) return; wait += dt; if (wait < (seen.Contains(g.Sim.Phase + "x") ? .15f : 1.4f)) { if (wait > 1.1f && seen.Add(g.Sim.Phase.ToString())) Snap(g.Sim.Phase.ToString()); return; } seen.Add(g.Sim.Phase + "x"); wait = 0; bot.Step(0); }
+        // -keys: the real keyboard and mouse path, with key events queued into the input system. Use with -title
+        int ks; float kt, stam; Vector2 at; string keys = "";
+        void K(params Key[] k) { InputSystem.QueueStateEvent(Keyboard.current ?? InputSystem.AddDevice<Keyboard>(), new UnityEngine.InputSystem.LowLevel.KeyboardState(k)); }
+        void Say(string what, bool ok) { keys += (ok ? "ok   " : "FAIL ") + what + "\n"; File.WriteAllText(Path.Combine(dir, "keys.txt"), keys); }
+        public void Press(float dt)
+        {
+            if ((kt += dt) < (ks == 0 ? 3 : .5f)) return; kt = 0; var s = g.Sim;
+            switch (ks++)
+            {
+                case 0: K(Key.Enter); break;
+                case 1: Say("Enter starts the run", g.State == Game.St.Play); K(Key.W); at = s.Pos; break;
+                case 2: Say("W runs forward, into the picture", s.Pos.y - at.y > 1); at = s.Pos; K(Key.D); break;
+                case 3: Say("D runs right", s.Pos.x - at.x > 1); stam = s.Stamina; K(Key.D, Key.LeftShift); break;
+                case 4: Say("Shift dashes and spends stamina", s.Stamina < stam - 5); K(); break;
+                case 5: at = s.Pos; break;
+                case 6: Say("no keys, she stands", (s.Pos - at).magnitude < .1f); K(Key.Tab); break;
+                case 7: Say("Tab opens the sword grid", g.State == Game.St.Grid); Snap("grid"); K(); break;
+                case 8: K(Key.Tab); break;
+                case 9: Say("Tab closes it", g.State == Game.St.Play); K(Key.Escape); break;
+                case 10: Say("Esc pauses", g.State == Game.St.Paused); stam = s.Time; Snap("pause"); K(); break;
+                case 11: Say("time stands still in pause", s.Time == stam); K(Key.Escape); break;
+                case 12: Say("Esc continues", g.State == Game.St.Play); K(); break;
+                case 13: s.Gems.Add(new Gem { Pos = s.Pos, Xp = 10 }); break;
+                case 14: Say("level gives cards", s.Phase == Phase.Cards); kt = -1; break;
+                case 15: K(Key.Digit2); break;
+                case 16: K(); break;
+                case 17: Say("key 2 takes a card", s.Phase != Phase.Cards); quitReal = real; break;
+            }
+        }
         void Snap(string n) { ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"{shot++ + (second ? 50 : 0):00}_{n}.png")); }
         public void Frame(Game game, int drawn)
         {
