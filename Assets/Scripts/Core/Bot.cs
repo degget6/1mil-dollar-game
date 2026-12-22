@@ -124,7 +124,7 @@ namespace Night
                 if (e.Type == 4) { if (!low && e.Mode == 3 && !e.Struck) { float a = Vector2.Dot(o, e.Aim); if (a > 0 && a < s.Chief.chargeSpeed * to + 2 && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.9f) sum += d.dmg; } continue; }
                 if (e.Role == Sim.Charger && e.Mode == 2 && !e.Struck) { float a = Vector2.Dot(o, e.Aim), t = a / s.B.roles.rushSpeed; if (a > 0 && t >= from * 0.5f && t < to && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.7f) sum += d.dmg * s.B.roles.rushDmg * s.DmgMul; continue; }
                 if ((e.Type != 2 && !e.Champion && !(low && skill > 0)) || e.Atk <= 0 || e.Struck) continue; // one small zombie in a crowd is not readable, raised hands of a whole ring are
-                float left = d.attack * 0.5f - e.Atk; if (left >= from && left < to && (s.Pos + vel * left - e.Pos).magnitude < Reach(ref e)) sum += d.dmg * s.DmgMul * (e.Type < 2 ? 0.5f : 1);
+                float left = d.attack * 0.5f - e.Atk; if (left >= from && left < to && (s.Pos + vel * left - e.Pos).magnitude < Reach(ref e)) sum += d.dmg * s.DmgMul * (e.Type < 2 ? skill == 2 ? 0.2f : 0.5f : 1); // an expert saves his breath for real blows
             }
             foreach (var w in s.Warns) { float left = w.Max - w.T; if (w.Kind == 0 && left >= from && left < to && (s.Pos + vel * left - w.Pos).magnitude < w.R + 0.2f) sum += s.Foes[w.R > 2 ? 4 : 3].dmg * s.DmgMul; }
             foreach (var q in s.Shots) if (q.Kind == Shot.Ring) { Vector2 o = q.Pos - s.Pos; if (o.sqrMagnitude < 9 && (o + (q.Vel - vel) * (from + 0.15f)).magnitude < 0.9f) sum += q.Damage; }

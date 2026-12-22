@@ -93,7 +93,7 @@ namespace Night
             if (Has("w9") && (StormEyeT -= dt) <= 0)
             {   // the eye of the storm: opens when she is surrounded, closes when nobody is left around
                 int n = Find(Pos, 3.2f); EyeOn = n >= (EyeOn ? 3 : 6); StormEyeT = EyeOn ? 1.1f : 0.2f;
-                if (EyeOn) { Emit(Ev.WindBlade, Pos, 4.6f, 1); foreach (int i in Around(Pos, 4.6f)) { Damage(i, ElementDmg * 0.35f, default, false); Blow(i, (E[i].Pos - Pos).normalized * 8); } }
+                if (EyeOn) { Emit(Ev.WindBlade, Pos, 4.6f, 1); foreach (int i in Around(Pos, 4.6f)) { Damage(i, ElementDmg * 0.6f, default, false); Blow(i, (E[i].Pos - Pos).normalized * 8); } }
             }
             if (Has("w11") && (HurricaneT -= dt) <= 0)
             {
