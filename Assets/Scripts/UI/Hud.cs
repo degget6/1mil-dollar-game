@@ -11,7 +11,7 @@ namespace Night
     {
         readonly Game g; readonly Canvas canvas; Sim S => g.Sim; readonly Dictionary<string, RectTransform> screens = new Dictionary<string, RectTransform>(); string shown; float shownAt;
         Image spell, hp, hpGhost, st, xp, bossBar, hurt, fade, questArrow; TextMeshProUGUI hpT, lvl, time, goal, kills, banner, questT, bossT, hint, dashT; RectTransform bossBox, questBox, map, mapPin, bannerBox, trackBox, hintBox, setup, bars1, bars2, nameBox; TextMeshProUGUI trackT, hintKey; RawImage mapImg; readonly List<Image> skillIcons = new List<Image>(); readonly List<TextMeshProUGUI> skillLv = new List<TextMeshProUGUI>();
-        RectTransform cardsRoot; TextMeshProUGUI cardsTitle, rerollT, forgeName, forgeText, forgeTitle, endTitle, endText; Button reroll; float bannerAt = -99, hpShown = 1, xpShown; 
+        RectTransform cardsRoot; TextMeshProUGUI cardsTitle, rerollT, endTitle, endText; Button reroll; float bannerAt = -99, hpShown = 1, xpShown; 
         readonly List<RectTransform> cardRects = new List<RectTransform>();
         static readonly Vector2 C = Vector2.one / 2, TL = new Vector2(0, 1), TR = Vector2.one, T = new Vector2(.5f, 1), B = new Vector2(.5f, 0), BL = Vector2.zero, BR = new Vector2(1, 0);
 
@@ -41,7 +41,7 @@ namespace Night
             var m = Ui.Box(r, "map", TR, new Vector2(-34, -52), Vector2.one * 230); var mask = Ui.Box(m, "mask", C, Vector2.zero, Vector2.one * 214); Ui.Img(mask, "dot", Color.white); mask.gameObject.AddComponent<Mask>().showMaskGraphic = true; map = Ui.Box(mask, "turn", C, Vector2.zero, Vector2.one * 214); mapImg = Ui.Fill(map, "img").gameObject.AddComponent<RawImage>(); mapImg.raycastTarget = false; mapPin = Ui.Icon(mask, "icon_pin", C, Vector2.zero, 40).rectTransform; Ui.Icon(mask, "icon_arrow", C, Vector2.zero, 30, Pal.Yellow); Ui.Icon(m, "ring_white", C, Vector2.zero, 234, Pal.Violet);
             Ui.Img(Ui.Box(r, "kills", TR, new Vector2(-140, -318), new Vector2(250, 62), C), "brush_line", Pal.Hex("#14121f", .72f)); Ui.Icon(r, "icon_skull", TR, new Vector2(-200, -318), 46); kills = Ui.Text(r, "0", 34, Pal.Cream, TR, new Vector2(-98, -318), new Vector2(150, 44), TextAlignmentOptions.Left, true);
             Ui.Img(Ui.Box(r, "coins", TR, new Vector2(-140, -388), new Vector2(250, 62), C), "brush_line", Pal.Hex("#14121f", .72f)); coinIcon = Ui.Icon(r, "icon_coin", TR, new Vector2(-200, -388), 46); coins = Ui.Text(r, "0", 34, Pal.Yellow, TR, new Vector2(-98, -388), new Vector2(150, 44), TextAlignmentOptions.Left, true);
-            for (int i = 0; i < 4; i++) { shopPins.Add(Ui.Icon(mask, i < 3 ? ShopIcon[i] : "icon_door", C, Vector2.zero, i < 3 ? 34 : 44)); arrows.Add(new Arrow(r, i < 3 ? ShopIcon[i] : "icon_door", i < 3 ? "Крамниця" : "Двері")); }
+            for (int i = 0; i < 4; i++) { shopPins.Add(Ui.Icon(mask, i < 3 ? "icon_shop" : "icon_door", C, Vector2.zero, i < 3 ? 34 : 44)); arrows.Add(new Arrow(r, i < 3 ? "icon_shop" : "icon_door", i < 3 ? "Крамниця" : "Двері")); }
             bossArrow = new Arrow(r, "icon_skull", "Бос");
             for (int i = 0; i < S.B.skills.Length; i++) { var ic = Ui.Icon(r, "icon_" + S.B.skills[i].icon, BL, new Vector2(54 + i * 68, 58), 62); skillIcons.Add(ic); skillLv.Add(Ui.Text(ic.transform, "", 24, Pal.Yellow, BR, new Vector2(-8, 10), new Vector2(40, 30), bold: true)); }
             questBox = Ui.Box(r, "quest", C, Vector2.zero, Vector2.one * 90, C); questArrow = Ui.Icon(questBox, "icon_arrow", C, Vector2.zero, 50, Pal.Yellow); Ui.Img(Ui.Box(questBox, "back", C, new Vector2(0, -62), new Vector2(170, 64), C), "brush_line", Pal.Hex("#14121f", .7f)); questT = Ui.Text(questBox, "", 24, Pal.Cream, C, new Vector2(0, -62), new Vector2(200, 56), bold: true);
@@ -51,7 +51,7 @@ namespace Night
             hintBox = Ui.Box(r, "hint", B, new Vector2(0, 72), new Vector2(880, 76), C); Ui.Img(Ui.Fill(hintBox, "line"), "panel", Color.white, true); hintKey = Ui.Text(hintBox, "", 28, Pal.Yellow, new Vector2(0, .5f), new Vector2(136, 0), new Vector2(180, 44), bold: true); hint = Ui.Text(hintBox, "", 26, Pal.Cream, C, new Vector2(118, 0), new Vector2(630, 44), TextAlignmentOptions.Left);
             hintsDone = g.Testing ? 0 : PlayerPrefs.GetInt("hints2", 0);
         }
-        static readonly string[] ShopIcon = { "icon_shop_bolt", "icon_shop_flame", "icon_shop_moon" }; readonly List<Image> shopPins = new List<Image>(); readonly List<Arrow> arrows = new List<Arrow>(); Arrow bossArrow; Image coinIcon; TextMeshProUGUI coins; int coinsShown = -1; float coinPop;
+        readonly List<Image> shopPins = new List<Image>(); readonly List<Arrow> arrows = new List<Arrow>(); Arrow bossArrow; Image coinIcon; TextMeshProUGUI coins; int coinsShown = -1; float coinPop;
         // An icon with an arrow at the edge of the screen: where to go and how far.
         class Arrow
         {
@@ -124,61 +124,14 @@ namespace Night
         static string F(float v) => v.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("uk-UA"));
         public void Pick(int i) { if (shown != "cards" || i >= S.Cards.Count || Time.unscaledTime - shownAt < .3f) return; AudioHub.Play("card_pick", .8f); S.Pick(i); shown = null; }
         public void Reroll() { if (S.Reroll()) { AudioHub.Play("ui_click", .7f); ShowCards(); } }
-        // ---------- shops: one element on each shelf, opened at the counter to buy or with Tab to look ----------
-        class Shelf { public RectTransform Root; public readonly Dictionary<string, (Image frame, Image icon, RectTransform tag, TextMeshProUGUI price)> Nodes = new Dictionary<string, (Image, Image, RectTransform, TextMeshProUGUI)>(); public readonly List<(Image img, string a, string b)> Links = new List<(Image, string, string)>(); }
-        readonly Shelf[] shelves = new Shelf[3]; int shelf; readonly List<Image> tabs = new List<Image>(); RectTransform keeperBox, edgeBox, lookBox, tabBox; TextMeshProUGUI keeperName, keeperText, lookText, purse; string chosen;
-        static readonly string[] ElementName = { "", "Блискавка", "Вогонь", "Місяць", "Мікс" }, ShopName = { "Грім", "Жар", "Місяць" };
-        static readonly string[][] Lines = { new[] { "Обережно, усе під напругою! Крім цін. Ціни стабільні", "Блискавка двічі в одне місце не б'є. Твій меч про це не знає", "Лампочка горить, отже, ідея хороша. Бери!" }, new[] { "Свіже полум'я, щойно з пательні!", "Гостре не лише лезо. Обслужу гаряче", "Зомбі середнього просмаження? Зробимо" }, new[] { "Зірки казали, що ти прийдеш. І що без здачі", "Не поспішай. Час у мене теж продається", "Тінь у подарунок не кладу. Вона сама ходить" } };
-        static Vector2 At(Balance.Node n) => new Vector2(n.x * 158 + 250, n.y * 140 - 262);
-        void BuildShop()
-        {
-            var r = Screen("shop"); var back = Ui.Box(r, "back", new Vector2(1, .5f), Vector2.zero, new Vector2(1240, 1400)); Ui.Img(back, null, Pal.Hex("#0f0d1c", .86f)).raycastTarget = true; edgeBox = Ui.Fill(r, "edge"); for (int i = 0; i < 24; i++) Ui.Img(Ui.Box(edgeBox, "strip", new Vector2(1, .5f), new Vector2(-1240 - i * 8, 0), new Vector2(8, 1400)), null, Pal.Hex("#0f0d1c", .86f * Mathf.SmoothStep(1, 0, (i + 1) / 25f))); // the shelf melts into the shop
-            lookBox = Ui.Fill(r, "look"); var ld = Ui.Fill(lookBox, "dim"); ld.offsetMax = new Vector2(-1240, 0); Ui.Img(ld, null, Pal.Hex("#0f0d1c", .86f)); lookText = Ui.Text(lookBox, "", 30, Pal.Cream, C, new Vector2(-640, 20), new Vector2(520, 760), TextAlignmentOptions.TopLeft);
-            forgeTitle = Ui.Text(r, "", 50, Pal.Cream, T, new Vector2(300, -62), new Vector2(900, 70), bold: true); Ui.Icon(r, "icon_coin", TR, new Vector2(-190, -62), 58); purse = Ui.Text(r, "0", 44, Pal.Yellow, TR, new Vector2(-85, -62), new Vector2(150, 60), TextAlignmentOptions.Left, true);
-            for (int e = 1; e < 4; e++)
-            {
-                var sh = shelves[e - 1] = new Shelf { Root = Ui.Fill(r, "shelf") }; var list = Array.FindAll(S.B.nodes, n => n.branch == e); Color el = Pal.Element[e];
-                foreach (var n in list) foreach (var q in n.need) { var m = Array.Find(list, x => x.id == q); if (m == null) continue; Vector2 a = At(m), b = At(n); var l = Ui.Box(sh.Root, "link", C, (a + b) / 2, new Vector2((b - a).magnitude, 14), C); l.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg); sh.Links.Add((Ui.Img(l, "brush_line", Pal.Violet), q, n.id)); }
-                foreach (var n in list)
-                {
-                    var node = n; float size = n.big ? 132 : 108; var box = Ui.Box(sh.Root, n.id, C, At(n), Vector2.one * size, C); var f = Ui.Img(box, n.big ? "hex_big" : "hex", Color.white); f.raycastTarget = true; f.preserveAspect = true; var ic = Ui.Icon(box, "node_" + n.id, C, Vector2.zero, size * .64f);
-                    var tag = Ui.Box(box, "tag", B, new Vector2(0, -8), new Vector2(92, 32), C); Ui.Img(tag, "brush_line", Pal.Hex("#14121f", .92f)); Ui.Icon(tag, "icon_coin", new Vector2(0, .5f), new Vector2(20, 0), 26); var price = Ui.Text(tag, "", 23, Pal.Yellow, C, new Vector2(12, 0), new Vector2(60, 30), bold: true);
-                    var h = box.gameObject.AddComponent<Hover>(); h.Init(1.1f); h.In = () => Describe(node); var b = box.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(() => { Describe(node); BuyNode(node.id); }); sh.Nodes[n.id] = (f, ic, tag, price);
-                }
-            }
-            tabBox = Ui.Fill(r, "tabs"); for (int i = 0; i < 3; i++) { int k = i; var t = Ui.Icon(tabBox, ShopIcon[i], new Vector2(.5f, 1), new Vector2(-150 + i * 96, -64), 84); t.raycastTarget = true; var b = t.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(() => { AudioHub.Play("ui_click", .6f); OpenShelf(k); }); t.gameObject.AddComponent<Hover>().Init(1.1f); tabs.Add(t); }
-            var p = Ui.Box(r, "info", C, new Vector2(300, -442), new Vector2(1120, 150), C); Ui.Img(p, "panel", Color.white, true); forgeName = Ui.Text(p, "", 34, Pal.Yellow, C, new Vector2(0, 40), new Vector2(1040, 44), bold: true); forgeText = Ui.Text(p, "", 26, Pal.Cream, C, new Vector2(0, -20), new Vector2(1040, 76));
-            keeperBox = Ui.Box(r, "keeper", BL, new Vector2(24, 24), new Vector2(600, 270)); var kp = Ui.Box(keeperBox, "says", BL, new Vector2(0, 96), new Vector2(600, 170)); Ui.Img(kp, "panel", Color.white, true); keeperName = Ui.Text(kp, "", 32, Pal.Yellow, C, new Vector2(0, 46), new Vector2(540, 40), bold: true); keeperText = Ui.Text(kp, "", 25, Pal.Cream, C, new Vector2(0, -18), new Vector2(540, 80)); Ui.Button(keeperBox, "До бою  (Esc)", BL, new Vector2(300, 42), new Vector2(420, 78), LeaveShop, 30);
-        }
+        // ---------- shops: the same circle of upgrades in each, see SkillTree ----------
+        public SkillTree Tree { get; private set; }
+        void BuildShop() => Tree = new SkillTree(g, Screen("shop"));
         public void LeaveShop() { if (S.Phase == Phase.Shop && Time.unscaledTime - shownAt > .3f) { S.LeaveShop(); shown = null; } }
-        void Describe(Balance.Node n)
-        {
-            chosen = n.id; forgeName.text = n.name; forgeName.color = Pal.Element[n.branch]; string need = ""; if (!S.Has(n.id)) foreach (var q in n.need) if (!S.Has(q)) need += (need == "" ? "Спершу: " : ", ") + Array.Find(S.B.nodes, x => x.id == q).name; bool can = S.Coins >= S.Price(n);
-            forgeText.text = n.text + (S.Has(n.id) ? "\n<color=#8fe06a>Вже твоє</color>" : need != "" ? "\n<color=#b9add0>" + need + "</color>" : S.Phase != Phase.Shop ? "\n<color=#ffc65a>Ціна " + S.Price(n) + ". Купи в крамниці</color>" : can ? "\n<color=#ffc65a>Натисни, щоб купити за " + S.Price(n) + "</color>" : "\n<color=#ff9a7a>Бракує монет: " + (S.Price(n) - S.Coins) + "</color>");
-        }
         public void BuyNode(string id)
         {
-            if (shown != "shop" || S.Phase != Phase.Shop || Time.unscaledTime - shownAt < .3f) return; if (!S.Buy(id)) { AudioHub.Play("ui_back", .5f); return; }
-            keeperText.text = "Гарний вибір! Меч задоволений"; g.Greet(); OpenShelf(shelf); var f = shelves[shelf].Nodes[id].frame; f.transform.localScale = Vector3.one * 1.4f;
-        }
-        void ShowShop()
-        {
-            bool shop = S.Phase == Phase.Shop; keeperBox.gameObject.SetActive(shop); edgeBox.gameObject.SetActive(shop); lookBox.gameObject.SetActive(!shop); tabBox.gameObject.SetActive(!shop);
-            if (shop) { var l = Lines[S.ShopIndex]; keeperName.text = "Крамниця \"" + ShopName[S.ShopIndex] + "\""; keeperText.text = l[S.ShopVisits % l.Length]; }
-            else
-            {
-                string t = "<b><size=44>Твій меч</size></b>\n\nКуплено бафів: <color=#ffc65a>" + S.Bought + "</color>\nШкода меча: <color=#ffc65a>+" + Mathf.RoundToInt((S[Stat.SwordDmg] - 1) * 100) + "%</color>\n\n<b>Нагороди за доставки</b>\n"; int c = 0; foreach (var w in S.B.rewards) if (S.Has(w.id)) { t += "<color=#ffc23a>" + w.name + "</color>\n<size=23>" + w.text + "</size>\n"; c++; } if (c == 0) t += "<color=#b9add0>Ще жодної. Довези посилку</color>"; lookText.text = t;
-            }
-            OpenShelf(shop ? S.ShopIndex : Mathf.Max(0, S.Element - 1)); if (UnityEngine.InputSystem.Gamepad.current != null && chosen != null) UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(shelves[shelf].Nodes[chosen].frame.gameObject);
-        }
-        void OpenShelf(int k)
-        {
-            shelf = k; bool shop = S.Phase == Phase.Shop; forgeTitle.text = shop ? ElementName[k + 1] : ""; forgeTitle.color = Pal.Element[k + 1]; purse.text = S.Coins.ToString(); Balance.Node first = null; int best = -1; for (int i = 0; i < 3; i++) { shelves[i].Root.gameObject.SetActive(i == k); tabs[i].color = i == k ? Color.white : new Color(.5f, .48f, .6f, .8f); }
-            foreach (var (id, v) in shelves[k].Nodes)
-            {
-                var n = Array.Find(S.B.nodes, x => x.id == id); bool own = S.Has(id), can = S.CanTake(n), pay = S.Coins >= S.Price(n); v.frame.sprite = Ui.Spr((n.big ? "hex_big" : "hex") + (own ? "_on" : "")); v.frame.color = own ? Color.white : can ? Color.Lerp(Color.white, Pal.Element[n.branch], .35f) : new Color(.55f, .52f, .65f, .9f); v.icon.color = own || can ? Color.white : new Color(.75f, .75f, .85f, .75f); v.tag.gameObject.SetActive(!own); v.price.text = S.Price(n).ToString(); v.price.color = pay ? Pal.Yellow : Pal.Hex("#a08a7a"); int score = own ? -1 : (can ? 2 : 0) + (pay ? 1 : 0); if (score > best) { best = score; first = n; }
-            }
-            foreach (var (img, a, b) in shelves[k].Links) img.color = S.Has(a) && S.Has(b) ? Pal.Element[k + 1] : S.Has(a) ? Pal.Hex("#9a86c8") : Pal.Hex("#4a3f66"); if (first != null) Describe(first); else { forgeName.text = "Усе куплено"; forgeText.text = "Цей меч уже легенда"; }
+            if (shown != "shop" || S.Phase != Phase.Shop || Time.unscaledTime - shownAt < .3f) return; if (!S.Buy(id)) { AudioHub.Play("ui_back", .5f); Tree.Refused(id); return; }
+            g.Greet(); Tree.Bought(id);
         }
         void BuildPause()
         {
@@ -207,9 +160,9 @@ namespace Night
             string want = g.State == Game.St.Title ? "title" : g.State == Game.St.Paused ? "pause" : g.Rig.IntroT > 0 ? "intro" : g.State == Game.St.Grid || S.Phase == Phase.Shop ? "shop" : S.Phase == Phase.Cards ? "cards" : (S.Phase == Phase.Won || S.Phase == Phase.Lost) && g.EndAge > 1.9f ? "end" : "hud";
             if (want != shown)
             {
-                foreach (var k in screens) k.Value.gameObject.SetActive(k.Key == want || (k.Key == "hud" && want != "title" && want != "end" && want != "intro" && want != "shop")); bool again = shown == null; shown = want; shownAt = Time.unscaledTime; if (want == "cards") ShowCards(); if (want == "shop") ShowShop(); if (want == "end") ShowEnd();
+                foreach (var k in screens) k.Value.gameObject.SetActive(k.Key == want || (k.Key == "hud" && want != "title" && want != "end" && want != "intro" && want != "shop")); bool again = shown == null; shown = want; shownAt = Time.unscaledTime; if (want == "cards") ShowCards(); if (want == "shop") Tree.Open(); else Tree.Close(); if (want == "end") ShowEnd();
             }
-            float age = Time.unscaledTime - shownAt; for (int i = 0; i < cardRects.Count; i++) if (cardRects[i]) { float a = Mathf.Clamp01((age - i * .07f) / .28f), b = 1 + 2.2f * Mathf.Pow(a - 1, 3) + 1.2f * Mathf.Pow(a - 1, 2); cardRects[i].GetComponent<Hover>().Base = Mathf.Max(.01f, b); }
+            if (want == "shop") Tree.Update(dt); float age = Time.unscaledTime - shownAt; for (int i = 0; i < cardRects.Count; i++) if (cardRects[i]) { float a = Mathf.Clamp01((age - i * .07f) / .28f), b = 1 + 2.2f * Mathf.Pow(a - 1, 3) + 1.2f * Mathf.Pow(a - 1, 2); cardRects[i].GetComponent<Hover>().Base = Mathf.Max(.01f, b); }
             fade.color = new Color(Pal.Ink.r, Pal.Ink.g, Pal.Ink.b, Mathf.MoveTowards(fade.color.a, g.Leaving || g.Traveling ? 1 : 0, dt * 3)); fade.gameObject.SetActive(fade.color.a > 0);
             if (want == "title") return; if (want == "intro") { float ia = Mathf.Clamp01((Time.unscaledTime - introAt) * 3), na = Mathf.Clamp01((Time.unscaledTime - introAt - .7f) * 4); bars1.localScale = bars2.localScale = new Vector3(1, ia, 1); nameBox.localScale = new Vector3(na, 1, 1); return; } var s = S; if (want == "hud") Tip(dt); else hintBox.gameObject.SetActive(false); float max = s[Stat.MaxHp], h = Mathf.Clamp01(s.Hp / max);
             hp.fillAmount = h; hpShown = Mathf.MoveTowards(hpShown, h, dt * .6f); if (hpShown < h) hpShown = h; hpGhost.fillAmount = hpShown; hpT.text = Mathf.CeilToInt(s.Hp) + " / " + Mathf.CeilToInt(max); st.fillAmount = s.Stamina / s[Stat.Stamina]; st.color = s.Stamina >= s.DashCost ? Pal.Yellow : Pal.Hex("#8a7a5a");
