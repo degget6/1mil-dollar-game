@@ -3,16 +3,16 @@ Painting works in the coordinates of the untouched base, so features stay on the
 from lib import *
 EYE = V(.0329, -.1212, 1.5344); ER = .0120; ES = 1.24        # base eyeball, how much bigger ours is
 def load():
-    p = os.environ.get('HERO_LEVELS') or os.path.join(WORK, 'base_levels.npz'); return np.load(p)
+    return np.load(os.path.join(HERE, 'base.npz'))              # made by extract.py
 
 def warp_face(p):
     p = p.copy(); ax = np.abs(p[:, 0]); sg = np.sign(p[:, 0]); front = ss(-.02, -.075, p[:, 1])
     # jaw and chin: narrow, tapering; cheeks hollow a little under high cheekbones
-    z = p[:, 2]; k = curve([(1.38, 1), (1.405, .95), (1.425, .83), (1.445, .835), (1.465, .865), (1.485, .895), (1.505, .92), (1.53, .945), (1.57, .98), (1.64, 1)], z); neck = ss(-.082, -.050, p[:, 1]) * ss(1.475, 1.44, z); k = mix(k, 1, neck)
+    z = p[:, 2]; k = curve([(1.38, 1), (1.405, .93), (1.425, .73), (1.445, .755), (1.465, .815), (1.485, .870), (1.505, .910), (1.53, .940), (1.57, .98), (1.64, 1)], z); neck = ss(-.082, -.050, p[:, 1]) * ss(1.475, 1.44, z); k = mix(k, 1, neck)
     p[:, 0] *= k
     p += np.c_[sg * .0022, np.full(len(p), -.0022), np.zeros(len(p))] * (blob(np.c_[ax, p[:, 1:]], (.052, -.112, 1.514), (.016, .022, .011)))[:, None]
     p += np.c_[-sg * .0010, np.full(len(p), .0004), np.zeros(len(p))] * (blob(np.c_[ax, p[:, 1:]], (.046, -.112, 1.482), (.014, .025, .014)))[:, None]
-    p[:, 2] += (.0030 * ss(1.492, 1.474, z) + .0045 * ss(1.462, 1.425, z)) * front                                                       # shorter chin
+    p[:, 2] += (.0030 * ss(1.492, 1.474, z) + .0075 * ss(1.462, 1.425, z)) * front                                                       # shorter chin
     p[:, 1] -= .0030 * ga(p[:, 0], .014) * ga(z - 1.434, .010) * front                                    # pointed but soft
     # nose: slimmer, shorter, tip slightly up
     n = ga(ax, .016) * ss(1.482, 1.492, z) * ss(1.548, 1.525, z) * ss(-.128, -.140, p[:, 1]); p[:, 0] *= 1 - .30 * ss(.032, .014, ax) * ss(1.480, 1.490, z) * ss(1.530, 1.504, z) * ss(-.120, -.134, p[:, 1])
@@ -24,14 +24,15 @@ def warp_face(p):
     zm = .0030 + curve([(0, 1.4668), (.012, 1.4664), (.025, 1.4650), (.04, 1.465)], ax); z = p[:, 2]; w = ss(.036, .022, ax) * front; dz = z - zm; up = ss(.024, .010, dz) * ss(-.022, -.009, dz) * w
     p[:, 2] += dz * up * np.where(dz > 0, -.04, .08); p[:, 1] += up * (.0012 * ga(dz - .0060, .0050) + .0002 * ga(dz + .0055, .0050)) * ss(.024, .010, ax)
     p[:, 0] *= 1 - .07 * ss(.045, .025, ax) * ga(dz, .016) * front
-    c = ga(ax - .0245, .0080) * ga(dz, .0090) * front; p[:, 2] += c * np.where(p[:, 0] > 0, .0042, .0018); p[:, 0] += c * sg * np.where(p[:, 0] > 0, .0012, 0)
+    c = ga(ax - .0245, .0080) * ga(dz, .0090) * front; p[:, 2] += c * np.where(p[:, 0] > 0, .0034, .0014); p[:, 0] += c * sg * np.where(p[:, 0] > 0, .0012, 0)
     # eyes: bigger, outer corner lifted
     for s in (1, -1):
         e = EYE * (s, 1, 1); q = p - e; r = np.linalg.norm(q * (1, .8, 1.05), axis=1); w = ss(np.where(q[:, 0] * s < 0, .036, .046), .0150, r) * front
         a = math.radians(5.0) * s; rot = np.c_[q[:, 0] * math.cos(a) - q[:, 2] * math.sin(a), q[:, 1], q[:, 0] * math.sin(a) + q[:, 2] * math.cos(a)]
         p += ((rot * ES - q) * w[:, None]) + V(s * .0008, .0012, -.0010) * w[:, None]
         u = q[:, 2] / ER                                                                              # heavy, unimpressed lids
-        p[:, 2] += w * (-.0021 * ss(.05, .5, u) * ss(1.9, .9, u) + .0004 * ss(-.1, -.4, u) * ss(-1.4, -.9, u)) * ga(q[:, 0], .012)
+        p[:, 2] += w * (-.0031 * ss(.05, .5, u) * ss(1.9, .9, u) + .0004 * ss(-.1, -.4, u) * ss(-1.4, -.9, u)) * ga(q[:, 0], .012)
+        c = e + V(s * .0008, .0012, -.0010); d = p - c; r = np.linalg.norm(d, axis=1); lim = ER * ES + .0007; k = (r < lim) & (d[:, 1] < -.002) & (w > .2); p[k] = c + d[k] * (lim / r[k])[:, None]   # lids lie on the eyeball, never in it
     return p
 def calm(v, f, base):
     """Irons out folds the warp squeezed around the eyes, and the scan's tear troughs."""
@@ -89,7 +90,7 @@ def skin(p, n):
     c += M('#cf9a86', .30 * ss(.050, .070, ax) * ss(1.54, 1.50, z) * head + .35 * ss(1.450, 1.425, z) * ss(-.10, -.06, y) * head)
     c += M('#d9937c', .28 * ga(z - 1.4495, .0035) * ga(x, .013) * fr)                                       # shadow under the lip
     m, up = lips(p); lip = np.where(up[:, None] > 0, hexc('#a4555c'), hexc('#bd6a6c')); lip = lip + (hexc('#d99290') - lip) * (.55 * ga(x - .003, .008) * ga(up + .0055, .0018))[:, None]; lip = lip + (hexc('#5e2630') - lip) * (.85 * ga(up, .0009))[:, None]
-    lip = lip * (1 + .05 * np.sin(x * 5200 + 6 * noise(p * 300)))[:, None]; c = c + (lip - c) * m[:, None]
+    lip = lip * (1 + .05 * np.sin(x * 5200 + 6 * noise(p * 300)))[:, None]; c = c + (lip - c) * m[:, None]; c += M('#5e2a2c', .9 * blob(q, (.0262, -.134, 1.4650), (.0016, .010, .0011)))
     c *= (1 + .018 * noise(p * 260, 3) + .025 * noise(p * 60, 5))[:, None]; return np.clip(c, 0, 1)
 
 # ---------------------------------------------------------------- lashes, liner, brows (thin tapered strips on the finished face)
@@ -115,19 +116,28 @@ def lashes(T, s, rnd):
     wing = U[-1] + V(s * .0052, .0030, .0034); line = np.vstack([U[4:], wing]); W = np.r_[np.linspace(.0001, .00085, 40), np.linspace(.00085, .0012, 14), np.linspace(.0010, .00005, len(line) - 54)]
     liner = strips([line + V(0, -.0006, .0003)], 1., prof=W, n=len(line))
     for k in range(78):
-        t = (k + rnd.rand() * .7) / 78; i = min(int(t * 59), 59); b = U[i] + V(0, -.0005, 0); ln = mix(.0030, .0070, ss(0, .85, t)) * (1 - .25 * ss(.9, 1, t)) * rnd.uniform(.85, 1.1); d = unit(V(s * mix(-.35, .95, t), -1, .35) + rnd.normal(size=3) * .06)
+        t = (k + rnd.rand() * .7) / 78; i = min(int(t * 59), 59); b = U[i] + V(0, -.0005, 0); ln = mix(.0024, .0058, ss(0, .85, t)) * (1 - .25 * ss(.9, 1, t)) * rnd.uniform(.85, 1.1); d = unit(V(s * mix(-.35, .95, t), -1, .35) + rnd.normal(size=3) * .06)
         paths.append([b, b + d * ln * .5 + V(0, 0, .0004), b + d * ln * .85 + V(0, 0, ln * .30), b + d * ln * .98 + V(0, 0, ln * .55)]); wid.append(.00020)
-    for k in range(26):
-        t = mix(.25, 1, (k + rnd.rand() * .7) / 26); i = min(int(t * 59), 59); b = L[i] + V(0, -.0005, 0); ln = .0030 * rnd.uniform(.7, 1.1); d = unit(V(s * mix(-.2, .8, t), -.8, -.7)); paths.append([b, b + d * ln * .5, b + d * ln]); wid.append(.00016)
+    for k in range(20):
+        t = mix(.35, 1, (k + rnd.rand() * .7) / 20); i = min(int(t * 59), 59); b = L[i] + V(0, -.0005, 0); ln = .0022 * rnd.uniform(.7, 1.1); d = unit(V(s * mix(-.2, .8, t), -.8, -.7)); paths.append([b, b + d * ln * .5, b + d * ln]); wid.append(.00012)
     return liner, strips(paths, wid)
-def brow(T, s, lift, rnd, n=420):
+def brow_line(u, lift):
+    """Middle line and half thickness of a brow, u from 0 (nose) to 1 (temple)."""
+    return 1.5512 + lift * mix(.2, 1, u) + curve([(0, 0), (.35, .0042), (.70, .0088), (1, .0052)], u), curve([(0, .0012), (.10, .0021), (.35, .0024), (.7, .0016), (1, .0002)], u)
+LIFTS = {1: .0022, -1: 0.}                                          # her left brow is a little higher: the smirk
+def brow_mask(q):
+    """Soft painted base of the brows, on the finished face (face-warped base space)."""
+    m = np.zeros(len(q))
+    for s in (1, -1): u = (q[:, 0] * s - .0125) / .0435; z, h = brow_line(u.clip(0, 1), LIFTS[s]); m = np.maximum(m, ss(1.35, .55, np.abs(q[:, 2] - z) / h) * ss(-.02, .10, u) * ss(1.03, .92, u) * (q[:, 1] < -.05))
+    return m
+def brow(T, s, rnd, n=230):
     paths = []
     for k in range(n):
-        u = rnd.rand() ** .92; x = mix(.0120, .0560, u); zc = 1.5520 + lift * mix(.2, 1, u) + curve([(0, 0), (.35, .0042), (.70, .0086), (1, .0046)], u); h = curve([(0, .0016), (.12, .0025), (.35, .0027), (.7, .0019), (1, .0002)], u); e = rnd.uniform(-1, 1); z = zc + e * h * .8
-        ln = mix(.0050, .0085, rnd.rand()) * mix(.8, 1, u); a = curve([(0, .70), (.2, .34), (.6, .22), (.75, -.02), (1, -.40)], u) + rnd.normal() * .05 - .16 * e; P = []
+        u = rnd.rand() ** .92; x = mix(.0125, .0560, u); zc, h = brow_line(u, LIFTS[s]); e = rnd.uniform(-1, 1); z = zc + e * h * .7
+        ln = mix(.0045, .0075, rnd.rand()) * mix(.75, 1, u); a = curve([(0, .95), (.2, .40), (.6, .22), (.75, -.02), (1, -.40)], u) + rnd.normal() * .06 - .20 * e; P = []
         for t in np.linspace(0, 1, 4): h_ = T.ray_cast(Vector((s * (x + math.cos(a) * ln * t), -.3, z + math.sin(a) * ln * t)), Vector((0, 1, 0))); P.append(np.array(h_[0]) + np.array(h_[1]) * (.0003 + .0006 * math.sin(math.pi * t)) if h_[0] else None)
         if all(q is not None for q in P): paths.append(P)
-    return strips(paths, .00024)
+    return strips(paths, .00017)
 def eyeball(s, rings=26, seg=32, reach=1.9):
     c, r = eye_at(s); th = np.linspace(0, 1, rings) ** 1.2 * reach; th[0] = 1e-3; ph = np.linspace(0, 2 * np.pi, seg + 1); t, a = np.meshgrid(th, ph, indexing='ij'); d = np.stack([np.sin(t) * np.cos(a), -np.cos(t), np.sin(t) * np.sin(a)], -1); v, f, _ = grid(d * r + c); f = f[:, ::-1]
     q = t / reach * .5; return v, f, np.stack([.5 + q * np.cos(a), .5 + q * np.sin(a)], -1).reshape(-1, 2), t.ravel(), a.ravel()   # flat disc map, iris in the middle

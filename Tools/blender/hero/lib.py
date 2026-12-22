@@ -2,6 +2,7 @@
 Blender space: Z up, she faces -Y, her left is +X. Metres."""
 import bpy, bmesh, math, os, sys
 import numpy as np
+sys.dont_write_bytecode = True
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 

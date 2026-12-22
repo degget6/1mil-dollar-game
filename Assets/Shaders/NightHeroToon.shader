@@ -1,0 +1,82 @@
+// The heroine of the game: Night/Toon with painted textures. Colour: rgb, alpha = gloss. Normal map gives folds and features to the light bands.
+Shader "Night/HeroToon"
+{
+    Properties
+    {
+        _BaseMap("Colour, gloss", 2D) = "white" {}
+        [Normal] _NormalMap("Normal", 2D) = "bump" {}
+        _Rim("Rim", Range(0,2)) = 1.9
+        _OutlineWidth("Outline px", Float) = 1.7
+        _OutlineColor("Outline", Color) = (0.055,0.045,0.09,1)
+        _Flash("Hit flash", Range(0,1)) = 0
+        _FlashColor("Flash colour", Color) = (1,0.35,0.25,1)
+    }
+    HLSLINCLUDE
+    #include "NightToon.hlsl"
+    TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
+    CBUFFER_START(UnityPerMaterial)
+        float4 _OutlineColor, _FlashColor; float _Rim, _OutlineWidth, _Flash;
+    CBUFFER_END
+    struct A { float4 pos : POSITION; float3 n : NORMAL; float4 t : TANGENT; float2 uv : TEXCOORD0; };
+    ENDHLSL
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        Pass
+        {
+            Name "Forward" Tags { "LightMode"="UniversalForward" } Cull Off
+            HLSLPROGRAM
+            #pragma vertex V
+            #pragma fragment F
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fog
+            struct I { float4 pos : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 t : TEXCOORD2; float2 uv : TEXCOORD3; float fog : TEXCOORD4; };
+            I V(A a) { I o; o.ws = TransformObjectToWorld(a.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.n = TransformObjectToWorldNormal(a.n); o.t = float4(TransformObjectToWorldDir(a.t.xyz), a.t.w * GetOddNegativeScale()); o.uv = a.uv; o.fog = ComputeFogFactor(o.pos.z); return o; }
+            half4 F(I i, bool face : SV_IsFrontFace) : SV_Target
+            {
+                float3 ng = normalize(i.n), tn = normalize(i.t.xyz), bn = cross(ng, tn) * i.t.w; float3 q = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv)); float3 n = normalize(tn * q.x + bn * q.y + ng * q.z); if (!face) n = -n;
+                float4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); float3 v = normalize(GetCameraPositionWS() - i.ws);
+                float3 c = NightLit(tex.rgb, i.ws, n, v, TransformWorldToShadowCoord(i.ws), smoothstep(0.4, 0.75, tex.a), BrushUV(i.uv * 40), _Rim); c = lerp(c, _FlashColor.rgb * 1.6, _Flash); return half4(MixFog(c, i.fog), 1);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Outline" Tags { "LightMode"="SRPDefaultUnlit" } Cull Front
+            HLSLPROGRAM
+            #pragma vertex V
+            #pragma fragment F
+            #pragma multi_compile_fog
+            struct I { float4 pos : SV_POSITION; float fog : TEXCOORD0; };
+            I V(A a)
+            {
+                I o; o.pos = TransformObjectToHClip(a.pos.xyz); float3 nc = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldNormal(a.n)); float w = _OutlineWidth * min(o.pos.w, 14) * _ScreenParams.y / 1080.0;
+                o.pos.xy += normalize(nc.xy + 1e-5) * w * 2 / _ScreenParams.xy; float3 ws = TransformObjectToWorld(a.pos.xyz); float4 far = TransformWorldToHClip(ws + normalize(ws - _WorldSpaceCameraPos) * 0.025); o.pos.z = far.z / far.w * o.pos.w; o.fog = ComputeFogFactor(o.pos.z); return o;
+            }
+            half4 F(I i) : SV_Target { return half4(MixFog(_OutlineColor.rgb, i.fog), 1); }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ShadowCaster" Tags { "LightMode"="ShadowCaster" } ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex V
+            #pragma fragment F
+            float3 _LightDirection;
+            float4 V(A a) : SV_POSITION { float3 ws = TransformObjectToWorld(a.pos.xyz); return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(ws, TransformObjectToWorldNormal(a.n), _LightDirection))); }
+            half4 F() : SV_Target { return 0; }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly" Tags { "LightMode"="DepthOnly" } ColorMask R
+            HLSLPROGRAM
+            #pragma vertex V
+            #pragma fragment F
+            float4 V(A a) : SV_POSITION { return TransformObjectToHClip(a.pos.xyz); }
+            half4 F(float4 p : SV_POSITION) : SV_Target { return p.z; }
+            ENDHLSL
+        }
+    }
+}

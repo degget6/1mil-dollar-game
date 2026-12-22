@@ -1,0 +1,50 @@
+using UnityEngine;
+
+namespace Night
+{
+    // The rich heroine of the title screen: stands where the small one stands, brings her own three lamps, breathes (clip Idle), blinks and looks around.
+    public class MenuHero
+    {
+        GameObject g; Transform head, neck; readonly Transform[] lids = new Transform[2], eyes = new Transform[2]; Vector3[] eyeRest; Renderer[] small; float blinkIn = 1.6f, blink = 9, lookIn = 2; Vector2 look, want; bool shown;
+        static readonly int KeyDir = Shader.PropertyToID("_HKeyDir"), RimDir = Shader.PropertyToID("_HRimDir"), FillDir = Shader.PropertyToID("_HFillDir");
+
+        // Call it after the camera has moved. on = the title is on screen, body = the heroine of the game, she hides while the big one is here.
+        public void Update(bool on, Transform body, Camera cam, float dt)
+        {
+            if (!GameAssets.I.menuHero) return; if (on != shown || (on && small == null)) Show(on, body); if (!on) return;
+            g.transform.SetPositionAndRotation(body.position, body.rotation); Lamps(body.rotation); if (dt <= 0) return;
+            // eyes: small jumps, then rest; the head follows a little; now and then a quick blink
+            if ((lookIn -= dt) < 0) { lookIn = Random.Range(.9f, 3.2f); want = Random.value < .55f ? Vector2.zero : new Vector2(Random.Range(-9f, 9f), Random.Range(-3f, 4f)); } look = Vector2.Lerp(look, want, 1 - Mathf.Exp(-28 * dt));
+            if ((blinkIn -= dt) < 0) { blinkIn = Random.value < .18f ? .28f : Random.Range(2.2f, 5.2f); blink = 0; } blink += dt; float shut = blink < .07f ? Mathf.SmoothStep(0, 1, blink / .07f) : blink < .10f ? 1 : 1 - Mathf.SmoothStep(0, 1, (blink - .10f) / .13f);
+            if (!head) return; Vector3 right = head.parent.rotation * Quaternion.Inverse(neckRest) * Vector3.right, up = Vector3.Cross(head.position - neck.position, right).normalized; up = Vector3.Cross(right, up); var toCam = cam.transform.position - head.position;
+            var f = Vector3.Cross(right, up).normalized; float yaw = Mathf.Clamp(Vector3.SignedAngle(Vector3.ProjectOnPlane(f, up), Vector3.ProjectOnPlane(toCam, up), up), -14, 14);
+            for (int i = 0; i < 2; i++)
+            {
+                if (eyes[i]) { eyes[i].localPosition = eyeRest[i]; eyes[i].localRotation = eyeTurn[i]; eyes[i].rotation = Quaternion.AngleAxis(yaw + look.x, up) * Quaternion.AngleAxis(-look.y, right) * eyes[i].rotation; eyes[i].position -= f * (.0022f * shut); }
+                if (lids[i]) { lids[i].localRotation = lidTurn[i]; lids[i].rotation = Quaternion.AngleAxis(shut * LidAngle - look.y * .45f, right) * lids[i].rotation; }
+            }
+        }
+        const float LidAngle = 41; Quaternion neckRest; readonly Quaternion[] eyeTurn = new Quaternion[2], lidTurn = new Quaternion[2];
+        void Show(bool on, Transform body)
+        {
+            shown = on; small ??= body.GetComponentsInChildren<Renderer>(true); foreach (var r in small) if (r) r.enabled = !on; if (!g && on) Make(); if (g) g.SetActive(on);
+        }
+        void Make()
+        {
+            g = Object.Instantiate(GameAssets.I.menuHero); g.name = "Menu heroine"; g.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); eyeRest = new Vector3[2];
+            foreach (var k in g.GetComponentsInChildren<SkinnedMeshRenderer>()) { k.updateWhenOffscreen = true; k.quality = SkinQuality.Bone4; k.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; }
+            foreach (var t in g.GetComponentsInChildren<Transform>())
+            {
+                int i = t.name.EndsWith("_R") ? 1 : 0; if (t.name == "Head") head = t; if (t.name == "Neck") neck = t; if (t.name.StartsWith("Lid_")) { lids[i] = t; lidTurn[i] = t.localRotation; }
+                if (t.name.StartsWith("Eye_")) { eyes[i] = t; eyeRest[i] = t.localPosition; eyeTurn[i] = t.localRotation; }
+            }
+            if (head) neckRest = head.parent.rotation; var a = g.GetComponentInChildren<Animation>(); if (a && a["Idle"]) { a["Idle"].wrapMode = WrapMode.Loop; a.cullingType = AnimationCullingType.AlwaysAnimate; a.Play("Idle"); }
+        }
+        // Warm key from her right, orange rim from behind on her left, cool fill: directions belong to her body, so the baked shadow of the key always fits.
+        static void Lamps(Quaternion q)
+        {
+            Shader.SetGlobalVector(KeyDir, q * new Vector3(.62f, .72f, .95f).normalized); Shader.SetGlobalVector(RimDir, q * new Vector3(-.80f, .45f, -.75f).normalized); Shader.SetGlobalVector(FillDir, q * new Vector3(-.80f, .10f, .60f).normalized);
+            Shader.SetGlobalVector("_HKeyCol", new Vector4(1.55f, 1.22f, .96f)); Shader.SetGlobalVector("_HRimCol", new Vector4(1.55f, .72f, .30f)); Shader.SetGlobalVector("_HFillCol", new Vector4(.17f, .22f, .42f)); Shader.SetGlobalVector("_HSky", new Vector4(.17f, .16f, .30f)); Shader.SetGlobalVector("_HGround", new Vector4(.16f, .085f, .075f));
+        }
+    }
+}
