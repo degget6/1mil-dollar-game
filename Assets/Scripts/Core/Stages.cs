@@ -4,23 +4,42 @@ using UnityEngine;
 
 namespace Night
 {
-    // The way from city to city: a boss opens a door, the hero walks through it and keeps everything she has.
+    // The way from city to city: a boss sleeps at the door, the hero wakes him when she likes, walks through and keeps everything she has.
+    // There is no clock to survive. The longer she stays the stronger the crowd, until nobody can hold it.
     // Rewards for deliveries live here too.
     public partial class Sim
     {
         public int Stage { get; private set; } public Balance.Level Lv { get; private set; } public Balance.Enemy[] Foes { get; private set; } public Balance.Boss Chief { get; private set; }
-        public float Total, StageT; public bool BossDead, DoorOpen; public Vector2 DoorPos; float endlessT, doorT;
-        public float Minute => Lv.minute + Time / 60f + Lv.rush * Time * Time / 3600f; // how hard the night is by now; rush makes the endless level end
+        public float Total; public bool BossDead, DoorOpen, BossAsleep; public Vector2 DoorPos; float hordeAt, champAt, wokeAt, heat0; bool doorArmed; // DoorPos: in the last city there is no door, only the place where the boss sleeps
+        public float WakeR => B.run.wakeR;
+        // 0 when she comes to a city, 1 = the pressure a strong build can no longer hold, and on.
+        public float Danger => Time / (60 * Lv.rise);
+        public int DangerStep => Mathf.Clamp((int)(Danger * 5), 0, 5);
+        // How strong the enemies are, in one measure for all cities. A new city starts at a share of what she has just fled:
+        // it depends on the time she stayed, never on her build, so a better build always holds longer.
+        public float Heat => heat0 + Lv.climb * Danger * (1 + Lv.steep * Danger) / (1 + Lv.steep);
+        public float Loot => 1 + B.run.lootDanger * Danger + B.run.lootStage * Stage; // coins and experience for one kill
         public bool LastStage => Stage >= B.levels.Length - 1;
 
         void Enter(CityMap m, int stage, Flow flow)
         {
-            Map = m; Flow = flow ?? new Flow(m); Stage = stage; Lv = B.levels[stage];
+            heat0 = Lv != null ? Heat * B.run.relief : stage * B.levels[0].climb * B.run.relief; Map = m; Flow = flow ?? new Flow(m); Stage = stage; Lv = B.levels[stage];
             Foes = Lv.enemies != null && Lv.enemies.Length == 5 ? Lv.enemies : B.enemies; Chief = Lv.boss != null && Lv.boss.slamRadius > 0 ? Lv.boss : B.boss;
             hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh]; Array.Fill(head, -1);
             Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Fires.Clear(); fallen.Clear();
-            BossIndex = -1; BossCame = BossDead = DoorOpen = false; hordeN = champN = 0; HordeT = spawnAcc = flowT = endlessT = 0; flowAt = new Vector2(1e6f, 0);
+            BossIndex = -1; BossHp = 0; BossDead = DoorOpen = doorArmed = false; hordeAt = Lv.horde; champAt = Lv.champion; champN = 0; HordeT = spawnAcc = flowT = 0; flowAt = new Vector2(1e6f, 0);
             QuestStage = 0; QuestT = B.run.questFirst; ShopIndex = -1; shopArmed = true; ShadowT = -1; SlowT = EclipseOn = DashT = 0; hitT = -1; Pos = ground = m.Spawn; Vel = default; Air = AirV = LandT = jumpT = 0; hover = EyeOn = false; hurlT = -1;
+            DoorPos = m.DoorPos; if (LastStage) foreach (var p in m.Places) if ((p - Pos).sqrMagnitude > (DoorPos - Pos).sqrMagnitude) DoorPos = p;
+            Add(4, DoorPos, false); E[0].Mode = -1; E[0].Hp = 0; BossMax = E[0].MaxHp; BossAsleep = true; // no health while he sleeps: every search and every blow passes him by
+        }
+        // Only her own steps into the circle wake him, never time.
+        void Wake()
+        {
+            if (!BossAsleep || (Pos - DoorPos).sqrMagnitude > WakeR * WakeR) return; BossAsleep = false;
+            for (int i = 0; i < EN; i++) if (E[i].Type == 4 && E[i].Mode < 0)
+            {
+                ref Enemy e = ref E[i]; e.Mode = 0; e.ModeT = 0; e.Hp = e.MaxHp = Foes[4].hp * Mathf.Pow(HpMul, B.run.bossHpPow); BossIndex = i; BossHp = BossMax = e.Hp; wokeAt = Time; Emit(Ev.BossIn, e.Pos); return;
+            }
         }
         // The view calls this when the next city is loaded.
         public void NextStage(CityMap m, Flow flow = null)
@@ -29,15 +48,13 @@ namespace Night
         }
         void OpenDoor()
         {
-            DoorOpen = true; DoorPos = Map.DoorPos; doorT = Time + 5; // nobody is thrown out the moment the boss falls
-            QuestStage = 0; Warns.Clear(); Shots.Clear();
-            for (int i = 0; i < EN; i++) E[i].Hp = 0; // the crowd falls together with its boss
+            DoorOpen = true; doorArmed = false; // the crowd stays: she may leave now or loot on
             for (int i = 0; i < Gems.Count; i++) { var g = Gems[i]; g.Pulled = true; Gems[i] = g; }
             Emit(Ev.DoorOpen, DoorPos);
         }
         void Door()
         {
-            if (!DoorOpen || Time < doorT || !Grounded || (Pos - DoorPos).sqrMagnitude > 5) return;
+            if (!DoorOpen) return; float d = (Pos - DoorPos).sqrMagnitude; doorArmed |= d > 16; if (!doorArmed || !Grounded || d > 5) return; // nobody is thrown out where the boss fell: she has to come to the door again
             Emit(Ev.Travel, Pos); Phase = B.levels.Length > Stage + 1 ? Phase.Travel : Phase.Won;
         }
 
@@ -50,7 +67,7 @@ namespace Night
         }
         // For tests and the balance bench.
         public void GiveReward(string id) => TakeReward(Array.Find(B.rewards, r => r.id == id));
-        public void GiveCard(string id) { int k = Array.FindIndex(B.skills, x => x.id == id); if (k >= 0) { SkillLv[k] = Mathf.Min(5, SkillLv[k] + 1); return; } var d = Array.Find(B.stats, x => x.id == id); Apply(d.S, d.add); if (d.add2 != 0) Apply(d.S2, d.add2); }
+        public void GiveCard(string id) { int k = Array.FindIndex(B.skills, x => x.id == id); if (k >= 0) { SkillLv[k] = Mathf.Min(B.skills[k].damage.Length, SkillLv[k] + 1); return; } var d = Array.Find(B.stats, x => x.id == id); Apply(d.S, d.add); if (d.add2 != 0) Apply(d.S2, d.add2); }
         void Rewards(float dt)
         {
             TurboOn -= dt; ThermosT -= dt;
