@@ -13,7 +13,7 @@ namespace Night
         [Serializable] public class Run
         {
             public float xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, hordeCrowd, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, foodPerMin, leechMax, magnetChance, carryCrowd, carryRate;
-            public float wakeR, relief, lootDanger, lootStage, hordeEvery, championEvery, bossHpPow, hpDouble, dmgDouble, speedLate; public int maxAlive, hordeMax, championXp;
+            public float wakeR, lootDanger, lootStage, hordeEvery, championEvery, bossHpPow, hpDouble, dmgDouble, speedLate; public int maxAlive, hordeMax, championXp;
         }
         [Serializable] public class Wave { public float at, alive, rate; public float[] mix, roles; }
         [Serializable] public class Roles { public float chargerHp, bearerHp, guard, rushWarn, rushSpeed, rushLength, rushDmg, rushTired, ambush, lunge; }
@@ -26,7 +26,7 @@ namespace Night
 
         [Serializable] public class Magic { public float burnTime, burn, stun, firm, chain, clash, gust, crash, coinChance, coinsPerMin, priceStep, rankStep, swordStep, coreStep; public int forks, championCoins, questCoins, bossCoins; }
         [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
-        [Serializable] public class Level { public string id, name, goal; public float rise, climb, steep, waveFrom, horde, champion; public bool endless; public Enemy[] enemies; public Boss boss; }
+        [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, horde, champion; public bool endless; public Enemy[] enemies; public Boss boss; }
 
         public Magic magic; public Reward[] rewards; public Level[] levels;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;

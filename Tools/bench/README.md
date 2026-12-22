@@ -3,7 +3,7 @@ Rules without Unity: whole nights over three cities in seconds.
 Folder: any place with `src/` (copy of Assets/Scripts/Core/*.cs), `bench/` (copy of Tools/bench/bench), `out/`, and the maps `city.bytes`, `city2.bytes`, `city3.bytes` (copies of Assets/Resources/citymap*.bytes).
 
 Build: `NB=<folder> Tools/bench/build.sh name`
-Run: `NB=<folder> DLL=name Tools/bench/run.sh <mode> -f balance.json -s 1 -n 24 -seed 1000 -hz 20 -cap 100 -th 1 [-brief 1] [-set "run.relief=0.7;levels.0.rise=20"]`
+Run: `NB=<folder> DLL=name Tools/bench/run.sh <mode> -f balance.json -s 1 -n 24 -seed 1000 -hz 20 -cap 100 -th 1 [-brief 1] [-set "levels.1.relief=0.8;levels.0.rise=20"]`
 
 `-hz` rule steps per second (20 is quick), `-cap` minutes of game after which a run is stopped (counted as alive), `-th` threads.
 Bots `-s`: -1 first evening, 0 beginner, 1 ordinary, 2 expert, 3 like the owner (fitted to one run on older rules).

@@ -23,7 +23,7 @@ namespace Night
 
         void Enter(CityMap m, int stage, Flow flow)
         {
-            heat0 = Lv != null ? Heat * B.run.relief : stage * B.levels[0].climb * B.run.relief; Map = m; Flow = flow ?? new Flow(m); Stage = stage; Lv = B.levels[stage];
+            float heat = Lv != null ? Heat : stage * B.levels[0].climb; Lv = B.levels[stage]; heat0 = heat * Lv.relief; Map = m; Flow = flow ?? new Flow(m); Stage = stage; // relief: the share of the strength she fled that waits in the next city
             Foes = Lv.enemies != null && Lv.enemies.Length == 5 ? Lv.enemies : B.enemies; Chief = Lv.boss != null && Lv.boss.slamRadius > 0 ? Lv.boss : B.boss;
             hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh]; Array.Fill(head, -1);
             Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Fires.Clear(); fallen.Clear();
