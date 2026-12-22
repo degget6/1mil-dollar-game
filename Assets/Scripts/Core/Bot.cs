@@ -10,17 +10,18 @@ namespace Night
     public class Bot
     {
         public const int Owner = 3; // Owner: plans like a practised player, dodges almost like a beginner; fitted to one real run of 8:57 on 22.12.2026
-        public string Prefer; public static bool Same = Environment.GetEnvironmentVariable("SAME") == "1"; public bool Hopper, NoJump, NoShops, NoQuests, NoCards; public int Branch; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe; // LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first
+        public string Prefer; public static bool Same = Environment.GetEnvironmentVariable("SAME") == "1"; public bool Hopper, NoJump, NoShops, NoQuests, NoCards; public int Branch; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe; int scares; bool scared, walk; // walk: crosses the city on purpose, so he runs. LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first
         readonly Sim s; readonly int skill, row; Flow way; float shopThink; int goShop = -1; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
         readonly int[] near; int nearN;
         static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f, 0.4f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f, 0.85f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f, 0.35f }, Panic = { 8f, 6f, 4.5f, 3.4f, 6.2f }, Judge = { 0.78f, 0.85f, 0.93f, 1f, 0.84f }, Rash = { 0.4f, 0.3f, 0.08f, 0f, 0.14f }, Lost = { 0.06f, 0, 0, 0, 0 };
-        public Bot(Sim sim, int level, int seed) { s = sim; skill = level == Owner || level == 2 && Same ? 1 : Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(4); near = new int[sim.E.Length]; ripe = rng.Range(0.75f, 1.1f); }
+        public Bot(Sim sim, int level, int seed) { s = sim; skill = level == Owner || level == 2 && Same ? 1 : Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(4); near = new int[sim.E.Length]; ripe = rng.Range(0.65f, 1.05f); }
 
         public Input2 Step(float dt)
         {
-            Choose(); if (way.Map != s.Map) { way = new Flow(s.Map); wayTo = new Vector2(1e6f, 0); Going = false; health = 1; ripe = rng.Range(0.75f, 1.1f); goShop = -1; }
+            Choose(); if (way.Map != s.Map) { way = new Flow(s.Map); wayTo = new Vector2(1e6f, 0); Going = scared = false; health = 1; scares = 0; ripe = rng.Range(0.65f, 1.05f); goShop = -1; }
             health = Mathf.Lerp(health, s.Hp / s[Stat.MaxHp], dt / 25); // how the last half a minute went
-            if (!Going) Going = LeaveAt < ByFeel ? s.Danger >= LeaveAt : s.Danger >= ripe || s.Danger > 0.3f && health < 0.45f;
+            if (!scared && s.Hp < s[Stat.MaxHp] * 0.35f) { scared = true; scares++; } else if (s.Hp > s[Stat.MaxHp] * 0.7f) scared = false;
+            if (!Going) Going = LeaveAt < ByFeel ? s.Danger >= LeaveAt : s.Danger >= ripe || s.Danger > 0.35f && (health < 0.5f || scares > 1);
             think -= dt; shopThink -= dt; last.Dash = last.Jump = false; if (Hopper && s.Grounded && s.LandT <= 0) last.Jump = true; if (think > 0) return last;
             think = React[row] * rng.Range(0.7f, 1.3f);
             if (rng.F() < Lost[row]) { last.Move = default; think += 0.5f; return last; } // stops to look at the keys or the screen
@@ -47,7 +48,7 @@ namespace Night
             if (can && (sees && Incoming(pick * speed, 0.1f, 0.45f, true) > s[Stat.MaxHp] * 0.08f || swamped && s.Stamina < s.DashCost && -bestDash < here - 1 || skill == 0 && here > 2 && rng.F() < 0.05f)) { last.Jump = true; last.Dash = last.Sprint = false; last.Move = skill > 0 && leap != default ? leap : pick; return last; } // a practised one looks where she will land
             last.Move = pick; last.Dash = (blow || swamped && (skill < 2 || s.BossIndex < 0 || Warned(s.Pos) || s.Stamina >= s.DashCost * 2)) && s.Stamina >= s.DashCost; // an expert keeps one dash for the boss
             if (last.Dash && skill > 0 && leap != default) last.Move = leap;
-            last.Sprint = skill > 0 && here > 2.2f && s.Stamina > (skill == 2 && s.BossIndex >= 0 ? s.DashCost * 2 : 60);
+            last.Sprint = skill > 0 && (here > 2.2f || walk) && s.Stamina > (skill == 2 && s.BossIndex >= 0 ? s.DashCost * 2 : 60);
             return last;
         }
 
@@ -55,10 +56,11 @@ namespace Night
         {
             Vector2 goal = default; gw = 0;
             if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.8f ? 0.8f : -0.3f; return goal.normalized; }
-            if (Going && !s.LastStage) { gw = 1.2f; if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * (0.4f + 0.15f * skill)) return WayTo(s.DoorPos); } // to the sleeping boss, or out
+            walk = false; if (Going && !s.LastStage) { gw = 2.4f; walk = true; if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * (0.4f + 0.15f * skill)) return WayTo(s.DoorPos); } // to the sleeping boss, or out
+            Shopping(); bool rich = goShop >= 0 && s.Hp > s[Stat.MaxHp] * 0.2f * skill; if (rich && s.QuestStage < 2) { gw = 0.9f; return WayTo(s.Map.Shops[goShop].Pos); }
             if (s.QuestStage != stage) { stage = s.QuestStage; if (stage == 1) carry = rng.F() < (skill == 0 ? 0.3f : 1); } // a beginner mostly ignores the marker
             if (stage > 0 && carry && !NoQuests && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(stage == 1 ? s.QuestFrom : s.QuestTo); }
-            Shopping(); if (goShop >= 0 && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(s.Map.Shops[goShop].Pos); }
+            if (rich) { gw = 0.9f; return WayTo(s.Map.Shops[goShop].Pos); }
             bool hurt = skill > 0 && s.Hp < s[Stat.MaxHp] * 0.6f; // food first when hurt
             float bd = 30; foreach (var g in s.Gems) { float d = (g.Pos - s.Pos).magnitude * (hurt && g.Kind == 1 ? 0.3f : 1); if (d < bd && d > 0.5f) { bd = d; goal = g.Pos - s.Pos; gw = 0.7f; } }
             int close = -1; bd = 26; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - s.Pos).magnitude; if (d < bd) { bd = d; close = i; } }

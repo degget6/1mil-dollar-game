@@ -130,7 +130,7 @@ namespace Night
 
         // ---------- enemies ----------
         public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Heat, B.run.hpPow) * Mathf.Pow(2, Heat / B.run.hpDouble); // the second part is what no build outgrows for ever
-        public float SpeedMul => 1 + B.run.speedPerMin * Mathf.Min(Heat, 16);
+        public float SpeedMul => 1 + B.run.speedPerMin * Mathf.Min(Heat, 16) + B.run.speedLate * Mathf.Clamp(Danger - 1, 0, 2); // past danger 1 running in circles stops helping
         public float DmgMul => (1 + Mathf.Pow(B.run.dmgPerMin * Heat, B.run.dmgPow)) * Mathf.Pow(2, Heat / B.run.dmgDouble); // slow at first, steep at the end
 
         void WaveNow(out float alive, out float rate, float[] mix)
@@ -146,9 +146,9 @@ namespace Night
         {
             WaveNow(out float alive, out float rate, mix);
             var r = B.run;
-            if (Time >= hordeAt) { hordeAt += r.hordeEvery; HordeT = r.hordeTime; Emit(Ev.Horde, Pos); }
+            if (Due(ref hordeAt, r.hordeEvery)) { HordeT = r.hordeTime; Emit(Ev.Horde, Pos); }
             HordeT -= dt; if (HordeT > 0) { alive *= r.hordeCrowd; rate *= 2.5f; }
-            if (Time >= champAt) { champN++; champAt += r.championEvery; int kind = champN % 3; if (SpawnAt(kind == 1 ? 2 : kind == 2 ? 0 : 1, 14, 30, true)) { SetRole(EN - 1, kind == 1 ? 0 : kind == 2 ? Bearer : Flanker); Emit(Ev.Champion, E[EN - 1].Pos); } } // a brute, a shield bearer, a flanker in turn
+            if (Due(ref champAt, r.championEvery)) { champN++; int kind = champN % 3; if (SpawnAt(kind == 1 ? 2 : kind == 2 ? 0 : 1, 14, 30, true)) { SetRole(EN - 1, kind == 1 ? 0 : kind == 2 ? Bearer : Flanker); Emit(Ev.Champion, E[EN - 1].Pos); } } // a brute, a shield bearer, a flanker in turn
             if (BossIndex >= 0) alive *= Chief.crowd; if (QuestStage == 2) { alive *= B.run.carryCrowd; rate *= B.run.carryRate; } // the parcel smells of pizza: everyone runs to it
             alive = Mathf.Min(alive, r.maxAlive); spawnAcc = Mathf.Min(spawnAcc + rate * dt, 12);
             while (spawnAcc >= 1 && EN < alive)
@@ -157,6 +157,7 @@ namespace Night
                 if (!SpawnAt(t, 17, 38, false) || t > 1) continue; float z = Rng.F(); SetRole(EN - 1, t == 1 ? z < roles[0] ? Flanker : 0 : z < roles[1] ? Charger : z < roles[1] + roles[2] ? Bearer : 0);
             }
         }
+        bool Due(ref float at, float every) { if (Time < at) return false; bool missed = Time > at + 3; at = Time + every; return !missed; } // a test that starts late does not get everything it missed
         bool SpawnAt(int type, float min, float max, bool champion)
         {
             if (EN >= E.Length - 1 || Flow.VisitedCount == 0) return false;
