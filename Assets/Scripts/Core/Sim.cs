@@ -20,7 +20,7 @@ namespace Night
         public int Mode; public float ModeT; public Vector2 Aim; // boss
         public int Role; public float Guard; // Role: 0 plain, 1 flanker, 2 charger, 3 shield bearer; Guard: what is left of the shield
     }
-    public enum Shot { Wave, Moon, Bullet, Scooter, Spit, Ring, Ball, FireWave }
+    public enum Shot { Wave, Moon, Bullet, Scooter, Spit, Ring, Ball, FireWave, Tornado }
     public struct Projectile { public Shot Kind; public int Id, Slot; public Vector2 Pos, Vel; public float Life, Radius, Damage, T; public Vector2 To; }
     public struct Gem { public Vector2 Pos; public int Xp; public bool Pulled; public float V; public int Kind; } // 0 xp, 1 food, 2 magnet, 3 coin
     public struct Parcel { public Vector2 Pos; public float T, Dmg; } // Dmg > 0: dropped from the sky
