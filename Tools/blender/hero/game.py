@@ -1,4 +1,4 @@
-"""GAME heroine: the same girl in about 22 thousand triangles, one atlas baked from the rich one, all moves. args: [tex] [fbx] [pic]
+"""GAME heroine: the same girl in about 22 thousand triangles, one atlas baked from the rich one, all moves. args: [tex | hair] [fbx] [pic]
 fbx lands in HERO_WORK, then CHAR_OUT=$HERO_WORK blender -b -P ../characters/verify.py -- hero checks it and copies it into Assets."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from menu import *
@@ -32,6 +32,10 @@ def split(p, m, name):
     for n, k in ((p.name, ~m), (name, m)): v, f, v0, vr, b, W = sub(p.v, p.f, k, p.v0, p.vr, p.b, p.W); q = Part(n, v, f, b, W, p.pid[k], kind=p.kind); q.v0, q.vr, q.auv = v0, vr, p.auv[k]; r.append(q)
     return r
 DEEP = {'skin': .009, 'vest': .009, 'trousers': .009, 'top': .006, 'collar': .006, 'glove': .004, 'hands': .003, 'shoe': .004}      # how far the bake looks for the rich surface
+def hair_tex():
+    """Black locks of different lightness with a jagged ring of light: from the far camera this is what makes it hair and not a helmet."""
+    L = strands_tex(256, 512, 34, 5)[..., 0]; x, y = np.linspace(0, 1, 256)[None], np.linspace(0, 1, 512)[:, None]; r = np.random.default_rng(4); cut = r.uniform(-.055, .055, 22)[(x * 22).astype(int) % 22]; band = ss(.27, .31, y + cut) * ss(.50, .40, y + cut * 1.6) + .45 * ss(.74, .80, y + cut) * ss(.93, .86, y - cut)
+    t = np.clip((L - .30) * .8 + band * (.30 + .9 * L), 0, 1)[..., None]; save(np.dstack([mix(hexc('#15131d'), hexc('#66739f'), t), .20 + .15 * L]), f'{GAME}/hero_locks.png')
 class Low:
     def __init__(s):
         H = s.H = Hero(1, True); layout(H); k = H.skin[0]; c = k.b[k.f].mean(1); s.hi = split(k, (np.abs(c[:, 0]) > .28) & (c[:, 2] < .90), 'hands') + H.cloth + H.eyes + [p for p in H.ink if p.name.startswith('liner')]; P = []
@@ -58,7 +62,6 @@ class Low:
         g = {}
         for k, im in I.items(): x = np.empty(SIZE * SIZE * 4, 'f'); im.pixels.foreach_get(x); g[k] = x.reshape(SIZE, SIZE, 4)
         ao = np.clip(g['msk'][..., :1], 0, 1); c = np.clip(g['col'][..., :3], 0, 1); c = c * mix(hexc('#6a5a80'), np.ones(3), ao ** .8); metal = g['msk'][..., 2:3] * (np.abs(g['col'][..., :1] - g['col'][..., 2:3]) > .12); save(np.dstack([c, np.clip(g['msk'][..., 1], 0, 1)]), f'{GAME}/hero_col.png'); n = g['nrm'][..., :3]; n = np.where(g['nrm'][..., 3:] > .5, n, (.5, .5, 1.)); save(n, f'{GAME}/hero_col_n.png', False)
-        L = strands_tex(256, 512, 34, 5)[..., 0]; y = np.linspace(0, 1, 512)[:, None]; band = ga(y - .30 - .03 * np.sin(np.linspace(0, 25, 256))[None], .055) + .55 * ga(y - .70, .05); t = np.clip((L - .25) * .9 + band * (.35 + L), 0, 1)[..., None]; save(np.dstack([mix(hexc('#14121c'), hexc('#4c5a88'), t), .20 + .15 * L]), f'{GAME}/hero_locks.png')
     def look(s):
         a = np.load(f'{WORK}/game_uv.npz')['uv']; o = 0
         for p in s.parts: p.auv = a[o:o + len(p.f)]; o += len(p.f)
@@ -67,6 +70,9 @@ if __name__ == '__main__':
     import time; t0 = time.time(); clear(); G = Low(); print('built', round(time.time() - t0))
     if 'tex' in sys.argv: G.bake(); print('baked', round(time.time() - t0))
     G.look()
+    if {'tex', 'hair'} & set(sys.argv): hair_tex()
+    for p in G.parts:
+        if p.name == 'k_blade': p.v = p.v + normals(p.v, p.f) * .005      # from the far camera the ink line would eat a true blade
     from moves import MOVES, RIBG
     N = G.H.B.N + list(RIBG); full = lambda p: np.c_[p.W, np.zeros((len(p.v), 2))]; W = []
     for p in G.parts:
