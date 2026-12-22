@@ -150,7 +150,7 @@ namespace Night
             HordeT -= dt; if (HordeT > 0) { alive *= r.hordeCrowd; rate *= 2.5f; }
             if (Due(ref champAt, r.championEvery)) { champN++; int kind = champN % 3; if (SpawnAt(kind == 1 ? 2 : kind == 2 ? 0 : 1, 14, 30, true)) { SetRole(EN - 1, kind == 1 ? 0 : kind == 2 ? Bearer : Flanker); Emit(Ev.Champion, E[EN - 1].Pos); } } // a brute, a shield bearer, a flanker in turn
             if (BossIndex >= 0) alive *= Chief.crowd; if (QuestStage == 2) { alive *= B.run.carryCrowd; rate *= B.run.carryRate; } // the parcel smells of pizza: everyone runs to it
-            alive = Mathf.Min(alive, r.maxAlive); spawnAcc = Mathf.Min(spawnAcc + rate * dt, 12);
+            alive = Mathf.Min(alive, HordeT > 0 ? r.hordeMax : r.maxAlive); spawnAcc = Mathf.Min(spawnAcc + rate * dt, 12);
             while (spawnAcc >= 1 && EN < alive)
             {
                 spawnAcc -= 1; float x = Rng.F(); int t = 0; while (t < 3 && x > mix[t]) x -= mix[t++];
