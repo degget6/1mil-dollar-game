@@ -10,13 +10,13 @@ namespace Night
     // Nodes are data in balance.json; what a node does is looked up here by its id.
     public partial class Sim
     {
-        public const int Lightning = 1, Flame = 2, Moon = 3, Mix = 4;
+        public const int Lightning = 1, Flame = 2, Moon = 3, Wind = 4, Mix = 5;
         public int Coins, Bought, ShopIndex = -1, ShopVisits, CoinsEarned; bool shopArmed = true;
         public readonly List<Fire> Fires = new List<Fire>();
         public float SlowT, StormT, SkyT = 6, NovaT = 3, EclipseT = 8, EclipseOn, ShieldT, TimeCool, RodT; public bool Shield, PhoenixUsed; public Vector2 ShadowPos; public float ShadowT = -1, ShadowYaw; float shadowDmg, burnClock, fireClock; int burning; bool inChain;
-        public readonly int[] Owned = new int[5];
+        public readonly int[] Owned = new int[6];
         // The look of the blade follows the element with the most nodes, 0 = plain steel.
-        public int Element { get { int b = 0; for (int i = 1; i < 4; i++) if (Owned[i] > (b == 0 ? 0 : Owned[b])) b = i; return b; } }
+        public int Element { get { int b = 0; for (int i = 1; i < Mix; i++) if (Owned[i] > (b == 0 ? 0 : Owned[b])) b = i; return b; } }
         public int Burning => burning;
         float ElementDmg => B.sword.damage * this[Stat.SwordDmg] * this[Stat.SkillDmg];
         public float EnemySpeed => EclipseOn > 0 ? 0.12f : SlowT > 0 ? 0.35f : 1;
@@ -160,9 +160,8 @@ namespace Night
         float coinBudget = 3, foodBudget = 2, sweepAt;
         float payAcc; public void Pay(int c) { payAcc += c * this[Stat.CoinGain]; int w = (int)payAcc; payAcc -= w; Coins += w; CoinsEarned += w; }
         public int Price(Balance.Node n) => Mathf.RoundToInt(n.price * (1 + B.magic.priceStep * Bought));
-        // A shop sells its own element, and a mix is sold in both of its shops.
-        public bool Sells(int shop, Balance.Node n) => n.branch == shop + 1 || (n.branch == Mix && Array.Exists(n.need, q => Array.Find(B.nodes, m => m.id == q).branch == shop + 1));
-        public bool CanAfford(int shop) { foreach (var n in B.nodes) if (Sells(shop, n) && CanTake(n) && Coins >= Price(n)) return true; return false; }
+        // Every shop sells the whole circle.
+        public bool CanAfford() { foreach (var n in B.nodes) if (n.branch > 0 && CanTake(n) && Coins >= Price(n)) return true; return false; }
         void Shops()
         {
             int near = -1; for (int i = 0; i < Map.Shops.Count; i++) if ((Map.Shops[i].Pos - Pos).sqrMagnitude < (shopArmed ? 4 : 30)) near = i;
@@ -171,7 +170,7 @@ namespace Night
         }
         public bool Buy(string id)
         {
-            if (Phase != Phase.Shop) return false; var n = Array.Find(B.nodes, x => x.id == id); if (n == null || !Sells(ShopIndex, n) || !CanTake(n) || Coins < Price(n)) return false;
+            if (Phase != Phase.Shop) return false; var n = Array.Find(B.nodes, x => x.id == id); if (n == null || n.branch <= 0 || !CanTake(n) || Coins < Price(n)) return false;
             Coins -= Price(n); Bought++; Own(n); Emit(Ev.Node, Pos, 0, n.branch); return true;
         }
         void Own(Balance.Node n)

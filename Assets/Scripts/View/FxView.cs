@@ -182,7 +182,7 @@ namespace Night
         // Shops and the open door are seen from far away.
         void Places(float tm)
         {
-            for (int i = 0; i < s.Map.Shops.Count; i++) { Vector2 q = s.Map.Shops[i].Pos; if ((q - s.Pos).sqrMagnitude < 36) continue; Color c = Pal.Element[i + 1]; bool can = s.CanAfford(i); b[3].Add(Matrix4x4.TRS(W(q), Q, new Vector3(.9f, 38, .9f)), Glow(c, can ? .75f + .2f * Mathf.Sin(tm * 4) : .2f)); if (can) b[1].Add(Matrix4x4.TRS(W(q, .15f), Q, Vector3.one * 1.9f), Glow(c, 1), new Vector4(Mathf.Repeat(tm * .7f, 1), 0, 0, 0)); }
+            for (int i = 0; i < s.Map.Shops.Count; i++) { Vector2 q = s.Map.Shops[i].Pos; if ((q - s.Pos).sqrMagnitude < 36) continue; Color c = Pal.Element[i + 1]; bool can = s.CanAfford(); b[3].Add(Matrix4x4.TRS(W(q), Q, new Vector3(.9f, 38, .9f)), Glow(c, can ? .75f + .2f * Mathf.Sin(tm * 4) : .2f)); if (can) b[1].Add(Matrix4x4.TRS(W(q, .15f), Q, Vector3.one * 1.9f), Glow(c, 1), new Vector4(Mathf.Repeat(tm * .7f, 1), 0, 0, 0)); }
             if (s.DoorOpen) { b[3].Add(Matrix4x4.TRS(W(s.DoorPos), Q, new Vector3(2.4f, 70, 2.4f)), Glow(Pal.Yellow, .9f + .2f * Mathf.Sin(tm * 3))); b[1].Add(Matrix4x4.TRS(W(s.DoorPos, .15f), Q, Vector3.one * 2.6f), Glow(Pal.Yellow, 1.2f), new Vector4(Mathf.Repeat(tm * .8f, 1), 0, 0, 0)); }
         }
         static readonly Quaternion Q = Quaternion.identity;

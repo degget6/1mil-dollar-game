@@ -12,7 +12,7 @@ namespace Night
         readonly Sim s; readonly int skill, row; Flow way; float shopThink; int goShop = -1; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
         readonly int[] near = new int[512]; int nearN;
         static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f }, Panic = { 8f, 6f, 4.5f, 3.4f }, Judge = { 0.78f, 0.85f, 0.93f, 1f }, Rash = { 0.4f, 0.3f, 0.08f, 0f }, Lost = { 0.06f, 0, 0, 0 };
-        public Bot(Sim sim, int level, int seed) { s = sim; skill = Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(3); }
+        public Bot(Sim sim, int level, int seed) { s = sim; skill = Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(4); }
 
         public Input2 Step(float dt)
         {
@@ -64,14 +64,13 @@ namespace Night
             if (NoShops) { goShop = -1; return; }
             if (goShop >= 0 && !Worth(goShop)) goShop = -1;
             if (goShop >= 0 || shopThink > 0) return; shopThink = row == 0 ? 20 : row == 1 ? 10 : 3; if (rng.F() < (row == 0 ? 0.5f : row == 1 ? 0.3f : 0)) return;
-            float bd = 1e9f; for (int i = 0; i < s.Map.Shops.Count; i++) if (Worth(i)) { float d = (s.Map.Shops[i].Pos - s.Pos).magnitude - (i + 1 == Branch && s.Owned[Branch] < 11 ? 400 : 0); if (d < bd) { bd = d; goShop = i; } }
-            if (goShop >= 0 && Branch < 4 && goShop + 1 != Branch && s.Owned[Branch] < 8) goShop = -1; // people finish one element first
+            float bd = 1e9f; for (int i = 0; i < s.Map.Shops.Count; i++) if (Worth(i)) { float d = (s.Map.Shops[i].Pos - s.Pos).magnitude - 0; if (d < bd) { bd = d; goShop = i; } }
         }
         // Nobody crosses the city for one cheap thing: the purse must hold two buys or a big one, unless the door is around the corner.
         bool Worth(int shop)
         {
             int cheap = 1 << 20, second = 1 << 20; float near = (s.Map.Shops[shop].Pos - s.Pos).magnitude;
-            foreach (var n in s.B.nodes) if (s.Sells(shop, n) && s.CanTake(n)) { int p = s.Price(n); if (n.big && s.Coins >= p) return true; if (p < cheap) { second = cheap; cheap = p; } else if (p < second) second = p; }
+            foreach (var n in s.B.nodes) if (n.branch > 0 && s.CanTake(n)) { int p = s.Price(n); if (n.big && s.Coins >= p) return true; if (p < cheap) { second = cheap; cheap = p; } else if (p < second) second = p; }
             return s.Coins >= (row == 0 || near < 14 || second == 1 << 20 ? cheap : cheap * 2.5f);
         }
         // A person knows where the marker is and walks the streets to it.
@@ -135,7 +134,7 @@ namespace Night
                 float bs = -1e9f;
                 if (s.Phase == Phase.Shop)
                 {   // people pick a style and follow it
-                    Balance.Node n = null; foreach (var q in s.B.nodes) if (s.Sells(s.ShopIndex, q) && s.CanTake(q) && s.Coins >= s.Price(q)) { float v = rng.F() + (q.big ? 2 : 0); if (v > bs) { bs = v; n = q; } }
+                    Balance.Node n = null; foreach (var q in s.B.nodes) if (q.branch > 0 && s.CanTake(q) && s.Coins >= s.Price(q)) { float v = rng.F() + (q.big ? 2 : 0) + (q.branch == Branch ? 4 : 0); if (v > bs) { bs = v; n = q; } }
                     if (n == null || !s.Buy(n.id)) { s.LeaveShop(); goShop = -1; } continue;
                 }
                 int best = 0;

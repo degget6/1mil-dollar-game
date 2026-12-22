@@ -69,7 +69,7 @@ namespace Night
         void Tip(float dt)
         {
             var s = S; moved += Mathf.Min(1, (s.Pos - lastPos).magnitude); lastPos = s.Pos; turned += Mathf.Abs(Mathf.DeltaAngle(lastYaw, g.Rig.Yaw)); lastYaw = g.Rig.Yaw; if (s.DashT > 0) dashed = true; if (hintNow == 7 && g.State == Game.St.Grid) hintT = 99;
-            bool Due(int i) => i switch { 0 => true, 1 => true, 2 => s.EN > 0, 3 => s.Kills > 4, 4 => s.Gems.Count > 0, 5 => s.QuestStage > 0, 6 => s.Warns.Count > 0, 7 => s.Bought > 0, 8 => s.Coins > 0, 9 => s.Map.Shops.Count > 0 && (s.CanAfford(0) || s.CanAfford(1) || s.CanAfford(2)), 10 => s.BossIndex >= 0, _ => s.DoorOpen };
+            bool Due(int i) => i switch { 0 => true, 1 => true, 2 => s.EN > 0, 3 => s.Kills > 4, 4 => s.Gems.Count > 0, 5 => s.QuestStage > 0, 6 => s.Warns.Count > 0, 7 => s.Bought > 0, 8 => s.Coins > 0, 9 => s.Map.Shops.Count > 0 && s.CanAfford(), 10 => s.BossIndex >= 0, _ => s.DoorOpen };
             bool Did(int i) => i switch { 0 => moved > 6, 1 => turned > 70, 2 => s.Kills > 1, 3 => dashed, 4 => s.Level > 1, 5 => s.Deliveries > 0, 9 => s.ShopVisits > 0, 10 => s.BossDead, 11 => s.Stage > 0, _ => false };
             if (hintNow < 0) { for (int i = 0; i < Tips.Length && hintNow < 0; i++) if ((hintsDone & 1 << i) == 0 && Due(i)) { hintNow = i; hintT = 0; hintKey.text = Tips[i].key; hint.text = Tips[i].text; if (i == 3) dashed = false; } }
             else if ((hintT += dt) > (hintNow > 4 && hintNow < 9 ? 6 : 12) || (hintT > 1.6f && Did(hintNow))) { hintsDone |= 1 << hintNow; hintNow = -1; if (!g.Testing) { PlayerPrefs.SetInt("hints2", hintsDone); PlayerPrefs.Save(); } }
@@ -137,7 +137,7 @@ namespace Night
             forgeTitle = Ui.Text(r, "", 50, Pal.Cream, T, new Vector2(300, -62), new Vector2(900, 70), bold: true); Ui.Icon(r, "icon_coin", TR, new Vector2(-190, -62), 58); purse = Ui.Text(r, "0", 44, Pal.Yellow, TR, new Vector2(-85, -62), new Vector2(150, 60), TextAlignmentOptions.Left, true);
             for (int e = 1; e < 4; e++)
             {
-                var sh = shelves[e - 1] = new Shelf { Root = Ui.Fill(r, "shelf") }; var list = Array.FindAll(S.B.nodes, n => S.Sells(e - 1, n)); Color el = Pal.Element[e];
+                var sh = shelves[e - 1] = new Shelf { Root = Ui.Fill(r, "shelf") }; var list = Array.FindAll(S.B.nodes, n => n.branch == e); Color el = Pal.Element[e];
                 foreach (var n in list) foreach (var q in n.need) { var m = Array.Find(list, x => x.id == q); if (m == null) continue; Vector2 a = At(m), b = At(n); var l = Ui.Box(sh.Root, "link", C, (a + b) / 2, new Vector2((b - a).magnitude, 14), C); l.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg); sh.Links.Add((Ui.Img(l, "brush_line", Pal.Violet), q, n.id)); }
                 foreach (var n in list)
                 {
@@ -220,11 +220,11 @@ namespace Night
             bossBox.gameObject.SetActive(s.BossIndex >= 0); if (s.BossMax > 0) bossBar.fillAmount = s.BossHp / s.BossMax; bool clear = want == "hud" || want == "pause"; goal.gameObject.SetActive(s.BossIndex < 0 && clear); time.gameObject.SetActive(clear); xp.transform.parent.gameObject.SetActive(clear); map.parent.parent.gameObject.SetActive(clear);
             float ba = Time.unscaledTime - bannerAt; bannerBox.gameObject.SetActive(ba < 3 && want == "hud"); if (s.BossIndex >= 0) bannerBox.anchoredPosition = new Vector2(0, -262); bool tr = s.QuestStage > 0; trackBox.gameObject.SetActive(tr && clear); if (tr) trackT.text = (s.QuestStage == 1 ? "Забери посилку" : "Довези посилку") + "   " + Mathf.CeilToInt(s.QuestT) + " с"; if (ba < 3) bannerBox.localScale = Vector3.one * (ba < .3f ? Mathf.Lerp(.3f, 1, 1 - Mathf.Pow(1 - ba / .3f, 3)) : ba > 2.7f ? (3 - ba) / .3f : 1);
             Vector2 mp = s.Pos; if (mapImg.texture == null) mapImg.texture = g.MapTexture; float zoom = 74; float w = zoom / (s.Map.W * CityMap.Cell); mapImg.uvRect = new Rect((mp.x - s.Map.Origin.x) / (s.Map.W * CityMap.Cell) - w / 2, (mp.y - s.Map.Origin.y) / (s.Map.H * CityMap.Cell) - w / 2, w, w); float yaw = g.Rig.Yaw; map.localRotation = Quaternion.Euler(0, 0, yaw);
-            int nearShop = -1; for (int i = 0; i < s.Map.Shops.Count; i++) if (s.CanAfford(i) && (nearShop < 0 || (s.Map.Shops[i].Pos - s.Pos).sqrMagnitude < (s.Map.Shops[nearShop].Pos - s.Pos).sqrMagnitude)) nearShop = i;
+            int nearShop = -1; for (int i = 0; i < s.Map.Shops.Count; i++) if (s.CanAfford() && (nearShop < 0 || (s.Map.Shops[i].Pos - s.Pos).sqrMagnitude < (s.Map.Shops[nearShop].Pos - s.Pos).sqrMagnitude)) nearShop = i;
             for (int i = 0; i < 4; i++)
             {   // shops and the open door on the map; an arrow on the screen only to the nearest shop with something to buy
                 bool on = i < 3 ? i < s.Map.Shops.Count : s.DoorOpen; shopPins[i].gameObject.SetActive(on); if (!on) { arrows[i].Set(false, default); continue; }
-                Vector2 to = Turn((i < 3 ? s.Map.Shops[i].Pos : s.DoorPos) - mp, yaw); shopPins[i].rectTransform.anchoredPosition = Vector2.ClampMagnitude(to / zoom * 214, 90); bool can = i == 3 || s.CanAfford(i); shopPins[i].color = can ? Color.white : new Color(.62f, .6f, .7f, .9f); shopPins[i].transform.localScale = Vector3.one * (can ? 1 + .12f * Mathf.Sin(Time.unscaledTime * 5) : .8f); arrows[i].Set(want == "hud" && (i == 3 || i == nearShop) && to.magnitude > 7, to, i * 34, i == 3 && nearShop >= 0 ? arrows[nearShop] : null);
+                Vector2 to = Turn((i < 3 ? s.Map.Shops[i].Pos : s.DoorPos) - mp, yaw); shopPins[i].rectTransform.anchoredPosition = Vector2.ClampMagnitude(to / zoom * 214, 90); bool can = i == 3 || s.CanAfford(); shopPins[i].color = can ? Color.white : new Color(.62f, .6f, .7f, .9f); shopPins[i].transform.localScale = Vector3.one * (can ? 1 + .12f * Mathf.Sin(Time.unscaledTime * 5) : .8f); arrows[i].Set(want == "hud" && (i == 3 || i == nearShop) && to.magnitude > 7, to, i * 34, i == 3 && nearShop >= 0 ? arrows[nearShop] : null);
             }
             // the boss is easy to lose behind the crowd: point at him while he is out of the picture
             Vector2 chief = s.BossIndex >= 0 ? Turn(s.E[s.BossIndex].Pos - mp, yaw) : default; bossArrow.Set(want == "hud" && s.BossIndex >= 0 && chief.magnitude > 5 && (chief.magnitude > 22 || chief.y < Mathf.Abs(chief.x)), chief, 0, nearShop >= 0 ? arrows[nearShop] : null);

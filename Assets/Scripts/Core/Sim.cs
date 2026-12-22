@@ -5,9 +5,9 @@ using UnityEngine;
 namespace Night
 {
     public enum Phase { Running, Cards, Shop, Travel, Won, Lost }
-    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak }
     public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N; }
-    public struct Input2 { public Vector2 Move; public bool Dash, Sprint; }
+    public struct Input2 { public Vector2 Move; public bool Dash, Sprint, Jump; }
 
     public struct Enemy
     {
@@ -18,6 +18,7 @@ namespace Night
         public float Cool, Flash, Anim, OrbitT, See; public bool Sees, Champion;
         public float Burn, Stun, Lift, Firm; // seconds left; Firm: just woke up, cannot be stunned again yet
         public int Mode; public float ModeT; public Vector2 Aim; // boss
+        public int Role; public float Guard; // Role: 0 plain, 1 flanker, 2 charger, 3 shield bearer; Guard: what is left of the shield
     }
     public enum Shot { Wave, Moon, Bullet, Scooter, Spit, Ring, Ball, FireWave }
     public struct Projectile { public Shot Kind; public int Id, Slot; public Vector2 Pos, Vel; public float Life, Radius, Damage, T; public Vector2 To; }
@@ -33,7 +34,7 @@ namespace Night
         public Rng Rng; public Phase Phase = Phase.Running;
         public readonly float[] S = new float[(int)Stat.Count];
         public float Time, Hp, Stamina, StaminaWait, HurtT, SafeT, DashT, RushT, Yaw;
-        public Vector2 Pos, Vel, DashDir, Face = Vector2.up;
+        public Vector2 Pos, Vel, DashDir, Face = Vector2.up; public float Air, AirV; public bool Grounded => Air <= 0 && AirV <= 0; // metres above the street, metres per second
         public int Level = 1, Xp, Kills, Rerolls, ChestPoints, LevelPoints, Deliveries; public float DamageDone, Healed;
         public readonly Enemy[] E = new Enemy[512]; public int EN;
         public readonly List<Projectile> Shots = new List<Projectile>(); public readonly List<Gem> Gems = new List<Gem>();
