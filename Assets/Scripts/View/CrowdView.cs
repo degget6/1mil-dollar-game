@@ -51,7 +51,7 @@ namespace Night
         struct Thrown { public Vector3 Pos, Vel, Axis; public Quaternion Rot; public float T, Size; }
         Track[] tracks; readonly Batch[] guards = new Batch[3]; readonly Batch cone, flag; readonly List<Thrown> thrown = new List<Thrown>(); readonly Dictionary<int, float> bumped = new Dictionary<int, float>(); int City => Mathf.Min(s.Stage, 2);
         int Bearer(Vector2 at) { int best = -1; float bd = 2; for (int i = 0; i < s.EN; i++) if (s.E[i].Role == 3) { float d = (s.E[i].Pos - at).sqrMagnitude; if (d < bd) { bd = d; best = i; } } return best; }
-        public void GuardHit(Vector2 at) { int i = Bearer(at); if (i >= 0) bumped[s.E[i].Id] = 1; }
+        public void GuardHit(Vector2 at) { if (bumped.Count > 200) bumped.Clear(); /* those who fell before their shield stopped shaking */ int i = Bearer(at); if (i >= 0) bumped[s.E[i].Id] = 1; }
         public void GuardBreak(Vector2 at) { if (thrown.Count > 12) return; int i = Bearer(at); float size = i < 0 ? 1 : s.E[i].Scale; Vector2 d = (at - s.Pos).normalized; thrown.Add(new Thrown { Pos = new Vector3(at.x, s.Map.Height(at.x, at.y) + 1.1f * size, at.y), Vel = new Vector3(d.x * 5, 5.5f, d.y * 5), Axis = Random.onUnitSphere, Rot = Quaternion.LookRotation(new Vector3(-d.x, 0, -d.y)), Size = size }); }
         void Wear(ref Enemy e, in Matrix4x4 body, Quaternion turn, Track tr, Vector4 row, float dt)
         {
