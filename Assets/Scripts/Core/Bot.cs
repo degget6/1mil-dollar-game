@@ -56,7 +56,7 @@ namespace Night
         {
             Vector2 goal = default; gw = 0;
             if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.8f ? 0.8f : -0.3f; return goal.normalized; }
-            walk = false; if (Going && !s.LastStage) { gw = 2.4f; walk = true; if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * (0.4f + 0.15f * skill)) return WayTo(s.DoorPos); } // to the sleeping boss, or out
+            walk = false; if (Going && !s.LastStage || s.LastStage && s.BossAsleep && s.Danger > ripe * 0.5f) { gw = 2.4f; walk = true; if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * (0.4f + 0.15f * skill)) return WayTo(s.DoorPos); } // to the sleeping boss, or out
             Shopping(); bool rich = goShop >= 0 && s.Hp > s[Stat.MaxHp] * 0.2f * skill; if (rich && s.QuestStage < 2) { gw = 0.9f; return WayTo(s.Map.Shops[goShop].Pos); }
             if (s.QuestStage != stage) { stage = s.QuestStage; if (stage == 1) carry = rng.F() < (skill == 0 ? 0.3f : 1); } // a beginner mostly ignores the marker
             if (stage > 0 && carry && !NoQuests && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(stage == 1 ? s.QuestFrom : s.QuestTo); }
@@ -104,7 +104,7 @@ namespace Night
                 if (k < 0) t += w * (0.9f - k * 1.4f) * (e.Struck && e.Atk > 0 ? 0.6f : 1); else t += w * (skill == 0 ? 0.2f : 0.13f) / (k + 0.6f); // sword reach is comfortable, their reach is not
             }
             t -= Mathf.Min(ring, 6) * (0.3f + 0.12f * skill) * greed;
-            if (s.BossAsleep && !Going && (p - s.DoorPos).sqrMagnitude < (s.WakeR + 1) * (s.WakeR + 1)) t += 12; // does not wake him by accident
+            if (s.BossAsleep && !walk && (p - s.DoorPos).sqrMagnitude < (s.WakeR + 1) * (s.WakeR + 1)) t += 12; // does not wake him by accident
             if (Warned(p)) t += 3 + skill * 3;
             foreach (var q in s.Shots) if (q.Kind == Shot.Ring && (q.Pos + q.Vel * ahead - p).magnitude < 1.4f) t += 2 + skill;
             return t;

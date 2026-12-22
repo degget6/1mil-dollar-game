@@ -138,7 +138,7 @@ namespace Night
             // One table of waves by danger; every city plays its own part of it.
             float at = Mathf.Lerp(Lv.waveFrom, 1, Danger); int k = 0; while (k < B.waves.Length - 2 && B.waves[k + 1].at <= at) k++;
             var a = B.waves[k]; var b = B.waves[k + 1]; float t = Mathf.Clamp01((at - a.at) / (b.at - a.at));
-            alive = Mathf.Lerp(a.alive, b.alive, t); rate = Mathf.Lerp(a.rate, b.rate, t);
+            float full = B.waves[B.waves.Length - 1].alive; alive = Mathf.Lerp(a.alive, b.alive, t); alive *= Mathf.Lerp(1, B.run.maxAlive / full, alive / full); /* another limit changes the peak, not the first minutes */ rate = Mathf.Lerp(a.rate, b.rate, t);
             for (int i = 0; i < mix.Length; i++) mix[i] = Mathf.Lerp(a.mix[i], b.mix[i], t); for (int i = 0; i < 3; i++) roles[i] = Mathf.Lerp(a.roles[i], b.roles[i], t);
         }
         readonly float[] mix = new float[4];
