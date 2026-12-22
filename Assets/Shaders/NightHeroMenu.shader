@@ -58,10 +58,10 @@ Shader "Night/HeroMenu"
                 {
                     float3 r = reflect(-v, ng); float f = 0.05 + 0.6 * pow(1 - saturate(dot(ng, v)), 4); float g = GGX(ng, v, kl, 0.12); return half4((Around(r, 0.05) * f + _HKeyCol.rgb * g * 0.04), 0.06);
                 }
-                if (_Mode > 3.5) return half4(_Tint.rgb * (0.6 + 0.8 * saturate(dot(ng, kl))) + _HRimCol.rgb * 0.02, 1);
+                if (_Mode > 3.5) return half4(_Tint.rgb * (0.6 + 0.8 * saturate(dot(ng, kl))) + _HSky.rgb * 0.02, 1); // the orange rim would turn black brows brown
                 if (_Mode > 2.5) // eyes: soft ball, clear cornea with the lamp and the sky in it
                 {
-                    float ao = i.col.r, sh = lerp(0.45, 1, i.col.a); float3 el = normalize(kl + v * 0.7); /* pulled to the viewer, so the lamp sits on the iris */ float d = saturate(dot(ng, kl) * 0.5 + 0.5); float3 c = tex.rgb * (_HKeyCol.rgb * d * sh * 0.62 + _HFillCol.rgb * saturate(dot(ng, fl) * 0.5 + 0.5) + _HSky.rgb * 0.6) * lerp(0.35, 1, ao);
+                    float ao = i.col.r, sh = lerp(0.65, 1, i.col.a); float3 el = normalize(kl + v * 0.7); /* pulled to the viewer, so the lamp sits on the iris */ float d = saturate(dot(ng, kl) * 0.5 + 0.5); float3 c = tex.rgb * (_HKeyCol.rgb * d * sh * 0.62 + _HFillCol.rgb * saturate(dot(ng, fl) * 0.5 + 0.5) + _HSky.rgb * 0.6) * lerp(0.6, 1, ao);
                     float3 up = float3(0, 1, 0), sd = normalize(cross(up, v)); float3 r = reflect(-v, ng); float2 w = float2(dot(r, normalize(cross(up, el))), r.y - el.y - 0.05); float lamp = smoothstep(0.20, 0.14, abs(w.x)) * smoothstep(0.26, 0.19, abs(w.y)) * step(0, dot(r, kl));
                     c += _HKeyCol.rgb * lamp * 1.25 + _HRimCol.rgb * smoothstep(0.955, 0.985, dot(r, normalize(fl * float3(1, 0.4, 1) - up * 0.2))) * 0.10; return half4(c, 1);
                 }
@@ -87,9 +87,9 @@ Shader "Night/HeroMenu"
                     c += _HKeyCol.rgb * sh * (GGX(sn, v, kl, rough) * 0.030) + _HRimCol.rgb * (GGX(sn, v, rl, rough) * 0.016 + 0.32 * pow(1 - nv, 3) * saturate(dot(n, rl) + 0.35)) * ao + Around(reflect(-v, sn), rough) * (0.028 + fr * 0.25) * ao * 0.5; return half4(c, 1);
                 }
                 {
-                    float rough = max(1 - m.g, 0.07) , metal = m.b; float nk = dot(n, kl) + brush * 0.10; float d = saturate((nk + 0.12) / 1.12) * lerp(sh, 1, 0.05); float3 f0 = lerp(0.04, tex.rgb, metal); float3 c = _HKeyCol.rgb * d + _HFillCol.rgb * saturate(dot(n, fl) * 0.6 + 0.4) * ao + lerp(_HGround.rgb, _HSky.rgb, n.y * 0.5 + 0.5) * ao + _HRimCol.rgb * saturate(dot(n, rl) * 0.8 + 0.2) * 0.45 * ao;
-                    c *= tex.rgb * (1 - metal * 0.85); c += f0 * (_HKeyCol.rgb * GGX(n, v, kl, rough) * sh * 0.8 + _HRimCol.rgb * GGX(n, v, rl, rough) * 0.8 * ao + _HFillCol.rgb * GGX(n, v, fl, rough) * ao);
-                    c += Around(reflect(-v, n), rough) * (f0 + (1 - rough) * fr * 0.6) * lerp(0.45, 2.4, saturate(m.g * 1.6 - 0.5)) * ao; c += _HRimCol.rgb * 0.16 * pow(1 - nv, 3) * saturate(dot(n, rl) + 0.4) * ao * (1 - metal); return half4(c, 1);
+                    float rough = max(1 - m.g, 0.07) , metal = m.b; float nk = dot(n, kl) + brush * 0.10; float d = saturate((nk + 0.12) / 1.12) * lerp(sh, 1, 0.05); float3 f0 = lerp(0.04, tex.rgb, metal); float black = smoothstep(0.045, 0.012, Lum(tex.rgb)) * (1 - metal); float3 cold = float3(0.66, 0.78, 1.15); /* black leather mirrors cold light, or the warm lamps turn it brown */ float3 c = _HKeyCol.rgb * d + _HFillCol.rgb * saturate(dot(n, fl) * 0.6 + 0.4) * ao + lerp(_HGround.rgb, _HSky.rgb, n.y * 0.5 + 0.5) * ao + _HRimCol.rgb * saturate(dot(n, rl) * 0.8 + 0.2) * 0.45 * ao;
+                    c *= tex.rgb * (1 - metal * 0.85); float3 body = c; c += f0 * (_HKeyCol.rgb * GGX(n, v, kl, rough) * sh * 0.8 + _HRimCol.rgb * GGX(n, v, rl, rough) * 0.8 * ao + _HFillCol.rgb * GGX(n, v, fl, rough) * ao);
+                    c += Around(reflect(-v, n), rough) * (f0 + (1 - rough) * fr * 0.6) * lerp(0.45, 2.4, saturate(m.g * 1.6 - 0.5)) * ao; c += _HRimCol.rgb * 0.16 * pow(1 - nv, 3) * saturate(dot(n, rl) + 0.4) * ao * (1 - metal); float3 shine = c - body; c = body + lerp(shine, Lum(shine) * cold, black * 0.85); return half4(c, 1);
                 }
             }
             ENDHLSL

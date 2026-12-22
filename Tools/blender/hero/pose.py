@@ -18,7 +18,7 @@ def deltas(rig, P):
     _, D, pos = rig.solve(P); out = {}
     for k in D: M = np.eye(4); M[:3, :3] = D[k]; M[:3, 3] = pos[k] - D[k] @ rig.b[k][0]; out[k] = M
     return out
-MENU = dict(hips=(.040, .010, -.014), Hips=(0, 6, 12), Spine=(2, -4, -5), Chest=(-3, -7, -6), Neck=(3, 1, -3), Head=(5, 7, 6), foot_L=(.0, -.005, 0, 0, 8), foot_R=(-.045, -.110, 0, 0, -24), knee_out=.10, hand_R=(-.262, -.050, .955), blade_R=(-.21, -.35, -.91), hand_L=(.208, -.055, 1.060), blade_L=(.32, .78, -.54), pole_R=(-.45, .9, 0), pole_L=(.95, .55, 0))
+MENU = dict(hips=(.040, .010, -.014), Hips=(0, 6, 12), Spine=(2, -4, -5), Chest=(-3, -7, -6), Neck=(3, 1, -3), Head=(5, 7, 6), foot_L=(.0, -.005, 0, 0, 8), foot_R=(-.045, -.110, 0, 0, -24), knee_out=.10, hand_R=(-.290, -.050, .965), blade_R=(-.34, -.32, -.88), hand_L=(.285, -.055, .970), blade_L=(.28, -.29, -.92), pole_R=(-.45, .9, 0), pole_L=(.50, .9, 0))
 
 def bind(o, W, names, rig):
     """Skins a Blender mesh to the rig: at most four bones per vertex."""

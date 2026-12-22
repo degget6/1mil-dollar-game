@@ -25,7 +25,7 @@ def clean_tri(f, pid, rounds=8):
     return pid
 def low_hair():
     """Solid locks without transparent ends: a clean silhouette for the ink line."""
-    v, f, uv, r = locks(seg=7, ac=2, layers=((.0000, 26, .0185), (.0024, 22, .0175), (.0046, 18, .0150)), fly=0); q = shell(8, 24); return join((v + UP, f, uv, r), (q[0] + UP, q[1], np.c_[q[2][:, 0] * 0 + .5, q[2][:, 1]], np.zeros(len(q[0]))))
+    v, f, uv, r = locks(seg=7, ac=2, layers=((.0000, 26, .0185), (.0024, 22, .0175), (.0046, 18, .0150)), fly=0); q = shell(8, 24); return join((big(v + UP), f, uv, r), (big(q[0] + UP), q[1], np.c_[q[2][:, 0] * 0 + .5, q[2][:, 1]], np.zeros(len(q[0]))))
 def split(p, m, name):
     """Takes the faces m out of a rich part as a part of its own (hands are baked apart, fingers lie too close to each other)."""
     r = []
@@ -78,7 +78,7 @@ if __name__ == '__main__':
     for p in G.parts:
         w = full(p)
         if p.name[:2] == 's_': w[:] = 0; w[:, sc] = 1
-        if p.name == 'ribbon': t = 1.001 - p.v[:, 2]; w[:] = 0; a, b = ss(.0, .05, t), ss(.09, .16, t); w[:, sc] = 1 - a; w[:, -2] = a * (1 - b); w[:, -1] = a * b
+        if p.name == 'ribbon': t = 1.026 - p.v[:, 2]; w[:] = 0; a, b = ss(.0, .05, t), ss(.09, .16, t); w[:, sc] = 1 - a; w[:, -2] = a * (1 - b); w[:, -1] = a * b
         W.append(w)
     clear(); rig = make_rig(G.H.B.J, G.H.hold, RIBG); body = bind(mesh_of('Body', G.parts), np.concatenate(W), N, rig); hair = bind(mesh_of('Hair', [G.hair]), full(G.hair), N, rig); O = [body, hair]
     for n, d, f, l in MOVES: rig.clip(n, d, f, l)

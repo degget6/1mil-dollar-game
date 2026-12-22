@@ -2,7 +2,7 @@
 import math
 from pose import *; from charlib import interp, keyed
 tau = 2 * math.pi; S_ = lambda t, p=0: math.sin(tau * (t + p)); C_ = lambda t, p=0: math.cos(tau * (t + p))
-RIBG = {'Scabbard': ((.166, -.030, 1.030), (.186, .056, .984), 'Hips'), 'Ribbon_1': ((.182, .032, 1.000), (.190, .050, .88), 'Scabbard'), 'Ribbon_2': ((.190, .050, .88), (.195, .060, .74), 'Ribbon_1')}
+RIBG = {'Scabbard': ((.160, -.030, 1.055), (.180, .056, 1.009), 'Hips'), 'Ribbon_1': ((.176, .032, 1.025), (.184, .050, .905), 'Scabbard'), 'Ribbon_2': ((.184, .050, .905), (.189, .060, .765), 'Ribbon_1')}
 def rib(P, t, base=0, amp=6, f=1): P['Ribbon_1'] = (base + amp * S_(t * f), amp * .8 * C_(t * f), 0); P['Ribbon_2'] = (base * .5 + amp * 1.6 * S_(t * f, -.18), amp * S_(t * f, -.25), 0); return P
 def idle(t):   # the sword rests low, the left hand lies on the scabbard, slow breath
     b = S_(t); return rib({'hips': V(-.022 + .003 * S_(t, .25), 0, -.012 + .002 * b), 'Hips': (0, -3, 8), 'Spine': (0 + .4 * b, 3, -3), 'Chest': (-2 + 1.3 * b, 2, -5), 'Neck': (3 - .6 * b, -1, 2), 'Head': (0 - .7 * b, -3 + .8 * S_(t, .2), 2 + 1.5 * S_(t, .1)),
