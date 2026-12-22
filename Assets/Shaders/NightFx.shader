@@ -1,0 +1,78 @@
+// All flat effects in one instanced shader. Premultiplied output: alpha 0 adds light, alpha 1 covers.
+Shader "Night/Fx"
+{
+    Properties { _Mode("Mode", Float) = 0 [Enum(Off,0,On,8)] _ZT("ZTest off=0, on=4", Float) = 4 }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" }
+        Pass
+        {
+            Tags { "LightMode"="UniversalForward" }
+            Blend One OneMinusSrcAlpha ZWrite Off Cull Off ZTest [_ZT]
+            HLSLPROGRAM
+            #pragma vertex V
+            #pragma fragment F
+            #pragma multi_compile_instancing
+            #include "NightToon.hlsl"
+            CBUFFER_START(UnityPerMaterial) float _Mode; float _ZT; CBUFFER_END
+            UNITY_INSTANCING_BUFFER_START(Props)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Col)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Par)   // x progress 0..1, y angle/length, z seed, w inner radius
+            UNITY_INSTANCING_BUFFER_END(Props)
+            struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct I { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 ws : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            I V(A a)
+            {
+                I o; UNITY_SETUP_INSTANCE_ID(a); UNITY_TRANSFER_INSTANCE_ID(a, o);
+                float4 k = UNITY_ACCESS_INSTANCED_PROP(Props, _Par); float3 p = a.pos.xyz;
+                if (_Mode < 0.5)
+                {   // slash: strip bent into an arc in the XZ plane
+                    float ang = (a.uv.x - 0.5) * radians(k.y); float r = lerp(k.w, 1, a.uv.y);
+                    p = float3(sin(ang) * r, 0.12 * sin(a.uv.x * 6.283 + k.z) , cos(ang) * r);
+                }
+                if (_Mode > 1.5 && _Mode < 2.5)
+                {   // glow: always faces the camera
+                    float3 c = TransformObjectToWorld(float3(0,0,0)); float s = length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20));
+                    o.ws = c + (UNITY_MATRIX_V[0].xyz * p.x + UNITY_MATRIX_V[1].xyz * p.y) * s; o.pos = TransformWorldToHClip(o.ws); o.uv = a.uv; return o;
+                }
+                o.ws = TransformObjectToWorld(p); o.pos = TransformWorldToHClip(o.ws); o.uv = a.uv; return o;
+            }
+            half4 F(I i) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(i);
+                float4 c = UNITY_ACCESS_INSTANCED_PROP(Props, _Col), k = UNITY_ACCESS_INSTANCED_PROP(Props, _Par); float2 u = i.uv; float a = 0;
+                if (_Mode < 0.5)
+                {
+                    float head = k.x * 1.7, d = head - u.x; float body = smoothstep(0, 0.04, d) * saturate(1 - d / 0.75) * saturate((1 - k.x) * 4);
+                    float st = NNoise(float2(u.y * 16 + k.z * 7, u.x * 3.5)); float edge = smoothstep(0, 0.35, u.y) * smoothstep(1.0, 0.93, u.y);
+                    a = body * edge * smoothstep(0.62 - u.y * 0.55, 0.75 - u.y * 0.4, st + 0.12);
+                    float hot = smoothstep(0.72, 0.95, u.y) * body;
+                    return half4((c.rgb * a + hot * lerp(c.rgb, 2.2, 0.55)) * 1.0, saturate(a * c.a));
+                }
+                float2 q = u * 2 - 1; float r = length(q);
+                if (_Mode < 1.5)
+                {   // warning circle: rim, filling centre, moving strokes
+                    float n = BrushUV(i.ws.xz * 1.4 + _Time.y * 0.5); float rim = smoothstep(0.9, 0.93, r) * smoothstep(1.0, 0.97, r); float fill = smoothstep(k.x + 0.02, k.x - 0.02, r);
+                    a = rim + (0.16 + fill * 0.32) * step(r, 0.97) * (0.55 + 0.9 * n); a *= smoothstep(1.02, 0.98, r); return half4(c.rgb * a, a * c.a);
+                }
+                if (_Mode < 2.5) { a = saturate(1 - r); a = a * a * (1 + smoothstep(0.75, 1, a)); return half4(c.rgb * a, a * c.a); }
+                if (_Mode < 3.5)
+                {   // beam / lightning: uv.x across, uv.y along
+                    float w = (NNoise(float2(u.y * k.y, k.z)) - 0.5) * 0.55 * step(0.001, k.w); float x = abs(q.x + w * 1.4);
+                    a = smoothstep(1, 0, x) * 0.35 + smoothstep(0.28, 0.05, x) * 1.4; a *= saturate((1 - k.x) * 1.5) * (k.w > 0 ? 1 : (1 - u.y) * (0.75 + 0.25 * sin(_Time.y * 4 - u.y * 9)));
+                    return half4(c.rgb * a, a * c.a);
+                }
+                if (_Mode < 4.5)
+                {   // warning lane, arrows run forward
+                    float ar = frac(u.y * k.y * 0.4 - _Time.y * 1.6 + abs(q.x) * 0.6); float rim = smoothstep(0.86, 0.92, abs(q.x));
+                    a = rim * 0.9 + 0.16 + 0.35 * step(0.5, ar) + 0.3 * step(u.y, k.x); a *= 0.8; return half4(c.rgb * a, a * c.a);
+                }
+                // 5 shock ring
+                float w2 = 0.22 * (1 - k.x) + 0.01; float rr = lerp(0.15, 0.98, 1 - (1 - k.x) * (1 - k.x));
+                a = smoothstep(w2, 0, abs(r - rr)) * (1 - k.x) * (0.5 + NNoise(float2(atan2(q.y, q.x) * 9, k.z)));
+                return half4(c.rgb * a, a * c.a);
+            }
+            ENDHLSL
+        }
+    }
+}

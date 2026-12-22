@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Night.EditorTools
+{
+    // Import rules for our own generated art.
+    public class NightImport : AssetPostprocessor
+    {
+        public override uint GetVersion() => 6;
+        void OnPreprocessModel()
+        {
+            if (!assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.None; m.optimizeMeshVertices = true;
+        }
+        void OnPostprocessModel(GameObject g)
+        {
+            if (!assetPath.StartsWith("Assets/Art/Characters")) return; foreach (var c in AssetDatabase.LoadAllAssetsAtPath(assetPath).OfType<AnimationClip>()) c.name = c.name.Split('|').Last();
+        }
+        void OnPostprocessAnimation(GameObject g, AnimationClip c) { if (assetPath.StartsWith("Assets/Art/Characters")) c.name = c.name.Split('|').Last(); }
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith("Assets/Resources/UI")) return; var t = (TextureImporter)assetImporter; t.textureType = TextureImporterType.Sprite; t.spriteImportMode = SpriteImportMode.Single; t.mipmapEnabled = true; t.alphaIsTransparency = true; t.filterMode = FilterMode.Trilinear; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ;
+            string bj = "Assets/Resources/UI/borders.json"; if (!File.Exists(bj)) return; var hit = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(bj), "\"" + Path.GetFileNameWithoutExtension(assetPath) + "\"\\s*:\\s*\\[([^\\]]+)\\]"); if (!hit.Success) return; var v = hit.Groups[1].Value.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); t.spriteBorder = new Vector4(v[0], v[1], v[2], v[3]);
+        }
+        void OnPreprocessAudio()
+        {
+            if (!assetPath.StartsWith("Assets/Resources/Audio")) return; var a = (AudioImporter)assetImporter; string n = Path.GetFileName(assetPath); bool longOne = n.StartsWith("music") || n.StartsWith("ambience"); var s = a.defaultSampleSettings; s.loadType = longOne ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad; s.compressionFormat = longOne ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM; s.quality = .7f; a.defaultSampleSettings = s;
+        }
+    }
+
+    public static class NightBuild
+    {
+        const string Out = "Assets/Art/Baked/"; const string ScenePath = "Assets/Scenes/Main.unity"; public const string App = "Builds/NightDelivery.app";
+
+        [MenuItem("Night/Build everything")] public static void All() { Settings(); Assets(); Scene(); }
+        public static void Batch() => Guard(All);
+        public static void BatchApp() => Guard(() => { All(); Player(); });
+        static void Guard(Action a) { try { a(); AssetDatabase.SaveAssets(); Debug.Log("NIGHT ok"); EditorApplication.Exit(0); } catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); } }
+
+        static T Save<T>(T o, string path) where T : UnityEngine.Object
+        {   // keep the same asset file so references stay valid
+            var old = AssetDatabase.LoadAssetAtPath<T>(path); if (old == null) { AssetDatabase.CreateAsset(o, path); return o; } EditorUtility.CopySerialized(o, old); old.name = Path.GetFileNameWithoutExtension(path); EditorUtility.SetDirty(old); return old;
+        }
+        static Material Mat(string name, string shader, Action<Material> set = null) { var sh = Shader.Find(shader); if (sh == null) throw new Exception("no shader " + shader); var m = new Material(sh) { enableInstancing = true }; set?.Invoke(m); return Save(m, Out + name + ".mat"); }
+
+        static void Settings()
+        {
+            PlayerSettings.companyName = "Degget"; PlayerSettings.productName = "Нічна доставка"; PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.degget.nightdelivery"); PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.runInBackground = false; PlayerSettings.SplashScreen.backgroundColor = Pal.Night;
+            foreach (var path in new[] { "Assets/Settings/PC_RPAsset.asset", "Assets/Settings/Mobile_RPAsset.asset" })
+            {
+                var so = new SerializedObject(AssetDatabase.LoadMainAssetAtPath(path)); void I(string p, int v) { var x = so.FindProperty(p); if (x != null) x.intValue = v; } void F(string p, float v) { var x = so.FindProperty(p); if (x != null) x.floatValue = v; } void Bo(string p, bool v) { var x = so.FindProperty(p); if (x != null) x.boolValue = v; }
+                Bo("m_RequireDepthTexture", false); Bo("m_RequireOpaqueTexture", false); I("m_MSAA", 4); F("m_ShadowDistance", 52); I("m_ShadowCascadeCount", 2); F("m_Cascade2Split", .3f); I("m_MainLightShadowmapResolution", 2048); I("m_AdditionalLightsRenderingMode", 0); Bo("m_AdditionalLightShadowsSupported", false); I("m_SoftShadowQuality", 2); Bo("m_ReflectionProbeBlending", false); Bo("m_ReflectionProbeBoxProjection", false); Bo("m_SupportsLightCookies", false); so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            foreach (var path in new[] { "Assets/Settings/PC_Renderer.asset", "Assets/Settings/Mobile_Renderer.asset" })
+            {
+                var r = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(path); foreach (var f in r.rendererFeatures) if (f) f.SetActive(false); r.renderingMode = RenderingMode.Forward; EditorUtility.SetDirty(r);
+            }
+        }
+
+        static void Assets()
+        {
+            Directory.CreateDirectory(Out); AssetDatabase.Refresh();
+            string gp = "Assets/Resources/GameAssets.asset"; var a = AssetDatabase.LoadAssetAtPath<GameAssets>(gp); if (a == null) { a = ScriptableObject.CreateInstance<GameAssets>(); AssetDatabase.CreateAsset(a, gp); }
+            a.toon = Mat("Toon", "Night/Toon", m => m.SetFloat("_OutlineWidth", 1.6f)); a.toonBold = Mat("ToonHero", "Night/Toon", m => { m.SetFloat("_OutlineWidth", 1.9f); m.SetFloat("_Rim", 1f); }); a.partAdd = Mat("PartAdd", "Night/Particle", m => m.SetFloat("_Add", 1)); a.partSolid = Mat("PartSolid", "Night/Particle", m => m.SetFloat("_Add", 0));
+            a.fx = Enumerable.Range(0, 6).Select(i => Mat("Fx" + i, "Night/Fx", m => { m.SetFloat("_Mode", i); m.SetFloat("_ZT", 4); m.renderQueue = i == 1 || i == 4 ? 3001 : 3005; })).Append(Mat("Ghost", "Night/Ghost")).ToArray();
+            a.font = Font(); string[] ids = { "walker", "runner", "brute", "spitter", "boss" }, tint = { "#7fa06a", "#5f8fa0", "#a0654a", "#8f6aa0", "#523a5c" }; float[] scale = { 1, .95f, 1.45f, 1, 2.4f };
+            a.crowds = ids.Select((id, i) => Bake(id, tint[i], scale[i])).ToArray(); var fbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/hero.fbx");
+            if (fbx)
+            {
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.sharedMaterials = Enumerable.Repeat(a.toonBold, Mathf.Max(1, r.sharedMaterials.Length)).ToArray(); r.shadowCastingMode = ShadowCastingMode.On; }
+                var an = g.GetComponentInChildren<Animation>(); if (!an) an = g.AddComponent<Animation>(); foreach (var c in Clips("hero")) an.AddClip(c, c.name); Debug.Log("NIGHT hero clips: " + string.Join(", ", Clips("hero").Select(c => c.name + " " + c.length.ToString("0.00"))) + " tris " + g.GetComponentsInChildren<SkinnedMeshRenderer>().Sum(r => r.sharedMesh.triangles.Length / 3));
+                a.hero = PrefabUtility.SaveAsPrefabAsset(g, Out + "Hero.prefab"); UnityEngine.Object.DestroyImmediate(g);
+            }
+            EditorUtility.SetDirty(a); AssetDatabase.SaveAssets();
+        }
+        static List<AnimationClip> Clips(string id) => AssetDatabase.LoadAllAssetsAtPath($"Assets/Art/Characters/{id}.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).ToList();
+
+        static GameAssets.Crowd Bake(string id, string tint, float scale)
+        {
+            var c = new GameAssets.Crowd { id = id }; string fbx = $"Assets/Art/Characters/{id}.fbx"; var src = AssetDatabase.LoadAssetAtPath<GameObject>(fbx); var pos = new List<Vector3[]>(); var nrm = new List<Vector3[]>(); var clips = new List<CrowdClip>(); Mesh mesh;
+            if (src == null)
+            {
+                mesh = Shapes.Capsule(tint, "#c6ff5a"); var v = mesh.vertices; for (int i = 0; i < v.Length; i++) v[i] *= scale; mesh.vertices = v; pos.Add(v); nrm.Add(mesh.normals); clips.Add(new CrowdClip { name = "Move", start = 0, frames = 1, length = 1, loop = true });
+            }
+            else
+            {
+                var g = UnityEngine.Object.Instantiate(src); g.transform.position = Vector3.zero; g.transform.rotation = src.transform.rotation; var r = g.GetComponentInChildren<SkinnedMeshRenderer>(); var t = new Mesh(); var sm = r.sharedMesh; mesh = new Mesh { indexFormat = sm.vertexCount > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                foreach (var clip in Clips(id))
+                {
+                    bool loop = clip.name == "Move" || clip.name == "Charge"; int n = Mathf.Max(2, Mathf.CeilToInt(clip.length * 18) + 1); clips.Add(new CrowdClip { name = clip.name, start = pos.Count, frames = n, length = clip.length, loop = loop });
+                    for (int f = 0; f < n; f++) { clip.SampleAnimation(g, Mathf.Min(clip.length, clip.length * f / (n - 1f))); r.BakeMesh(t, true); var m = r.transform.localToWorldMatrix; pos.Add(t.vertices.Select(m.MultiplyPoint3x4).ToArray()); nrm.Add(t.normals.Select(q => m.MultiplyVector(q).normalized).ToArray()); }
+                }
+                mesh.vertices = pos[0]; mesh.normals = nrm[0]; mesh.colors32 = sm.colors32; if (sm.colors32.Length == 0) throw new Exception(id + " has no vertex colours"); mesh.triangles = sm.triangles; UnityEngine.Object.DestroyImmediate(g);
+            }
+            int w = pos[0].Length, h = pos.Count; Texture2D Tex(List<Vector3[]> d, string n)
+            {
+                var x = new Texture2D(w, h, TextureFormat.RGBAHalf, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color[w * h]; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { var v = d[j][i]; px[j * w + i] = new Color(v.x, v.y, v.z, 1); } x.SetPixels(px); x.Apply(false, true); AssetDatabase.DeleteAsset(Out + n + ".asset"); AssetDatabase.CreateAsset(x, Out + n + ".asset"); return x;
+            }
+            var pt = Tex(pos, id + "_pos"); var nt = Tex(nrm, id + "_nrm"); c.height = pos[0].Max(v => v.y); mesh.bounds = new Bounds(Vector3.up * c.height / 2, Vector3.one * c.height * 3); mesh.name = id; c.mesh = Save(mesh, Out + id + ".asset"); c.clips = clips.ToArray();
+            c.mat = Mat(id, "Night/Crowd", m => { m.SetTexture("_PosTex", pt); m.SetTexture("_NrmTex", nt); m.SetFloat("_OutlineWidth", 1.7f); m.SetFloat("_Rim", .8f); m.SetColor("_FlashColor", new Color(1, .95f, .8f)); }); Debug.Log($"NIGHT crowd {id}: verts {w} tris {mesh.triangles.Length / 3} rows {h} height {c.height:0.00} clips " + string.Join(", ", clips.Select(x => x.name + " " + x.length.ToString("0.00")))); return c;
+        }
+
+        static TMP_FontAsset Font()
+        {
+            string p = Out + "NightFont.asset"; var f = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(p); if (f != null) return f; var src = AssetDatabase.LoadAssetAtPath<UnityEngine.Font>("Assets/Fonts/Inter-SemiBold.ttf");
+            f = TMP_FontAsset.CreateFontAsset(src, 72, 10, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true); string all = ""; for (char c = ' '; c < 127; c++) all += c; for (char c = 'Ѐ'; c < 'ѐ' + 16; c++) all += c; all += "ҐґІіЇїЄє°«»—–’…•×"; f.TryAddCharacters(all, out string miss); Debug.Log("NIGHT font missing: '" + miss + "'");
+            AssetDatabase.CreateAsset(f, p); f.material.name = "NightFont Material"; AssetDatabase.AddObjectToAsset(f.material, f); foreach (var t in f.atlasTextures) { t.name = "NightFont Atlas"; AssetDatabase.AddObjectToAsset(t, f); } EditorUtility.SetDirty(f); AssetDatabase.SaveAssets(); return f;
+        }
+
+        static void Scene()
+        {
+            var sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var city = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/City/Generated/City.prefab"); if (city) PrefabUtility.InstantiatePrefab(city); else StandIn();
+            var cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>(); cam.nearClipPlane = .12f; cam.farClipPlane = 700; cam.fieldOfView = 60; cam.allowHDR = true; cam.allowMSAA = true; cam.clearFlags = city ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor; cam.backgroundColor = Pal.Violet; var ud = cam.GetUniversalAdditionalCameraData(); ud.renderPostProcessing = true; ud.renderShadows = true;
+            string vp = Out + "Look.asset"; AssetDatabase.DeleteAsset(vp); var prof = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(prof, vp); T V<T>() where T : VolumeComponent { var c = prof.Add<T>(true); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, prof); return c; }
+            var bl = V<Bloom>(); bl.intensity.Override(.55f); bl.threshold.Override(1.05f); bl.scatter.Override(.62f); bl.highQualityFiltering.Override(false); V<Tonemapping>().mode.Override(TonemappingMode.Neutral); var vg = V<Vignette>(); vg.intensity.Override(.24f); vg.smoothness.Override(.5f); vg.color.Override(Pal.Ink); var ca = V<ColorAdjustments>(); ca.saturation.Override(12); ca.contrast.Override(8); ca.postExposure.Override(.12f); EditorUtility.SetDirty(prof);
+            var vol = new GameObject("Look").AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = prof; new GameObject("Game").AddComponent<Game>().Cam = cam; EditorSceneManager.SaveScene(sc, ScenePath); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+        static void StandIn()
+        {   // plain blocks until the generated city is there
+            var l = new GameObject("Moon light").AddComponent<Light>(); l.type = LightType.Directional; l.color = Pal.Blue; l.intensity = 1.2f; l.shadows = LightShadows.Soft; l.transform.rotation = Quaternion.Euler(40, -35, 0); RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = Pal.Hex("#4a4a8a"); RenderSettings.ambientEquatorColor = Pal.Hex("#4a3a6a"); RenderSettings.ambientGroundColor = Pal.Hex("#2a2038");
+        }
+
+        static void Player()
+        {
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, target = BuildTarget.StandaloneOSX, locationPathName = App, options = BuildOptions.None }); Debug.Log($"NIGHT build {r.summary.result} errors {r.summary.totalErrors} size {r.summary.totalSize / 1048576} MB time {r.summary.totalTime.TotalSeconds:0} s"); if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new Exception("build failed");
+        }
+    }
+}

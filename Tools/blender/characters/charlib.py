@@ -51,7 +51,7 @@ class Part:
     def __init__(s, v, f, z, closed=True):
         s.v = np.asarray(v, float); s.f = [tuple(q) for q in f]
         s.z = [z] * len(s.f) if isinstance(z, str) else list(z)
-        s.closed = closed; s.w = None; s.color = None
+        s.closed = closed; s.w = None; s.color = None; s.ao = 1.0
     def weight(s, w): s.w = w; return s
     def paint(s, fn): s.color = fn; return s      # fn(points, normals, rgb) -> rgb
     def move(s, d): s.v = s.v + np.asarray(d, float); return s
@@ -59,7 +59,7 @@ class Part:
         M = np.array(M); s.v = s.v @ M[:3, :3].T + (M[:3, 3] if M.shape[0] == 4 else 0); return s
     def mirrored(s, w=None):
         p = Part(s.v * V(-1, 1, 1), [q[::-1] for q in s.f], s.z, s.closed)
-        p.w = w if w is not None else s.w; p.color = s.color; return p
+        p.w = w if w is not None else s.w; p.color = s.color; p.ao = s.ao; return p
 
 def grid(P, zone, wrap=True, caps=(True, True), closed=True):
     P = np.asarray(P, float); m, n = P.shape[:2]; v = [tuple(p) for p in P.reshape(-1, 3)]; f = []; z = []
@@ -108,17 +108,20 @@ def vnormals(v, f):
         for i in q: n[i] += c
     return n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
 
-def thicken(part, t, rim=None, inner=None):
-    """Closed sheet from an open one: inner copy at distance t plus a rim."""
+def thicken(part, t, rim=None, inner=None, keep=None):
+    """Closed sheet from an open one: inner copy at distance t plus a rim.
+    keep(face index) -> False drops inner faces nobody can see (the rim still turns inwards)."""
+    if np.ndim(t) == 0 and t < 0: t = -t; part = Part(part.v, [q[::-1] for q in part.f], part.z)   # negative: the sheet was wound inwards
     v, f = part.v, part.f; n = vnormals(v, f); N = len(v); cnt = {}
     for q, z in zip(f, part.z):
         for a, b in zip(q, q[1:] + q[:1]): cnt[(a, b)] = z
     nf = list(f); nz = list(part.z)
-    for q, z in zip(f, part.z): nf.append(tuple(i + N for i in q[::-1])); nz.append(inner or z)
+    for k, (q, z) in enumerate(zip(f, part.z)):
+        if keep is None or keep(k): nf.append(tuple(i + N for i in q[::-1])); nz.append(inner or z)
     for (a, b), z in cnt.items():
         if (b, a) not in cnt: nf.append((b, a, a + N, b + N)); nz.append(rim or z)
     tt = np.asarray(t)[:, None] if np.ndim(t) else t
-    return clean(Part(np.r_[v, v - n * tt], nf, nz))
+    return clean(Part(np.r_[v, v - n * tt], nf, nz, keep is None))
 
 def clean(p):
     used = sorted({i for q in p.f for i in q}); m = {a: b for b, a in enumerate(used)}
@@ -235,7 +238,7 @@ def build(name, parts, palette, rig, ao=0.55, ao_dist=0.22, sharp=62, post=None,
                 if r is not None: col[sel, :3] = r
     H = v[:, 2].max(); vary = 0.5 + .5 * np.sin(v[lv, 0] * 31 + 1.7 * np.sin(v[lv, 2] * 23)) * np.sin(v[lv, 2] * 17 + v[lv, 1] * 29)
     g = mix(0.80, 1.06, sstep(0, H * .75, v[lv, 2])) * mix(.96, 1.03, vary)
-    k = np.clip(1 - (1 - occ[lv]) * ao * 1.6, .32, 1); up = nrm[lv, 2] * .06
+    k = np.clip(1 - (1 - occ[lv]) * ao * 1.6 * np.array([p.ao for p in parts])[fo[lf]], .32, 1); up = nrm[lv, 2] * .06
     lit = col[:, 3] > .01; tint = np.array([.92, .86, 1.12]) # shadows lean violet
     c = col[:, :3] * (g + up)[:, None]; c = c * (k[:, None] ** (2 - tint)) 
     col[lit, :3] = np.clip(c, 0, 1)[lit]
@@ -249,7 +252,9 @@ def build(name, parts, palette, rig, ao=0.55, ao_dist=0.22, sharp=62, post=None,
         w = sorted(((a, b) for b, a in w.items() if a > .004), reverse=True)[:4]; t = sum(a for a, _ in w)
         for a, b in w: gs[b].add([i], a / t, 'REPLACE')
     ob.parent = rig.ob; m = ob.modifiers.new('Armature', 'ARMATURE'); m.object = rig.ob
-    me.materials.append(toon_mat()); me.calc_loop_triangles(); print(f'{name}: {len(me.loop_triangles)} tris')
+    me.materials.append(toon_mat()); me.calc_loop_triangles()
+    if os.environ.get('PARTS'): print([(p.z[0], sum(len(q) - 2 for q in p.f)) for p in parts])
+    print(f'{name}: {len(me.loop_triangles)} tris')
     return ob
 
 # ------------------------------------------------------------------ rig, posing, IK
@@ -382,9 +387,9 @@ def toon_mat():
 
 def stage(objs, ink=.0045):
     sc = bpy.context.scene; sc.render.engine = 'BLENDER_EEVEE'; sc.view_settings.view_transform = 'Standard'; sc.eevee.taa_render_samples = 8
-    w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.10, .085, .17, 1)
+    w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.02, .02, .035, 1); sc.render.film_transparent = True
     for rot, en, c in (((50, 0, -35), 3.0, (1, .95, .88)), ((65, 0, 150), 1.6, (.62, .72, 1))):
-        l = bpy.data.lights.new('S', 'SUN'); l.energy = en; l.color = c; o = bpy.data.objects.new('S', l); o.rotation_euler = [math.radians(a) for a in rot]; sc.collection.objects.link(o)
+        l = bpy.data.lights.new('S', 'SUN'); l.energy = en; l.color = c; l.use_shadow = False; o = bpy.data.objects.new('S', l); o.rotation_euler = [math.radians(a) for a in rot]; sc.collection.objects.link(o)
     c = bpy.data.cameras.new('C'); sc.camera = bpy.data.objects.new('C', c); sc.collection.objects.link(sc.camera)
     for o in objs:
         o.data.materials.append(bpy.data.materials['Ink']); m = o.modifiers.new('Ink', 'SOLIDIFY'); m.thickness = ink; m.offset = 1; m.use_flip_normals = True; m.use_rim = False; m.material_offset = 1
@@ -394,7 +399,7 @@ def shot(path, tgt, dist, yaw, pitch=4, fov=30, size=(450, 800)):
     sc = bpy.context.scene; cam = sc.camera; cam.data.angle = math.radians(fov); a, p = math.radians(yaw), math.radians(pitch); t = Vector(tgt)
     cam.location = t + Vector((math.sin(a) * math.cos(p), -math.cos(a) * math.cos(p), math.sin(p))) * dist
     cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler(); sc.render.resolution_x, sc.render.resolution_y = size
-    sc.render.filepath = path; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(path); px = np.array(im.pixels[:]).reshape(size[1], size[0], 4); bpy.data.images.remove(im); return px
+    sc.render.filepath = path; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(path); px = np.array(im.pixels[:]).reshape(size[1], size[0], 4); bpy.data.images.remove(im); bg = V(.40, .37, .52); px[..., :3] = px[..., :3] * px[..., 3:] + bg * (1 - px[..., 3:]); px[..., 3] = 1; return px
 
 def sheet(name, cells, cols):
     h, w = cells[0].shape[:2]; rows = -(-len(cells) // cols); img = np.zeros((rows * h, cols * w, 4)); img[..., 3] = 1
@@ -403,16 +408,26 @@ def sheet(name, cells, cols):
     im = bpy.data.images.new('s', cols * w, rows * h); im.pixels = img.ravel(); im.filepath_raw = os.path.join(SHOTS, name + '.png'); im.file_format = 'PNG'; im.save(); bpy.data.images.remove(im)
 TMP = os.path.join(bpy.app.tempdir, 'cell.png')
 
-def previews(name, rig, H, head, clips, what=('body', 'face', 'anim')):
+def previews(name, rig, H, head, clips, what=('body', 'face', 'anim'), objs=()):
     mid = (0, 0, H * .5); d = H * 2.15
     if 'body' in what:
         rig.show(*clips[0][:1], 0)
         sheet(name + '_body', [shot(TMP, mid, d, y, 5, size=(400, 760)) for y in (0, 35, 90, 180)], 4)
     if 'face' in what:
-        rig.rest_pose(); sheet(name + '_face', [shot(TMP, head, H * .42, y, 2, size=(440, 480)) for y in (0, 40)], 2)
+        rig.rest_pose(); [setattr(o.modifiers['Ink'], 'thickness', H * .0009) for o in objs]; sheet(name + '_face', [shot(TMP, head, H * .42, y, 2, size=(440, 480)) for y in (0, 40)], 2); [setattr(o.modifiers['Ink'], 'thickness', .0045 * H / 1.75) for o in objs]
     if 'anim' in what:
-        cells = [shot(TMP, (0, 0, H * .45), H * 3.1, yw, 8, size=(220, 240)) for nm, fr, yw in
+        cells = [shot(TMP, (0, 0, H * .45), H * 3.1, yw, 8, size=(200, 200)) for nm, fr, yw in
                  [(c[0], f, c[2] if len(c) > 2 else 60) for c in clips for f in c[1]] if rig.show(nm, fr) is None]
-        sheet(name + '_anim', cells, 5)
+        sheet(name + '_anim', cells, 10)
+
+def finish(fname, rig, objs, H, head, clips):
+    """Export (unless --noexp), then undo the axis bake and render previews (--body --face --anim, none = all, --nopic = no pictures)."""
+    import sys
+    if '--noexp' not in sys.argv:
+        export(fname + '.fbx', rig, objs); R = Matrix.Rotation(math.radians(90), 4, 'X')
+        for o in [rig.ob] + objs: o.data.transform(R)
+        rig.ob.matrix_world = Matrix(); bpy.context.view_layer.update()
+    if '--nopic' in sys.argv: return
+    stage(objs, .0045 * H / 1.75); previews(fname, rig, H, head, clips, [a[2:] for a in sys.argv if a in ('--body', '--face', '--anim')] or ['body', 'face', 'anim'], objs)
 
 def reset(): bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = FPS

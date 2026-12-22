@@ -1,0 +1,6 @@
+#!/bin/bash
+# Runs the built app with the bot. Usage: Tools/play.sh outname [probe args...]. Pictures and report.txt go to Logs/probe/outname
+P="/Users/bogdanvasylenko/Desktop/1mil dollar game"; O="$P/Logs/probe/$1"; mkdir -p "$O"; shift
+X=$(ls -d "$P/Builds/NightDelivery.app/Contents/MacOS/"*); "$X" -probe "$O" -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -logFile "$O/player.log" "$@" & PID=$!
+for i in $(seq 1 150); do sleep 1; kill -0 $PID 2>/dev/null || break; done; kill $PID 2>/dev/null && echo "had to stop it"
+cat "$O/report.txt"; grep -iE "exception|error|no sprite" "$O/player.log" | sort | uniq -c | head -20; ls "$O"

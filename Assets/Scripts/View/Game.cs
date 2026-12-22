@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace Night
+{
+    // Owner of a run: input, clock, screens. The rules are in Sim, the picture is in the *View classes.
+    public class Game : MonoBehaviour
+    {
+        public enum St { Title, Play, Paused, Grid }
+        public Camera Cam; public St State; public Sim Sim; public CameraRig Rig; public Hud Hud; public Texture2D MapTexture; public float EndAge; public bool Leaving;
+        HeroView hero; CrowdView crowd; FxView fx; static bool skipTitle; float leaveT; bool leaveSkip; Probe probe;
+
+        void Awake()
+        {
+            Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; CameraRig.Sens = PlayerPrefs.GetFloat("sens", 1); AudioHub.Boot();
+            var bytes = Resources.Load<TextAsset>("citymap"); var map = bytes ? CityMap.Load(bytes.bytes) : TestMap.Make(); probe = Probe.Make(); var bal = Balance.Load();
+            Sim = new Sim(bal, map, probe != null ? probe.Seed : Environment.TickCount); if (!Cam) Cam = Camera.main; Rig = new CameraRig(Cam, Sim); hero = new HeroView(Sim); crowd = new CrowdView(Sim); fx = new FxView(Sim, Rig, hero, crowd, transform); MapTexture = DrawMap(map);
+            if (!UnityEngine.EventSystems.EventSystem.current) new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+            Hud = new Hud(this, Cam); fx.Say = Hud.Say; Rig.Yaw = Sim.Yaw; State = St.Title; if (skipTitle || (probe != null && !probe.StayOnTitle)) Begin(); else AudioHub.Song("music_menu"); probe?.Start(this);
+        }
+        static Texture2D DrawMap(CityMap m)
+        {
+            var t = new Texture2D(m.W, m.H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; var px = new Color32[m.W * m.H]; Color32 road = Pal.Hex("#5a5488"), walk = Pal.Hex("#77709f"), wall = Pal.Hex("#241f3a"), low = Pal.Hex("#3d3560");
+            for (int i = 0; i < px.Length; i++) { byte f = m.Flags[i]; px[i] = (f & CityMap.Tall) != 0 ? wall : (f & CityMap.Blocked) != 0 ? low : (f & CityMap.Raised) != 0 ? walk : road; } t.SetPixels32(px); t.Apply(); return t;
+        }
+        public void Begin() { State = St.Play; AudioHub.Song("music_run"); }
+        public void Pause(bool on) { if (State == St.Title || EndAge > 0) return; State = on ? St.Paused : St.Play; }
+        public void Restart(bool play) { if (Leaving) return; Leaving = true; leaveSkip = play; leaveT = .4f; }
+        public void Quit() => Application.Quit();
+        void OnApplicationFocus(bool f) { if (!f && probe == null && State == St.Play && Sim.Phase == Phase.Running) Pause(true); }
+
+        void Update()
+        {
+            float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (Leaving) { leaveT -= real; if (leaveT <= 0) { skipTitle = leaveSkip; Time.timeScale = 1; SceneManager.LoadScene(0); return; } }
+            Keys(); bool run = State == St.Play && Sim.Phase == Phase.Running, over = Sim.Phase == Phase.Won || Sim.Phase == Phase.Lost; float speed = over ? (EndAge < 1.2f ? .35f : 1) : fx.Slow > 0 ? .12f : 1; fx.Slow -= real; Time.timeScale = run || (over && State == St.Play) || State == St.Title ? speed : 0; float dt = real * Time.timeScale;
+            AudioHub.Duck = run || over ? 1 : .45f;
+            if (run)
+            {
+                if (probe != null) { probe.Drive(real, dt); }
+                else { var mv = Move(); int steps = Mathf.CeilToInt(dt / .034f); for (int i = 0; i < steps; i++) { Sim.Tick(dt / steps, new Input2 { Move = mv, Dash = dash && i == 0, Sprint = sprint }); } }
+            }
+            else probe?.Choices(real);
+            if (over) { if (EndAge == 0) { AudioHub.Song("music_menu"); AudioHub.Play(Sim.Phase == Phase.Won ? "win" : "lose", .9f, 1, 0); } EndAge += real; }
+            fx.Consume(); hero.Update(dt);
+            if (State == St.Title) { Rig.Yaw += real * 5; Rig.Pitch = 9; } else if (over && EndAge > .5f) Rig.Yaw += real * 14;
+            bool free = State != St.Play || (Sim.Phase != Phase.Running && !(over && EndAge < 1.9f)); if (probe == null) { Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
+        }
+        void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); Rig.Update(real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); Hud.Update(real); probe?.Frame(this, crowd.Drawn); }
+
+        bool dash, sprint;
+        void Keys()
+        {
+            var k = Keyboard.current; var m = Mouse.current; var p = Gamepad.current; dash = false; bool playing = State == St.Play && Sim.Phase == Phase.Running;
+            if (k != null)
+            {
+                if (k.escapeKey.wasPressedThisFrame) { if (State == St.Grid) State = St.Play; else if (State == St.Paused) Pause(false); else if (playing) Pause(true); } if (k.tabKey.wasPressedThisFrame) { if (State == St.Grid) State = St.Play; else if (playing) State = St.Grid; }
+                if (playing) dash |= k.leftShiftKey.wasPressedThisFrame || k.rightShiftKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame; sprint = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
+                if (Sim.Phase == Phase.Cards && State == St.Play) { if (k.digit1Key.wasPressedThisFrame) Hud.Pick(0); if (k.digit2Key.wasPressedThisFrame) Hud.Pick(1); if (k.digit3Key.wasPressedThisFrame) Hud.Pick(2); if (k.rKey.wasPressedThisFrame) Hud.Reroll(); }
+                if (Hud.Open("end") && k.enterKey.wasPressedThisFrame) Restart(true); if (State == St.Title && k.enterKey.wasPressedThisFrame) Begin();
+            }
+            if (m != null && playing) { dash |= m.rightButton.wasPressedThisFrame; if (probe == null) Rig.Look(m.delta.ReadValue() * .075f); }
+            if (p != null)
+            {
+                if (playing) { dash |= p.buttonSouth.wasPressedThisFrame || p.rightTrigger.wasPressedThisFrame; sprint |= p.rightTrigger.isPressed; Rig.Look(p.rightStick.ReadValue() * Time.unscaledDeltaTime * 170); if (p.selectButton.wasPressedThisFrame) State = St.Grid; } else if (State == St.Grid && (p.selectButton.wasPressedThisFrame || p.buttonEast.wasPressedThisFrame)) State = St.Play;
+                if (p.startButton.wasPressedThisFrame) Pause(State == St.Play);
+                if (Sim.Phase == Phase.Cards && State == St.Play) { if (p.buttonWest.wasPressedThisFrame) Hud.Pick(0); if (p.buttonNorth.wasPressedThisFrame || p.buttonSouth.wasPressedThisFrame) Hud.Pick(1); if (p.buttonEast.wasPressedThisFrame) Hud.Pick(2); }
+            }
+        }
+        Vector2 Move()
+        {
+            Vector2 v = default; var k = Keyboard.current; if (k != null) { if (k.wKey.isPressed || k.upArrowKey.isPressed) v.y++; if (k.sKey.isPressed || k.downArrowKey.isPressed) v.y--; if (k.dKey.isPressed || k.rightArrowKey.isPressed) v.x++; if (k.aKey.isPressed || k.leftArrowKey.isPressed) v.x--; }
+            if (Gamepad.current != null) v += Gamepad.current.leftStick.ReadValue(); v = Vector2.ClampMagnitude(v, 1); var r = Quaternion.Euler(0, Rig.Yaw, 0) * new Vector3(v.x, 0, v.y); return new Vector2(r.x, r.z);
+        }
+    }
+
+    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-seed n]
+    // A bot plays, screenshots and frame times go to the folder. Never active in a normal launch.
+    public class Probe
+    {
+        public int Seed; public bool StayOnTitle; string dir; int skill, shot; float every, speed, quit, from, next, wait, real; bool god; Bot bot; Game g; readonly List<float> frames = new List<float>(); readonly HashSet<string> seen = new HashSet<string>(); int peak; float quitReal = -1; string best = "";
+        static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
+        static float Num(string n, float d) => float.Parse(Arg(n, d.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.Globalization.CultureInfo.InvariantCulture);
+        public static Probe Make()
+        {
+            string d = Arg("-probe", null); if (d == null) return null; Directory.CreateDirectory(d); var a = Environment.GetCommandLineArgs();
+            return new Probe { dir = d, skill = (int)Num("-skill", 2), every = Num("-every", 20), speed = Num("-speed", 1), quit = Num("-quitat", 120), from = Num("-from", 0), Seed = (int)Num("-seed", 1), god = Array.IndexOf(a, "-god") >= 0, StayOnTitle = Array.IndexOf(a, "-title") >= 0 };
+        }
+        public void Start(Game game) { g = game; bot = new Bot(g.Sim, skill, Seed); if (from > 0) g.Sim.Time = from; next = 2; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
+        public void Drive(float real, float dt)
+        {
+            int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { if (god) g.Sim.Hp = Mathf.Max(g.Sim.Hp, 60); g.Sim.Tick(speed * dt / n, bot.Step(speed * dt / n)); }
+            var f = g.Sim.Face; float want = Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg; g.Rig.Yaw = Mathf.LerpAngle(g.Rig.Yaw, want, 1 - Mathf.Exp(-1.1f * real));
+        }
+        public void Choices(float dt) { if (g.Sim.Phase != Phase.Cards && g.Sim.Phase != Phase.Forge) return; wait += dt; if (wait < (seen.Contains(g.Sim.Phase + "x") ? .15f : 1.4f)) { if (wait > 1.1f && seen.Add(g.Sim.Phase.ToString())) Snap(g.Sim.Phase.ToString()); return; } seen.Add(g.Sim.Phase + "x"); wait = 0; bot.Step(0); }
+        void Snap(string n) { ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"{shot++:00}_{n}.png")); }
+        public void Frame(Game game, int drawn)
+        {
+            real += Time.unscaledDeltaTime; var s = g.Sim; peak = Mathf.Max(peak, s.EN); if (real > 4 && s.Phase == Phase.Running) frames.Add(Time.unscaledDeltaTime * 1000);
+            if (real >= next && (s.Phase == Phase.Running || StayOnTitle)) { next = real + every / Mathf.Max(1, speed); Snap("t" + (int)s.Time + "_z" + s.EN); }
+            if (g.Hud.Open("end") && g.EndAge > 3 && seen.Add("end")) { Snap("end"); quitReal = real + 1; }
+            if (quitReal < 0 && real > quit) quitReal = real; if (quitReal < 0 || real < quitReal) return;
+            frames.Sort(); float P(float q) => frames.Count == 0 ? 0 : frames[(int)(q * (frames.Count - 1))]; float sum = 0; foreach (var x in frames) sum += x;
+            File.WriteAllText(Path.Combine(dir, "report.txt"), $"phase {s.Phase} time {s.Time:0} level {s.Level} kills {s.Kills} zombies now {s.EN} peak {peak}\nframes {frames.Count} avg {sum / Mathf.Max(1, frames.Count):0.00} ms median {P(.5f):0.00} p95 {P(.95f):0.00} p99 {P(.99f):0.00} max {P(1):0.00}\n{UnityEngine.Screen.width}x{UnityEngine.Screen.height} {SystemInfo.graphicsDeviceName} {SystemInfo.batteryStatus} sounds {AudioHub.Played}\n"); quitReal = 1e9f; Application.Quit();
+        }
+    }
+}
