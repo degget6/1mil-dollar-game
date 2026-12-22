@@ -31,8 +31,8 @@ Shader "Night/CityProp"
         {
             Name "DepthOnly" Tags { "LightMode"="DepthOnly" } ColorMask R
             HLSLPROGRAM
-            #pragma vertex VDepth
-            #pragma fragment FDepth
+            #pragma vertex VDepthCut
+            #pragma fragment FDepthCut
             #include "CityLit.hlsl"
             ENDHLSL
         }

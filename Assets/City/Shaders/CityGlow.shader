@@ -27,7 +27,7 @@ Shader "Night/CityGlow"
                 if (a.a.z > 0.5 && a.a.z < 1.5)
                 {
                     float3 r = UNITY_MATRIX_V[0].xyz, u = UNITY_MATRIX_V[1].xyz;
-                    o.ws += (r * a.a.x + u * a.a.y) * a.b.x + normalize(GetCameraPositionWS() - o.ws) * 0.35;
+                    o.ws += (r * a.a.x + u * a.a.y) * a.b.x + normalize(GetCameraPositionWS() - o.ws) * a.b.x * 0.45;
                 }
                 o.pos = TransformWorldToHClip(o.ws); o.a = a.a; o.col = SRGBToLin(a.col.rgb) * a.a.w; o.fog = ComputeFogFactor(o.pos.z); o.n = a.n; return o;
             }
@@ -40,13 +40,15 @@ Shader "Night/CityGlow"
                     float core = smoothstep(0.35, 0.6, g.r);
                     c = c * (core * 1.25 + g.g * 0.55) + core * 0.22 * dot(c, 0.33); k = 1;
                 }
-                else if (i.a.z < 1.5) { float r = saturate(1 - length(i.a.xy)); k = r * r * r * 0.75 + r * 0.06 * step(0.35, r); }
+                else if (i.a.z < 1.5) { float r = saturate(1 - length(i.a.xy)); k = r * r * r * 0.72; }
                 else if (i.a.z < 2.5)
                 {
                     float3 v = normalize(GetCameraPositionWS() - i.ws);
                     float e = abs(dot(normalize(i.n), v)); k = e * e * (1 - i.a.y) * (1 - i.a.y) * (0.8 + 0.4 * BrushUV(i.ws.xy + i.ws.z));
                 }
                 else { float2 q = 1 - abs(i.a.xy * 2 - 1); k = smoothstep(0, 1, q.x) * smoothstep(0, 1, q.y); }
+                float3 cam = GetCameraPositionWS(), ab = _HeroPos.xyz + float3(0, 1.1, 0) - cam; float t = saturate(dot(i.ws - cam, ab) / max(dot(ab, ab), 0.01));
+                k *= smoothstep(1.2, 2.6, length(i.ws - cam)) * lerp(1, smoothstep(0.6, 1.8, length(i.ws - cam - ab * t)), smoothstep(0.95, 0.85, t)); // same rule as SeeThrough in CityLit.hlsl
                 c *= k;
                 c = MixFogColor(c, 0, i.fog);
                 return half4(c, 1);

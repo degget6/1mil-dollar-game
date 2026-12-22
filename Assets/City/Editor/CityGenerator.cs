@@ -14,7 +14,7 @@ namespace Night.City
     public static partial class CityGenerator
     {
         const string Dir_ = "Assets/City/Generated", Prefab = Dir_ + "/City.prefab", Data = Dir_ + "/CityData.asset", FontPath = Dir_ + "/Inter-SemiBold.ttf";
-        public const float MoonElevation = 20;
+        public const float MoonElevation = 16;
         static Geo g; static CityMap map; static bool[] keep; static HeightMap heights;
 
         // Building heights on the grid, for the baked moon shadow.
@@ -58,7 +58,7 @@ namespace Night.City
 
             var mats = new Dictionary<Mat, Material>();
             foreach (var (m, sh) in new[] { (Mat.Prop, "Night/CityProp"), (Mat.Facade, "Night/Facade"), (Mat.Ground, "Night/CityGround"), (Mat.Glow, "Night/CityGlow"), (Mat.Skyline, "Night/Skyline") }) mats[m] = Material_("City " + m, sh);
-            mats[Mat.Small] = mats[Mat.Prop]; mats[Mat.Glow].SetTexture("_Glyphs", atlas); var sky = Material_("City Sky", "Night/Sky");
+            mats[Mat.Prop].SetFloat("_Glow", 1.35f); mats[Mat.Small] = mats[Mat.Prop]; mats[Mat.Glow].SetTexture("_Glyphs", atlas); var sky = Material_("City Sky", "Night/Sky");
 
             var root = new GameObject("City"); int tris = 0, verts = 0;
             foreach (var kv in g.Bufs.OrderBy(k => k.Key.Item1).ThenBy(k => k.Key.Item2).ThenBy(k => k.Key.Item3))
@@ -78,7 +78,6 @@ namespace Night.City
             File.WriteAllBytes("Assets/Resources/citymap.bytes", map.Save()); EditorUtility.SetDirty(old); AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
             long size = new DirectoryInfo("Assets/City").GetFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
             Debug.Log($"NIGHT city: {tris} tris, {verts} verts, {g.Bufs.Count(b => b.Value.t.Count > 0)} meshes, {lights.Count} baked lights, {size / 1048576f:0.0} MB, {filled} cells closed, {map.Places.Count} places, walkable {map.Flags.Count(f => (f & 1) == 0)}");
-            Debug.Log("NIGHT who: " + string.Join(", ", Geo.Who.OrderByDescending(k => k.Value).Take(24).Select(k => k.Key + " " + k.Value / 1000 + "k"))); Geo.Who.Clear();
             foreach (Mat m in Enum.GetValues(typeof(Mat))) Debug.Log($"NIGHT   {m}: {g.Bufs.Where(b => b.Key.Item1 == m).Sum(b => b.Value.t.Count / 3)} tris");
         }
 

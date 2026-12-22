@@ -73,7 +73,7 @@ Shader "Night/Sky"
                 float rim = 0; [unroll] for (int j = 5; j < 9; j++) { float q = abs(length(m - cr[j].xy) - cr[j].z - 0.03 + rag * 0.3); rim = max(rim, smoothstep(0.03, 0.01, q)); }
                 mc = lerp(mc, mc * float3(0.80, 0.70, 0.66), maria * 0.75); mc += rim * 0.06;
                 mc *= lerp(float3(0.70, 0.60, 0.72), 1, smoothstep(-1.25, -0.1, dot(m, float2(0.55, 0.55)) + (mb - 0.5) * 0.3));
-                c = lerp(c, mc * 1.16, disc);
+                c = lerp(c, mc * 1.45, disc);
                 // cloud strokes over the moon
                 float cl = 0;
                 float2 cp[6] = { float2(-0.75, -0.42), float2(0.55, -0.62), float2(0.85, 0.12), float2(-1.35, -0.05), float2(0.15, -0.86), float2(1.5, -0.4) };

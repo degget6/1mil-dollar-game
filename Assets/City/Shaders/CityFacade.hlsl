@@ -10,7 +10,7 @@ float SdWin(float2 p, float4 d)
 }
 float3 ShopTint(float k)
 {
-    return k < 0.5 ? float3(1, 0.66, 0.26) : k < 1.5 ? float3(1, 0.36, 0.62) : k < 2.5 ? float3(0.32, 0.8, 1) : k < 3.5 ? float3(0.45, 1, 0.58) : float3(1, 0.84, 0.6);
+    return k < 0.5 ? float3(1, 0.54, 0.17) : k < 1.5 ? float3(1, 0.36, 0.62) : k < 2.5 ? float3(0.32, 0.8, 1) : k < 3.5 ? float3(0.45, 1, 0.58) : float3(1, 0.70, 0.36);
 }
 half4 F(I i) : SV_Target
 {
@@ -34,7 +34,7 @@ half4 F(I i) : SV_Target
     float2 wp = float2(dot(i.ws, right), i.ws.y);
     float drift = NNoise(wp * float2(0.16, 0.22) + seed);
     wall *= lerp(float3(0.86, 0.9, 1.15), float3(1.18, 1.0, 0.88), drift);
-    float brick = kind == 1 ? smoothstep(0.30, 0.42, NNoise(wp * 0.35 + seed * 3)) : smoothstep(0.70, 0.74, NNoise(wp * float2(0.5, 0.7) + seed * 5)) * (hb > 0.35);
+    float brick = kind == 1 ? smoothstep(0.30, 0.42, NNoise(wp * 0.35 + seed * 3)) : kind == 4 ? smoothstep(0.46, 0.52, NNoise(wp * 0.4 + seed * 5)) : smoothstep(0.70, 0.74, NNoise(wp * float2(0.5, 0.7) + seed * 5)) * (hb > 0.35);
     {
         float2 bp = wp / float2(0.46, 0.2); bp.x += 0.5 * fmod(abs(floor(bp.y)), 2);
         float2 bf = abs(frac(bp) - 0.5); float bh = NHash(floor(bp) + 5.3);
@@ -51,7 +51,7 @@ half4 F(I i) : SV_Target
         float4 d = kind == 1 ? float4(0.62, 0.8, 2.5, 0) : kind == 2 ? float4(cs.x * 0.5 - 0.32, 0.8, 2.55, 0) : kind == 5 ? float4(cs.x * 0.5 - 0.55, 0.9, cs.y - 0.8, 1)
                  : float4(0.56, 0.7, 2.6, hb2 > 0.6);
         d.x = min(d.x, cs.x * 0.5 - 0.22);
-        float exists = kind == 4 ? step(h, 0.14) * step(1, cell.y) : 1;
+        float exists = kind == 4 ? step(h, 0.22) * step(1, cell.y) : 1;
         float s = exists > 0 ? SdWin(p, d) : 9;
         float win = Aa(s, aa);
         float2 pr = p + par * 0.17; float sr = SdWin(pr, d);
@@ -75,7 +75,7 @@ half4 F(I i) : SV_Target
         if (kind == 5) bars = max(bars, Aa(abs(frac(pr.y / 0.9) - 0.5) * 0.9 - 0.025, aa));
         // glass
         float vy = saturate((pr.y - d.y) / (d.z - d.y)), sx = pr.x / d.x;
-        float3 tint = lerp(float3(1, 0.50, 0.13), float3(1, 0.74, 0.36), h2);
+        float3 tint = lerp(float3(1, 0.40, 0.085), float3(1, 0.60, 0.22), h2);
         tint = h3 > 0.93 ? float3(0.26, 0.5, 1) : h3 > 0.89 ? float3(1, 0.32, 0.5) : h3 > 0.86 ? float3(0.3, 0.85, 0.75) : tint;
         float2 pi = pr + par * 0.7;
         float2 lamp = float2((h2 - 0.5) * d.x, lerp(d.y, d.z, 0.72));
@@ -87,7 +87,7 @@ half4 F(I i) : SV_Target
         if (h3 < 0.22) { float2 f = pi - float2((h2 - 0.5) * d.x * 1.2, d.y); fig = min(length(f - float2(0, 1.02)) - 0.15, max(length((f - float2(0, 0.35)) * float2(1, 0.55)) - 0.28, f.y - 0.9)); }
         else if (h3 < 0.5) { float2 f = pr - float2((h2 - 0.5) * d.x, d.y); fig = min(max(abs(f.x) - 0.12, f.y - 0.2), length((f - float2(0, 0.42)) * float2(1, 0.8)) - 0.2 - 0.07 * sin(atan2(f.y - 0.42, f.x) * 7)); }
         g *= lerp(1, 0.22, Aa(fig, aa));
-        float3 warm = tint * g * 1.25;
+        float3 warm = tint * min(g, 1.15) * 1.2;
         float gl = frac((pr.x * 0.8 + pr.y * 0.45) * 0.55 + h2 + dot(v.xz, right.xz) * 0.8);
         float3 cold = lerp(float3(0.012, 0.018, 0.05), float3(0.045, 0.07, 0.17), vy * 0.8 + br * 0.3)
                     + float3(0.10, 0.14, 0.30) * Aa(abs(gl - 0.5) - 0.07 - 0.05 * h3, 0.02 + aa) * step(0.4, h3);
@@ -127,7 +127,7 @@ half4 F(I i) : SV_Target
             float knob = Aa(length(float2(abs(pr.x) - 0.1, pr.y - 1.05)) - 0.045, aa);
             alb = lerp(alb, lerp(wood, float3(0.9, 0.6, 0.2), knob), inner * (1 - tr));
             float fan = Aa(abs(frac(atan2(pr.y - 2.15, pr.x) / 0.52) - 0.5) * 0.3 - 0.02, aa) + Aa(-sr - 0.05, aa) + Aa(abs(pr.y - 2.15) - 0.05, aa);
-            glassMask = inner * tr * (1 - saturate(fan)); emis = float3(1, 0.62, 0.24) * 1.0;
+            glassMask = inner * tr * (1 - saturate(fan)); emis = float3(1, 0.48, 0.13);
             alb = lerp(alb, float3(0.05, 0.03, 0.05), inner * tr * saturate(fan));
             alb = lerp(alb, lerp(base * 1.6, float3(0.36, 0.30, 0.42), 0.4), Aa(s - 0.2, aa) * (1 - win));
         }

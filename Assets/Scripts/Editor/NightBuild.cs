@@ -52,7 +52,7 @@ namespace Night.EditorTools
 
         static void Settings()
         {
-            PlayerSettings.companyName = "Degget"; PlayerSettings.productName = "Нічна доставка"; PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.degget.nightdelivery"); PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.runInBackground = false; PlayerSettings.SplashScreen.backgroundColor = Pal.Night;
+            PlayerSettings.enableFrameTimingStats = true; PlayerSettings.companyName = "Degget"; PlayerSettings.productName = "Нічна доставка"; PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, "com.degget.nightdelivery"); PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.runInBackground = false; PlayerSettings.SplashScreen.backgroundColor = Pal.Night;
             foreach (var path in new[] { "Assets/Settings/PC_RPAsset.asset", "Assets/Settings/Mobile_RPAsset.asset" })
             {
                 var so = new SerializedObject(AssetDatabase.LoadMainAssetAtPath(path)); void I(string p, int v) { var x = so.FindProperty(p); if (x != null) x.intValue = v; } void F(string p, float v) { var x = so.FindProperty(p); if (x != null) x.floatValue = v; } void Bo(string p, bool v) { var x = so.FindProperty(p); if (x != null) x.boolValue = v; }

@@ -24,7 +24,7 @@ namespace Night
 
         public void Draw(float dt, Camera cam)
         {
-            Vector3 cp = cam.transform.position, cf = cam.transform.forward; Drawn = 0;
+            Vector3 cp = cam.transform.position, cf = cam.transform.forward; Drawn = 0; if (Probe.NoCrowd) return;
             for (int i = 0; i < s.EN; i++)
             {
                 ref var e = ref s.E[i]; var k = c[e.Type]; Vector3 p = new Vector3(e.Pos.x, s.Map.Height(e.Pos.x, e.Pos.y), e.Pos.y);

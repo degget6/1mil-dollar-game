@@ -28,17 +28,14 @@ namespace Night.City
         public readonly Dictionary<(Mat, int, int), Buf> Bufs = new();
         Buf cur; int cx, cz; Matrix4x4 m = Matrix4x4.identity; readonly Stack<Matrix4x4> stack = new();
 
-        public static readonly Dictionary<string, int> Who = new(); int whoAt; string who = "?";
-        void Note(string w) { int t = 0; foreach (var b in Bufs.Values) t += b.t.Count / 3; Who[who] = Who.GetValueOrDefault(who) + t - whoAt; whoAt = t; who = w; }
-        public Geo Place(Mat mat, Vector3 pos, float yaw = 0, float scale = 1, [System.Runtime.CompilerServices.CallerMemberName] string by = "")
+        public Geo Place(Mat mat, Vector3 pos, float yaw = 0, float scale = 1)
         {
-            Note(by);
             cx = Mathf.Clamp(Mathf.FloorToInt((pos.x + 140) / Chunk), 0, 6); cz = Mathf.Clamp(Mathf.FloorToInt((pos.z + 140) / Chunk), 0, 6);
             m = Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one * scale); stack.Clear();
             return Use(mat);
         }
         // World-space geometry that belongs to the chunk of pos.
-        public Geo World(Mat mat, Vector3 pos, [System.Runtime.CompilerServices.CallerMemberName] string by = "") { Place(mat, pos, 0, 1, by); m = Matrix4x4.identity; return this; }
+        public Geo World(Mat mat, Vector3 pos) { Place(mat, pos); m = Matrix4x4.identity; return this; }
         public Geo Use(Mat mat)
         {
             var k = mat == Mat.Skyline ? (mat, 0, 0) : (mat, cx, cz);
@@ -94,6 +91,7 @@ namespace Night.City
         // Box with soft bevelled edges: 24 vertices, 44 triangles.
         public void Soft(Vector3 c, Vector3 s, Color col, float r = 0.05f, float dark = 0.75f)
         {
+            if (r <= 0.041f || Mathf.Max(s.x, s.y, s.z) < 0.35f) { Box(c, s, col, 0); return; } // the bevel would be about a pixel wide
             Vector3 h = s / 2; r = Mathf.Min(r, Mathf.Min(h.x, Mathf.Min(h.y, h.z)) * 0.9f); Color lo = col.a < 0.1f ? col : Dim(col, dark);
             var id = new int[3, 2, 2, 2];
             for (int ax = 0; ax < 3; ax++) for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 2; z++)
@@ -141,7 +139,14 @@ namespace Night.City
             for (int k = 0; k <= seg; k++) { float t = k * Mathf.PI * 2 / seg; int i = V(c + (x * Mathf.Cos(t) + y * Mathf.Sin(t)) * r, n, col); if (k > 0) T(i0, i - 1, i); }
         }
         public void Tube(IList<Vector3> p, float r, int seg, Color c, float rEnd = -1)
-        { for (int i = 0; i + 1 < p.Count; i++) { float a = i / (p.Count - 1f), b = (i + 1) / (p.Count - 1f), e = rEnd < 0 ? r : rEnd; Cyl(p[i], p[i + 1], Mathf.Lerp(r, e, a), Mathf.Lerp(r, e, b), seg, c, c, i == p.Count - 2, i == 0); } }
+        {   // one shared ring per joint, so bends have no slits
+            Vector3 x = Side((p[1] - p[0]).normalized); int n = p.Count, w = seg + 1;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 d = (p[Mathf.Min(i + 1, n - 1)] - p[Mathf.Max(i - 1, 0)]).normalized; x = Vector3.ProjectOnPlane(x, d).normalized; Vector3 y = Vector3.Cross(d, x); float rr = Mathf.Lerp(r, rEnd < 0 ? r : rEnd, i / (n - 1f));
+                for (int k = 0; k <= seg; k++) { float t = k * Mathf.PI * 2 / seg; var o = x * Mathf.Cos(t) + y * Mathf.Sin(t); int q = V(p[i] + o * rr, o, c); if (i > 0 && k > 0) { T(q - 1 - w, q - 1, q); T(q - 1 - w, q, q - w); } }
+            }
+        }
         public void Ball(Vector3 c, Vector3 r, Color top, Color bottom, int seg = 10, int rings = 7, float y0 = -1)
         {
             int start = 0;
@@ -220,20 +225,29 @@ namespace Night.City
             icoV = v.ToArray(); icoT = o.ToArray();
         }
         // Lumpy painted foliage: a bumpy ball and loose leaves that break its outline.
+        // Small plant: a low ball with a few loose leaves, a fifth of the cost of Leaves.
+        public void Shrub(Vector3 c, float r, Color top, Color bottom, Rnd rnd, int leaves)
+        {
+            top.a = bottom.a = 0.75f; Ball(c, new Vector3(r, r * 0.8f, r), top, bottom, 6, 4); LooseLeaves(c, r, 1, 0.8f, 1, top, bottom, rnd, leaves);
+        }
         public void Leaves(Vector3 c, float r, Color top, Color bottom, Rnd rnd, int leaves)
         {
             Ico(); int i0 = cur.v.Count; float sx = rnd.F(0.9f, 1.15f), sz = rnd.F(0.9f, 1.15f), sy = rnd.F(0.72f, 0.9f), ph = rnd.F(0, 50);
             foreach (var p in icoV)
             {
                 float k = 0.86f + 0.3f * Mathf.PerlinNoise(p.x * 1.7f + ph, p.z * 1.7f + p.y * 1.3f + ph);
-                V(c + new Vector3(p.x * sx, p.y * sy, p.z * sz) * r * k, p, Color.Lerp(bottom, top, Mathf.Clamp01(p.y * 0.55f + 0.5f)) * new Color(1, 1, 1, 1));
+                V(c + new Vector3(p.x * sx, p.y * sy, p.z * sz) * r * k, p, Color.Lerp(bottom, top, Mathf.Clamp01(p.y * 0.55f + 0.5f)) * new Color(1, 1, 1, 0) + new Color(0, 0, 0, 0.75f));
             }
             for (int i = 0; i < icoT.Length; i += 3) T(i0 + icoT[i], i0 + icoT[i + 1], i0 + icoT[i + 2]);
+            LooseLeaves(c, r, sx, sy, sz, top, bottom, rnd, leaves);
+        }
+        void LooseLeaves(Vector3 c, float r, float sx, float sy, float sz, Color top, Color bottom, Rnd rnd, int leaves)
+        {
             for (int i = 0; i < leaves; i++)
             {
                 var d = new Vector3(rnd.F(-1, 1), rnd.F(-0.75f, 1), rnd.F(-1, 1)).normalized; var p = c + new Vector3(d.x * sx, d.y * sy, d.z * sz) * r * rnd.F(0.92f, 1.14f);
-                var u = Vector3.Cross(d, new Vector3(rnd.F(-1, 1), rnd.F(-1, 1), rnd.F(-1, 1))).normalized; var w = Vector3.Cross(d, u); u = (u + d * rnd.F(-0.6f, 0.6f)) * r * rnd.F(0.16f, 0.26f); w *= r * rnd.F(0.09f, 0.14f);
-                Color col = Color.Lerp(bottom, top, Mathf.Clamp01(d.y * 0.5f + 0.55f + rnd.F(-0.15f, 0.35f))); int a = V(p - u, d, col); V(p + w, d, col); V(p + u, d, col); V(p - w, d, col); T(a, a + 1, a + 2); T(a, a + 2, a + 3);
+                var u = Vector3.Cross(d, new Vector3(rnd.F(-1, 1), rnd.F(-1, 1), rnd.F(-1, 1))).normalized; var w = Vector3.Cross(d, u); u = (u + d * rnd.F(-0.6f, 0.6f)) * r * rnd.F(0.15f, 0.27f); w *= r * rnd.F(0.07f, 0.12f);
+                Color col = Color.Lerp(bottom, top, Mathf.Clamp01(d.y * 0.5f + 0.55f + rnd.F(-0.15f, 0.35f))); col.a = 0.75f; int a = V(p - u, d, col); V(p + w, d, col); V(p + u, d, col); V(p - w, d, col); T(a, a + 1, a + 2); T(a, a + 2, a + 3);
             }
         }
 
