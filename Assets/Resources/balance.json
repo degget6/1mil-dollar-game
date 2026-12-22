@@ -62,7 +62,7 @@
     { "id":"siren",   "name":"Сирена",          "icon":"siren",  "text":"Коли тебе оточили, виє й відкидає всіх", "damage":[14,18,24,32,44],  "radius":[4,4.4,4.8,5.2,6],     "count":[1,1,1,1,1], "cooldown":[9,8,7,6,5] },
     { "id":"snack",   "name":"Піца з неба",     "icon":"snack",  "text":"Час від часу поруч падає їжа",         "damage":[0,0,0,0,0],        "radius":[1,1,1,1,1],           "count":[1,1,1,1,2], "cooldown":[40,34,28,23,23] }
   ],
-  "magic": { "burnTime":3, "burn":0.32, "stun":0.7, "firm":1.8, "chain":0.95, "coinChance":0.25, "coinsPerMin":38, "coinsPerStage":14, "priceStep":0.12, "swordStep":0.10, "championCoins":25, "questCoins":8, "bossCoins":80 },
+  "magic": { "burnTime":3, "burn":0.29, "stun":0.7, "firm":1.8, "chain":0.95, "forks":5, "coinChance":0.25, "coinsPerMin":38, "coinsPerStage":14, "priceStep":0.12, "swordStep":0.10, "championCoins":25, "questCoins":8, "bossCoins":80 },
   "rewards": [
     { "id":"r_turbo",   "name":"Турборежим",        "text":"Раз на 18 секунд меч 6 секунд б'є вдвічі швидше" },
     { "id":"r_helpers", "name":"Подвійний дзвінок", "text":"Усі твої помічники працюють у півтора раза швидше" },
@@ -94,8 +94,8 @@
   ],
   "nodes": [
     {"id": "core", "name": "Катана", "x": 0, "y": 0, "need": [], "branch": 0, "text": "Твій меч б'є сам, коли зомбі поруч", "price": 0},
-    {"id": "l1", "name": "Іскра", "x": 0, "y": 0, "need": ["core"], "branch": 1, "text": "Кожен 3-й удар пускає блискавку, що стрибає по трьох зомбі", "price": 15},
-    {"id": "l2", "name": "Довгий ланцюг", "x": -1.5, "y": 1, "need": ["l1"], "branch": 1, "text": "Блискавка стрибає ще на двох зомбі", "price": 25},
+    {"id": "l1", "name": "Іскра", "x": 0, "y": 0, "need": ["core"], "branch": 1, "text": "Кожен 3-й удар: з кожного зачепленого зомбі б'є блискавка й стрибає далі", "price": 15},
+    {"id": "l2", "name": "Довгий ланцюг", "x": -1.5, "y": 1, "need": ["l1"], "branch": 1, "text": "Блискавка стрибає ще двічі", "price": 25},
     {"id": "l3", "name": "Шок", "x": 0, "y": 1, "need": ["l1"], "branch": 1, "text": "Блискавка оглушує зомбі на мить", "price": 25},
     {"id": "l8", "name": "Швидкий струм", "x": 1.5, "y": 1, "need": ["l1"], "branch": 1, "text": "Після ривка 2 секунди б'єш майже вдвічі швидше", "price": 25},
     {"id": "l7", "name": "Батарейка", "x": -2, "y": 2, "need": ["l2"], "branch": 1, "text": "Кожен зомбі, вбитий блискавкою, повертає 4 витривалості", "price": 35},

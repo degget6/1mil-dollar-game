@@ -30,12 +30,15 @@ namespace Night
         void StunIt(int i, float t) { ref Enemy e = ref E[i]; if (e.Firm > 0) return; if (e.Type == 4) t *= 0.15f; else if (e.Champion) t *= 0.4f; e.Stun = t; e.Firm = t + B.magic.firm; if (e.Type != 4) e.Atk = 0; } // without the pause a quick sword keeps the whole crowd asleep for ever
         void Chain(int cur, int jumps, float dmg, Vector2 from, bool stun)
         {
-            if (inChain) return; inChain = true; int guard = nextId++; Vector2 last = from; if (Has("l2")) jumps += 2;
+            if (inChain) return; inChain = true; bool sky = false; int guard = nextId++; Vector2 last = from; if (Has("l2")) jumps += 2;
             for (int k = 0; k < jumps && cur >= 0; k++)
             {
-                E[cur].LastShot = guard; Vector2 at = E[cur].Pos; Emit(Ev.Bolt, last, 0, k, at); bool alive = E[cur].Hp > 0;
+                E[cur].LastShot = guard; Vector2 at = E[cur].Pos; bool again = k > 0 && last == at; if (!again || !sky) Emit(Ev.Bolt, last, again ? 1 : 0, k, at); sky |= again; bool alive = E[cur].Hp > 0;
                 Damage(cur, dmg * Mathf.Pow(0.92f, k), default, false); if (alive && E[cur].Hp <= 0 && Has("l7")) Stamina = Mathf.Min(this[Stat.Stamina], Stamina + 4);
-                if (stun || Has("l3")) StunIt(cur, B.magic.stun); if (Has("x1")) Ignite(cur); last = at; cur = Nearest(at, 5.5f, guard);
+                if (stun || Has("l3")) StunIt(cur, B.magic.stun); if (Has("x1")) Ignite(cur); last = at;
+                int to = Nearest(at, 5.5f, guard); // out of new targets: bounce back through the old ones, or strike a lone enemy (a boss) again
+                if (to < 0) { guard = nextId++; E[cur].LastShot = guard; to = Nearest(at, 5.5f, guard); if (to < 0 && E[cur].Hp > 0) to = cur; }
+                cur = to;
             }
             inChain = false;
         }
@@ -65,7 +68,7 @@ namespace Night
         void ElementStrike(Vector2 fwd, float dmg) // after every swing of the sword
         {
             float r = Has("m2") ? 1.45f : 1;
-            if (Has("l1") && swings % 3 == 0) { int c = Nearest(Pos, SwingRange + 2, -1); if (c >= 0) Chain(c, 3, ElementDmg * B.magic.chain, Pos, false); }
+            if (Has("l1") && swings % 3 == 0) for (int k = 0; k < struck.Count && k < B.magic.forks; k++) { Vector2 at = E[struck[k].Item1].Pos; int c = Nearest(at, 4, -1); if (c >= 0) Chain(c, 3, ElementDmg * B.magic.chain, k == 0 ? Pos : at, false); } // a bolt out of every zombie the blade has just touched
             if (Has("l9") && swings % 7 == 0) { Shoot(Shot.Ball, Pos + fwd, fwd * 4.5f, 3.2f, 0.9f, ElementDmg * 0.7f); Emit(Ev.BallOut, Pos); }
             if (Has("f6") && swings % 4 == 0) { Shoot(Shot.FireWave, Pos + fwd, fwd * 14, 0.9f, 1.5f * this[Stat.Area], ElementDmg * 1.3f); Emit(Ev.FireWave, Pos, SwingYaw); }
             if (Has("m1") && swings % 3 == 0) Pull(Pos + fwd * 2.2f, 5.5f * r);
