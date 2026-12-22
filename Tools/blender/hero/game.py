@@ -25,7 +25,7 @@ def clean_tri(f, pid, rounds=8):
     return pid
 def low_hair():
     """Solid locks without transparent ends: a clean silhouette for the ink line."""
-    v, f, uv, r = locks(seg=7, ac=2, layers=((.0000, 26, .0185), (.0024, 22, .0175), (.0046, 18, .0150)), fly=0); q = shell(8, 24); return join((big(v + UP), f, uv, r), (big(q[0] + UP), q[1], np.c_[q[2][:, 0] * 0 + .5, q[2][:, 1]], np.zeros(len(q[0]))))
+    v, f, uv, r = locks(seg=7, ac=2, layers=((.0000, 26, .0185), (.0024, 22, .0175), (.0046, 18, .0150)), fly=0, blue=0); q = shell(8, 24); return join((big(v + UP), f, uv, r), (big(q[0] + UP), q[1], np.c_[q[2][:, 0] * 0 + .5, q[2][:, 1]], np.zeros(len(q[0]))))
 def split(p, m, name):
     """Takes the faces m out of a rich part as a part of its own (hands are baked apart, fingers lie too close to each other)."""
     r = []
