@@ -26,7 +26,7 @@ namespace Night
             Transform spine = null; foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == "Spine") spine = t;
             foreach (AnimationState st in anim)
             {
-                st.wrapMode = st.name == "Idle" || st.name == "Run" ? WrapMode.Loop : WrapMode.ClampForever;
+                st.wrapMode = st.name == "Idle" || st.name == "Run" || st.name == "Fall" ? WrapMode.Loop : WrapMode.ClampForever;
                 if (st.name.StartsWith("Slash")) { st.layer = 2; st.wrapMode = WrapMode.Once; if (spine) st.AddMixingTransform(spine, true); }
                 if (st.name == "Hurt") { st.layer = 3; st.wrapMode = WrapMode.Once; st.weight = .6f; if (spine) st.AddMixingTransform(spine, true); }
             }
