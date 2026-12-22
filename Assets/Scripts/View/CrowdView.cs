@@ -52,7 +52,10 @@ namespace Night
         public void Died(Event e, Vector2 push) { if (dead.Count < 90) { float m = Mathf.Min(push.magnitude, 9), h = e.N == 4 ? 0 : e.N == 2 ? .35f : 1; dead.Add(new Corpse { Type = e.N, Pos = e.A, Yaw = e.V, Scale = e.B.x, Champ = e.B.y > 0, Vel = m > .1f ? push / push.magnitude * (1.5f + m * 1.15f) * h : default, Up = (.8f + m * .42f) * h, Spin = Random.Range(-1f, 1f) * m * 45 * h }); } }
         static float Hop(ref Corpse d) { float air = d.Up / 9; return d.T < air * 2 ? d.Up * d.T - 4.5f * d.T * d.T : 0; }
 
-        public void Draw(float dt, Camera cam)
+        public static double Ms; // what the last Draw cost
+        public void Draw(float dt, Camera cam) { long t = System.Diagnostics.Stopwatch.GetTimestamp(); DrawAll(dt, cam); Ms = Since(t); }
+        public static double Since(long t) => (System.Diagnostics.Stopwatch.GetTimestamp() - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        void DrawAll(float dt, Camera cam)
         {
             Vector3 cp = cam.transform.position, cf = cam.transform.forward; Drawn = 0; if (Probe.NoCrowd) return; Vector3 heroAt = new Vector3(s.Pos.x, 1.1f, s.Pos.y) - cp; float heroD = heroAt.magnitude; heroAt /= Mathf.Max(heroD, .01f);
             for (int i = 0; i < s.EN; i++)

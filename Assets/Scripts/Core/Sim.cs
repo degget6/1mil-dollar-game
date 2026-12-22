@@ -36,7 +36,7 @@ namespace Night
         public float Time, Hp, Stamina, StaminaWait, HurtT, SafeT, DashT, RushT, Yaw;
         public Vector2 Pos, Vel, DashDir, Face = Vector2.up; public float Air, AirV; public bool Grounded => Air <= 0 && AirV <= 0; // metres above the street, metres per second
         public int Level = 1, Xp, Kills, Rerolls, ChestPoints, LevelPoints, Deliveries; public float DamageDone, Healed;
-        public readonly Enemy[] E = new Enemy[512]; public int EN;
+        public readonly Enemy[] E = new Enemy[MaxE]; public int EN; public const int MaxE = 1200; // a boss and his helpers fit on top of a crowd of 1000
         public readonly List<Projectile> Shots = new List<Projectile>(); public readonly List<Gem> Gems = new List<Gem>();
         public readonly List<Parcel> Parcels = new List<Parcel>(); public readonly List<Warn> Warns = new List<Warn>();
         public readonly List<Event> Events = new List<Event>();
@@ -46,7 +46,7 @@ namespace Night
         public float OrbitA; public int Combo; public float SwingT, SwingYaw, SwingArc, SwingRange; float hitT = -1, hitMul; bool hitWhirl; int swings;
         public int QuestStage; public Vector2 QuestFrom, QuestTo; public float QuestT; // 0 none, 1 go and take, 2 carry
         public float HordeT; int hordeN, champN; float spawnAcc, flowT; int nextId = 1; Vector2 flowAt = new Vector2(1e6f, 0);
-        int[] head; readonly int[] next = new int[512]; const float HC = 2f; int hw, hh;
+        int[] head; readonly int[] next = new int[MaxE]; const float HC = 2f; int hw, hh;
 
         public Sim(Balance b, CityMap m, int seed, Flow flow = null, int stage = 0)
         {
@@ -187,7 +187,7 @@ namespace Night
         }
         int Hash(Vector2 p) => Mathf.Clamp((int)((p.y - Map.Origin.y) / HC), 0, hh - 1) * hw + Mathf.Clamp((int)((p.x - Map.Origin.x) / HC), 0, hw - 1);
         // Collect enemies whose body touches the circle.
-        readonly int[] found = new int[512];
+        readonly int[] found = new int[MaxE];
         int Find(Vector2 p, float r)
         {
             int n = 0; float R = r + 1.6f;

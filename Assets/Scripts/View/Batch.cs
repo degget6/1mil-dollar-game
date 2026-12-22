@@ -14,7 +14,7 @@ namespace Night
             this.mesh = mesh; props = pa != null; if (props) { ia = Shader.PropertyToID(pa); ib = Shader.PropertyToID(pb); }
             rp = new RenderParams(mat) { worldBounds = new Bounds(Vector3.zero, Vector3.one * 600), shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, matProps = props ? block : null };
         }
-        public void Add(Matrix4x4 t, Vector4 pa = default, Vector4 pb = default) { if (n >= Max) return; m[n] = t; a[n] = pa; b[n] = pb; n++; }
+        public void Add(Matrix4x4 t, Vector4 pa = default, Vector4 pb = default) { if (n >= Max) Flush(); m[n] = t; a[n] = pa; b[n] = pb; n++; }
         public void Flush()
         {
             if (n == 0) return;
