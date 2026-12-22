@@ -76,7 +76,7 @@ Shader "Night/Fx"
                 {   // tongue of fire: orange outside, yellow heart, the tip licks sideways
                     float n = NNoise(float2(u.x * 2.5 + k.z * 7, u.y * 2.2 - _Time.y * 2.6 + k.z)), n2 = NNoise(float2(u.x * 6 + k.z * 3, u.y * 5 - _Time.y * 4)); float x = abs(q.x + (n - 0.5) * 1.5 * u.y);
                     float w = pow(saturate(1 - u.y), 0.75) * 0.72 * smoothstep(-0.12, 0.16, u.y) + (n2 - 0.5) * 0.3 * u.y; float body = smoothstep(0, 0.09, w - x), heart = smoothstep(0, 0.1, w * 0.5 - x - u.y * 0.22);
-                    return half4(lerp(c.rgb, float3(1.7, 0.8, 0.12), heart) * body * k.w, body * 0.8 * k.w);
+                    return half4(lerp(c.rgb, float3(1.9, 0.62, 0.04), heart) * body * k.w, body * 0.8 * k.w);
                 }
                 if (_Mode > 6.5)
                 {   // where the heroine stands: soft shade, thin bright ring, a notch in the running direction

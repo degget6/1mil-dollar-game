@@ -121,7 +121,7 @@ namespace Night
         }
     }
 
-    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..2] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-seed n] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart]
+    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..2] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart]
     // A bot plays, screenshots and frame times go to the folder. Never active in a normal launch.
     public class Probe
     {
@@ -138,7 +138,7 @@ namespace Night
             return new Probe { dir = d, skill = (int)Num("-skill", 2), every = Num("-every", 20), speed = Num("-speed", 1), quit = Num("-quitat", 120), from = Num("-from", 0), Seed = (int)Num("-seed", 1), god = Array.IndexOf(a, "-god") >= 0, win = Array.IndexOf(a, "-win") >= 0, StayOnTitle = Array.IndexOf(a, "-title") >= 0 };
         }
         public void Start(Game game) { g = game; Windowless(g.Cam); bot = new Bot(g.Sim, skill, Seed); if (second) from = 0; if (from > 0) g.Sim.Time = from; int lv = (int)Num("-levels", 0); if (lv > 0) { g.Sim.LevelPoints = lv; g.Sim.Tick(.001f, default); bot.Step(0); }
-            if (!second) { foreach (var id in Arg("-give", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) if (id.StartsWith("r_")) g.Sim.GiveReward(id); else if (Array.Exists(g.Sim.B.nodes, n => n.id == id)) g.Sim.Give(id); else for (int i = 0; i < 3; i++) g.Sim.GiveCard(id); g.Sim.Coins += (int)Num("-coins", 0); } burst = Num("-burst", -1); next = StayOnTitle ? 5 : 3.5f; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
+            if (!second) { foreach (var id in Arg("-give", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) if (id.StartsWith("r_")) g.Sim.GiveReward(id); else if (Array.Exists(g.Sim.B.nodes, n => n.id == id)) g.Sim.Give(id); else for (int i = 0; i < 3; i++) g.Sim.GiveCard(id); g.Sim.Coins += (int)Num("-coins", 0); g.Sim.ChestPoints += (int)Num("-chest", 0); int sh = (int)Num("-shop", -1); if (sh >= 0) g.Sim.Pos = g.Sim.Map.Shops[sh].Pos; } burst = Num("-burst", -1); next = StayOnTitle ? 5 : 3.5f; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
         public void Drive(float real, float dt)
         {
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-perf") >= 0 && Perf(real)) return;

@@ -142,7 +142,7 @@ namespace Night
             s.Events.Clear();
         }
 
-        void Fire(Vector3 p, float w, float h, float seed, float k) => flame.Add(Matrix4x4.TRS(p, Q, new Vector3(w, h, w)), Pal.Fire * 1.5f, new Vector4(0, 0, seed, k));
+        void Fire(Vector3 p, float w, float h, float seed, float k) => flame.Add(Matrix4x4.TRS(p, Q, new Vector3(w, h, w)), Pal.Fire.linear * 1.3f, new Vector4(0, 0, seed, k));
         // Zombies are green inside, old-town waiters are full of cocoa, robots of glowing coolant.
         static readonly string[] GooHex = { "#c6ff5a", "#ffa53a", "#5affd8" }, SkinHex = { "#7fa06a", "#8a5a3a", "#8d93a8" }; static readonly Color[] Goo = System.Array.ConvertAll(GooHex, h => Pal.Hex(h)); Batch[] spits; int Look => Mathf.Min(s.Stage, 2);
         int ignites; Vector3 ballPos; float bladeT;
