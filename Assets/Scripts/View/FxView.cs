@@ -103,6 +103,7 @@ namespace Night
                     case Ev.Splash: Snd("spit", e.A, .4f, .7f); Burst(solid, W(e.A, .2f), 9, Pal.Hex("#c6ff5a", .8f), 2.5f, .5f, .45f); Burst(add, W(e.A, .2f), 6, Pal.Glow, 4, .15f, .4f); break;
                     case Ev.SlamWarn: case Ev.ChargeWarn: AudioHub.Play("boss_warn", .7f); break;
                     case Ev.Slam: Snd("boss_slam", e.A, 1); rig.Hit(.85f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.4f, Life = .6f, Col = Pal.Danger * 1.8f }); Burst(solid, W(e.A, .2f), 30, Pal.Hex("#5b4f78", .8f), 6, 1.3f, .9f); Flash(at, 12, Pal.Danger, 2, .3f); break;
+                    case Ev.Thud: Snd("boss_slam", e.A, .45f, 1.35f); rig.Hit(.2f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.3f, Life = .35f, Col = Pal.Danger * 1.2f }); Burst(solid, W(e.A, .1f), 8, Pal.Hex("#5b4f78", .7f), 3, .6f, .5f); break;
                     case Ev.Ring: AudioHub.Play("explosion", .5f, .7f); break;
                     case Ev.Roar: Snd("boss_roar", e.A, .9f); rig.Hit(.5f); break;
                     case Ev.Horde: AudioHub.Play("boss_warn", .8f, .8f); AudioHub.Play("brute_roar", .5f); Say?.Invoke("Орда йде!", Pal.Danger); break;

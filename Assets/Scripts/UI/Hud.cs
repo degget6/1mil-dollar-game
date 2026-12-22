@@ -22,6 +22,7 @@ namespace Night
             BuildHud(); BuildTitle(); BuildCards(); BuildForge(); BuildPause(); BuildEnd(); BuildIntro();
             fade = Ui.Img(Ui.Fill(canvas.transform, "fade"), null, Pal.Ink); foreach (var r in screens.Values) r.gameObject.SetActive(false);
         }
+        public void DrawInto(Camera cam) { canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = cam.nearClipPlane + .02f; } // tests without a window
         RectTransform Screen(string n) { var r = Ui.Fill(canvas.transform, n); screens[n] = r; return r; }
         void Dim(RectTransform r, float a) { var i = Ui.Img(Ui.Fill(r, "dim"), null, Pal.Hex("#0f0d1c", a)); i.raycastTarget = true; }
         Image Bar(Transform p, Vector2 anchor, Vector2 pos, Vector2 size, Color c, out Image ghost)

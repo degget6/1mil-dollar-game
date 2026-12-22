@@ -5,23 +5,24 @@ using UnityEngine;
 namespace Night
 {
     public enum Phase { Running, Cards, Forge, Won, Lost }
-    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node }
     public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N; }
     public struct Input2 { public Vector2 Move; public bool Dash, Sprint; }
 
     public struct Enemy
     {
-        public int Type, Id, LastShot; public Vector2 Pos, Vel, Push; public float Hp, MaxHp, Yaw, Radius, Scale;
+        public int Type, Id, LastShot; public ulong HitBy; // LastShot: one lightning chain, HitBy: a bit for every piercing shot that already hit
+        public Vector2 Pos, Vel, Push; public float Hp, MaxHp, Yaw, Radius, Scale;
         public float Atk;      // > 0 while an attack plays, counts seconds
         public bool Struck;    // the attack already landed
         public float Cool, Flash, Anim, OrbitT, See; public bool Sees, Champion;
         public int Mode; public float ModeT; public Vector2 Aim; // boss
     }
     public enum Shot { Wave, Moon, Bullet, Scooter, Spit, Ring }
-    public struct Projectile { public Shot Kind; public int Id; public Vector2 Pos, Vel; public float Life, Radius, Damage, T; public Vector2 To; }
+    public struct Projectile { public Shot Kind; public int Id, Slot; public Vector2 Pos, Vel; public float Life, Radius, Damage, T; public Vector2 To; }
     public struct Gem { public Vector2 Pos; public int Xp; public bool Pulled; public float V; public int Kind; } // 0 xp, 1 food, 2 magnet
     public struct Parcel { public Vector2 Pos; public float T; }
-    public struct Warn { public Vector2 Pos, Dir; public float R, T, Max; public int Kind; } // 0 circle, 1 line
+    public struct Warn { public Vector2 Pos, Dir; public float R, T, Max; public int Kind, By; } // 0 circle, 1 line
     public struct Card { public int Kind, Index, Rarity; public float Value; } // kind 0 stat, 1 skill
 
     // The whole game without any graphics. The view draws it; the balance bots play it thousands of times faster.
@@ -78,7 +79,7 @@ namespace Night
             MoveEnemies(dt);
             Rehash();
             Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt);
-            for (int i = Warns.Count - 1; i >= 0; i--) { var w = Warns[i]; w.T += dt; if (w.T >= w.Max) Warns.RemoveAt(i); else Warns[i] = w; }
+            for (int i = Warns.Count - 1; i >= 0; i--) { var w = Warns[i]; w.T += dt; if (w.T >= w.Max || w.By > 0 && !Swinging(w.By)) Warns.RemoveAt(i); else Warns[i] = w; }
             for (int i = EN - 1; i >= 0; i--) if (E[i].Hp <= 0) Kill(i);
             if (Hp <= 0) { Hp = 0; Phase = Phase.Lost; Emit(Ev.Death, Pos); }
             if (Phase == Phase.Running) NextChoice();
@@ -116,17 +117,18 @@ namespace Night
             Hp = Mathf.Min(this[Stat.MaxHp], Hp + this[Stat.Regen] * dt);
         }
 
-        public void Hurt(float dmg, Vector2 from)
+        public readonly float[] HurtBy = new float[8]; public int LastHurt = -1; // for the run journal
+        public void Hurt(float dmg, Vector2 from, int by = -1) // by: enemy type, 5 spit, 6 ring, 7 charge
         {
             if (SafeT > 0 || HurtT > 0) return;
-            dmg *= Balance.ArmorMul(this[Stat.Armor]); Hp -= dmg; HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, 0, from);
+            dmg *= Balance.ArmorMul(this[Stat.Armor]); Hp -= dmg; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
         }
         void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
 
         // ---------- enemies ----------
         public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Time / 60f, B.run.hpPow);
         public float SpeedMul => 1 + B.run.speedPerMin * Time / 60f;
-        public float DmgMul => 1 + B.run.dmgPerMin * Time / 60f;
+        public float DmgMul => 1 + Mathf.Pow(B.run.dmgPerMin * Time / 60f, B.run.dmgPow); // slow at first, steep at the end
 
         void WaveNow(out float alive, out float rate, float[] mix)
         {
@@ -144,7 +146,7 @@ namespace Night
             HordeT -= dt; if (HordeT > 0) { alive *= 1.45f; rate *= 2.5f; }
             if (champN < r.champions.Length && Time >= r.champions[champN]) { champN++; if (SpawnAt(2, 14, 30, true)) Emit(Ev.Champion, E[EN - 1].Pos); }
             if (!BossCame && Time >= r.length) { BossCame = true; SpawnAt(4, 12, 26, false); BossIndex = EN - 1; Emit(Ev.BossIn, E[EN - 1].Pos); }
-            if (BossCame) { alive *= 0.55f; }
+            if (BossCame) alive *= B.boss.crowd;
             alive = Mathf.Min(alive, r.maxAlive); spawnAcc = Mathf.Min(spawnAcc + rate * dt, 12);
             while (spawnAcc >= 1 && EN < alive)
             {
@@ -200,7 +202,7 @@ namespace Night
                 e.Flash = Mathf.Max(0, e.Flash - dt * 7); e.OrbitT -= dt; e.Cool -= dt; e.See -= dt;
                 if (e.See <= 0) { e.See = 0.25f; e.Sees = dist < 40 && Map.Ray(e.Pos, dir, dist, CityMap.Blocked) >= dist; }
                 if (e.Type == 4) { MoveBoss(i, dt, dir, dist); continue; }
-                float reach = d.reach * (e.Type == 3 ? 1 : e.Scale) + e.Radius + B.hero.radius, sp = d.speed * SpeedMul * (e.Champion ? 1.25f : 1);
+                float reach = d.reach * (e.Type == 3 ? 1 : e.Scale) + e.Radius + B.hero.radius, sp = d.speed * SpeedMul * (e.Champion ? B.run.championSpeed : 1);
                 Vector2 want = default;
                 if (e.Atk > 0)
                 {
@@ -214,11 +216,12 @@ namespace Night
                             Shots.Add(new Projectile { Kind = Shot.Spit, Id = nextId++, Pos = e.Pos, To = at, Life = 0.95f, Damage = dmg, Radius = 1.5f });
                             Warns.Add(new Warn { Pos = at, R = 1.5f, Max = 0.95f }); Emit(Ev.Spit, e.Pos);
                         }
-                        else if (dist < reach + 0.35f) Hurt(dmg, e.Pos);
+                        else if (e.Type == 2) { Vector2 at = e.Aim; Emit(Ev.Thud, at, BruteR * e.Scale); if ((Pos - at).magnitude < BruteR * e.Scale + 0.15f) Hurt(dmg, e.Pos, 2); }
+                        else if (dist < reach + 0.35f) Hurt(dmg, e.Pos, e.Type);
                     }
-                    if (e.Atk >= d.attack) { e.Atk = 0; e.Cool = e.Type == 3 ? Rng.Range(2.2f, 3.4f) : 0.35f; }
+                    if (e.Atk >= d.attack) { e.Atk = 0; e.Cool = e.Type == 2 ? 0.9f : e.Type == 3 ? Rng.Range(2.2f, 3.4f) : 0.35f; }
                 }
-                else if (dist < reach && e.Sees) { if (e.Cool <= 0) { e.Atk = 0.001f; e.Struck = false; } if (e.Type == 3 && dist < 5) want = -dir * 0.7f; }
+                else if (dist < reach && e.Sees) { if (e.Cool <= 0) { e.Atk = 0.001f; e.Struck = false; if (e.Type == 2) { e.Aim = e.Pos + dir * (e.Radius + 0.95f); Warns.Add(new Warn { Pos = e.Aim, R = BruteR * e.Scale, Max = d.attack * 0.5f, By = e.Id }); } } if (e.Type == 3 && dist < 5) want = -dir * 0.7f; }
                 else want = e.Sees ? dir : Flow.Dir(e.Pos);
                 // keep apart
                 Vector2 sep = default; int c = Hash(e.Pos), ci = c % hw, cj = c / hw, seen = 0;
@@ -235,11 +238,15 @@ namespace Night
                 float body = e.Radius + B.hero.radius; Vector2 off = e.Pos - Pos; // never stand inside the hero
                 if (off.sqrMagnitude < body * body && DashT <= 0) e.Pos = Pos + (off.sqrMagnitude > 1e-4f ? off.normalized : Vector2.up) * body;
                 Vector2 go = e.Pos - from; e.Pos = from; Map.Move(ref e.Pos, go, Mathf.Min(e.Radius, 0.45f));
-                Vector2 look = e.Atk > 0 ? dir : e.Vel.sqrMagnitude > 0.2f ? e.Vel : dir;
+                Vector2 look = e.Atk > 0 ? (e.Type == 2 ? e.Aim - e.Pos : dir) : e.Vel.sqrMagnitude > 0.2f ? e.Vel : dir;
                 e.Yaw = Mathf.MoveTowardsAngle(e.Yaw, YawOf(look), 420 * dt); e.Anim += dt * (e.Atk > 0 ? 1 : Mathf.Clamp(e.Vel.magnitude / Mathf.Max(0.1f, d.speed), 0.25f, 1.5f));
                 if (dist > 62 && Rng.F() < dt) { e.Hp = -999; } // lost far behind: comes back near the hero as a new one
             }
         }
+
+        // The brute hits a marked spot, not the hero: whoever leaves the circle in time is safe.
+        bool Swinging(int id) { for (int i = 0; i < EN; i++) if (E[i].Id == id) return E[i].Hp > 0 && E[i].Atk > 0; return false; } // a dead brute takes its warning along
+        const float BruteR = 1.35f;
 
         // Boss: walks, slams with a warned circle, charges along a warned line, calls helpers, second half adds rings of rubble.
         void MoveBoss(int i, float dt, Vector2 dir, float dist)
@@ -262,21 +269,21 @@ namespace Night
                     e.Yaw = YawOf(e.Aim);
                     if (!e.Struck && e.ModeT >= d.attack * 0.6f)
                     {
-                        e.Struck = true; Vector2 at = e.Pos + e.Aim * 2.6f; Emit(Ev.Slam, at, b.slamRadius); if ((Pos - at).magnitude < b.slamRadius) Hurt(dmg, at);
-                        if (angry) RingOfRubble(at, dmg * 0.5f);
+                        e.Struck = true; Vector2 at = e.Pos + e.Aim * 2.6f; Emit(Ev.Slam, at, b.slamRadius); if ((Pos - at).magnitude < b.slamRadius) Hurt(dmg, at, 4);
+                        if (angry) RingOfRubble(at, dmg * 0.3f);
                     }
                     if (e.ModeT >= d.attack) { e.Mode = 0; e.ModeT = 0; }
                     break;
                 case 2: e.Yaw = YawOf(e.Aim); if (e.ModeT >= b.chargeWarn) { e.Mode = 3; e.ModeT = 0; e.Struck = false; } break;
                 case 3:
-                    v = e.Aim * b.chargeSpeed; if (!e.Struck && dist < e.Radius + 0.9f) { e.Struck = true; Hurt(dmg * 1.1f, e.Pos); }
+                    v = e.Aim * b.chargeSpeed; if (!e.Struck && dist < e.Radius + 0.9f) { e.Struck = true; Hurt(dmg * 1.1f, e.Pos, 7); }
                     if (e.ModeT >= b.chargeTime) { e.Mode = 0; e.ModeT = 0; }
                     break;
                 case 4:
                     if (!e.Struck && e.ModeT > 0.7f)
                     {
                         e.Struck = true; for (int k = 0; k < b.summon && EN < B.run.maxAlive; k++) { Vector2 p = e.Pos + Dir(k * 360f / b.summon) * 3.2f; Map.Resolve(ref p, 0.45f); if (!Map.Free(p)) p = e.Pos; Add(k % 3 == 0 ? 1 : 0, p, false); }
-                        if (angry) RingOfRubble(e.Pos, dmg * 0.5f);
+                        if (angry) RingOfRubble(e.Pos, dmg * 0.3f);
                     }
                     if (e.ModeT > 1.3f) { e.Mode = 0; e.ModeT = 0; }
                     break;
@@ -313,7 +320,7 @@ namespace Night
             if (Gems.Count < 350) Gems.Add(new Gem { Pos = e.Pos, Xp = xp });
             else { int k = Rng.Int(Gems.Count); var g = Gems[k]; if (g.Kind == 0) { g.Xp += xp; Gems[k] = g; } }
             if (e.Champion) { ForgePoints++; }
-            float r = Rng.F();
+            float r = Rng.F(); if (Hp < this[Stat.MaxHp] * 0.35f) r /= B.run.healLuck; r /= (1 + this[Stat.Luck]) * (1 + B.run.healEarly * Mathf.Clamp01(1 - Time / 240)); // food turns up more often for the lucky, for a hero in trouble and in the first minutes
             if (r < B.run.healChance) Gems.Add(new Gem { Pos = e.Pos + Vector2.right * 0.6f, Kind = 1 });
             else if (r < B.run.healChance + B.run.magnetChance) Gems.Add(new Gem { Pos = e.Pos + Vector2.right * 0.6f, Kind = 2 });
         }
@@ -346,12 +353,18 @@ namespace Night
             if (Has("w3") && swings % 3 == 0)
             {
                 int c = Has("w5") ? 3 : 1;
-                for (int k = 0; k < c; k++) Shoot(Shot.Wave, Pos + fwd, Dir(SwingYaw + (k - (c - 1) / 2f) * 28) * 15, 0.85f, 1.1f * this[Stat.Area], sk * 1.1f);
+                for (int k = 0; k < c; k++) Shoot(Shot.Wave, Pos + fwd, Dir(SwingYaw + (k - (c - 1) / 2f) * 28) * 15, 0.85f, 1.2f * this[Stat.Area], sk * 1.6f);
                 Emit(Ev.Wave, Pos, SwingYaw);
             }
-            if (Has("b5") && swings % 4 == 0) { Shoot(Shot.Moon, Pos + fwd, fwd * 11, 1.7f, 2.4f * this[Stat.Area], sk * 2.6f); Emit(Ev.MoonSlash, Pos, SwingYaw); }
+            if (Has("b5") && swings % 4 == 0) { Shoot(Shot.Moon, Pos + fwd, fwd * 11, 1.7f, 2.4f * this[Stat.Area], sk * 2.3f); Emit(Ev.MoonSlash, Pos, SwingYaw); }
         }
-        void Shoot(Shot k, Vector2 p, Vector2 v, float life, float r, float dmg) => Shots.Add(new Projectile { Kind = k, Id = nextId++, Pos = p, Vel = v, Life = life, Radius = r, Damage = dmg });
+        // A piercing shot owns a free bit (1-63) while it flies, so it hits every enemy once even when shots overlap.
+        public void Shoot(Shot k, Vector2 p, Vector2 v, float life, float r, float dmg)
+        {
+            int slot = 0;
+            if (k != Shot.Bullet) { ulong used = 1; foreach (var q in Shots) used |= 1UL << q.Slot; while (slot < 63 && (used >> slot & 1) != 0) slot++; for (int i = 0; i < EN; i++) E[i].HitBy &= ~(1UL << slot); }
+            Shots.Add(new Projectile { Kind = k, Id = nextId++, Slot = slot, Pos = p, Vel = v, Life = life, Radius = r, Damage = dmg });
+        }
 
         // ---------- skills ----------
         int Skill(string id) { for (int i = 0; i < B.skills.Length; i++) if (B.skills[i].id == id) return i; throw new Exception("balance.json has no skill " + id); }
@@ -413,17 +426,17 @@ namespace Night
             for (int i = Shots.Count - 1; i >= 0; i--)
             {
                 var p = Shots[i]; p.T += dt; p.Life -= dt; bool dead = p.Life <= 0;
-                if (p.Kind == Shot.Spit) { if (dead) { Emit(Ev.Splash, p.To, p.Radius); if ((Pos - p.To).magnitude < p.Radius + 0.2f) Hurt(p.Damage, p.To); } }
+                if (p.Kind == Shot.Spit) { if (dead) { Emit(Ev.Splash, p.To, p.Radius); if ((Pos - p.To).magnitude < p.Radius + 0.2f) Hurt(p.Damage, p.To, 5); } }
                 else
                 {
                     p.Pos += p.Vel * dt;
-                    if (p.Kind == Shot.Ring) { if ((Pos - p.Pos).magnitude < p.Radius + B.hero.radius) { Hurt(p.Damage, p.Pos); dead |= SafeT <= 0; } }
+                    if (p.Kind == Shot.Ring) { if ((Pos - p.Pos).magnitude < p.Radius + B.hero.radius) { Hurt(p.Damage, p.Pos, 6); dead |= SafeT <= 0; } }
                     else
                     {
                         int n = Find(p.Pos, p.Radius);
                         for (int q = 0; q < n && !dead; q++)
                         {
-                            if (E[found[q]].LastShot == p.Id) continue; E[found[q]].LastShot = p.Id;
+                            ulong bit = 1UL << p.Slot; if (p.Slot > 0) { if ((E[found[q]].HitBy & bit) != 0) continue; E[found[q]].HitBy |= bit; }
                             Vector2 push = p.Kind == Shot.Scooter ? ((E[found[q]].Pos - p.Pos).normalized + p.Vel.normalized) * 6 : p.Vel.normalized * 2.5f;
                             Damage(found[q], p.Damage, push, false); if (p.Kind == Shot.Bullet) dead = true;
                         }
@@ -516,7 +529,7 @@ namespace Night
         public void Pick(int i)
         {
             if (Phase != Phase.Cards || i < 0 || i >= Cards.Count) return;
-            var c = Cards[i]; if (c.Kind == 1) SkillLv[c.Index]++; else Apply(B.stats[c.Index].S, c.Value);
+            var c = Cards[i]; if (c.Kind == 1) SkillLv[c.Index]++; else { var d = B.stats[c.Index]; Apply(d.S, c.Value); if (d.add2 != 0) Apply(d.S2, d.add2 * B.rarities[c.Rarity].mul); }
             Phase = Phase.Running; NextChoice();
         }
         void Apply(Stat s, float v) { S[(int)s] += v; if (s == Stat.MaxHp) Hp += v; if (s == Stat.Stamina) Stamina += v; }
@@ -532,8 +545,9 @@ namespace Night
         public string CardText(Card c)
         {
             if (c.Kind == 1) return B.skills[c.Index].text;
-            var s = B.stats[c.Index]; string v = s.text.Contains("%") ? Mathf.RoundToInt(c.Value * 100).ToString() : (Mathf.Round(c.Value * 10) / 10).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("uk-UA"));
-            return string.Format(s.text, v);
+            var s = B.stats[c.Index]; return string.Format(s.text, Number(s.S, c.Value), Number(s.S2, s.add2 * B.rarities[c.Rarity].mul));
         }
+        // Points for health, regeneration, armour and stamina, percent for everything else.
+        static string Number(Stat s, float v) => s == Stat.MaxHp || s == Stat.Regen || s == Stat.Armor || s == Stat.Stamina ? (Mathf.Round(v * 10) / 10).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("uk-UA")) : Mathf.RoundToInt(v * 100).ToString();
     }
 }

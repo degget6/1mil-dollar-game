@@ -12,14 +12,14 @@ namespace Night
         [Serializable] public class Sword { public float damage, cooldown, range, arc, knock, thirdMul, hitDelay; }
         [Serializable] public class Run
         {
-            public float length, xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, speedPerMin, dmgPerLevel, hordeTime, championHp, questFirst, questPause, questTime, healChance, healAmount, magnetChance;
+            public float length, xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, magnetChance;
             public int forgeEvery, maxAlive, championXp; public float[] hordes, champions;
         }
         [Serializable] public class Wave { public float t, alive, rate; public float[] mix; }
         [Serializable] public class Enemy { public string id, name; public float hp, dmg, speed, radius, reach, attack, heavy; public int xp; }
-        [Serializable] public class Boss { public float slamRadius, chargeSpeed, chargeTime, chargeWarn, ringSpeed, pause, ragePerMin; public int summon, ringCount; }
+        [Serializable] public class Boss { public float slamRadius, chargeSpeed, chargeTime, chargeWarn, ringSpeed, pause, ragePerMin, crowd; public int summon, ringCount; }
         [Serializable] public class Rarity { public string name; public float weight, luck, mul; }
-        [Serializable] public class StatCard { public string id, stat, name, text, icon; public float add; [NonSerialized] public Stat S; }
+        [Serializable] public class StatCard { public string id, stat, stat2, name, text, icon; public float add, add2; [NonSerialized] public Stat S, S2; }
         [Serializable] public class Skill { public string id, name, icon, text; public float[] damage, radius, cooldown; public int[] count; }
         [Serializable] public class Node { public string id, name, text, stat, stat2, special; public string[] need; public int x, y, branch; public float add, add2; public bool big; }
 
@@ -29,7 +29,7 @@ namespace Night
         public static Balance Parse(string json)
         {
             var b = JsonUtility.FromJson<Balance>(json);
-            foreach (var s in b.stats) s.S = (Stat)Enum.Parse(typeof(Stat), s.stat);
+            foreach (var s in b.stats) { s.S = (Stat)Enum.Parse(typeof(Stat), s.stat); if (!string.IsNullOrEmpty(s.stat2)) s.S2 = (Stat)Enum.Parse(typeof(Stat), s.stat2); }
             foreach (var n in b.nodes)
             {   // a typo in the data must fail at load, not in the middle of a run
                 if (!string.IsNullOrEmpty(n.stat)) Enum.Parse(typeof(Stat), n.stat);

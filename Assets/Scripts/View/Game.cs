@@ -32,6 +32,16 @@ namespace Night
         public void Pause(bool on) { if (State == St.Title || EndAge > 0) return; State = on ? St.Paused : St.Play; }
         public void Restart(bool play) { if (Leaving) return; Leaving = true; leaveSkip = play; leaveT = .4f; }
         public void Quit() => Application.Quit();
+        // One line per run in a local file: what a real player died from and how smooth it was. Nothing leaves the computer.
+        float played, worst; int ticks, bumps;
+        public static string JournalPath => System.IO.Path.Combine(Application.persistentDataPath, "runs.txt");
+        void OnDestroy()
+        {
+            if (State == St.Title || Sim == null || ticks < 60) return; var inv = System.Globalization.CultureInfo.InvariantCulture; var hurt = ""; for (int i = 0; i < Sim.HurtBy.Length; i++) if (Sim.HurtBy[i] > 0) hurt += " " + HurtNames[i] + "=" + Sim.HurtBy[i].ToString("0", inv);
+            string line = string.Format(inv, "{0:yyyy-MM-dd HH:mm} {1} time={2:0}s level={3} kills={4} deliveries={5} hp={6:0} | hurt{7} last={8} | frame avg={9:0.0}ms worst={10:0}ms over50ms={11} {12}x{13}\n", DateTime.Now, Sim.Phase, Sim.Time, Sim.Level, Sim.Kills, Sim.Deliveries, Sim.Hp, hurt, Sim.LastHurt < 0 ? "-" : HurtNames[Sim.LastHurt], played / ticks, worst, bumps, UnityEngine.Screen.width, UnityEngine.Screen.height);
+            try { System.IO.File.AppendAllText(probe != null ? probe.Journal : JournalPath, line); } catch (Exception e) { Debug.LogWarning("run journal: " + e.Message); }
+        }
+        static readonly string[] HurtNames = { "walker", "runner", "brute", "spitter", "slam", "spit", "ring", "charge" };
         void OnApplicationFocus(bool f) { if (!f && probe == null && State == St.Play && Sim.Phase == Phase.Running) Pause(true); }
 
         void Update()
@@ -39,6 +49,7 @@ namespace Night
             float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (Leaving) { leaveT -= real; if (leaveT <= 0) { skipTitle = leaveSkip; Time.timeScale = 1; SceneManager.LoadScene(0); return; } }
             if (probe != null && probe.Keys) probe.Press(real); Keys(); if (Rig.IntroT > 0 && Rig.IntroT < CameraRig.IntroLength - .4f && skip) Rig.IntroT = .001f; bool cine = Rig.IntroT > 0, run = State == St.Play && Sim.Phase == Phase.Running && !cine, over = Sim.Phase == Phase.Won || Sim.Phase == Phase.Lost; float speed = over ? (EndAge < 1.2f ? .35f : 1) : fx.Slow > 0 ? .12f : 1; fx.Slow -= real; Time.timeScale = run || ((over || cine) && State == St.Play) || State == St.Title ? speed : 0; crowd.Entrance = cine ? Mathf.Max(.001f, Rig.IntroT / CameraRig.IntroLength) : 0; crowd.EntranceYaw = Rig.IntroYaw; float dt = real * Time.timeScale;
             AudioHub.Duck = run || over ? 1 : .45f;
+            if (run) { float ms = Time.unscaledDeltaTime * 1000; played += ms; ticks++; worst = Mathf.Max(worst, ms); if (ms > 50) bumps++; }
             if (run)
             {
                 if (probe != null && !probe.Keys) { probe.Drive(real, dt); }
@@ -60,7 +71,7 @@ namespace Night
             slow = Mathf.Lerp(slow, Mathf.Max(ms, QualitySettings.vSyncCount > 0 && real > .0195f ? real * 1000 : 0), .03f); if ((scaleAge += real) < 2) return;
             if (slow > 17.5f && scale > .7f) scale -= .1f; else if (slow < 11 && scale < 1) scale += .1f; else return; scaleAge = 0; SetScale();
         }
-        void SetScale() { var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (rp) rp.renderScale = Mathf.Min(1, 1200f / UnityEngine.Screen.height) * scale; }
+        void SetScale() { var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (rp) rp.renderScale = Mathf.Min(1, 1200f / Cam.pixelHeight) * scale; }
 
         bool dash, sprint, skip;
         void Keys()
@@ -96,15 +107,16 @@ namespace Night
     {
         // Tests are always silent, from before the first scene. Only a normal launch has sound.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Mute() { if (Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), "-probe") >= 0) { AudioListener.volume = 0; AudioListener.pause = true; } }
-        public bool Keys => Array.IndexOf(Environment.GetCommandLineArgs(), "-keys") >= 0; public int Seed; public bool StayOnTitle; public bool Measuring => pc >= 0; bool win; static bool second; string hitches = ""; string dir; int skill, shot; float every, speed, quit, from, next, wait, real; bool god; Bot bot; Game g; readonly List<float> frames = new List<float>(); readonly HashSet<string> seen = new HashSet<string>(); int peak; float quitReal = -1; string best = "";
+        public bool Keys => Array.IndexOf(Environment.GetCommandLineArgs(), "-keys") >= 0; public int Seed; public bool StayOnTitle; public bool Measuring => pc >= 0; bool win; int kl; static bool second; string hitches = ""; string dir; int skill, shot; float every, speed, quit, from, next, wait, real; bool god; Bot bot; Game g; readonly List<float> frames = new List<float>(); readonly HashSet<string> seen = new HashSet<string>(); int peak; float quitReal = -1; string best = "";
         static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
         static float Num(string n, float d) => float.Parse(Arg(n, d.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.Globalization.CultureInfo.InvariantCulture);
+        public string Journal => Path.Combine(dir, "runs.txt");
         public static Probe Make()
         {
             string d = Arg("-probe", null); if (d == null) return null; Directory.CreateDirectory(d); var a = Environment.GetCommandLineArgs();
             return new Probe { dir = d, skill = (int)Num("-skill", 2), every = Num("-every", 20), speed = Num("-speed", 1), quit = Num("-quitat", 120), from = Num("-from", 0), Seed = (int)Num("-seed", 1), god = Array.IndexOf(a, "-god") >= 0, win = Array.IndexOf(a, "-win") >= 0, StayOnTitle = Array.IndexOf(a, "-title") >= 0 };
         }
-        public void Start(Game game) { g = game; bot = new Bot(g.Sim, skill, Seed); if (second) from = 0; if (from > 0) g.Sim.Time = from; int lv = (int)Num("-levels", 0); if (lv > 0) { g.Sim.LevelPoints = lv; g.Sim.ForgePoints = lv / 3; g.Sim.Tick(.001f, default); bot.Step(0); } burst = Num("-burst", -1); next = StayOnTitle ? 5 : 3.5f; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
+        public void Start(Game game) { g = game; Windowless(g.Cam); bot = new Bot(g.Sim, skill, Seed); if (second) from = 0; if (from > 0) g.Sim.Time = from; int lv = (int)Num("-levels", 0); if (lv > 0) { g.Sim.LevelPoints = lv; g.Sim.ForgePoints = lv / 3; g.Sim.Tick(.001f, default); bot.Step(0); } burst = Num("-burst", -1); next = StayOnTitle ? 5 : 3.5f; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
         public void Drive(float real, float dt)
         {
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-perf") >= 0 && Perf(real)) return;
@@ -155,23 +167,35 @@ namespace Night
                 case 12: Say("Esc continues", g.State == Game.St.Play); K(); break;
                 case 13: s.Gems.Add(new Gem { Pos = s.Pos, Xp = 10 }); break;
                 case 14: Say("level gives cards", s.Phase == Phase.Cards); kt = -1; break;
-                case 15: K(Key.Digit2); break;
+                case 15: kl = s.LevelPoints; K(Key.Digit2); break;
                 case 16: K(); break;
-                case 17: Say("key 2 takes a card", s.Phase != Phase.Cards); quitReal = real; break;
+                case 17: Say("key 2 takes a card", s.Phase != Phase.Cards || s.LevelPoints < kl); quitReal = real; break;
             }
         }
-        void Snap(string n) { ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"{shot++ + (second ? 50 : 0):00}_{n}.png")); }
+        void Snap(string n) => Photo($"{shot++ + (second ? 50 : 0):00}_{n}.png");
+        // -batchmode: no window at all. The camera and the interface draw into a texture and pictures are read from it.
+        static RenderTexture rt; Texture2D page, pixel;
+        void Photo(string name)
+        {
+            string path = Path.Combine(dir, name); if (!rt) { ScreenCapture.CaptureScreenshot(path); return; }
+            var old = RenderTexture.active; RenderTexture.active = rt; if (!page) page = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false); page.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); page.Apply(); RenderTexture.active = old; File.WriteAllBytes(path, page.EncodeToPNG());
+        }
+        public void Windowless(Camera cam)
+        {
+            if (!Application.isBatchMode) return; if (!rt) rt = new RenderTexture((int)Num("-screen-width", 1920), (int)Num("-screen-height", 1080), 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 }; cam.targetTexture = rt; g.Hud.DrawInto(cam);
+        }
         public void Frame(Game game, int drawn)
         {
+            if (rt) { Canvas.ForceUpdateCanvases(); g.Cam.Render(); var old = RenderTexture.active; RenderTexture.active = rt; if (!pixel) pixel = new Texture2D(1, 1, TextureFormat.RGB24, false); pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = old; } // without a window nothing is drawn by itself; reading a pixel waits for the graphics chip, so times stay honest
             real += Time.unscaledDeltaTime; var s = g.Sim; peak = Mathf.Max(peak, s.EN); if (real > 4 && s.Phase == Phase.Running) { frames.Add(Time.unscaledDeltaTime * 1000); if (Time.unscaledDeltaTime > .06f) hitches += $" {real:0.0}s:{Time.unscaledDeltaTime * 1000:0}ms"; }
-            if (burst >= 0 && real > burst && s.Phase == Phase.Running) { Time.captureDeltaTime = 1 / 30f; if (bn < 24) ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"burst_{bn:00}.png")); if (bn++ == 24) { Time.captureDeltaTime = 0; quitReal = real + .5f; burst = -1; } }
+            if (burst >= 0 && real > burst && s.Phase == Phase.Running) { Time.captureDeltaTime = 1 / 30f; if (bn < 24) Photo($"burst_{bn:00}.png"); if (bn++ == 24) { Time.captureDeltaTime = 0; quitReal = real + .5f; burst = -1; } }
             if (second && real > 9 && quitReal < 0) { Snap("restarted"); quitReal = real + 1; }
             if (StayOnTitle && !Keys && real > 7 && seen.Add("setup")) g.Hud.OpenSetup();
             if (real >= next && (s.Phase == Phase.Running || StayOnTitle)) { next = real + every / Mathf.Max(1, speed); Snap("t" + (int)s.Time + "_z" + s.EN); }
             if (g.Hud.Open("end") && g.EndAge > 3 && seen.Add("end")) { Snap("end"); if (win && !second) { second = true; string l = $"first run: {s.Phase}, level {s.Level}, kills {s.Kills}; "; File.WriteAllText(Path.Combine(dir, "win.txt"), l); foreach (var b in UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Exclude)) { var t = b.GetComponentInChildren<TMPro.TMP_Text>(); if (t && t.text == "Ще раз" && b.gameObject.activeInHierarchy) { b.onClick.Invoke(); break; } } } else quitReal = real + 1; }
             if (quitReal < 0 && real > quit) quitReal = real; if (quitReal < 0 || real < quitReal) return;
             frames.Sort(); float P(float q) => frames.Count == 0 ? 0 : frames[(int)(q * (frames.Count - 1))]; float sum = 0; foreach (var x in frames) sum += x;
-            File.WriteAllText(Path.Combine(dir, "report.txt"), $"phase {s.Phase} time {s.Time:0} level {s.Level} kills {s.Kills} zombies now {s.EN} peak {peak}\nframes {frames.Count} avg {sum / Mathf.Max(1, frames.Count):0.00} ms median {P(.5f):0.00} p95 {P(.95f):0.00} p99 {P(.99f):0.00} max {P(1):0.00}\n{UnityEngine.Screen.width}x{UnityEngine.Screen.height} {SystemInfo.graphicsDeviceName} {SystemInfo.batteryStatus} sounds {AudioHub.Played} listener volume {AudioListener.volume} paused {AudioListener.pause}\nhitches{hitches}\n"); quitReal = 1e9f; Application.Quit();
+            File.WriteAllText(Path.Combine(dir, "report.txt"), $"phase {s.Phase} time {s.Time:0} level {s.Level} kills {s.Kills} zombies now {s.EN} peak {peak}\nframes {frames.Count} avg {sum / Mathf.Max(1, frames.Count):0.00} ms median {P(.5f):0.00} p95 {P(.95f):0.00} p99 {P(.99f):0.00} max {P(1):0.00}\n{g.Cam.pixelWidth}x{g.Cam.pixelHeight} {SystemInfo.graphicsDeviceName} {SystemInfo.batteryStatus} sounds {AudioHub.Played} listener volume {AudioListener.volume} paused {AudioListener.pause}\nhitches{hitches}\n"); quitReal = 1e9f; Application.Quit();
         }
     }
 }

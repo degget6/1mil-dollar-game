@@ -2,76 +2,127 @@ using UnityEngine;
 
 namespace Night
 {
-    // Plays the real rules with human-like limits. skill 0 = first evening, 1 = got the hang of it, 2 = expert.
+    // Plays the real rules with human-like limits. level -1 = first evening ever, 0 = beginner, 1 = got the hang of it, 2 = expert.
+    // Level -1 is fitted to one real person: a newcomer whose best of 2-3 runs on the first balance was 2:57.
+    // What separates them: reaction time, how well they judge the reach of a blow, whether they see a big swing coming,
+    // when they dash, whether they plan a street ahead, and how they pick upgrades.
     public class Bot
     {
-        readonly Sim s; readonly int skill; Rng rng; float think; Input2 last; float noise;
-        static readonly float[] React = { 0.42f, 0.24f, 0.12f }, Noise = { 1.3f, 0.5f, 0.2f }, DashAt = { 6f, 3.6f, 2.6f };
-        public Bot(Sim sim, int skill, int seed) { s = sim; this.skill = skill; rng = new Rng(seed * 31 + 7); }
+        public string Prefer; public int Branch; // the balance bench forces builds: a card id to always take, a sword branch to finish first
+        readonly Sim s; readonly int skill, row; readonly Flow way; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
+        readonly int[] near = new int[512]; int nearN;
+        static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f }, Panic = { 8f, 6f, 4.5f, 3.4f }, Judge = { 0.78f, 0.85f, 0.93f, 1f }, Rash = { 0.4f, 0.3f, 0.08f, 0f }, Lost = { 0.06f, 0, 0, 0 };
+        public Bot(Sim sim, int level, int seed) { s = sim; skill = Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(3); }
 
         public Input2 Step(float dt)
         {
             Choose();
             think -= dt; last.Dash = false; if (think > 0) return last;
-            think = React[skill] * rng.Range(0.7f, 1.3f);
-            Vector2 goal = default; float gw = 0;
-            if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.4f ? 0.8f : -0.3f; }
-            else if (skill > 0 && s.QuestStage > 0) { goal = -FlowDirTo(s.QuestStage == 1 ? s.QuestFrom : s.QuestTo); goal = -goal; gw = 0.9f; }
-            else { float bd = 30; foreach (var g in s.Gems) { float d = (g.Pos - s.Pos).magnitude; if (d < bd && d > 0.5f) { bd = d; goal = g.Pos - s.Pos; gw = 0.7f; } } }
-            if (s.BossIndex < 0 && s.QuestStage == 0) { int near = -1; float bd = 26; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - s.Pos).magnitude; if (d < bd) { bd = d; near = i; } } if (near >= 0 && (bd > s.Range || goal == default) && Threat(s.Pos) < 3) { goal = goal.normalized * 0.7f + (s.E[near].Pos - s.Pos).normalized; gw = 1.1f; } }
-            goal = goal.sqrMagnitude > 0 ? goal.normalized : default;
-            bool rash = skill == 0 && rng.F() < 0.3f; // a beginner often runs for a crystal without looking
-            int crowd = 0; for (int i = 0; i < s.EN; i++) if ((s.E[i].Pos - s.Pos).sqrMagnitude < 100) crowd++;
-            float best = -1e9f, here = 0; Vector2 pick = default; noise = Noise[skill];
+            think = React[row] * rng.Range(0.7f, 1.3f);
+            if (rng.F() < Lost[row]) { last.Move = default; think += 0.5f; return last; } // stops to look at the keys or the screen
+            nearN = 0; int crowd = 0; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - s.Pos).sqrMagnitude; if (d < 196) near[nearN++] = i; if (d < 100) crowd++; }
+            Vector2 goal = Goal(out float gw); float speed = s.B.hero.speed * s[Stat.Speed], noise = Noise[row];
+            float hp = s.Hp / s[Stat.MaxHp]; bool rash = hp > 0.5f && rng.F() < Rash[row]; // a beginner often runs for a crystal without looking, until it hurts
+            greed = Mathf.Lerp(1 - 0.4f * skill, 1, hp * 1.4f); // the better the player, the more he backs off when health is low
+            float best = -1e9f, here = 0, bestDash = -1e9f; Vector2 pick = default, leap = default;
             for (int k = 0; k <= 12; k++)
             {
                 Vector2 d = k == 12 ? default : new Vector2(Mathf.Sin(k * Mathf.PI / 6), Mathf.Cos(k * Mathf.PI / 6));
-                float threat = Threat(s.Pos + d * 1.6f) + 0.7f * Threat(s.Pos + d * 3.6f); if (k == 12) { here = threat; threat += 0.4f; }
+                float threat = Threat(s.Pos + d * 1.6f, 0.26f) + 0.7f * Threat(s.Pos + d * 3.6f, 0.55f), wall = 0; if (k == 12) { here = threat; threat += 0.4f; }
                 if (rash) threat *= 0.2f;
-                if (d != default) { float see = skill == 0 ? 5 : 11, w = s.Map.Ray(s.Pos, d, see, CityMap.Blocked); if (w < 1.2f) threat += 6; else if (w < 5) threat += (5 - w) * (skill == 0 ? 0.15f : 0.4f);
-                    if (skill > 0) { threat += 0.55f * Threat(s.Pos + d * Mathf.Min(7, Mathf.Max(0, w - 0.6f))); if (crowd > 14) threat += (see - w) * 0.22f * skill; } } // in a crowd a practised player keeps to open streets
-                float v = -threat + Vector2.Dot(d, goal) * gw + Vector2.Dot(d, last.Move) * 0.35f + rng.Range(-noise, noise);
+                if (d != default) { float see = skill == 0 ? 5 : 11, w = s.Map.Ray(s.Pos, d, see, CityMap.Blocked); if (w < 1.2f) wall += 6; else if (w < 5) wall += (5 - w) * (skill == 0 ? 0.15f : 0.4f);
+                    if (skill > 0) { wall += 0.55f * Threat(s.Pos + d * Mathf.Min(7, Mathf.Max(0, w - 0.6f)), 0.8f); if (crowd > 14) wall += (see - w) * 0.22f * skill; } // in a crowd a practised player keeps to open streets
+                    float jump = -Threat(s.Pos + d * Mathf.Min(4.6f, Mathf.Max(0, w - 0.4f)), 0.25f) - (w < 3 ? 3 : 0) + Vector2.Dot(d, goal) * 0.5f; if (jump > bestDash) { bestDash = jump; leap = d; } }
+                float v = -threat - wall + Vector2.Dot(d, goal) * gw + Vector2.Dot(d, last.Move) * 0.35f + rng.Range(-noise, noise);
                 if (v > best) { best = v; pick = d; }
             }
-            last.Move = pick; last.Dash = here > DashAt[skill] && s.Stamina >= s.DashCost && rng.F() < 0.75f; last.Sprint = skill > 0 && here > 2.2f && s.Stamina > 60;
+            // Dash: a beginner only when already swamped and wherever he was running; a practised player also through a big blow he cannot walk out of.
+            bool swamped = here > Panic[row] && rng.F() < 0.75f, blow = rng.F() < Notice[row] && Incoming(pick * speed) > s[Stat.MaxHp] * 0.08f;
+            last.Move = pick; last.Dash = (blow || swamped && (skill < 2 || s.BossIndex < 0 || Warned(s.Pos) || s.Stamina >= s.DashCost * 2)) && s.Stamina >= s.DashCost; // an expert keeps one dash for the boss
+            if (last.Dash && skill > 0 && leap != default) last.Move = leap;
+            last.Sprint = skill > 0 && here > 2.2f && s.Stamina > (skill == 2 && s.BossIndex >= 0 ? s.DashCost * 2 : 60);
             return last;
         }
-        // A person knows where the marker is and walks the streets to it; the bot heads there and slides along walls.
-        Vector2 FlowDirTo(Vector2 p) => (p - s.Pos).normalized;
 
-        float Threat(Vector2 p)
+        Vector2 Goal(out float gw)
         {
-            float t = 0;
-            for (int i = 0; i < s.EN; i++)
+            Vector2 goal = default; gw = 0;
+            if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.8f ? 0.8f : -0.3f; return goal.normalized; }
+            if (s.QuestStage != stage) { stage = s.QuestStage; if (stage == 1) carry = rng.F() < (skill == 0 ? 0.3f : 1); } // a beginner mostly ignores the marker
+            if (stage > 0 && carry && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(stage == 1 ? s.QuestFrom : s.QuestTo); }
+            bool hurt = skill > 0 && s.Hp < s[Stat.MaxHp] * 0.6f; // food first when hurt
+            float bd = 30; foreach (var g in s.Gems) { float d = (g.Pos - s.Pos).magnitude * (hurt && g.Kind == 1 ? 0.3f : 1); if (d < bd && d > 0.5f) { bd = d; goal = g.Pos - s.Pos; gw = 0.7f; } }
+            int close = -1; bd = 26; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - s.Pos).magnitude; if (d < bd) { bd = d; close = i; } }
+            if (close >= 0 && (bd > s.Range || goal == default) && Threat(s.Pos, 0) < 3) { goal = goal.normalized * 0.7f + (s.E[close].Pos - s.Pos).normalized; gw = 1.1f; }
+            return goal.normalized;
+        }
+        // A person knows where the marker is and walks the streets to it.
+        Vector2 WayTo(Vector2 p)
+        {
+            if (p != wayTo) { wayTo = p; way.Build(p); }
+            Vector2 d = way.Dir(s.Pos); return d == default ? (p - s.Pos).normalized : d;
+        }
+
+        // Centre to centre distance at which this enemy can hurt.
+        float Reach(ref Enemy e) { var d = s.B.enemies[e.Type]; return e.Type == 3 ? 0 : e.Type == 4 ? e.Radius + 0.9f : d.reach * e.Scale + e.Radius + s.B.hero.radius + 0.35f; }
+
+        float Threat(Vector2 p, float ahead)
+        {
+            float t = 0; int ring = 0;
+            for (int n = 0; n < nearN; n++)
             {
-                ref var e = ref s.E[i]; float d = (e.Pos + e.Vel * 0.3f - p).magnitude - e.Radius; if (d > 6) continue; if (skill == 0 && d > 2.2f && Vector2.Dot(e.Pos - s.Pos, last.Move) < 0) continue; // a beginner forgets what is behind
-                float w = s.B.enemies[e.Type].dmg / 8f; if (e.Type == 3) w *= 0.3f; if (e.Champion) w *= 1 + 0.4f * skill;
-                if (d < 1.3f) t += w * (1.9f - d) * 1.6f; else t += w * (skill == 0 ? 0.2f : 0.11f) / d; // sword reach is comfortable, touching is not
+                ref var e = ref s.E[near[n]]; float d = (e.Pos + e.Vel * ahead - p).magnitude, k = d - Reach(ref e) * Judge[row]; if (k > 6) continue;
+                if (k > 0 && d - e.Radius < s.Range) ring++;
+                if (skill == 0 && d - e.Radius > 2.2f && Vector2.Dot(e.Pos - s.Pos, last.Move) < 0) continue; // a beginner forgets what is behind
+                float w = s.B.enemies[e.Type].dmg / s.B.enemies[0].dmg; if (e.Type == 3) w *= 0.3f; if (e.Champion) w *= 1 + 0.4f * skill;
+                if (k < 0) t += w * (0.9f - k * 1.4f) * (e.Struck && e.Atk > 0 ? 0.6f : 1); else t += w * (skill == 0 ? 0.2f : 0.13f) / (k + 0.6f); // sword reach is comfortable, their reach is not
             }
-            if (skill == 0 && t < 3) t *= 0.55f;
-            int ring = 0; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - p).magnitude - s.E[i].Radius; if (d > 1.2f && d < s.Range) ring++; }
-            t -= Mathf.Min(ring, 6) * (0.3f + 0.12f * skill);
-            foreach (var w in s.Warns)
-                if (w.Kind == 0) { if ((w.Pos - p).magnitude < w.R + 0.4f) t += 3 + skill * 3; }
-                else { Vector2 o = p - w.Pos; float a = Vector2.Dot(o, w.Dir); if (a > 0 && a < 20 && Mathf.Abs(o.x * w.Dir.y - o.y * w.Dir.x) < w.R + 0.6f) t += 3 + skill * 3; }
-            foreach (var q in s.Shots) if (q.Kind == Shot.Ring && (q.Pos + q.Vel * 0.2f - p).magnitude < 1.4f) t += 2 + skill;
+            t -= Mathf.Min(ring, 6) * (0.3f + 0.12f * skill) * greed;
+            if (Warned(p)) t += 3 + skill * 3;
+            foreach (var q in s.Shots) if (q.Kind == Shot.Ring && (q.Pos + q.Vel * ahead - p).magnitude < 1.4f) t += 2 + skill;
             return t;
         }
 
-        static readonly string[] Good = { "core", "t1", "b1", "h1", "w1", "t2", "h3", "w3", "b2", "w5", "t3", "t5", "b3", "b5", "b4", "h2", "w2", "w4", "t4" };
+        bool Warned(Vector2 p)
+        {
+            foreach (var w in s.Warns)
+            {
+                Vector2 o = p - w.Pos; float a = Vector2.Dot(o, w.Dir);
+                if (w.Kind == 0 ? o.magnitude < w.R + 0.4f : a > 0 && a < 20 && Mathf.Abs(o.x * w.Dir.y - o.y * w.Dir.x) < w.R + 0.6f) return true;
+            }
+            return false;
+        }
+
+        // Damage of the big readable blows that land within one dash if the hero keeps walking like this.
+        float Incoming(Vector2 vel)
+        {
+            float sum = 0, safe = s.B.hero.dashSafe;
+            for (int n = 0; n < nearN; n++)
+            {
+                ref var e = ref s.E[near[n]]; var d = s.B.enemies[e.Type];
+                if (e.Type == 4) { if (e.Mode == 3 && !e.Struck) { Vector2 o = s.Pos - e.Pos; float a = Vector2.Dot(o, e.Aim); if (a > 0 && a < s.B.boss.chargeSpeed * safe + 2 && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.9f) sum += d.dmg; } continue; }
+                if ((e.Type != 2 && !e.Champion) || e.Atk <= 0 || e.Struck) continue; // one small zombie in a crowd is not readable
+                float left = d.attack * 0.5f - e.Atk; if (left < safe && (s.Pos + vel * left - e.Pos).magnitude < Reach(ref e)) sum += d.dmg * s.DmgMul;
+            }
+            foreach (var w in s.Warns) { float left = w.Max - w.T; if (w.Kind == 0 && left < safe && (s.Pos + vel * left - w.Pos).magnitude < w.R + 0.2f) sum += s.B.enemies[w.R > 2 ? 4 : 3].dmg * s.DmgMul; }
+            foreach (var q in s.Shots) if (q.Kind == Shot.Ring) { Vector2 o = q.Pos - s.Pos; if (o.sqrMagnitude < 9 && (o + (q.Vel - vel) * 0.15f).magnitude < 0.9f) sum += q.Damage; }
+            return sum;
+        }
+
         void Choose()
         {
             int guard = 0;
             while ((s.Phase == Phase.Cards || s.Phase == Phase.Forge) && guard++ < 200)
             {
+                float bs = -1e9f;
                 if (s.Phase == Phase.Forge)
-                {
-                    var a = s.Available(); if (a.Count == 0) return; var n = a[rng.Int(a.Count)];
-                    if (skill > 0) { int b = 99; foreach (var q in a) { int r = System.Array.IndexOf(Good, q.id) + rng.Int(skill == 1 ? 8 : 3); if (r < b) { b = r; n = q; } } }
+                {   // people pick a style and follow it; a beginner takes what sounds nice
+                    var a = s.Available(); if (a.Count == 0) return; var n = a[0];
+                    foreach (var q in a) { float v = rng.F() * (skill == 2 ? 1 : 2) + (skill > 0 && q.branch == Branch ? 9 : 0) + (q.big ? 1 : 0); if (v > bs) { bs = v; n = q; } }
                     s.Take(n.id); continue;
                 }
-                int best = 0; float bs = -1;
-                for (int i = 0; i < s.Cards.Count; i++) { float v = skill == 0 ? rng.F() : Value(s.Cards[i]) + rng.F() * (skill == 1 ? 1.2f : 0.3f); if (v > bs) { bs = v; best = i; } }
+                int best = 0;
+                for (int i = 0; i < s.Cards.Count; i++) { var c = s.Cards[i]; float v = row == 0 ? rng.F() : skill == 0 ? rng.F() * 2 + (c.Kind == 1 ? (s.SkillLv[c.Index] > 0 ? 1.4f : 2) : s.B.rarities[c.Rarity].mul) : Value(c) + rng.F() * (skill == 0 ? 0 : skill == 1 ? 1.2f : 0.3f); if (Prefer != null && Prefer == (c.Kind == 1 ? s.B.skills[c.Index].id : s.B.stats[c.Index].id)) v += 99; if (v > bs) { bs = v; best = i; } }
                 s.Pick(best);
             }
         }
