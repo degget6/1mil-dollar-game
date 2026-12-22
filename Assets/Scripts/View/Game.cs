@@ -160,9 +160,9 @@ namespace Night
                 Vector2 p = f.Center(f.Visited[dice.Int(f.VisitedCount)]); float d = (p - s.Pos).magnitude; if (d > 38 || d < (first ? 4 : 15)) continue;
                 float x = dice.F(), z = dice.F(); int t = 0; while (t < 3 && x > w.mix[t]) x -= w.mix[t++]; s.Add(t, p, false); s.SetRole(s.EN - 1, t == 1 && z < w.roles[0] ? Sim.Flanker : t == 0 && z < w.roles[1] ? Sim.Charger : t == 0 && z < w.roles[1] + w.roles[2] ? Sim.Bearer : 0);
             }
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nap") >= 0 && s.BossAsleep) { s.Pos = s.DoorPos + (s.Map.Spawn - s.DoorPos).normalized * (s.WakeR + 1); s.Face = (s.DoorPos - s.Pos).normalized; }
+            bool nap = Array.IndexOf(Environment.GetCommandLineArgs(), "-nap") >= 0 && s.BossAsleep; if (nap) { s.Pos = s.DoorPos + (s.Map.Spawn - s.DoorPos).normalized * (s.WakeR + 1); s.Face = (s.DoorPos - s.Pos).normalized; }
             long at = System.Diagnostics.Stopwatch.GetTimestamp(); turn += dt * .45f; s.Tick(dt, new Input2 { Move = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn)) }); simMs = CrowdView.Since(at);
-            var q = s.Face; g.Rig.Yaw = Mathf.LerpAngle(g.Rig.Yaw, Mathf.Atan2(q.x, q.y) * Mathf.Rad2Deg, 1 - Mathf.Exp(-1.1f * dt));
+            var q = nap ? s.DoorPos - s.Pos : s.Face; g.Rig.Yaw = Mathf.LerpAngle(g.Rig.Yaw, Mathf.Atan2(q.x, q.y) * Mathf.Rad2Deg, 1 - Mathf.Exp(-1.1f * dt));
         }
         // -perf: fill the street, freeze it, then switch one feature off at a time and write what each costs
         static readonly string[] Cases = { "all", "no msaa", "no shadows", "no crowd", "no city", "half resolution" }; int pc = -1; float pt; readonly List<List<float>> cpu = new List<List<float>>(), gpu = new List<List<float>>(), all = new List<List<float>>(); readonly FrameTiming[] ft = new FrameTiming[1]; GameObject[] city;

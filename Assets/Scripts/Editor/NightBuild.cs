@@ -124,14 +124,14 @@ namespace Night.EditorTools
             c.mat = Mat(id, "Night/Crowd", m => { m.SetTexture("_PosTex", pt); m.SetTexture("_NrmTex", nt); m.SetFloat("_OutlineWidth", 1.7f); m.SetFloat("_Rim", .8f); m.SetColor("_FlashColor", new Color(1, .95f, .8f)); }); Debug.Log($"NIGHT crowd {id}: verts {w} tris {full} / {mesh.GetIndexCount(1) / 3} / {mesh.GetIndexCount(2) / 3} rows {h} height {c.height:0.00} clips " + string.Join(", ", clips.Select(x => x.name + " " + x.length.ToString("0.00")))); return c;
         }
 
-        // Parts 1 and 2 of the mesh: the same body with about a half and a fifth of the triangles. They use the same vertices, so the baked poses fit them too.
+        // Parts 1 and 2 of the mesh: the same body with about a half and a quarter (when it still looks whole) of the triangles. They use the same vertices, so the baked poses fit them too.
         static void Simplify(Mesh mesh)
         {
             var m = UnityEngine.Object.Instantiate(mesh); MeshLodUtility.GenerateMeshLods(m, -1); var lods = m.GetLods(0); var full = mesh.triangles; int[] half = full, few = full;
             using (var d = Mesh.AcquireReadOnlyMeshData(m))
             {
                 int[] all = m.indexFormat == IndexFormat.UInt16 ? d[0].GetIndexData<ushort>().ToArray().Select(x => (int)x).ToArray() : d[0].GetIndexData<int>().ToArray();
-                foreach (var l in lods) { int n = (int)l.indexCount; var t = all.Skip((int)l.indexStart).Take(n).ToArray(); if (n >= full.Length * .4f) half = t; if (n >= full.Length * .18f) few = t; }
+                foreach (var l in lods) { int n = (int)l.indexCount; var t = all.Skip((int)l.indexStart).Take(n).ToArray(); if (n >= full.Length * .4f) half = t; if (n >= full.Length * .24f) few = t; }
             }
             UnityEngine.Object.DestroyImmediate(m); var b = mesh.bounds; mesh.subMeshCount = 3; mesh.SetTriangles(half, 1, false); mesh.SetTriangles(few, 2, false); mesh.bounds = b;
         }
