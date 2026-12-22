@@ -120,11 +120,11 @@ namespace Night
             Hp = Mathf.Min(this[Stat.MaxHp], Hp + this[Stat.Regen] * dt);
         }
 
-        public readonly float[] HurtBy = new float[8]; public int LastHurt = -1; // for the run journal
+        public readonly float[] HurtBy = new float[8]; public int LastHurt = -1; public bool God; // for the run journal; God: tests see every blow, but health stays
         public void Hurt(float dmg, Vector2 from, int by = -1) // by: enemy type, 5 spit, 6 ring, 7 charge
         {
             if (SafeT > 0 || HurtT > 0 || by >= 0 && Air > (by == 7 ? B.hero.chargeClear : B.hero.jumpClear)) return; if (ElementGuard(from)) return; // blows land on the street, a jump clears them; a charging boss only from high up
-            dmg *= Balance.ArmorMul(this[Stat.Armor]); Hp -= dmg; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
+            dmg *= Balance.ArmorMul(this[Stat.Armor]); if (!God) Hp -= dmg; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
         }
         void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
 
