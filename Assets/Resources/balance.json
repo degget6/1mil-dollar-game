@@ -82,7 +82,7 @@
     { "id":"r_nano",    "city":2, "icon":"icon_heart", "name":"Наноплащ",          "text":"+200 здоров'я, +15 захисту", "stat":"MaxHp", "add":200, "stat2":"Armor", "add2":15 }
   ],
   "levels": [
-    { "id":"night", "name":"Нічне місто",   "goal":"Набирай силу. Двері стереже Мер, він спить", "rise":18, "climb":12.5, "steep":1.5, "waveFrom":0, "horde":130, "champion":235 },
+    { "id":"night", "name":"Нічне місто",   "goal":"Набирай силу. Двері стереже Мер, він спить", "rise":18, "climb":12.5, "steep":0.9, "waveFrom":0, "horde":130, "champion":235 },
     { "id":"old",   "name":"Старе місто",   "goal":"Лутай далі. Двері стереже Годинникар", "relief":0.8, "rise":18, "climb":16, "steep":0, "waveFrom":0.45, "horde":70, "champion":90, "enemies":[
       { "id":"old_townsman", "name":"Міщанин", "hp":27, "dmg":9.774999999999999, "speed":3.1, "radius":0.42, "reach":0.75, "attack":0.7, "xp":1, "coins":1, "heavy":1 },
       { "id":"old_runner", "name":"Газетяр", "hp":18.6, "dmg":8.049999999999999, "speed":5.7, "radius":0.36, "reach":0.7, "attack":0.6, "xp":2, "coins":1.3, "heavy":0.8 },

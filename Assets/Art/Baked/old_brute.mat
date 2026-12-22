@@ -33,6 +33,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _A2C: 1
     - _Flash: 0
     - _Glow: 2.5
     - _OutlineWidth: 1.7

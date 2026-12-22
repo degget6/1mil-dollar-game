@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: GameAssets
   m_EditorClassIdentifier: Assembly-CSharp::Night.GameAssets
   hero: {fileID: 5928161969184038389, guid: 033f4d387fd0848ce833d1701c994584, type: 3}
+  menuHero: {fileID: 3600482748644276876, guid: 81bbbf15a98474ec5b70917079cb275c, type: 3}
   keepers:
   - {fileID: 1940230646563895989, guid: fbd956d108b5b4489944b947920273a5, type: 3}
   - {fileID: 2410894721878297695, guid: a460059a69e144035b5ccfba3247b30e, type: 3}
@@ -315,27 +316,27 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: 6b7e7d5422a874cb6bffb2d998206e3e, type: 2}
       mat: {fileID: 2100000, guid: 2a632b116f3fd449cbd7510a0ec3c690, type: 2}
       clips:
-      - name: Charge
-        start: 0
-        frames: 12
-        length: 0.6
-        loop: 1
-      - name: Attack
-        start: 12
-        frames: 27
-        length: 1.4000001
-        loop: 0
       - name: Move
-        start: 39
+        start: 0
         frames: 30
         length: 1.6000001
         loop: 1
       - name: Death
-        start: 69
+        start: 30
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 4.001868
+      - name: Charge
+        start: 46
+        frames: 12
+        length: 0.6
+        loop: 1
+      - name: Attack
+        start: 58
+        frames: 27
+        length: 1.4000001
+        loop: 0
+      height: 5.162281
   toon: {fileID: 2100000, guid: e5f79d6f9d0c64ff1a81ca5e07e45043, type: 2}
   toonBold: {fileID: 2100000, guid: 522c8e723a16f4dcfb9c3a82ee105b31, type: 2}
   toonGlow: {fileID: 2100000, guid: 0f8ff141f769b44079c6b5911809a9eb, type: 2}
