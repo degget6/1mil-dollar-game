@@ -37,7 +37,7 @@ static class Bench {
     Console.WriteLine($"perf full={full} tick avg {ms/(N-300):0.00} ms worst {worst:0.0} ms over4ms {over} alive avg {en/(N-300)} alloc/tick {(GC.GetAllocatedBytesForCurrentThread()-mem)/N} B (bot included)"); } }
   else if(mode=="base") foreach(var k in sk){ var r=Many(json,k,runs,seed,null,cap); Console.WriteLine($"skill {k} n{runs} "+Line(r)); Detail(r); Hits(r); }
   else if(mode=="ways") foreach(var k in sk) foreach(var w in new[]{"all","noshop","noquest","neither"}) Console.WriteLine($"skill {k} {w,-8} "+Line(Many(json,k,runs,seed,(s,t)=>{t.NoShops=w=="noshop"||w=="neither";t.NoQuests=w=="noquest"||w=="neither";},cap)));
-  else if(mode=="branch") for(int e=1;e<4;e++) Console.WriteLine($"element {e} "+Line(Many(json,sk[0],runs,seed,(s,t)=>t.Branch=e,cap)));
+  else if(mode=="branch") foreach(var e in A("e","1,2,3").Split(',').Select(int.Parse)) { var r=Many(json,sk[0],runs,seed,(s,t)=>t.Branch=e,cap); Console.WriteLine($"element {e} "+Line(r)); Detail(r); }
   else { var b=Balance.Parse(json); string only=A("only",""); int dose=int.Parse(A("dose","1")); var ids=new[]{"none"}.Concat(only!=""?only.Split(','):mode=="nodes"?b.nodes.Skip(1).Select(n=>n.id):mode=="rewards"?b.rewards.Select(x=>x.id):b.stats.Select(x=>x.id).Concat(b.skills.Select(x=>x.id)));
    foreach(var id in ids) Console.WriteLine($"{id,-10} "+Line(Many(json,sk[0],runs,seed,(s,t)=>{ if(id=="none") return; if(mode=="nodes") s.Give(id); else if(mode=="rewards") s.GiveReward(id); else for(int q=0;q<dose;q++) s.GiveCard(id); },cap))); }
   Console.WriteLine($"took {clock.Elapsed.TotalSeconds:0} s"); return 0; }
