@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Night
 {
-    public enum Stat { MaxHp, Regen, Armor, Damage, AtkSpeed, Crit, CritDmg, Speed, Magnet, Stamina, StaminaRegen, Area, XpGain, CoinGain, Leech, Luck, SwordDmg, Knock, BigDmg, Range, Arc, DashCost, SkillDmg, Count }
+    public enum Stat { MaxHp, Regen, Armor, Damage, AtkSpeed, Crit, CritDmg, Speed, Magnet, Stamina, StaminaRegen, Area, XpGain, CoinGain, Leech, Luck, SwordDmg, Knock, BigDmg, Range, Arc, DashCost, SkillDmg, Time, Evade, Extra, Curse, Count } // new ones go to the end: runs are saved by place
+    public enum WS { Dmg, Size, Count, Rate, Crit, CritDmg, Knock, Time, N } // what one weapon can have more of
 
     // All numbers live in Resources/balance.json. The game and the balance simulation read the same file.
     [Serializable] public class Balance
@@ -24,19 +25,24 @@ namespace Night
         [Serializable] public class Skill { public string id, name, icon, text; public float[] damage, radius, cooldown; public int[] count; }
         [Serializable] public class Node { public string id, name, text, up, stat, stat2, special; public string[] need; public int branch, price, ranks; public float x, y, add, add2; public bool big; }
 
-        [Serializable] public class SwordCards { public float chance, same, start, big, blade; } // chance: that a card is one for the sword. The rest is how often each kind of them comes: of an element she has, the first of a new one, a big one (times), the blade itself
+        // The deck without shops. slots: how many weapons besides the sword and how many buffs fit. same, fresh, spark: how often an owned thing, a new one and a new element come. trick: every so many levels an element learns a trick. The rest replaces the numbers of run and rarities.
+        [Serializable] public class Deck { public int weaponSlots, buffSlots, chests, skips, bans, trick, maxLevel; public float chest, chestStep, same, fresh, spark, two, foeDmg, hpPerMin, hpPow, hpDouble, dmgPerMin, dmgPow, dmgDouble, xpMul; public Rarity[] rarities; }
+        [Serializable] public class Up { public string stat, name; public float add; [NonSerialized] public WS W; }
+        [Serializable] public class Weapon { public string id, name, text, icon; public float dmg; public int count; public Up[] ups; }
+        [Serializable] public class Buff { public string id, stat, name, text, icon; public float add; public int max; [NonSerialized] public Stat S; }
         [Serializable] public class Magic { public float burnTime, burn, stun, firm, chain, clash, gust, crash, coinChance, coinsPerMin, priceStep, rankStep, swordStep, coreStep; public int forks, championCoins, questCoins, bossCoins; }
-        [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
+        [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city, rarity, max; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
         [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, horde, champion; public bool endless; public Enemy[] enemies; public Boss boss; }
 
         public Magic magic; public Reward[] rewards; public Level[] levels;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
-        // shops: true brings back the shops that sell the sword for coins; false: the sword grows by level cards
-        public Rarity[] rarities; public float skillChance; public SwordCards swordCards; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
+        // shops: true brings back the shops that sell the sword for coins; false: weapons and buffs in slots, all by level cards, see Arms.cs
+        public Rarity[] rarities; public float skillChance; public Deck deck; public Reward[] items; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
 
         public static Balance Parse(string json)
         {
             var b = JsonUtility.FromJson<Balance>(json);
+            if (!b.shops) b.rewards = b.items;
             foreach (var s in b.stats) { s.S = (Stat)Enum.Parse(typeof(Stat), s.stat); if (!string.IsNullOrEmpty(s.stat2)) s.S2 = (Stat)Enum.Parse(typeof(Stat), s.stat2); }
             foreach (var r in b.rewards) { if (!string.IsNullOrEmpty(r.stat)) Enum.Parse(typeof(Stat), r.stat); if (!string.IsNullOrEmpty(r.stat2)) Enum.Parse(typeof(Stat), r.stat2); }
             foreach (var n in b.nodes)
@@ -45,7 +51,13 @@ namespace Night
                 if (!string.IsNullOrEmpty(n.stat2)) Enum.Parse(typeof(Stat), n.stat2);
                 foreach (var q in n.need) if (Array.FindIndex(b.nodes, m => m.id == q) < 0) throw new Exception("balance.json: node " + n.id + " needs unknown " + q);
             }
-            return b;
+            if (b.shops) return b; var r2 = b.run; var k = b.deck; r2.hpPerMin = k.hpPerMin; r2.hpPow = k.hpPow; r2.hpDouble = k.hpDouble; r2.dmgPerMin = k.dmgPerMin; r2.dmgPow = k.dmgPow; r2.dmgDouble = k.dmgDouble; r2.xpMul = k.xpMul; b.rarities = k.rarities; foreach (var e in b.enemies) e.dmg *= k.foeDmg; foreach (var l in b.levels) if (l.enemies != null) foreach (var e in l.enemies) e.dmg *= k.foeDmg;
+            for (int i = 0; i < b.weapons.Length; i++)
+            {   // a helper keeps its name, picture and first level where it always was, an element its first node
+                var w = b.weapons[i]; if (i > Sim.Wind) { var s = b.skills[i - Sim.First]; if (s.id != w.id) throw new Exception("balance.json: weapon " + w.id + " stands where " + s.id + " should"); w.name = s.name; w.text = s.text; w.icon = "icon_" + s.icon; w.dmg = s.damage[0]; w.count = s.count[0]; }
+                foreach (var u in w.ups) u.W = (WS)Enum.Parse(typeof(WS), u.stat);
+            }
+            foreach (var f in b.buffs) f.S = (Stat)Enum.Parse(typeof(Stat), f.stat); return b;
         }
         public static Balance Load() => Parse(Resources.Load<TextAsset>("balance").text);
 

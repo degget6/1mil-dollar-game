@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Night
 {
     public enum Phase { Running, Cards, Shop, Travel, Won, Lost }
-    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, Pigeon, SawOut, Cat, Spikes, Bell, ChestOpen, ChestDear }
     public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N; }
     public struct Input2 { public Vector2 Move; public bool Dash, Sprint, Jump; }
 
@@ -18,14 +18,14 @@ namespace Night
         public float Cool, Flash, Anim, OrbitT, See; public bool Sees, Champion;
         public float Burn, Stun, Lift, Firm, Blown; // seconds left; Firm: just woke up, cannot be stunned again yet; Blown: flies with the wind and may crash
         public int Mode; public float ModeT; public Vector2 Aim; // boss
-        public int Role; public float Guard; // Role: 0 plain, 1 flanker, 2 charger, 3 shield bearer; Guard: what is left of the shield
+        public float Slow; public int WetN; public int Role; public float Guard; // Role: 0 plain, 1 flanker, 2 charger, 3 shield bearer; Guard: what is left of the shield
     }
-    public enum Shot { Wave, Moon, Bullet, Scooter, Spit, Ring, Ball, FireWave, Tornado }
-    public struct Projectile { public Shot Kind; public int Id, Slot; public Vector2 Pos, Vel; public float Life, Radius, Damage, T; public Vector2 To; }
+    public enum Shot { Wave, Moon, Bullet, Scooter, Spit, Ring, Ball, FireWave, Tornado, Saw }
+    public struct Projectile { public Shot Kind; public int Id, Slot, Arm; public Vector2 Pos, Vel; public float Life, Radius, Damage, T; public Vector2 To; }
     public struct Gem { public Vector2 Pos; public int Xp; public bool Pulled; public float V; public int Kind; } // 0 xp, 1 food, 2 magnet, 3 coin
     public struct Parcel { public Vector2 Pos; public float T, Dmg; } // Dmg > 0: dropped from the sky
     public struct Warn { public Vector2 Pos, Dir; public float R, T, Max, Len; public int Kind, By; } // 0 circle, 1 line; Len: how long the line is, 0 = the rush of the boss; By: the zombie it belongs to
-    public struct Card { public int Kind, Index, Rarity; public float Value; } // kind 0 stat, 1 skill, 2 reward for a delivery, 3 sword node
+    public struct Card { public int Kind, Index, Rarity, U1, U2, Trick; public float Value; } // kind 0 stat, 1 skill, 2 reward for a delivery; without shops 4 weapon, 5 buff, see Arms.cs
 
     // The whole game without any graphics. The view draws it; the balance bots play it thousands of times faster.
     public partial class Sim
@@ -54,16 +54,16 @@ namespace Night
             var h = b.hero;
             S[(int)Stat.MaxHp] = h.hp; S[(int)Stat.Regen] = h.regen; S[(int)Stat.Armor] = h.armor; S[(int)Stat.Crit] = h.crit; S[(int)Stat.CritDmg] = h.critDmg;
             S[(int)Stat.Stamina] = h.stamina; S[(int)Stat.Arc] = b.sword.arc;
-            foreach (var one in new[] { Stat.CoinGain, Stat.Damage, Stat.AtkSpeed, Stat.Speed, Stat.Magnet, Stat.StaminaRegen, Stat.Area, Stat.XpGain, Stat.SwordDmg, Stat.Knock, Stat.BigDmg, Stat.Range, Stat.DashCost, Stat.SkillDmg }) S[(int)one] = 1;
+            foreach (var one in new[] { Stat.CoinGain, Stat.Damage, Stat.AtkSpeed, Stat.Speed, Stat.Magnet, Stat.StaminaRegen, Stat.Area, Stat.XpGain, Stat.SwordDmg, Stat.Knock, Stat.BigDmg, Stat.Range, Stat.DashCost, Stat.SkillDmg, Stat.Time }) S[(int)one] = 1;
             SkillLv = new int[b.skills.Length]; skillT = new float[b.skills.Length];
-            Hp = h.hp; Stamina = h.stamina; Rerolls = h.rerolls; Enter(m, stage, flow);
+            Hp = h.hp; Stamina = h.stamina; Rerolls = h.rerolls; if (!b.shops) StartDeck(); Enter(m, stage, flow);
         }
 
         public float this[Stat s] => S[(int)s];
         public bool Has(string node) => Nodes.Contains(node);
         public float DashCost => B.hero.dashCost * this[Stat.DashCost];
         public float MagnetR => B.hero.magnet * this[Stat.Magnet];
-        public float Range => B.sword.range * this[Stat.Range] * Mathf.Sqrt(this[Stat.Area]);
+        public float Range => B.sword.range * this[Stat.Range] * Mathf.Sqrt(this[Stat.Area] * W(0, WS.Size));
         void Emit(Ev k, Vector2 a, float v = 0, int n = 0, Vector2 b = default) => Events.Add(new Event { Kind = k, A = a, B = b, V = v, N = n });
         static Vector2 Dir(float yaw) => new Vector2(Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad));
         static float YawOf(Vector2 d) => Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
@@ -79,7 +79,7 @@ namespace Night
             Rehash();
             MoveEnemies(dt);
             Rehash();
-            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt);
+            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); Boxes(dt);
             for (int i = Warns.Count - 1; i >= 0; i--) { var w = Warns[i]; w.T += dt; if (w.T >= w.Max || w.By > 0 && !Swinging(w.By)) Warns.RemoveAt(i); else Warns[i] = w; }
             for (int i = EN - 1; i >= 0; i--) if (E[i].Hp <= 0 && E[i].Mode >= 0) Kill(i);
             Rehash();
@@ -99,7 +99,7 @@ namespace Night
                     Stamina -= DashCost; StaminaWait = h.staminaDelay; DashT = h.dashTime; SafeT = h.dashSafe; DashDir = mv.sqrMagnitude > 0.01f ? mv.normalized : Face; AirV = 0;
                     if (Has("l8")) RushT = 1.3f + 0.7f * Rank("l8"); Emit(Ev.Dash, Pos, 0, 0, DashDir); ElementDashStart();
                     int p = Skill("parcel");
-                    if (SkillLv[p] > 0 && skillT[p] <= 0) { skillT[p] = B.skills[p].cooldown[SkillLv[p] - 1]; for (int k = 0; k < B.skills[p].count[SkillLv[p] - 1]; k++) Parcels.Add(new Parcel { Pos = Pos + DashDir * (k * 2.2f), T = 0.55f + k * 0.12f }); Emit(Ev.ParcelDrop, Pos); }
+                    if (SkillLv[p] > 0 && skillT[p] <= 0) { skillT[p] = Every(p); for (int k = 0; k < Many(p); k++) Parcels.Add(new Parcel { Pos = Pos + DashDir * (k * 2.2f), T = 0.55f + k * 0.12f }); Emit(Ev.ParcelDrop, Pos); }
                 }
                 else Emit(Ev.NoStamina, Pos);
             }
@@ -124,7 +124,8 @@ namespace Night
         public void Hurt(float dmg, Vector2 from, int by = -1) // by: enemy type, 5 spit, 6 ring, 7 charge
         {
             if (SafeT > 0 || HurtT > 0 || by >= 0 && Air > (by == 7 ? B.hero.chargeClear : B.hero.jumpClear)) return; if (ElementGuard(from)) return; // blows land on the street, a jump clears them; a charging boss only from high up
-            dmg *= Balance.ArmorMul(this[Stat.Armor]); if (!God) Hp -= dmg; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
+            if (by >= 0 && this[Stat.Evade] > 0 && Rng.F() < 1 - 1 / (1 + this[Stat.Evade])) { HurtT = B.hero.hurtPause; Emit(Ev.Evade, Pos); return; }
+            dmg *= Balance.ArmorMul(this[Stat.Armor]); if (!B.shops) dmg = Softened(dmg); if (!God) Hp -= dmg; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
         }
         void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
 
@@ -150,7 +151,7 @@ namespace Night
             HordeT -= dt; if (HordeT > 0) { alive *= r.hordeCrowd; rate *= 2.5f; }
             if (Due(ref champAt, r.championEvery)) { champN++; int kind = champN % 3; if (SpawnAt(kind == 1 ? 2 : kind == 2 ? 0 : 1, 14, 30, true)) { SetRole(EN - 1, kind == 1 ? 0 : kind == 2 ? Bearer : Flanker); Emit(Ev.Champion, E[EN - 1].Pos); } } // a brute, a shield bearer, a flanker in turn
             if (BossIndex >= 0) alive *= Chief.crowd; if (QuestStage == 2) { alive *= B.run.carryCrowd; rate *= B.run.carryRate; } // the parcel smells of pizza: everyone runs to it
-            alive = Mathf.Min(alive, HordeT > 0 ? r.hordeMax : r.maxAlive); spawnAcc = Mathf.Min(spawnAcc + rate * dt, 12);
+            alive *= 1 + this[Stat.Curse] * 0.6f; rate *= 1 + this[Stat.Curse] * 0.6f; alive = Mathf.Min(alive, HordeT > 0 ? r.hordeMax : r.maxAlive); spawnAcc = Mathf.Min(spawnAcc + rate * dt, 12);
             while (spawnAcc >= 1 && EN < alive)
             {
                 spawnAcc -= 1; float x = Rng.F(); int t = 0; while (t < 3 && x > mix[t]) x -= mix[t++];
@@ -174,7 +175,7 @@ namespace Night
         }
         public void Add(int type, Vector2 p, bool champion)
         {
-            if (EN >= E.Length) return; var d = Foes[type]; float hp = (champion && type < 2 ? Foes[2].hp * 0.6f : d.hp) * HpMul * (champion ? B.run.championHp : 1); if (type == 4) hp = d.hp;
+            if (EN >= E.Length) return; var d = Foes[type]; float hp = (champion && type < 2 ? Foes[2].hp * 0.6f : d.hp) * HpMul * (1 + this[Stat.Curse]) * (champion ? B.run.championHp : 1); if (type == 4) hp = d.hp;
             float sc = champion ? 1.3f : type == 4 ? 1 : Rng.Range(0.92f, 1.08f);
             E[EN++] = new Enemy { Type = type, Id = nextId++, Pos = p, Hp = hp, MaxHp = hp, Radius = d.radius * sc, Scale = sc, Yaw = YawOf(Pos - p), Anim = Rng.F() * 10, Champion = champion, See = Rng.F() * 0.3f, Cool = 0.4f, OrbitT = 0 };
         }
@@ -216,7 +217,7 @@ namespace Night
                 bool lazy = dist > FarOff && e.Type < 4 && e.Atk <= 0 && e.Stun <= 0 && e.Blown <= 0 && (e.Role != Charger || e.Mode == 0) && e.Push.sqrMagnitude < 0.01f; if (lazy && (ticks + e.Id) % Lazy != 0) { Coast(i, dt); continue; } int late = lazy ? Lazy : 1; // late: ticks this thought stands for
                 e.Flash = Mathf.Max(0, e.Flash - dt * 7); e.OrbitT -= dt; e.Cool -= dt; e.See -= dt;
                 if (e.See <= 0) { e.See = 0.25f; e.Sees = dist < 40 && Map.Ray(e.Pos, dir, dist, CityMap.Blocked) >= dist; }
-                float edt = dt * EnemySpeed; if (dist < 6 && Has("r_freeze")) edt *= 0.65f; if (EyeOn && dist < 5) edt *= 0.55f; if (e.Stun > 0) edt = e.Type == 4 ? dt * 0.4f : 0;
+                float edt = dt * EnemySpeed; if (dist < 6 && Has("r_freeze")) edt *= B.shops || Cold == 1 ? 0.65f : 0.5f; if (e.Slow > 0) { e.Slow -= dt; edt *= 0.55f; } if (EyeOn && dist < 5) edt *= 0.55f; if (e.Stun > 0) edt = e.Type == 4 ? dt * 0.4f : 0;
                 if (e.Type == 4) { MoveBoss(i, edt, dir, dist); body[i].X = e.Pos.x; body[i].Y = e.Pos.y; continue; }
                 float reach = d.reach * (e.Type == 3 ? 1 : e.Scale) + e.Radius + B.hero.radius, sp = d.speed * SpeedMul * (e.Champion ? B.run.championSpeed : 1);
                 Vector2 want = default;
@@ -319,12 +320,12 @@ namespace Night
         }
 
         // ---------- damage ----------
-        void Damage(int i, float dmg, Vector2 push, bool sword, bool canCrit = true)
+        void Damage(int i, float dmg, Vector2 push, bool sword, bool canCrit = true, int w = 0) // w: the weapon it came from
         {
             ref Enemy e = ref E[i]; if (e.Hp <= 0 || Shielded(i, sword)) return;
-            bool big = e.Type == 2 || e.Type == 4 || e.Champion, crit = canCrit && Rng.F() < this[Stat.Crit];
-            dmg *= (this[Stat.Damage] + B.run.dmgPerLevel * (Level - 1)) * Rng.Range(0.9f, 1.1f) * (big ? this[Stat.BigDmg] : 1) * (crit ? this[Stat.CritDmg] : 1);
-            dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; e.Flash = 1; e.Push += push / Foes[e.Type].heavy;
+            bool big = e.Type == 2 || e.Type == 4 || e.Champion, crit = false; float extra = 1; if (canCrit) { float odds = this[Stat.Crit] + W(w, WS.Crit); crit = Rng.F() < odds; if (crit) extra = this[Stat.CritDmg] + W(w, WS.CritDmg) + (B.shops ? 0 : Mathf.Max(0, odds - 1)); if (crit && nChip > 0 && Rng.F() < 0.2f * nChip) extra *= 2; } dmg *= ItemMul(e); // a chance over 100% goes into the strength
+            dmg *= (this[Stat.Damage] + (B.shops ? B.run.dmgPerLevel * (Level - 1) : 0)) * Rng.Range(0.9f, 1.1f) * (big ? this[Stat.BigDmg] : 1) * extra;
+            dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; DamageBy[w] += dmg; e.Flash = 1; e.Push += push / Foes[e.Type].heavy;
             Emit(crit ? Ev.Crit : Ev.Hit, e.Pos, dmg, e.Type, push);
         }
         int Share(float v) { int w = (int)v; return w + (Rng.F() < v - w ? 1 : 0); } // whole things, right on average
@@ -334,7 +335,7 @@ namespace Night
             if (lost) return;
             Kills++; leechAcc = Mathf.Min(leechAcc + this[Stat.Leech], B.run.leechMax); Emit(Ev.Kill, e.Pos, e.Yaw, e.Type, new Vector2(e.Scale, e.Champion ? 1 : 0));
             if (e.Burn > 0 || e.Stun > 0) fallen.Add(e);
-            if (e.Type == 4) { BossIndex = -1; BossHp = 0; BossDead = true; Pay(B.magic.bossCoins); Emit(Ev.Win, Pos); if (!LastStage) OpenDoor(); return; }
+            if (e.Type == 4) { BossIndex = -1; BossHp = 0; BossDead = true; Pay(B.magic.bossCoins); if (!B.shops) ChestPoints++; Emit(Ev.Win, Pos); if (!LastStage) OpenDoor(); return; }
             int xp = Share((e.Champion ? B.run.championXp : Foes[e.Type].xp) * Loot);
             if (Gems.Count < 350) Gems.Add(new Gem { Pos = e.Pos, Xp = xp });
             else { int k = Rng.Int(Gems.Count); var g = Gems[k]; if (g.Kind == 0) { g.Xp += xp; Gems[k] = g; } }
@@ -353,94 +354,96 @@ namespace Night
             int n = Find(Pos, Range * 1.12f), best = -1; float bd = 1e9f;
             for (int k = 0; k < n; k++) { float q = (E[found[k]].Pos - Pos).magnitude - E[found[k]].Radius; if (Vector2.Dot((E[found[k]].Pos - Pos).normalized, Face) > 0) q -= 0.6f; if (q < bd) { bd = q; best = found[k]; } }
             if (best < 0) return;
-            float speed = this[Stat.AtkSpeed] * (RushT > 0 ? 1.7f : 1) * (TurboOn > 0 ? 2 : 1); swings++; Combo = (Combo + 1) % 3;
+            float speed = this[Stat.AtkSpeed] * W(0, WS.Rate) * Zeal * (RushT > 0 ? 1.7f : 1) * (TurboOn > 0 ? 2 : 1); swings++; Combo = (Combo + 1) % 3;
             hitWhirl = Has("w8") && swings % 5 == 0; hitMul = hitWhirl ? B.sword.thirdMul * More("w8", 0.25f) : Combo == 2 ? B.sword.thirdMul : 1;
+            if (nCap > 0 && ranFar >= 12) { hitMul *= 1 + 1.5f * nCap; ranFar = 0; }
             SwingT = B.sword.cooldown / speed; hitT = B.sword.hitDelay / Mathf.Max(1, speed); SwingYaw = YawOf(E[best].Pos - Pos);
             SwingArc = hitWhirl ? 360 : Mathf.Min(360, this[Stat.Arc] + (Combo == 2 ? 30 : 0)); SwingRange = Range * (hitWhirl ? 1.1f + 0.1f * Rank("w8") : 1);
             Emit(Ev.Swing, Pos, SwingYaw, hitWhirl ? 3 : Combo, new Vector2(SwingArc, SwingRange));
         }
         void Strike()
         {
-            struck.Clear(); if (SwingArc >= 359 && hitWhirl) Emit(Ev.WindBlade, Pos, SwingRange); int n = Find(Pos, SwingRange); Vector2 fwd = Dir(SwingYaw); float dmg = B.sword.damage * this[Stat.SwordDmg] * hitMul, cos = Mathf.Cos(SwingArc * 0.5f * Mathf.Deg2Rad);
+            struck.Clear(); if (SwingArc >= 359 && hitWhirl) Emit(Ev.WindBlade, Pos, SwingRange); int n = Find(Pos, SwingRange); Vector2 fwd = Dir(SwingYaw); float dmg = W(0, WS.Dmg) * this[Stat.SwordDmg] * hitMul, cos = Mathf.Cos(SwingArc * 0.5f * Mathf.Deg2Rad);
             for (int k = 0; k < n; k++)
             {
                 Vector2 o = E[found[k]].Pos - Pos; float m = o.magnitude; Vector2 u = m > 0.01f ? o / m : fwd; float dot = Vector2.Dot(u, fwd), slack = E[found[k]].Radius / Mathf.Max(m, 0.5f);
-                if (SwingArc >= 359 || dot + slack >= cos) struck.Add((found[k], u * (B.sword.knock * this[Stat.Knock] * hitMul)));
+                if (SwingArc >= 359 || dot + slack >= cos) struck.Add((found[k], u * (B.sword.knock * this[Stat.Knock] * W(0, WS.Knock) * hitMul)));
             }
             foreach (var (i, push) in struck) SwordHit(i, dmg, push);
             ElementStrike(fwd, dmg);
         }
         readonly List<(int, Vector2)> struck = new List<(int, Vector2)>();
         // A piercing shot owns a free bit (1-63) while it flies, so it hits every enemy once even when shots overlap.
-        public void Shoot(Shot k, Vector2 p, Vector2 v, float life, float r, float dmg)
+        public void Shoot(Shot k, Vector2 p, Vector2 v, float life, float r, float dmg, int w = 0)
         {
             int slot = 0;
             if (k != Shot.Bullet) { ulong used = 1; foreach (var q in Shots) used |= 1UL << q.Slot; while (slot < 63 && (used >> slot & 1) != 0) slot++; for (int i = 0; i < EN; i++) E[i].HitBy &= ~(1UL << slot); }
-            Shots.Add(new Projectile { Kind = k, Id = nextId++, Slot = slot, Pos = p, Vel = v, Life = life, Radius = r, Damage = dmg });
+            Shots.Add(new Projectile { Kind = k, Id = nextId++, Slot = slot, Pos = p, Vel = v, Life = life, Radius = r, Damage = dmg, Arm = w });
         }
 
         // ---------- skills ----------
         int Skill(string id) { for (int i = 0; i < B.skills.Length; i++) if (B.skills[i].id == id) return i; throw new Exception("balance.json has no skill " + id); }
-        public float OrbitRadius(int lv) => B.skills[1].radius[lv - 1] * this[Stat.Area];
+        public float OrbitRadius(int lv) => Reach(1); public int OrbitCount => Many(1);
         void Skills(float dt)
         {
-            float haste = Has("r_helpers") ? 1.5f : 1; dt *= haste; OrbitA += dt * 200;
-            for (int s = 0; s < SkillLv.Length; s++)
+            float haste = !B.shops ? 1 + 0.3f * N("r_helpers") : Has("r_helpers") ? 1.5f : 1; dt *= haste; OrbitA += dt * 200;
+            for (int s = 0; s < SkillLv.Length && s < Lamp_; s++)
             {
                 skillT[s] -= dt; int lv = SkillLv[s] - 1; if (lv < 0) continue;
-                var d = B.skills[s]; float dmg = d.damage[lv] * this[Stat.SkillDmg], area = this[Stat.Area];
+                var d = B.skills[s]; float dmg = Hits(s), area = this[Stat.Area] * W(First + s, WS.Size); int many = Many(s), me = First + s; float every = Every(s);
                 if (d.id == "orbit")
                 {
-                    for (int k = 0; k < d.count[lv]; k++)
+                    for (int k = 0; k < many; k++)
                     {
-                        Vector2 c = Pos + Dir(OrbitA + k * 360f / d.count[lv]) * d.radius[lv] * area; int n = Find(c, 0.65f * area);
-                        for (int q = 0; q < n; q++) if (E[found[q]].OrbitT <= 0) { E[found[q]].OrbitT = d.cooldown[lv] / haste; Damage(found[q], dmg, (E[found[q]].Pos - Pos).normalized * 1.6f, false); Emit(Ev.OrbitHit, c); }
+                        Vector2 c = Pos + Dir(OrbitA + k * 360f / many) * Reach(s); int n = Find(c, 0.65f * area);
+                        for (int q = 0; q < n; q++) if (E[found[q]].OrbitT <= 0) { E[found[q]].OrbitT = every / haste; Damage(found[q], dmg, (E[found[q]].Pos - Pos).normalized * 1.6f, false, true, me); Emit(Ev.OrbitHit, c); }
                     }
                 }
                 else if (skillT[s] <= 0 && d.id == "drone")
                 {
-                    int n = Find(Pos, d.radius[lv]); if (n == 0) { skillT[s] = 0.2f; continue; }
-                    skillT[s] = d.cooldown[lv];
-                    for (int k = 0; k < d.count[lv]; k++)
+                    int n = Find(Pos, d.radius[B.shops ? lv : 2]); if (n == 0) { skillT[s] = 0.2f; continue; }
+                    skillT[s] = every;
+                    for (int k = 0; k < many; k++)
                     {
                         int best = -1; float bd = 1e9f; for (int q = 0; q < n; q++) { if (found[q] < 0) continue; float z = (E[found[q]].Pos - Pos).sqrMagnitude; if (z < bd) { bd = z; best = q; } }
-                        if (best < 0) break; Vector2 from = Pos + Dir(Yaw + 130) * 0.9f; Shoot(Shot.Bullet, from, (E[found[best]].Pos - from).normalized * 24, 0.9f, 0.3f, dmg); found[best] = -1; Emit(Ev.Shot, from);
+                        if (best < 0) break; Vector2 from = Pos + Dir(Yaw + 130) * 0.9f; Shoot(Shot.Bullet, from, (E[found[best]].Pos - from).normalized * 24, 0.9f, 0.3f, dmg, me); found[best] = -1; Emit(Ev.Shot, from);
                     }
                 }
                 else if (skillT[s] <= 0 && d.id == "disco")
                 {
                     int n = Find(Pos, 12); if (n == 0) { skillT[s] = 0.3f; continue; }
-                    skillT[s] = d.cooldown[lv]; int cur = found[Rng.Int(n)]; Vector2 last = E[cur].Pos + new Vector2(0.01f, 0);
+                    skillT[s] = every; int cur = found[Rng.Int(n)]; Vector2 last = E[cur].Pos + new Vector2(0.01f, 0);
                     int guard = nextId++;
-                    for (int k = 0; k < d.count[lv] && cur >= 0; k++)
+                    for (int k = 0; k < many && cur >= 0; k++)
                     {
-                        E[cur].LastShot = guard; Vector2 at = E[cur].Pos; Emit(Ev.Disco, k == 0 ? Pos : last, k, 0, at); Damage(cur, dmg * Mathf.Pow(0.9f, k), default, false); last = at;
-                        int m = Find(at, d.radius[lv]); cur = -1; float bd = 1e9f; for (int q = 0; q < m; q++) { if (E[found[q]].LastShot == guard) continue; float z = (E[found[q]].Pos - at).sqrMagnitude; if (z < bd) { bd = z; cur = found[q]; } }
+                        E[cur].LastShot = guard; Vector2 at = E[cur].Pos; Emit(Ev.Disco, k == 0 ? Pos : last, k, 0, at); Damage(cur, dmg * Mathf.Pow(0.9f, k), default, false, true, me); last = at;
+                        int m = Find(at, Reach(s)); cur = -1; float bd = 1e9f; for (int q = 0; q < m; q++) { if (E[found[q]].LastShot == guard) continue; float z = (E[found[q]].Pos - at).sqrMagnitude; if (z < bd) { bd = z; cur = found[q]; } }
                     }
                 }
                 else if (skillT[s] <= 0 && d.id == "scooter")
                 {
                     int n = Find(Pos, 14); if (n == 0) { skillT[s] = 0.5f; continue; }
-                    skillT[s] = d.cooldown[lv];
-                    for (int k = 0; k < d.count[lv]; k++) { Vector2 u = (E[found[Rng.Int(n)]].Pos - Pos).normalized; if (u == default) u = Face; Shoot(Shot.Scooter, Pos - u * 5, u * 17, 1.7f, d.radius[lv] * area, dmg); }
+                    skillT[s] = every;
+                    for (int k = 0; k < many; k++) { Vector2 u = (E[found[Rng.Int(n)]].Pos - Pos).normalized; if (u == default) u = Face; Shoot(Shot.Scooter, Pos - u * 5, u * 17, 1.7f, Reach(s), dmg, me); }
                     Emit(Ev.Scooter, Pos);
                 }
                 else if (skillT[s] <= 0 && d.id == "siren")
                 {
-                    float r = d.radius[lv] * area; int n = Find(Pos, r * 0.7f); if (n < 3) { skillT[s] = 0.3f; continue; }
-                    skillT[s] = d.cooldown[lv]; Emit(Ev.Siren, Pos, r); n = Find(Pos, r);
-                    for (int q = 0; q < n; q++) { ref Enemy e = ref E[found[q]]; Damage(found[q], dmg, (e.Pos - Pos).normalized * 11, false); if (e.Type < 4) e.Atk = 0; }
+                    float r = Reach(s); int n = Find(Pos, r * 0.7f); if (n < 3) { skillT[s] = 0.3f; continue; }
+                    skillT[s] = every; Emit(Ev.Siren, Pos, r); n = Find(Pos, r);
+                    for (int q = 0; q < n; q++) { ref Enemy e = ref E[found[q]]; Damage(found[q], dmg, (e.Pos - Pos).normalized * 11, false, true, me); if (e.Type < 4) e.Atk = 0; }
                 }
                 else if (skillT[s] <= 0 && d.id == "snack")
                 {
-                    skillT[s] = d.cooldown[lv]; for (int k = 0; k < d.count[lv]; k++) { Vector2 at = Pos + Dir(Rng.F() * 360) * 3; Map.Resolve(ref at, 0.4f); Gems.Add(new Gem { Pos = at, Kind = 1 }); Emit(Ev.Snack, at); }
+                    skillT[s] = every; for (int k = 0; k < many; k++) { Vector2 at = Pos + Dir(Rng.F() * 360) * 3; Map.Resolve(ref at, 0.4f); if (!B.shops) foreach (int q in Around(at, Reach(s))) Damage(q, dmg, (E[q].Pos - at).normalized * 5, false, true, me); Gems.Add(new Gem { Pos = at, Kind = 1 }); Emit(Ev.Snack, at); }
                 }
             }
+            NewHelpers(dt / haste);
             for (int i = Parcels.Count - 1; i >= 0; i--)
             {
                 var p = Parcels[i]; p.T -= dt; Parcels[i] = p; if (p.T > 0) continue; Parcels.RemoveAt(i);
-                int s = Skill("parcel"), lv = Mathf.Max(0, SkillLv[s] - 1); float r = (p.Dmg > 0 ? 3.4f : B.skills[s].radius[lv]) * this[Stat.Area]; Emit(Ev.Explosion, p.Pos, r); int n = Find(p.Pos, r);
-                for (int q = 0; q < n; q++) Damage(found[q], p.Dmg > 0 ? p.Dmg : B.skills[s].damage[lv] * this[Stat.SkillDmg], (E[found[q]].Pos - p.Pos).normalized * 7, false);
+                int s = Skill("parcel"); float r = p.Dmg > 0 ? 3.4f * this[Stat.Area] : Reach(s); Emit(Ev.Explosion, p.Pos, r); int n = Find(p.Pos, r);
+                for (int q = 0; q < n; q++) Damage(found[q], p.Dmg > 0 ? p.Dmg : Hits(s), (E[found[q]].Pos - p.Pos).normalized * 7, false, true, First + s);
             }
         }
 
@@ -457,7 +460,7 @@ namespace Night
                         if (p.T > 0.65f) { if (p.T - dt <= 0.65f) for (int e = 0; e < EN; e++) E[e].HitBy &= ~(1UL << p.Slot); p.Vel = Vector2.MoveTowards(p.Vel, (Pos - p.Pos).normalized * 17, 75 * dt); if ((Pos - p.Pos).sqrMagnitude < 2) dead = true; }
                         if (Has("x2") && (p.To - p.Pos).sqrMagnitude > 3) { p.To = p.Pos; AddFire(p.Pos, 1.2f, 2.5f); }
                     }
-                    p.Pos += p.Vel * dt;
+                    if (p.Kind != Shot.Saw || !Bounce(ref p, dt)) p.Pos += p.Vel * dt;
                     if (p.Kind == Shot.Ball && (int)(p.T / 0.35f) != (int)((p.T - dt) / 0.35f)) { int c = Nearest(p.Pos, 4.5f, -1); if (c >= 0) Chain(c, 2, p.Damage, p.Pos, true); }
                     if (p.Kind == Shot.Tornado && (int)(p.T / 0.35f) != (int)((p.T - dt) / 0.35f)) for (int e = 0; e < EN; e++) E[e].HitBy &= ~(1UL << p.Slot); // cuts again
                     if (p.Kind == Shot.Ring) { if (!High && (Pos - p.Pos).magnitude < p.Radius + B.hero.radius) { Hurt(p.Damage, p.Pos, 6); dead |= SafeT <= 0; } }
@@ -467,12 +470,12 @@ namespace Night
                         for (int q = 0; q < n && !dead; q++)
                         {
                             ulong bit = 1UL << p.Slot; if (p.Slot > 0) { if ((E[found[q]].HitBy & bit) != 0) continue; E[found[q]].HitBy |= bit; }
-                            if (p.Kind == Shot.Tornado) { int c = found[q]; Vector2 o = p.Pos - E[c].Pos; Damage(c, p.Damage, default, false); if (E[c].Type != 4) { E[c].Push = (new Vector2(-o.y, o.x).normalized * 6 + o * 2.5f + p.Vel) / (E[c].Champion || E[c].Type == 2 ? 2 : 1); StunIt(c, 0.9f); if (E[c].Stun > 0 && E[c].Type != 2 && !E[c].Champion) E[c].Lift = 0.45f; } continue; }
+                            if (p.Kind == Shot.Tornado) { int c = found[q]; Vector2 o = p.Pos - E[c].Pos; Damage(c, p.Damage, default, false, true, p.Arm); if (E[c].Type != 4) { E[c].Push = (new Vector2(-o.y, o.x).normalized * 6 + o * 2.5f + p.Vel) / (E[c].Champion || E[c].Type == 2 ? 2 : 1); StunIt(c, 0.9f); if (E[c].Stun > 0 && E[c].Type != 2 && !E[c].Champion) E[c].Lift = 0.45f; } continue; }
                             Vector2 push = p.Kind == Shot.Scooter ? ((E[found[q]].Pos - p.Pos).normalized + p.Vel.normalized) * 6 : p.Vel.normalized * 2.5f;
-                            Damage(found[q], p.Damage, push, false); if (p.Kind == Shot.Bullet) dead = true; else if (p.Kind == Shot.FireWave || p.Kind == Shot.Moon && Has("x2")) Ignite(found[q]);
+                            Damage(found[q], p.Damage, push, false, true, p.Arm); if (p.Kind == Shot.Bullet) dead = true; else if (p.Kind == Shot.FireWave || p.Kind == Shot.Moon && Has("x2")) Ignite(found[q]);
                         }
                     }
-                    if (p.Kind != Shot.Moon && p.Kind != Shot.Scooter && p.Kind != Shot.Ball && p.Kind != Shot.Tornado && (Map.At(p.Pos.x, p.Pos.y) & CityMap.Tall) != 0) dead = true;
+                    if (p.Kind != Shot.Moon && p.Kind != Shot.Scooter && p.Kind != Shot.Ball && p.Kind != Shot.Tornado && p.Kind != Shot.Saw && (Map.At(p.Pos.x, p.Pos.y) & CityMap.Tall) != 0) dead = true;
                 }
                 if (dead) Shots.RemoveAt(i); else Shots[i] = p;
             }
@@ -489,7 +492,7 @@ namespace Night
                 g.V = Mathf.Min(g.V + 40 * dt, 26); g.Pos += o / Mathf.Max(d, 0.01f) * Mathf.Min(d, g.V * dt); Gems[i] = g;
                 if (d > 0.6f) continue;
                 Gems.RemoveAt(i);
-                if (g.Kind == 1) { Heal(B.run.healAmount); Emit(Ev.Heal, Pos, B.run.healAmount); }
+                if (g.Kind == 1) { Heal(B.run.healAmount); if (nSauce > 0) sauceT = 8; Emit(Ev.Heal, Pos, B.run.healAmount); }
                 else if (g.Kind == 2) { for (int k = 0; k < Gems.Count; k++) { var x = Gems[k]; if (x.Kind == 0 || x.Kind == 3) x.Pulled = true; Gems[k] = x; } Emit(Ev.Magnet, Pos); }
                 else if (g.Kind == 3) { Pay(g.Xp); Emit(Ev.Coin, Pos, g.Xp); }
                 else { Gain(g.Xp); Emit(Ev.Gem, Pos, g.Xp); }
@@ -498,8 +501,8 @@ namespace Night
         float xpPart;
         void Gain(int xp)
         {
-            xpPart += xp * this[Stat.XpGain]; int w = (int)xpPart; xpPart -= w; Xp += w;
-            while (Xp >= B.XpFor(Level)) { Xp -= B.XpFor(Level); Level++; LevelPoints++; Emit(Ev.Level, Pos, 0, Level); }
+            xpPart += xp * this[Stat.XpGain] * (1 + this[Stat.Curse]); int w = (int)xpPart; xpPart -= w; Xp += w;
+            while (Xp >= B.XpFor(Level)) { Xp -= B.XpFor(Level); Level++; LevelPoints++; Emit(Ev.Level, Pos, 0, Level); if (!B.shops) Ring(); }
         }
 
         // ---------- deliveries: a reason to cross the map ----------
@@ -527,50 +530,36 @@ namespace Night
         public bool ChestOffer;
         void NextChoice()
         {
+            BoxOffer = false; if (BoxPoints > 0) { BoxPoints--; BoxOffer = true; ChestOffer = false; Deal(); Phase = Phase.Cards; return; }
             if (ChestPoints > 0) { ChestPoints--; ChestOffer = true; Deal(); Phase = Phase.Cards; }
             else if (LevelPoints > 0) { LevelPoints--; ChestOffer = false; Deal(); Phase = Phase.Cards; }
         }
         void Deal()
         {
-            Cards.Clear();
-            if (ChestOffer)
+            Cards.Clear(); if (!B.shops && (ChestOffer || BoxOffer)) { DealItems(ChestOffer); if (Cards.Count > 0) return; }
+            if (ChestOffer && B.shops)
             {   // rewards for a delivery come from their own pool, each once per run
-                var left = new List<int>(); for (int i = 0; i < B.rewards.Length; i++) if (!Has(B.rewards[i].id) && B.rewards[i].city <= Stage && (B.shops || B.rewards[i].stat != "CoinGain")) left.Add(i);
+                var left = new List<int>(); for (int i = 0; i < B.rewards.Length; i++) if (!Has(B.rewards[i].id) && B.rewards[i].city <= Stage) left.Add(i);
                 while (Cards.Count < 3 && left.Count > 0) { int k = Rng.Int(left.Count); Cards.Add(new Card { Kind = 2, Index = left[k], Rarity = 3 }); left.RemoveAt(k); }
                 if (Cards.Count > 0) return;
             }
-            bool born = !B.shops && Element == 0; // until she has an element, one of the cards is always the first of some element
+            if (!B.shops) { DealArms(); return; }
             for (int slot = 0; slot < 3; slot++)
                 for (int tries = 0; tries < 40; tries++)
                 {
                     Card c;
-                    if (!B.shops && (born && slot == 0 || Rng.F() < B.swordCards.chance))
-                    {
-                        int n = SwordCard(born && slot == 0); if (n < 0) continue; c = new Card { Kind = 3, Index = n };
-                    }
-                    else if (Rng.F() < B.skillChance)
+                    if (Rng.F() < B.skillChance)
                     {
                         int s = Rng.Int(B.skills.Length); if (SkillLv[s] >= B.skills[s].damage.Length) continue; c = new Card { Kind = 1, Index = s };
                     }
                     else
                     {
-                        int s = Rng.Int(B.stats.Length); if (B.stats[s].max > 0 && this[B.stats[s].S] >= B.stats[s].max || !B.shops && B.stats[s].S == Stat.CoinGain) continue; int r = RollRarity(ChestOffer ? 2 : Has("r_gold") && slot < 1 ? 1 : 0); float v = B.stats[s].add * B.rarities[r].mul;
+                        int s = Rng.Int(B.stats.Length); if (B.stats[s].max > 0 && this[B.stats[s].S] >= B.stats[s].max) continue; int r = RollRarity(ChestOffer ? 2 : Has("r_gold") && slot < 1 ? 1 : 0); float v = B.stats[s].add * B.rarities[r].mul;
                         c = new Card { Index = s, Rarity = r, Value = v };
                     }
                     if (Cards.Exists(q => q.Kind == c.Kind && q.Index == c.Index)) continue;
                     Cards.Add(c); break;
                 }
-        }
-        // A random card of the sword that works right now. first: only the first ones of the elements. Mixes never come as cards, they wake up by themselves, see Own.
-        int SwordCard(bool first)
-        {
-            var q = B.swordCards; float sum = 0; int pick = -1;
-            for (int i = 0; i < B.nodes.Length; i++)
-            {
-                var n = B.nodes[i]; if (n.branch == Mix || first && n.branch == 0 || !CanTake(n)) continue;
-                float w = n.branch == 0 ? q.blade : (Owned[n.branch] > 0 ? q.same : q.start) * (n.big ? q.big : 1); sum += w; if (Rng.F() * sum < w) pick = i;
-            }
-            return pick;
         }
         int RollRarity(int min)
         {
@@ -582,7 +571,7 @@ namespace Night
         public void Pick(int i)
         {
             if (Phase != Phase.Cards || i < 0 || i >= Cards.Count) return;
-            var c = Cards[i]; if (c.Kind == 1) SkillLv[c.Index]++; else if (c.Kind == 2) TakeReward(B.rewards[c.Index]); else if (c.Kind == 3) { var n = B.nodes[c.Index]; Bought++; Own(n); Emit(Ev.Node, Pos, 0, n.branch); } else { var d = B.stats[c.Index]; Apply(d.S, c.Value); if (d.add2 != 0) Apply(d.S2, d.add2 * B.rarities[c.Rarity].mul); }
+            var c = Cards[i]; if (c.Kind == 1) SkillLv[c.Index]++; else if (c.Kind == 2) TakeReward(B.rewards[c.Index]); else if (c.Kind > 2) TakeArm(c); else { var d = B.stats[c.Index]; Apply(d.S, c.Value); if (d.add2 != 0) Apply(d.S2, d.add2 * B.rarities[c.Rarity].mul); }
             Phase = Phase.Running; NextChoice();
         }
         void Apply(Stat s, float v) { S[(int)s] += v; if (s == Stat.MaxHp) { S[(int)s] = Mathf.Max(20, S[(int)s]); Hp = Mathf.Clamp(Hp + v, 1, S[(int)s]); } if (s == Stat.Stamina) Stamina += v; }
@@ -594,10 +583,10 @@ namespace Night
         public List<Balance.Node> Available() { var l = new List<Balance.Node>(); foreach (var n in B.nodes) if (CanTake(n)) l.Add(n); return l; }
         public string CardText(Card c)
         {
-            if (c.Kind == 1) return B.skills[c.Index].text; if (c.Kind == 2) return B.rewards[c.Index].text; if (c.Kind == 3) { var n = B.nodes[c.Index]; return Rank(n.id) > (n.branch > 0 ? 0 : 1) || n.branch == 0 ? n.up : n.text; }
+            if (c.Kind == 1) return B.skills[c.Index].text; if (c.Kind == 2) return B.rewards[c.Index].text; if (c.Kind > 2) return ArmText(c);
             var s = B.stats[c.Index]; return string.Format(s.text, Number(s.S, c.Value), Number(s.S2, s.add2 * B.rarities[c.Rarity].mul));
         }
         // Points for health, regeneration, armour and stamina, percent for everything else.
-        static string Number(Stat s, float v) => s == Stat.MaxHp || s == Stat.Regen || s == Stat.Leech || s == Stat.Armor || s == Stat.Stamina ? (Mathf.Round(v * 100) / 100).ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("uk-UA")) : Mathf.RoundToInt(v * 100).ToString();
+        public static string Number(Stat s, float v) => s == Stat.MaxHp || s == Stat.Regen || s == Stat.Leech || s == Stat.Armor || s == Stat.Stamina || s == Stat.Extra ? (Mathf.Round(v * 100) / 100).ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("uk-UA")) : Mathf.RoundToInt(v * 100).ToString();
     }
 }

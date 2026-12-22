@@ -25,7 +25,7 @@ namespace Night
         public string Save(string more = "")
         {
             var t = new StringBuilder("night=" + SaveVersion + "\n"); foreach (var f in Kept) t.Append(f.Name).Append('=').Append(Text(f.GetValue(this))).Append('\n'); if (!Grounded) t.Append("Pos=" + Text(ground) + "\n"); // not in the air: where she jumped from
-            t.Append("stage=" + Stage + "\nrng=" + Rng.s + "\ncrowd=" + EN + "\ncards=" + (Phase == Phase.Cards ? string.Join(";", Cards.ConvertAll(c => c.Kind + " " + c.Index + " " + c.Rarity + " " + F(c.Value))) : "") + "\nnodes=");
+            t.Append("stage=" + Stage + "\nrng=" + Rng.s + "\ncrowd=" + EN + "\ncards=" + (Phase == Phase.Cards ? string.Join(";", Cards.ConvertAll(c => c.Kind + " " + c.Index + " " + c.Rarity + " " + F(c.Value) + " " + c.U1 + " " + c.U2 + " " + c.Trick)) : "") + "\nnodes=");
             foreach (var id in Nodes) t.Append(id + " " + Rank(id) + ";"); t.Append("\ngems="); foreach (var g in Gems) t.Append(F(g.Pos.x) + " " + F(g.Pos.y) + " " + g.Kind + " " + g.Xp + ";");
             if (BossIndex >= 0) t.Append("\nboss=" + F(E[BossIndex].Pos.x) + " " + F(E[BossIndex].Pos.y) + " " + F(E[BossIndex].Hp) + " " + F(E[BossIndex].MaxHp)); return t + "\n" + more + "end=1\n";
         }
@@ -33,16 +33,17 @@ namespace Night
         public void Restore(Dictionary<string, string> d)
         {
             if (I(d["stage"]) != Stage) throw new FormatException("another city"); Fields(d);
-            Nodes.Clear(); ranks.Clear(); foreach (var q in Items(d["nodes"])) { bool node = Array.Exists(B.nodes, n => n.id == q[0]); if (!node && !Array.Exists(B.rewards, r => r.id == q[0])) continue; Nodes.Add(q[0]); if (node) ranks[q[0]] = Math.Max(1, I(q[1])); } if (!Has("core")) throw new FormatException("no blade");
+            Nodes.Clear(); ranks.Clear(); foreach (var q in Rows(d["nodes"])) { bool node = Array.Exists(B.nodes, n => n.id == q[0]); if (!node && !Array.Exists(B.rewards, r => r.id == q[0])) continue; Nodes.Add(q[0]); if (node) ranks[q[0]] = Math.Max(1, I(q[1])); } if (!Has("core")) throw new FormatException("no blade");
             for (int i = 0; i < SkillLv.Length; i++) SkillLv[i] = Mathf.Clamp(SkillLv[i], 0, B.skills[i].damage.Length);
-            foreach (var q in Items(d["cards"])) { var c = new Card { Kind = I(q[0]), Index = I(q[1]), Rarity = I(q[2]), Value = F(q[3]) }; if (c.Index < 0 || c.Index >= (c.Kind == 1 ? B.skills.Length : c.Kind == 2 ? B.rewards.Length : c.Kind == 3 ? B.nodes.Length : B.stats.Length) || c.Rarity < 0 || c.Rarity >= B.rarities.Length) throw new FormatException("card"); Cards.Add(c); }
-            foreach (var q in Items(d["gems"])) Gems.Add(new Gem { Pos = new Vector2(F(q[0]), F(q[1])), Kind = I(q[2]), Xp = I(q[3]) });
+            foreach (var q in Rows(d["cards"])) { var c = new Card { Kind = I(q[0]), Index = I(q[1]), Rarity = I(q[2]), Value = F(q[3]) }; if (q.Length > 6) { c.U1 = I(q[4]); c.U2 = I(q[5]); c.Trick = I(q[6]); } if (c.Index < 0 || c.Index >= (c.Kind == 1 ? B.skills.Length : c.Kind == 2 ? B.rewards.Length : c.Kind == 4 ? B.weapons.Length : c.Kind == 5 ? B.buffs.Length : B.stats.Length) || c.Kind == 4 && (c.U1 < 0 || c.U2 < 0 || Mathf.Max(c.U1, c.U2) > B.weapons[c.Index].ups.Length || c.Trick < 0 || c.Trick >= B.nodes.Length) || c.Rarity < 0 || c.Rarity >= B.rarities.Length) throw new FormatException("card"); Cards.Add(c); }
+            foreach (var q in Rows(d["gems"])) Gems.Add(new Gem { Pos = new Vector2(F(q[0]), F(q[1])), Kind = I(q[2]), Xp = I(q[3]) });
+            if (!B.shops && !d.ContainsKey("Arm")) { FromShops(); Cards.Clear(); if (Cards.Count == 0 && d["cards"] != "") LevelPoints++; }
             if (Hp <= 0 || S[(int)Stat.MaxHp] <= 0 || Level < 1 || Time < 0 || !Map.Free(Pos)) throw new FormatException("numbers");
-            if (BossDead) EN = 0; else if (d.TryGetValue("boss", out var boss)) { var q = Items(boss)[0]; ref Enemy e = ref E[0]; e.Mode = 0; e.Pos = new Vector2(F(q[0]), F(q[1])); e.Hp = F(q[2]); e.MaxHp = F(q[3]); BossIndex = 0; } else if (!BossAsleep) throw new FormatException("boss");
+            if (BossDead) EN = 0; else if (d.TryGetValue("boss", out var boss)) { var q = Rows(boss)[0]; ref Enemy e = ref E[0]; e.Mode = 0; e.Pos = new Vector2(F(q[0]), F(q[1])); e.Hp = F(q[2]); e.MaxHp = F(q[3]); BossIndex = 0; } else if (!BossAsleep) throw new FormatException("boss");
             ground = Pos; Flow.Build(Pos); int crowd = Mathf.Min(I(d["crowd"]), MaxE - 20); for (int k = 0; k < 200 && EN < crowd; k++) { spawnAcc = 12; Spawn(0); }
-            Fields(d); Rng.s = uint.Parse(d["rng"], Inv); SafeT = Grace; Events.Clear(); Phase = Cards.Count > 0 ? Phase.Cards : Phase.Running; // the numbers once more: the newcomers have rolled dice
+            var deck = (arms.Clone(), S.Clone(), Arm.Clone()); int owed = LevelPoints; Fields(d); if (!B.shops && !d.ContainsKey("Arm")) { ((float[])deck.Item1).CopyTo(arms, 0); ((float[])deck.Item2).CopyTo(S, 0); ((int[])deck.Item3).CopyTo(Arm, 0); LevelPoints = owed; } Rng.s = uint.Parse(d["rng"], Inv); SafeT = Grace; Events.Clear(); Phase = Cards.Count > 0 ? Phase.Cards : Phase.Running; // the numbers once more: the newcomers have rolled dice
         }
-        static List<string[]> Items(string t) { var l = new List<string[]>(); foreach (var x in t.Split(';', StringSplitOptions.RemoveEmptyEntries)) l.Add(x.Split(' ')); return l; }
+        static List<string[]> Rows(string t) { var l = new List<string[]>(); foreach (var x in t.Split(';', StringSplitOptions.RemoveEmptyEntries)) l.Add(x.Split(' ')); return l; }
         void Fields(Dictionary<string, string> d)
         {
             foreach (var f in Kept)

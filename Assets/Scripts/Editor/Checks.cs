@@ -61,24 +61,32 @@ namespace Night.EditorTools
             string With(string key, string v) => System.Text.RegularExpressions.Regex.Replace(good, "(?m)^" + key + "=.*$", key + "=" + v); Need(Fits(good) && !Fits(With("Hp", "NaN")) && !Fits(With("Hp", "abc")) && !Fits(With("stage", "2")) && !Fits(With("cards", "1 99 0 0")) && !Fits(With("Pos", "9999 9999")) && !Fits(With("nodes", "")), "a save with broken numbers is refused");
             File.WriteAllText(path, "\0\0\0"); Need(SaveFile.Read(path) == null, "a broken file is no save"); SaveFile.Write(path, good); SaveFile.Write(path, good + "x=1\n", true); Need(SaveFile.Read(path)["x"] == "1" && Directory.GetFiles(dir).Length == 1, "the last of two writes stays, nothing is left aside"); SaveFile.Delete(path); Need(SaveFile.Read(path) == null, "no file, no save"); var w = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 100; i++) a.Save(); Debug.Log($"NIGHT one save takes {w.Elapsed.TotalMilliseconds / 100:0.00} ms of the frame, {good.Length} letters"); Directory.Delete(dir, true);
         }
-        // Without shops the sword grows by cards: an element is always within reach, no card is dead, mixes wake up by themselves, a run of build 2 goes on.
+        // The deck: an element is within reach from the first level, no card is dead or doubled, slots hold, bans last, a run of build 2 goes on with the same strength.
         static void Deck(Balance b, CityMap map, Flow flow)
         {
-            int sword = 0, all = 0; bool start = true, dead = false, twins = false; var met = new System.Collections.Generic.HashSet<string>();
-            for (int k = 0; k < 150; k++)
+            var met = new System.Collections.Generic.HashSet<string>(); bool spark = true, dead = false, twins = false, felt = true, slots = true; int cards = 0;
+            for (int k = 0; k < 200; k++)
             {
                 var s = new Sim(b, map, k, flow) { God = true }; var r = new Rng(k + 1);
-                for (int n = 0; n < 90; n++)
+                for (int n = 0; n < 110; n++)
                 {
-                    s.LevelPoints = 1; s.SafeT = 9; s.Tick(.001f, default); if (n == 3) s.Reroll(); Need2(s.Phase == Phase.Cards && s.Cards.Count == 3, "three cards on level " + n);
-                    if (s.Element == 0) start &= s.Cards.Exists(c => c.Kind == 3 && b.nodes[c.Index].branch > 0); twins |= s.Cards.Select(c => c.Kind * 1000 + c.Index).Distinct().Count() < 3;
-                    foreach (var c in s.Cards) { all++; if (c.Kind == 0) dead |= b.stats[c.Index].S == Stat.CoinGain; if (c.Kind != 3) continue; sword++; var d = b.nodes[c.Index]; met.Add(d.id); dead |= !s.CanTake(d) || d.branch == Sim.Mix || s.CardText(c) == ""; }
-                    s.Pick(r.Int(3));
+                    s.LevelPoints = 1; s.SafeT = 9; s.Tick(.001f, default); if (n == 3) s.Reroll(); Need2(s.Phase == Phase.Cards && s.Cards.Count > 0 && (n > 60 || s.Cards.Count == 3), $"cards on level {n}: {s.Cards.Count}");
+                    if (n == 0) spark &= s.Cards.Exists(c => c.Kind == 4 && c.Index > 0 && c.Index <= Sim.Wind); twins |= s.Cards.Select(c => c.Kind * 1000 + c.Index).Distinct().Count() < s.Cards.Count;
+                    foreach (var c in s.Cards)
+                    {
+                        cards++; bool arm = c.Kind == 4; met.Add(arm ? b.weapons[c.Index].id : b.buffs[c.Index].id); if (c.Trick > 0) { met.Add(b.nodes[c.Trick].id); dead |= !s.CanTake(b.nodes[c.Trick]) || b.nodes[c.Trick].branch != c.Index; }
+                        bool owned = (arm ? s.Arm : s.BuffLv)[c.Index] > 0; dead |= c.Kind < 4 || s.CardText(c) == ""; slots &= owned || (arm ? s.FreeWeapons : s.FreeBuffs) > 0; felt &= !arm || !owned || s.UpgradeOf(c, c.U1) > 0 && c.U1 != c.U2; felt &= arm || c.Value > 0;
+                    }
+                    s.Pick(r.Int(s.Cards.Count));
                 }
+                slots &= s.FreeWeapons >= 0 && s.FreeBuffs >= 0;
             }
-            Need(start, "until she has an element, one card is always an element"); Need(!dead && !twins, "no card is dead or doubled"); Need(met.Count > 40, $"nearly every sword card comes up, {met.Count} kinds, {100 * sword / all}% of all cards");
+            Need(spark, "the first level always offers an element"); Need(!dead && !twins, "no card is dead or doubled"); Need(slots, "slots are never overfilled, full ones bring only what she has"); Need(felt, "every card raises something"); Need(met.Count > b.weapons.Length + b.buffs.Length + 35, $"nearly everything comes up, {met.Count} kinds in {cards} cards");
+            var q = new Sim(b, map, 4, flow) { LevelPoints = 1, SafeT = 9 }; q.Tick(.001f, default); var gone = q.Cards.Find(c => c.Index > 0); int bans = q.Bans; Need(q.Ban(q.Cards.IndexOf(gone)) && q.Bans == bans - 1 && q.Cards.Count == 3, "a banned card is replaced"); bool back = false; for (int n = 0; n < 400; n++) { q.LevelPoints = 1; while (q.Phase == Phase.Cards) { back |= q.Cards.Exists(c => c.Kind == gone.Kind && c.Index == gone.Index); q.Phase = Phase.Running; } q.SafeT = 9; q.Tick(.001f, default); } Need(!back, "and never comes back"); int coins = q.Coins, skips = q.Skips; Need(q.Skip() && q.Skips == skips - 1 && q.Coins > coins, "a skipped level pays a few coins");
             var m = new Sim(b, map, 1, flow); foreach (var id in new[] { "l1", "l3", "f1" }) m.Give(id); bool before = m.Has("x1"); m.Give("f3"); Need(!before && m.Has("x1"), "lightning and fire wake their mix");
-            b.shops = true; var old = new Sim(b, map, 2, flow); foreach (var id in new[] { "f1", "f2" }) old.Give(id); old.Pay(300); string save = old.Save(); b.shops = false; var now = new Sim(b, map, 3, flow); now.Restore(SaveFile.Parse(save)); Need(now.Has("f2") && now.Coins == old.Coins, "a run saved with shops goes on without them");
+            foreach (var w in b.weapons) { var s = new Sim(b, map, 5, flow); int i = Array.IndexOf(b.weapons, w); s.GiveArm(w.id, 9); Need2(s.Arm[i] == (i == 0 ? 10 : 9) && w.ups.All(u => s.W(i, u.W) >= new Sim(b, map, 5, flow).W(i, u.W)), "levels of " + w.id); } Need(true, "every weapon grows");
+            b.shops = true; var old = new Sim(b, map, 2, flow); foreach (var id in new[] { "f1", "f2", "core", "core" }) old.Give(id); old.GiveCard("drone"); old.GiveCard("drone"); old.Pay(300); float cut = old[Stat.SwordDmg]; string save = System.Text.RegularExpressions.Regex.Replace(old.Save(), "(?m)^(Arm|BuffLv|arms|banArm|banBuff|DamageBy)=.*\n", ""); b.shops = false;
+            var now = new Sim(b, map, 3, flow); now.Restore(SaveFile.Parse(save)); Need(now.Has("f2") && now.Coins == old.Coins && Mathf.Abs(now.W(0, WS.Dmg) - b.sword.damage * cut) < .1f && now.Arm[Sim.Flame] == 2 && now.Arm[Sim.First + 2] == 2 && now.W(Sim.First + 2, WS.Dmg) == b.skills[2].damage[1] && now.Rerolls == old.Rerolls && now.Skips == b.deck.skips, "a run of build 2 goes on with the same strength");
         }
         static Sim Empty(Sim s) { s.EN = 0; return s; } // a street without the sleeping boss: the first added enemy is number 0
         // The jump: over a slam and a bench, never through a house, never out of the city.

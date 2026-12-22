@@ -166,3 +166,13 @@ Note: the Difficulty page is long (120 KB); only the first 100 KB and a second s
 - https://riskofrain2.wiki.gg/wiki/Difficulty
 - https://riskofrain2.wiki.gg/wiki/Teleporter
 - https://riskofrain2.wiki.gg/wiki/Stone_Golem
+
+## 8. Megabonk 2 (found by the coordinator, 23.12.2026)
+Main source: gurugamer.com/pc-console/megabonk-complete-weapon-and-tome-upgrades-guide-25658, version 1.0.7. A community guide, not official; not checked again here.
+- Two kinds of level cards: weapons (own stats) and tomes (one global stat for all weapons). Slots of both are limited, more are unlocked permanently. A tome gives its first common upgrade when picked.
+- A weapon upgrade raises 1-2 random stats of it (common 1 or 2, higher rarity always 2). Rarity multiplies the common value: 1 / 1.2 / 1.4 / 1.6 / 2. Additive inside a stat; the damage tome multiplies.
+- Common values. Sword: damage 11, +2; knockback 2, +0.5; projectiles +1; size +20%. Katana: crit +8%, crit damage +20%, damage 11, +2.2. Fire staff: 10, +2.5, projectiles +1, size +16%. Lightning staff: 7, +2, bounces +1, projectiles +1, size +20%. Tornado: 8, +2, knockback 3, +0.6, size +14%. Black hole: 4, +1.3, duration 2 s, +0.12 s, size +13%.
+- Tomes, common: HP +25, regen +40/min, shield +25, armour +12%, evasion +10%, lifesteal +10%, thorns +15, damage +0.08x, crit +7%, attack speed +7.5%, projectiles +1, size +10%, duration +15%, knockback +20%, speed +15%, luck +7%, pickup +75%, XP +7-9%, gold +12%, difficulty +3.5%.
+- Start: HP 100, crit 1%, crit damage 2x. XP gain capped at 10x. Rarity weights 70/15/6/1.5 (community).
+- Refresh, skip, banish. Unique effects come from items in chests, with rarity, and stack. Gold inside a run, silver for ever. Difficulty raises enemies and rewards together.
+- Not found: slots at the start, top levels, chest prices, XP per level, enemy growth. Ours are our own.

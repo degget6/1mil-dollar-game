@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Night
+{
+    // The deck of level cards when there are no shops: weapons with their own numbers and buffs that work for all of them, both in a few slots.
+    // When the slots are full only cards for what she already has come up, and that is what makes a build.
+    public partial class Sim
+    {
+        public const int First = Wind + 1, MaxArms = 32; // First: the first helper in Balance.weapons
+        public readonly int[] Arm = new int[MaxArms], BuffLv = new int[MaxArms]; readonly float[] arms = new float[MaxArms * (int)WS.N]; readonly int[] banArm = new int[MaxArms], banBuff = new int[MaxArms]; public readonly float[] DamageBy = new float[MaxArms];
+        public int WeaponSlots, BuffSlots, Skips, Bans;
+        void StartDeck() { var d = B.deck; WeaponSlots = d.weaponSlots; BuffSlots = d.buffSlots; Skips = d.skips; Bans = d.bans; Arm[0] = 1; }
+
+        // One number of one weapon now: what it began with and all its upgrades.
+        public float W(int w, WS s)
+        {
+            if (B.shops) return s == WS.Dmg ? B.sword.damage : s == WS.Crit || s == WS.CritDmg ? 0 : 1;
+            float add = arms[w * (int)WS.N + (int)s]; return s == WS.Dmg ? (w == 0 ? B.sword.damage : B.weapons[w].dmg) + add : s == WS.Count ? B.weapons[w].count + add : s == WS.Crit || s == WS.CritDmg ? add : 1 + add;
+        }
+        // The same for the helpers, by their place in Balance.skills; with shops they grow by a table.
+        float Hits(int s) => (B.shops ? B.skills[s].damage[Mathf.Max(0, SkillLv[s] - 1)] : W(First + s, WS.Dmg)) * this[Stat.SkillDmg];
+        float Every(int s) => B.shops ? B.skills[s].cooldown[SkillLv[s] - 1] : B.skills[s].cooldown[0] / (W(First + s, WS.Rate) * this[Stat.AtkSpeed] * Zeal);
+        float Reach(int s) => (B.shops ? B.skills[s].radius[Mathf.Max(0, SkillLv[s] - 1)] : B.skills[s].radius[0] * W(First + s, WS.Size)) * this[Stat.Area];
+        int Many(int s) => B.shops ? B.skills[s].count[SkillLv[s] - 1] : (int)W(First + s, WS.Count) + (int)this[Stat.Extra];
+        // And for the elements.
+        float Power(int e) => (B.shops ? B.sword.damage * this[Stat.SwordDmg] : W(e, WS.Dmg)) * this[Stat.SkillDmg];
+        float Wide(int e) => this[Stat.Area] * W(e, WS.Size);
+        int More(int e) => B.shops ? 0 : (int)(W(e, WS.Count) + this[Stat.Extra]); // bolts, sickles and the like on top of what a trick gives
+
+        int Free(int[] lv, int from, int slots) { for (int i = from; i < lv.Length; i++) if (lv[i] > 0) slots--; return slots; }
+        public int FreeWeapons => Free(Arm, 1, WeaponSlots); public int FreeBuffs => Free(BuffLv, 0, BuffSlots);
+        bool CanBuff(int i)
+        {
+            var b = B.buffs[i]; if (banBuff[i] > 0 || b.max > 0 && BuffLv[i] >= b.max || BuffLv[i] == 0 && FreeBuffs <= 0) return false; if (b.S != Stat.Extra && b.S != Stat.Time) return true;
+            for (int w = 1; w < B.weapons.Length; w++) if (Arm[w] > 0) foreach (var u in B.weapons[w].ups) if (u.W == (b.S == Stat.Extra ? WS.Count : WS.Time)) return true; return false; // one more of nothing is a dead card
+        }
+        bool CanArm(int w) => banArm[w] == 0 && Arm[w] < B.deck.maxLevel && (Arm[w] > 0 || FreeWeapons > 0);
+
+        void DealArms() { Cards.Clear(); while (Cards.Count < 3 && DealOne(Element == 0 && FreeWeapons > 0 && Cards.Count == 0)) { } }
+        bool DealOne(bool spark) // spark: this one is a new element, so the sword gets its colour early
+        {
+            bool weapon = spark || Rng.F() < 0.5f; for (int side = 0; side < 2; side++, weapon = !weapon)
+            {
+                float sum = 0; int pick = -1; int n = weapon ? B.weapons.Length : B.buffs.Length; var d = B.deck;
+                for (int i = 0; i < n; i++)
+                {
+                    if (weapon ? !CanArm(i) : !CanBuff(i)) continue; if (spark && (i == 0 || i > Wind)) continue; if (Cards.Exists(c => c.Kind == (weapon ? 4 : 5) && c.Index == i)) continue;
+                    float w = (weapon ? Arm[i] : BuffLv[i]) > 0 ? d.same : d.fresh * (weapon && i > 0 && i <= Wind ? d.spark : 1); sum += w; if (Rng.F() * sum < w) pick = i;
+                }
+                if (pick < 0) { spark = false; continue; } var card = new Card { Kind = weapon ? 4 : 5, Index = pick, Rarity = RollRarity(0) };
+                if (!weapon) card.Value = B.buffs[pick].add * (B.buffs[pick].S == Stat.Extra ? 1 : B.rarities[card.Rarity].mul); else if (Arm[pick] > 0) Upgrades(ref card); else card.Rarity = 0;
+                Cards.Add(card); return true;
+            }
+            return false;
+        }
+        // Which of its numbers grow: one or two of a common card, always two of a better one. Every few levels an element learns a trick as well, then only one.
+        void Upgrades(ref Card c)
+        {
+            var ups = B.weapons[c.Index].ups; int a = Rng.Int(ups.Length), b = -1; if (c.Index > 0 && c.Index <= Wind && (Arm[c.Index] + 1) % B.deck.trick == 0) c.Trick = Trick(c.Index);
+            if (c.Trick == 0 && ups.Length > 1 && (c.Rarity > 0 || Rng.F() < B.deck.two)) { b = Rng.Int(ups.Length - 1); if (b >= a) b++; }
+            c.U1 = a + 1; c.U2 = b + 1;
+        }
+        int Trick(int e) { int n = 0, pick = 0; for (int i = 1; i < B.nodes.Length; i++) if (B.nodes[i].branch == e && Rank(B.nodes[i].id) == 0 && CanTake(B.nodes[i])) { n++; if (Rng.Int(n) == 0) pick = i; } return pick; }
+        public float UpgradeOf(in Card c, int u) { var up = B.weapons[c.Index].ups[u - 1]; return up.W == WS.Count ? up.add : up.add * B.rarities[c.Rarity].mul; }
+
+        void TakeArm(Card c)
+        {
+            if (c.Kind == 5) { BuffLv[c.Index]++; Apply(B.buffs[c.Index].S, c.Value); return; }
+            int w = c.Index; Arm[w]++; Bought++; if (w >= First) SkillLv[w - First] = Mathf.Min(B.skills[w - First].damage.Length, Arm[w]);
+            if (c.U1 > 0) arms[w * (int)WS.N + (int)B.weapons[w].ups[c.U1 - 1].W] += UpgradeOf(c, c.U1); if (c.U2 > 0) arms[w * (int)WS.N + (int)B.weapons[w].ups[c.U2 - 1].W] += UpgradeOf(c, c.U2);
+            if (w > 0 && w <= Wind && Arm[w] == 1) Own(Array.Find(B.nodes, n => n.id == "?lfmw"[w] + "1")); if (c.Trick > 0) Own(B.nodes[c.Trick]); if (w <= Wind) Emit(Ev.Node, Pos, 0, w);
+        }
+        string ArmText(Card c) => c.Kind == 5 ? string.Format(B.buffs[c.Index].text, Number(B.buffs[c.Index].S, c.Value)) : c.Trick > 0 ? B.nodes[c.Trick].text : B.weapons[c.Index].text;
+
+        // Nothing here is worth it: a few coins instead. Or never show this one again in this run.
+        public bool Skip() { if (Phase != Phase.Cards || Skips <= 0 || B.shops) return false; Skips--; Pay(10); Phase = Phase.Running; NextChoice(); return true; }
+        public bool Ban(int i)
+        {
+            if (Phase != Phase.Cards || Bans <= 0 || i < 0 || i >= Cards.Count || Cards[i].Kind < 4 || Cards[i].Kind == 4 && Cards[i].Index == 0) return false;
+            Bans--; var c = Cards[i]; (c.Kind == 4 ? banArm : banBuff)[c.Index] = 1; Cards.RemoveAt(i); if (DealOne(false)) { var n = Cards[Cards.Count - 1]; Cards.RemoveAt(Cards.Count - 1); Cards.Insert(i, n); } if (Cards.Count == 0) { Phase = Phase.Running; NextChoice(); } return true;
+        }
+        // For tests and the bench: by the id of a weapon, a buff or a trick.
+        public bool GiveArm(string id, int levels = 1)
+        {
+            int w = Array.FindIndex(B.weapons, x => x.id == id), b = Array.FindIndex(B.buffs, x => x.id == id); if (w < 0 && b < 0) return false;
+            for (int k = 0; k < levels; k++) { var c = new Card { Kind = w >= 0 ? 4 : 5, Index = Mathf.Max(w, b) }; if (b >= 0) c.Value = B.buffs[b].add; else if (Arm[w] > 0) Upgrades(ref c); TakeArm(c); } return true;
+        }
+        // A run of build 2, bought in shops, goes on with the same strength: what it had is written down as upgrades.
+        void FromShops()
+        {
+            StartDeck(); int n = (int)WS.N; arms[(int)WS.Dmg] = B.sword.damage * (this[Stat.SwordDmg] - 1); Arm[0] = Mathf.Max(1, Rank("core"));
+            for (int e = Lightning; e <= Wind; e++) { int all = 0; foreach (var q in B.nodes) if (q.branch == e) all += Rank(q.id); Arm[e] = all; if (all > 0) arms[e * n] = arms[0]; }
+            for (int s = 0; s < SkillLv.Length; s++) if ((Arm[First + s] = SkillLv[s]) > 0) { var k = B.skills[s]; int l = SkillLv[s] - 1; int at = (First + s) * n; arms[at] = k.damage[l] - k.damage[0]; arms[at + (int)WS.Count] = k.count[l] - k.count[0]; arms[at + (int)WS.Size] = k.radius[l] / k.radius[0] - 1; arms[at + (int)WS.Rate] = k.cooldown[0] / k.cooldown[l] - 1; }
+            for (int i = 0; i < B.rewards.Length; i++) if (Has(B.rewards[i].id)) Items[i] = 1;
+            S[(int)Stat.SwordDmg] = 1; S[(int)Stat.Damage] += B.run.dmgPerLevel * (Level - 1);
+        }
+    }
+}

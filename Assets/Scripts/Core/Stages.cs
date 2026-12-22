@@ -26,7 +26,7 @@ namespace Night
             float heat = Lv != null ? Heat : stage * B.levels[0].climb; Lv = B.levels[stage]; heat0 = heat * Lv.relief; Map = m; Flow = flow ?? new Flow(m); Stage = stage; // relief: the share of the strength she fled that waits in the next city
             Foes = Lv.enemies != null && Lv.enemies.Length == 5 ? Lv.enemies : B.enemies; Chief = Lv.boss != null && Lv.boss.slamRadius > 0 ? Lv.boss : B.boss;
             hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh]; Array.Fill(head, -1);
-            Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Fires.Clear(); fallen.Clear();
+            Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Fires.Clear(); fallen.Clear(); Lamps.Clear(); Puddles.Clear(); Birds.Clear(); Chests.Clear(); chestT = 8;
             BossIndex = -1; BossHp = 0; BossDead = DoorOpen = doorArmed = false; hordeAt = Lv.horde; champAt = Lv.champion; champN = 0; HordeT = spawnAcc = flowT = 0; flowAt = new Vector2(1e6f, 0);
             QuestStage = 0; QuestT = B.run.questFirst; ShopIndex = -1; shopArmed = true; ShadowT = -1; SlowT = EclipseOn = DashT = 0; hitT = -1; Pos = ground = m.Spawn; Vel = default; Air = AirV = LandT = jumpT = 0; hover = EyeOn = false; hurlT = -1;
             DoorPos = m.DoorPos; if (LastStage) foreach (var p in m.Places) if ((p - Pos).sqrMagnitude > (DoorPos - Pos).sqrMagnitude) DoorPos = p;
@@ -62,21 +62,22 @@ namespace Night
         public float TurboT = 8, TurboOn, ThermosT, MailT;
         void TakeReward(Balance.Reward r)
         {
+            if (!B.shops) { TakeItem(Array.IndexOf(B.rewards, r)); return; }
             Nodes.Add(r.id); if (r.coins > 0) Pay(r.coins);
             if (!string.IsNullOrEmpty(r.stat)) Apply((Stat)Enum.Parse(typeof(Stat), r.stat), r.add); if (!string.IsNullOrEmpty(r.stat2)) Apply((Stat)Enum.Parse(typeof(Stat), r.stat2), r.add2);
         }
         // For tests and the balance bench.
-        public void GiveReward(string id) => TakeReward(Array.Find(B.rewards, r => r.id == id));
-        public void GiveCard(string id) { int k = Array.FindIndex(B.skills, x => x.id == id); if (k >= 0) { SkillLv[k] = Mathf.Min(B.skills[k].damage.Length, SkillLv[k] + 1); return; } var d = Array.Find(B.stats, x => x.id == id); Apply(d.S, d.add); if (d.add2 != 0) Apply(d.S2, d.add2); }
+        public void GiveReward(string id) { int i = Array.FindIndex(B.rewards, r => r.id == id); if (i >= 0) TakeReward(B.rewards[i]); }
+        public void GiveCard(string id) { if (!B.shops && GiveArm(id)) return; int k = Array.FindIndex(B.skills, x => x.id == id); if (k >= 0) { SkillLv[k] = Mathf.Min(B.skills[k].damage.Length, SkillLv[k] + 1); return; } var d = Array.Find(B.stats, x => x.id == id); Apply(d.S, d.add); if (d.add2 != 0) Apply(d.S2, d.add2); }
         void Rewards(float dt)
         {
             TurboOn -= dt; ThermosT -= dt;
-            if (Has("r_turbo") && (TurboT -= dt) <= 0) { if (Find(Pos, 6) == 0) TurboT = 0.3f; else { TurboT = 18; TurboOn = 6; Emit(Ev.Turbo, Pos); } }
-            if (Has("r_thermos") && ThermosT <= 0 && Hp > 0 && Hp < this[Stat.MaxHp] * 0.35f) { ThermosT = 60; Heal(this[Stat.MaxHp] * 0.5f); Emit(Ev.Thermos, Pos); }
+            if (Has("r_turbo") && (TurboT -= dt) <= 0) { if (Find(Pos, 6) == 0) TurboT = 0.3f; else { TurboT = 18; TurboOn = B.shops ? 6 : 3 + 3 * N("r_turbo"); Emit(Ev.Turbo, Pos); } }
+            if (Has("r_thermos") && ThermosT <= 0 && Hp > 0 && Hp < this[Stat.MaxHp] * 0.35f) { ThermosT = B.shops ? 60 : 60f / N("r_thermos"); Heal(this[Stat.MaxHp] * 0.5f); Emit(Ev.Thermos, Pos); }
             if (Has("r_airmail") && (MailT -= dt) <= 0)
             {   // looks at a few random zombies and drops the parcel on the thickest crowd
                 int best = -1, most = 0; for (int k = 0; k < 6 && EN > 0; k++) { int i = Rng.Int(EN); if ((E[i].Pos - Pos).sqrMagnitude > 170) continue; int m = Find(E[i].Pos, 3); if (m > most) { most = m; best = i; } }
-                if (best < 0) MailT = 0.3f; else { MailT = 2.6f; Parcels.Add(new Parcel { Pos = E[best].Pos, T = 0.7f, Dmg = ElementDmg * 4 }); Emit(Ev.Airmail, E[best].Pos); }
+                if (best < 0) MailT = 0.3f; else { MailT = B.shops ? 2.6f : 2.6f / N("r_airmail"); Parcels.Add(new Parcel { Pos = E[best].Pos, T = 0.7f, Dmg = B.sword.damage * (B.shops ? this[Stat.SwordDmg] : Level * 0.12f + 1) * this[Stat.SkillDmg] * 4 }); Emit(Ev.Airmail, E[best].Pos); }
             }
         }
     }
