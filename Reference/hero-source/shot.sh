@@ -1,0 +1,1 @@
+google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --allow-file-access-from-files --window-size=$3 --screenshot=/home/user/art/$2 file:///home/user/art/$1 2>&1 | grep -iE 'error|written' | tail -3
