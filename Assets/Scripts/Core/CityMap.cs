@@ -33,8 +33,8 @@ namespace Night
             return n * 0.25f * KerbHeight;
         }
 
-        // Push a circle out of blocked cells. Returns true if it touched something.
-        public bool Resolve(ref Vector2 p, float r)
+        // Push a circle out of blocked cells (or only tall ones, for a hero in the air). Returns true if it touched something.
+        public bool Resolve(ref Vector2 p, float r, byte flag = Blocked)
         {
             bool hit = false;
             for (int pass = 0; pass < 2; pass++)
@@ -45,7 +45,7 @@ namespace Night
                 for (int j = j0; j <= j1; j++)
                     for (int i = i0; i <= i1; i++)
                     {
-                        if (i >= 0 && j >= 0 && i < W && j < H && (Flags[j * W + i] & Blocked) == 0) continue;
+                        if (i >= 0 && j >= 0 && i < W && j < H && (Flags[j * W + i] & flag) == 0) continue;
                         float x0 = Origin.x + i * Cell, z0 = Origin.y + j * Cell;
                         float cx = Mathf.Clamp(p.x, x0, x0 + Cell), cz = Mathf.Clamp(p.y, z0, z0 + Cell);
                         float dx = p.x - cx, dz = p.y - cz, d2 = dx * dx + dz * dz;
@@ -68,14 +68,17 @@ namespace Night
             return hit;
         }
 
-        public bool Free(Vector2 p) => (At(p.x, p.y) & Blocked) == 0;
+        public bool Free(Vector2 p, byte flag = Blocked) => (At(p.x, p.y) & flag) == 0;
         // Walk by d in steps shorter than a wall is thick, so no speed can carry a body through. Returns true if it touched something.
-        public bool Move(ref Vector2 p, Vector2 d, float r)
+        public bool Move(ref Vector2 p, Vector2 d, float r, byte flag = Blocked)
         {
             int n = Mathf.Clamp(Mathf.CeilToInt(d.magnitude / 0.25f), 1, 40); bool hit = false; d /= n;
-            for (int k = 0; k < n; k++) { Vector2 old = p; p += d; hit |= Resolve(ref p, r); if (!Free(p) && Free(old)) { p = old; return true; } }
+            for (int k = 0; k < n; k++) { Vector2 old = p; p += d; hit |= Resolve(ref p, r, flag); if (!Free(p, flag) && Free(old, flag)) { p = old; return true; } }
             return hit;
         }
+
+        // Can a body of this size fly straight from a to b?
+        public bool Line(Vector2 a, Vector2 b, float r, byte flag) { Move(ref a, b - a, r, flag); return (a - b).sqrMagnitude < 0.02f; }
 
         // Distance along dir until a cell with the flag, up to max.
         public float Ray(Vector2 from, Vector2 dir, float max, byte flag)

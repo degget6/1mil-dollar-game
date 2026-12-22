@@ -1,4 +1,4 @@
-# Extra sounds built on synth.py. Run (group = sfx | old | cyber | check):
+# Extra sounds built on synth.py. Run (group = sfx | wind | old | cyber | check):
 #   Blender -b -P newsfx.py -- <group>
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
@@ -9,7 +9,9 @@ from measure import measure
 synth.OUT = os.path.join(here, "out")
 LUFS.update(coin=-19.5, buy=-15.5, shop_in=-15.0, shop_out=-17.0, fire=-19.0, fire_burst=-14.0, pull=-16.0, shadow=-18.0,
     time_slow=-15.5, shield_on=-15.5, shield_off=-15.5, phoenix=-14.0, sky=-12.7, eclipse=-13.5, siren=-16.0, disco=-19.0,
-    airmail=-17.0, turbo=-15.0, thermos=-17.0, door_open=-14.5, travel=-16.0, robot_death=-19.0, robot_talk=-19.5)
+    airmail=-17.0, turbo=-15.0, thermos=-17.0, door_open=-14.5, travel=-16.0, robot_death=-19.0, robot_talk=-19.5,
+    jump=-18.5, jump_double=-17.5, land=-18.5, land_heavy=-14.0, gust=-18.0, tornado=-16.5, hurricane=-13.7, guard_hit=-17.5, guard_break=-15.0, charge_warn=-15.5)
+SOFT.update(gust=(5000, .35), guard_hit=(6000, .35), land=(4500, .3), jump=(5500, .3), tornado=(4500, .3))  # heard hundreds of times in a run
 
 def end(x, d, f=.08):  # cut to d seconds with a soft tail
     x = x[:N(d)].copy(); k = min(len(x), N(f)); x[-k:] *= np.linspace(1, 0, k) ** 2; return x
@@ -162,6 +164,47 @@ def make():
             parts.append((y, s, 1)); s += d + .018
         sfx(f"robot_talk_{i}", mix(*parts))
 
+# ---------- jump, wind, shields ----------
+def make_wind():
+    # jump: the sole pushes off, then the coat pulls air upwards
+    for i, (a, b, d, heel) in enumerate([(380, 1700, .20, 190), (450, 2000, .18, 165), (330, 1500, .22, 210)], 1):
+        y = mix((norm(whoosh(d, a, b, b * .8, 1.2, .55, 1.5)), .02, .75), (thump(heel, heel * .55, .07, .018), 0, .7), (norm(nburst(.05, 700, 3200, .012, .003)), 0, .45),
+                (osc(sweep(170, 300, .12)) * bump(.12, .4), .01, .22))
+        sfx(f"jump_{i}", y)
+    y = mix((norm(whoosh(.32, 500, 3000, 1400, 1.5, .4, 1.4)), 0, .8), (osc(sweep(330, 700, .2)) * bump(.2, .35), 0, .3), (bell(88, .35, .12), .03, .14), (thump(150, 80, .1, .03), 0, .45))
+    sfx("jump_double", end(verb(y, .4, .18, 7000), .6, .15))
+    for i, (h, lo, hi, gap) in enumerate([(135, 350, 2200, .028), (120, 300, 1900, .04), (150, 420, 2500, .02)], 1):   # both feet, then grit
+        y = mix((thump(h, h * .5, .12, .035), 0, 1), (norm(nburst(.07, lo, hi, .014, .002)), 0, 1.1), (thump(h * .9, h * .45, .1, .03), gap, .6), (norm(filt(noise(.12), 900, 3500) * bump(.12, .25, 2)), .03, .4))
+        sfx(f"land_{i}", y)
+    d = .9
+    y = mix((thump(120, 34, .7, .17), 0, 1), (norm(nburst(.4, 60, 700, .1)), 0, .8), (norm(nburst(.12, 500, 5000, .025)), 0, .5), (norm(whoosh(.6, 900, 2200, 300, 1, .2, 1.4)), .02, .6))
+    sfx("land_heavy", end(verb(sat(y, 1.8), .5, .18, 4500), d, .25))
+    # gust: soft front, wide body, a faint whistle that slides away
+    for i, (a, b, c, w) in enumerate([(260, 1500, 420, 79), (300, 1750, 380, 76), (230, 1350, 460, 81)], 1):
+        d = .5; t = T(d)
+        whistle = svf(noise(d), hz(w) * (1.05 - .25 * t / d) * 2, 22) * bump(d, .35, 2)
+        y = mix((norm(whoosh(d, a, b, c, .9, .3, 1.5)), 0, 1), (norm(filt(noise(d), 70, 420) * bump(d, .28, 2)), 0, .75), (norm(whistle), 0, .16), (thump(110, 60, .15, .05), .05, .3))
+        sfx(f"gust_{i}", end(verb(y, .4, .15, 4500), .7, .2))
+    d = 2.2; t = T(d); turn = 1 + .45 * np.sin(TAU * np.cumsum(3.2 + 1.2 * np.sin(np.pi * t / d)) / SR)   # tornado: air that goes round and round
+    env = np.clip(t / .25, 0, 1) * np.clip((d - t) / .9, 0, 1)
+    y = mix((norm(svf(noise(d), 520 * turn, 1.3) * turn), 0, 1), (norm(filt(noise(d), 45, 260)), 0, .7), (norm(svf(noise(d), 1250 * turn, 9) * turn), 0, .2))
+    sfx("tornado", end(verb(y * np.pad(env, (0, len(y) - len(env)))[:len(y)], .6, .2, 4000), d, .3))
+    d = 2.5; t = T(d); spin = 1 + .35 * np.sin(TAU * np.cumsum(2 + 4 * np.clip(t / 1.2, 0, 1)) / SR); up = np.clip(t / 1.1, 0, 1) ** 1.4 * np.clip((1.32 - t) / .1, 0, 1)   # rises for 1.2 s, then everyone falls
+    y = mix((norm(svf(noise(d), (350 + 1300 * np.clip(t / 1.2, 0, 1)) * spin, 1.0) * spin * up), 0, 1), (norm(filt(noise(d), 35, 220) * up), 0, .9), (norm(svf(noise(d), (900 + 900 * np.clip(t / 1.2, 0, 1)) * spin, 14) * up), 0, .22),
+            (thump(110, 30, 1.1, .28), 1.2, 1.3), (norm(nburst(.7, 60, 1800, .16)), 1.2, .9), *[(thump(140 - 12 * k, 60, .15, .04), 1.24 + .055 * k, .45) for k in range(5)])
+    sfx("hurricane", end(verb(sat(y, 1.6), .8, .2, 4500), d, .4))
+    # shield: a dull metal clank, never a bell
+    for i, (f, g) in enumerate([(760, .9), (660, 1.0), (870, .8)], 1):
+        y = mix((ping(f, .3, .05, (1, 1.58, 2.41, 3.37), (1, .7, .5, .25)), 0, .7), (thump(190, 95, .12, .03), 0, .4), (norm(nburst(.05, 1200, 6000, .007)), 0, .6 * g))
+        sfx(f"guard_hit_{i}", end(verb(y, .2, .1, 5000), .35, .1))
+    y = mix((norm(nburst(.25, 700, 7000, .04)), 0, .8), (thump(150, 50, .35, .09), 0, .9), (ping(330, .6, .13, (1, 1.51, 2.33, 3.6), (1, .7, .5, .3)), 0, .6),
+            *[(ping(f, .3, .06, (1, 1.62, 2.7), (1, .5, .25)), s, g) for f, s, g in ((520, .16, .4), (450, .29, .32), (610, .39, .22), (490, .46, .14))])   # it bounces on the street
+    sfx("guard_break", end(verb(sat(y, 1.4), .4, .15, 5500), .95, .25))
+    d = .7; t = T(d)   # charger: a bull's snort and a hoof
+    snort = voice(d, [120, 185, 150, 95], vow("uh", "a", .9), .7, .05, .6, 1.2) * bump(d, .4, 1.3)
+    y = mix((norm(snort), 0, 1), (norm(whoosh(.3, 500, 1700, 700, 1.2, .6)), 0, .4), (thump(130, 55, .12, .04), .42, .7), (norm(filt(noise(.18), 600, 2800) * bump(.18, .3)), .44, .35))
+    sfx("charge_warn", end(verb(sat(y, 1.6), .35, .14, 4000), .85, .2))
+
 # ---------- music ----------
 def reed(m, d):  # accordion: detuned reeds with bellows tremolo
     t = T(d)
@@ -264,7 +307,8 @@ def check():
         pull="wave_1", shadow="dash_1", time_slow="rare_card", shield_on="heal", shield_off="rare_card", phoenix="level_up",
         sky="explosion_1", eclipse="boss_slam", siren="boss_warn", disco="zap", airmail="wave_1", turbo="scooter",
         thermos="heal", door_open="quest_done", travel="wave_1", robot_death="zombie_death_1", robot_talk="zombie_groan_1",
-        music_old="music_run", music_cyber="music_run")
+        music_old="music_run", jump="dash_1", jump_double="dash_1", land="step_1", land_heavy="boss_slam", gust="dash_1", tornado="wave_1", hurricane="sky",
+        guard_hit="hit_1", guard_break="shield_off", charge_warn="boss_warn", music_cyber="music_run")
     r_ref = os.path.join(os.path.expanduser("~/Desktop/1mil dollar game/Assets/Resources/Audio"))
     bad = []
     print(f"{'name':15}{'sec':>7}{'peak':>6}{'tp':>6}{'lufs':>7}{'rms':>7}{'dc':>8}{'first':>6}{'last':>6}{'seam':>6}  sibling lufs/peak/rms")
@@ -281,5 +325,5 @@ def check():
     print(len(names), "files, failing", bad or "none")
 
 import re
-{"sfx": make, "old": make_old, "cyber": make_cyber, "check": check}[sys.argv[-1]]()
+{"sfx": make, "wind": make_wind, "old": make_old, "cyber": make_cyber, "check": check}[sys.argv[-1]]()
 print("done", sys.argv[-1])

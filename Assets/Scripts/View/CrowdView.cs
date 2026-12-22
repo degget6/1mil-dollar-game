@@ -10,10 +10,37 @@ namespace Night
         readonly Sim s; readonly Batch[][] sets; Batch[] draw; GameAssets.Crowd[] c; readonly List<Corpse> dead = new List<Corpse>(); public int Drawn; public float Entrance, EntranceYaw; // 1..0 while the Mayor is presented
         public CrowdView(Sim sim)
         {
-            s = sim; sets = System.Array.ConvertAll(GameAssets.I.crowds, k => System.Array.ConvertAll(k.kinds, x => new Batch(x.mesh, x.mat, "_Anim", "_Look", true))); Stage();
+            s = sim; for (int i = 0; i < 3; i++) guards[i] = new Batch(Shapes.Guard(i), GameAssets.I.toon, null, null, true); cone = new Batch(Shapes.Cone(), GameAssets.I.toon, null, null, true); flag = new Batch(Shapes.Flag(), GameAssets.I.toonGlow); sets = System.Array.ConvertAll(GameAssets.I.crowds, k => System.Array.ConvertAll(k.kinds, x => new Batch(x.mesh, x.mat, "_Anim", "_Look", true))); Stage();
         }
-        public void Stage() { int i = Mathf.Min(s.Stage, sets.Length - 1); draw = sets[i]; c = GameAssets.I.crowds[i].kinds; dead.Clear(); } // every level has its own people
-        public void Warm(Vector3 at) { for (int i = 0; i < draw.Length; i++) draw[i].Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f), Vector4.zero, Vector4.one); }
+        public void Stage() { int i = Mathf.Min(s.Stage, sets.Length - 1); draw = sets[i]; c = GameAssets.I.crowds[i].kinds; dead.Clear(); thrown.Clear(); tracks = System.Array.ConvertAll(c, Track.Of); } // every level has its own people
+        public void Warm(Vector3 at) { for (int i = 0; i < draw.Length; i++) draw[i].Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f), Vector4.zero, Vector4.one); foreach (var x in guards) x.Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f)); cone.Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f)); flag.Add(Matrix4x4.TRS(at, Quaternion.identity, Vector3.one * .001f)); }
+        // Things in the hands and on the heads. The crowd has no bones, so the way of the head is read once from the baked poses.
+        class Track
+        {
+            public Vector3[] Head; public float Wide = .2f; // the top of the head in every baked row
+            public static Track Of(GameAssets.Crowd k)
+            {
+                var t = new Track(); var src = k.mat.HasProperty("_PosTex") ? k.mat.GetTexture("_PosTex") : null; var v = k.mesh.vertices; float top = 0; foreach (var q in v) top = Mathf.Max(top, q.y);
+                var ids = new List<int>(); float l = 9, r = -9; for (int i = 0; i < v.Length; i++) if (v[i].y > top - .16f * top / 1.7f) { ids.Add(i); l = Mathf.Min(l, v[i].x); r = Mathf.Max(r, v[i].x); } t.Wide = Mathf.Clamp((r - l) / 2, .12f, .4f); t.Head = new[] { new Vector3(0, top, 0) }; if (!src) return t;
+                var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear); Graphics.Blit(src, rt); var old = RenderTexture.active; RenderTexture.active = rt; var x = new Texture2D(src.width, src.height, TextureFormat.RGBAFloat, false, true); x.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0); RenderTexture.active = old; RenderTexture.ReleaseTemporary(rt);
+                var px = x.GetPixelData<Vector4>(0); int w = src.width; if (((Vector3)px[ids[0]] - v[ids[0]]).sqrMagnitude > .001f) { Debug.LogWarning("baked poses of " + k.id + " could not be read"); Object.Destroy(x); return t; }
+                t.Head = new Vector3[src.height]; for (int j = 0; j < src.height; j++) { Vector3 sum = default; float hi = 0; foreach (int i in ids) { Vector3 q = px[j * w + i]; sum += q; hi = Mathf.Max(hi, q.y); } sum /= ids.Count; t.Head[j] = new Vector3(sum.x, hi, sum.z); }
+                Object.Destroy(x); return t;
+            }
+            public Vector3 At(Vector4 row) => Head.Length == 1 ? Head[0] : Vector3.Lerp(Head[(int)row.x], Head[(int)row.y], row.z);
+        }
+        struct Thrown { public Vector3 Pos, Vel, Axis; public Quaternion Rot; public float T, Size; }
+        Track[] tracks; readonly Batch[] guards = new Batch[3]; readonly Batch cone, flag; readonly List<Thrown> thrown = new List<Thrown>(); readonly Dictionary<int, float> bumped = new Dictionary<int, float>(); int City => Mathf.Min(s.Stage, 2);
+        int Bearer(Vector2 at) { int best = -1; float bd = 2; for (int i = 0; i < s.EN; i++) if (s.E[i].Role == 3) { float d = (s.E[i].Pos - at).sqrMagnitude; if (d < bd) { bd = d; best = i; } } return best; }
+        public void GuardHit(Vector2 at) { int i = Bearer(at); if (i >= 0) bumped[s.E[i].Id] = 1; }
+        public void GuardBreak(Vector2 at) { if (thrown.Count > 12) return; int i = Bearer(at); float size = i < 0 ? 1 : s.E[i].Scale; Vector2 d = (at - s.Pos).normalized; thrown.Add(new Thrown { Pos = new Vector3(at.x, s.Map.Height(at.x, at.y) + 1.1f * size, at.y), Vel = new Vector3(d.x * 5, 5.5f, d.y * 5), Axis = Random.onUnitSphere, Rot = Quaternion.LookRotation(new Vector3(-d.x, 0, -d.y)), Size = size }); }
+        void Wear(ref Enemy e, in Matrix4x4 body, Quaternion turn, Track tr, Vector4 row, float dt)
+        {
+            Vector3 head = tr.At(row), up = new Vector3(head.x, head.y * .55f, head.z); Quaternion bend = turn * Quaternion.FromToRotation(Vector3.up, up); float w = Mathf.Min(tr.Wide, .21f) / .2f * e.Scale; // hats and trays make some heads look wide
+            if (e.Role == 2) cone.Add(Matrix4x4.TRS(body.MultiplyPoint3x4(head - up.normalized * (e.Type == 1 ? .18f : .03f)), bend * Quaternion.Euler(16, 0, 0), Vector3.one * w)); else if (e.Role == 1) flag.Add(Matrix4x4.TRS(body.MultiplyPoint3x4(new Vector3(head.x, Mathf.Min(head.y, 1.7f), head.z)), bend * Quaternion.Euler(-8 + 5 * Mathf.Sin(e.Anim * 11), 6 * Mathf.Sin(e.Anim * 7), 0), Vector3.one * e.Scale * .75f));
+            if (e.Role != 3 || e.Guard <= 0) return; float k = 0; if (bumped.TryGetValue(e.Id, out k)) { if (k > 0) bumped[e.Id] = k - dt * 6; else bumped.Remove(e.Id); k = Mathf.Max(0, k); }
+            guards[City].Add(body * Matrix4x4.TRS(new Vector3(head.x * .4f, head.y * .54f, head.z * .4f + .52f - .16f * k), Quaternion.Euler(-14 * k, 0, 5 * Mathf.Sin(e.Anim * 6) + 9 * k), Vector3.one));
+        }
         static CrowdClip Clip(GameAssets.Crowd c, string n) { foreach (var x in c.clips) if (x.name == n) return x; return c.clips[0]; }
         static Vector4 Row(CrowdClip k, float t, float flash)
         {
@@ -39,8 +66,8 @@ namespace Night
                 Vector4 look = Tint(e.Id, e.Champion); if (e.Burn > 0) { float w = .85f + .25f * Mathf.Sin(Time.time * 17 + e.Id); look = Vector4.Scale(look, new Vector4(1.75f * w, 1.05f * w, .55f, 1)); } if (e.Stun > 0) look = Vector4.Scale(look, new Vector4(.7f, 1.15f, 1.6f, 1)); if (e.Lift > 0) p.y += Mathf.Min(1, e.Lift * 3) * (.75f + .15f * Mathf.Sin(Time.time * 4 + e.Id)); float tall = k.height * e.Scale; Vector3 mid = p + Vector3.up * Mathf.Min(tall * .55f, cp.y) - cp; float along = Vector3.Dot(mid, heroAt), off = (mid - heroAt * Mathf.Clamp(along, 0, heroD)).magnitude, wide = tall * .3f + .25f; if (e.Type == 2) { Vector3 top = mid + Vector3.up * tall * .5f; off = Mathf.Min(off, (top - heroAt * Mathf.Clamp(Vector3.Dot(top, heroAt), 0, heroD)).magnitude); } /* brutes lift barrels over their heads */ // whoever stands between the lens and her turns to glass
                 float near = boss ? Mathf.InverseLerp(wide + 2.1f, wide + .9f, mid.magnitude) : Mathf.InverseLerp(wide * 3 + (e.Type == 2 ? 2.4f : 1), wide * 3 - (e.Type == 2 ? -.6f : .4f), mid.magnitude) * Mathf.InverseLerp(heroD + .3f, heroD - .8f, along); // the bigger the body, the earlier it clears the lens
                 float hide = Entrance > 0 ? 0 : Mathf.Max(Mathf.InverseLerp(wide, wide * .55f, off) * Mathf.InverseLerp(heroD - .5f, heroD - 1.3f, along) * (boss ? .72f : .78f), near); if (Entrance > 0 && !boss && (mid.magnitude < 8 || s.BossIndex >= 0 && (e.Pos - s.E[s.BossIndex].Pos).sqrMagnitude < 9)) continue; if (hide > .97f && !boss) continue; look.w = -Mathf.Min(hide, boss ? .8f : 1);
-                float hit = e.Flash * e.Flash, bend = Mathf.Min(e.Push.magnitude * 5, 26); var turn = Quaternion.Euler(0, e.Yaw, 0); if (bend > 1) turn = Quaternion.AngleAxis(bend, new Vector3(e.Push.y, 0, -e.Push.x)) * turn; if (boss && Entrance > 0) turn = Quaternion.Euler(0, EntranceYaw, 0);
-                draw[e.Type].Add(Matrix4x4.TRS(p, turn, Vector3.one * e.Scale * (1 + hit * (boss ? .015f : .06f))), Row(kc, t, hit * (boss ? .3f : e.Type == 2 ? .6f : .9f)), look); Drawn++;
+                if (e.Role == 2) look = Vector4.Scale(look, new Vector4(1.35f, .8f, .6f, 1)); else if (e.Role == 1) look = Vector4.Scale(look, new Vector4(1.05f, .75f, 1.4f, 1)); float hit = e.Flash * e.Flash, bend = Mathf.Min(e.Push.magnitude * 5, 26); var turn = Quaternion.Euler(0, e.Yaw, 0); if (bend > 1) turn = Quaternion.AngleAxis(bend, new Vector3(e.Push.y, 0, -e.Push.x)) * turn; if (boss && Entrance > 0) turn = Quaternion.Euler(0, EntranceYaw, 0); if (e.Role == 2) turn *= Quaternion.Euler(e.Mode == 1 ? -14 : e.Mode == 2 ? 24 : e.Mode == 3 ? 30 : 9, 0, 0); // leans back before the rush, dives into it, then pants bent over
+                var at = Matrix4x4.TRS(p, turn, Vector3.one * e.Scale * (1 + hit * (boss ? .015f : .06f))); var row = Row(kc, t, hit * (boss ? .3f : e.Type == 2 ? .6f : .9f)); draw[e.Type].Add(at, row, look); Drawn++; if (e.Role > 0 && hide < .5f) Wear(ref e, at, turn, tracks[e.Type], row, dt);
             }
             for (int i = dead.Count - 1; i >= 0; i--)
             {
@@ -49,7 +76,12 @@ namespace Night
                 d.Vel *= Mathf.Exp(-(d.T < d.Up / 4.5f ? 1.5f : 7) * dt); s.Map.Move(ref d.Pos, d.Vel * dt, .3f); d.Yaw += d.Spin * dt * Mathf.Exp(-3 * d.T); dead[i] = d; Vector4 look = Tint(i, d.Champ); look.w = Mathf.Clamp01((d.T - hold) / fade);
                 draw[d.Type].Add(Matrix4x4.TRS(new Vector3(d.Pos.x, s.Map.Height(d.Pos.x, d.Pos.y) + Hop(ref d), d.Pos.y), Quaternion.Euler(0, d.Yaw, 0), Vector3.one * d.Scale), Row(kc, d.T, Mathf.Clamp01(1 - d.T * 12)), look);
             }
-            foreach (var b in draw) b.Flush();
+            for (int i = thrown.Count - 1; i >= 0; i--)
+            {
+                var d = thrown[i]; d.T += dt; if (d.T > 1.1f) { thrown.RemoveAt(i); continue; } d.Vel.y -= 16 * dt; d.Pos += d.Vel * dt; float low = s.Map.Height(d.Pos.x, d.Pos.z) + .12f; if (d.Pos.y < low) { d.Pos.y = low; d.Vel = new Vector3(d.Vel.x * .5f, -d.Vel.y * .35f, d.Vel.z * .5f); } d.Rot = Quaternion.AngleAxis(420 * dt * Mathf.Clamp01(d.Vel.magnitude / 6), d.Axis) * d.Rot; thrown[i] = d;
+                guards[City].Add(Matrix4x4.TRS(d.Pos, d.Rot, Vector3.one * d.Size * Mathf.Clamp01((1.1f - d.T) * 4)));
+            }
+            foreach (var b in draw) b.Flush(); foreach (var b in guards) b.Flush(); cone.Flush(); flag.Flush();
         }
         static Vector4 Tint(int id, bool champ)
         {
