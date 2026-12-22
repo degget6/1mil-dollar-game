@@ -275,67 +275,67 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: f68e7e24833a04147b6f893b7de3a04a, type: 2}
       mat: {fileID: 2100000, guid: 2ece6863468664b84bb60ed4b091be4c, type: 2}
       clips:
-      - name: Death
+      - name: Move
         start: 0
+        frames: 25
+        length: 1.3000001
+        loop: 1
+      - name: Death
+        start: 25
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 16
+        start: 41
         frames: 14
         length: 0.70000005
         loop: 0
-      - name: Move
-        start: 30
-        frames: 25
-        length: 1.3000001
-        loop: 1
       height: 2.4149027
     - id: robot_spitter
       mesh: {fileID: 4300000, guid: 9d1ff58f2030040f2b5bb2b0177adac3, type: 2}
       mat: {fileID: 2100000, guid: 76c625e66386140dfaae75ba17ec0ee7, type: 2}
       clips:
-      - name: Death
+      - name: Move
         start: 0
+        frames: 21
+        length: 1.1
+        loop: 1
+      - name: Death
+        start: 21
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 16
+        start: 37
         frames: 14
         length: 0.70000005
         loop: 0
-      - name: Move
-        start: 30
-        frames: 21
-        length: 1.1
-        loop: 1
       height: 1.7108026
     - id: robot_boss
       mesh: {fileID: 4300000, guid: 6b7e7d5422a874cb6bffb2d998206e3e, type: 2}
       mat: {fileID: 2100000, guid: 2a632b116f3fd449cbd7510a0ec3c690, type: 2}
       clips:
-      - name: Move
-        start: 0
-        frames: 30
-        length: 1.6000001
-        loop: 1
-      - name: Death
-        start: 30
-        frames: 16
-        length: 0.8000001
-        loop: 0
       - name: Charge
-        start: 46
+        start: 0
         frames: 12
         length: 0.6
         loop: 1
       - name: Attack
-        start: 58
+        start: 12
         frames: 27
         length: 1.4000001
         loop: 0
-      height: 5.162281
+      - name: Move
+        start: 39
+        frames: 30
+        length: 1.6000001
+        loop: 1
+      - name: Death
+        start: 69
+        frames: 16
+        length: 0.8000001
+        loop: 0
+      height: 4.001868
   toon: {fileID: 2100000, guid: e5f79d6f9d0c64ff1a81ca5e07e45043, type: 2}
   toonBold: {fileID: 2100000, guid: 522c8e723a16f4dcfb9c3a82ee105b31, type: 2}
   toonGlow: {fileID: 2100000, guid: 0f8ff141f769b44079c6b5911809a9eb, type: 2}

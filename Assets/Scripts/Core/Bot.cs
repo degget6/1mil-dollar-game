@@ -8,7 +8,7 @@ namespace Night
     // when they dash, whether they plan a street ahead, and how they pick upgrades.
     public class Bot
     {
-        public string Prefer; public bool NoShops, NoQuests, NoCards; public int Branch; public float Taste = -1; // the balance bench forces builds: a card id to always take, a sword branch to finish first
+        public string Prefer; public bool NoShops, NoQuests, NoCards; public int Branch; // the balance bench forces builds: a card id to always take, a sword branch to finish first
         readonly Sim s; readonly int skill, row; Flow way; float shopThink; int goShop = -1; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
         readonly int[] near = new int[512]; int nearN;
         static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f }, Panic = { 8f, 6f, 4.5f, 3.4f }, Judge = { 0.78f, 0.85f, 0.93f, 1f }, Rash = { 0.4f, 0.3f, 0.08f, 0f }, Lost = { 0.06f, 0, 0, 0 };
@@ -139,7 +139,7 @@ namespace Night
                     if (n == null || !s.Buy(n.id)) { s.LeaveShop(); goShop = -1; } continue;
                 }
                 int best = 0;
-                for (int i = 0; i < s.Cards.Count; i++) { var c = s.Cards[i]; float v = row == 0 ? rng.F() : skill == 0 ? rng.F() * 2 + (c.Kind == 1 ? (s.SkillLv[c.Index] > 0 ? 1.4f : 2) : c.Kind == 2 ? 1 : s.B.rarities[c.Rarity].mul) : Value(c) + rng.F() * (Taste >= 0 ? Taste * 1.2f : skill == 0 ? 0 : skill == 1 ? 1.2f : 0.3f); if (Prefer != null && Prefer == (c.Kind == 1 ? s.B.skills[c.Index].id : c.Kind == 2 ? s.B.rewards[c.Index].id : s.B.stats[c.Index].id)) v += 99; if (v > bs) { bs = v; best = i; } }
+                for (int i = 0; i < s.Cards.Count; i++) { var c = s.Cards[i]; float v = row == 0 ? rng.F() : skill == 0 ? rng.F() * 2 + (c.Kind == 1 ? (s.SkillLv[c.Index] > 0 ? 1.4f : 2) : c.Kind == 2 ? 1 : s.B.rarities[c.Rarity].mul) : Value(c) + rng.F() * (skill == 0 ? 0 : skill == 1 ? 1.2f : 0.3f); if (Prefer != null && Prefer == (c.Kind == 1 ? s.B.skills[c.Index].id : c.Kind == 2 ? s.B.rewards[c.Index].id : s.B.stats[c.Index].id)) v += 99; if (v > bs) { bs = v; best = i; } }
                 s.Pick(best);
             }
         }

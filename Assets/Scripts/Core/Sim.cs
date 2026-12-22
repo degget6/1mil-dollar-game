@@ -367,7 +367,7 @@ namespace Night
         public float OrbitRadius(int lv) => B.skills[1].radius[lv - 1] * this[Stat.Area];
         void Skills(float dt)
         {
-            bool twice = Has("r_helpers"); if (twice) dt *= 2; OrbitA += dt * 200;
+            float haste = Has("r_helpers") ? 1.5f : 1; dt *= haste; OrbitA += dt * 200;
             for (int s = 0; s < SkillLv.Length; s++)
             {
                 skillT[s] -= dt; int lv = SkillLv[s] - 1; if (lv < 0) continue;
@@ -377,7 +377,7 @@ namespace Night
                     for (int k = 0; k < d.count[lv]; k++)
                     {
                         Vector2 c = Pos + Dir(OrbitA + k * 360f / d.count[lv]) * d.radius[lv] * area; int n = Find(c, 0.65f * area);
-                        for (int q = 0; q < n; q++) if (E[found[q]].OrbitT <= 0) { E[found[q]].OrbitT = d.cooldown[lv] / (twice ? 2 : 1); Damage(found[q], dmg, (E[found[q]].Pos - Pos).normalized * 1.6f, false); Emit(Ev.OrbitHit, c); }
+                        for (int q = 0; q < n; q++) if (E[found[q]].OrbitT <= 0) { E[found[q]].OrbitT = d.cooldown[lv] / haste; Damage(found[q], dmg, (E[found[q]].Pos - Pos).normalized * 1.6f, false); Emit(Ev.OrbitHit, c); }
                     }
                 }
                 else if (skillT[s] <= 0 && d.id == "drone")
@@ -530,7 +530,7 @@ namespace Night
                     }
                     else
                     {
-                        int s = Rng.Int(B.stats.Length), r = RollRarity(ChestOffer ? 2 : Has("r_gold") ? 1 : 0); float v = B.stats[s].add * B.rarities[r].mul;
+                        int s = Rng.Int(B.stats.Length), r = RollRarity(ChestOffer ? 2 : Has("r_gold") && slot < 1 ? 1 : 0); float v = B.stats[s].add * B.rarities[r].mul;
                         c = new Card { Index = s, Rarity = r, Value = v };
                     }
                     if (Cards.Exists(q => q.Kind == c.Kind && q.Index == c.Index)) continue;

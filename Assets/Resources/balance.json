@@ -3,9 +3,9 @@
             "stamina":100, "staminaRegen":24, "staminaDelay":0.7, "dashCost":34, "dashSpeed":21, "dashTime":0.22, "dashSafe":0.32,
             "sprintMul":1.32, "sprintCost":20, "rerolls":2 },
   "sword": { "damage":15, "cooldown":0.82, "range":2.7, "arc":150, "knock":3.2, "thirdMul":1.5, "hitDelay":0.10 },
-  "run": { "xpBase":3, "xpPow":2.16, "xpMul":0.195, "hpPow":2.0, "hpPerMin":0.31, "dmgPerMin":0.2, "dmgPow":1.7, "speedPerMin":0.045, "dmgPerLevel":0.02, "maxAlive":300,
+  "run": { "xpBase":3, "xpPow":2.16, "xpMul":0.195, "hpPow":2.0, "hpPerMin":0.33, "dmgPerMin":0.225, "dmgPow":1.7, "speedPerMin":0.045, "dmgPerLevel":0.02, "maxAlive":300,
            "hordeTime":14, "carryCrowd":1.35, "carryRate":2, "championHp":4, "championSpeed":1.1, "championDmg":1.1, "championXp":25,
-           "questFirst":45, "questPause":105, "questTime":75, "healChance":0.012, "healLuck":2.5, "healEarly":1.5, "healAmount":20, "foodPerMin":9, "leechMax":4, "magnetChance":0.004 },
+           "questFirst":45, "questPause":130, "questTime":75, "healChance":0.012, "healLuck":2.5, "healEarly":1.5, "healAmount":20, "foodPerMin":9, "leechMax":4, "magnetChance":0.004 },
   "waves": [
     { "t":0,   "alive":18,  "rate":3,  "mix":[1,0,0,0] },
     { "t":60,  "alive":34,  "rate":4,  "mix":[0.9,0.1,0,0] },
@@ -24,7 +24,7 @@
     { "id":"runner",  "name":"Бігун",   "hp":11,  "dmg":3.4,  "speed":5.3, "radius":0.36, "reach":0.7,  "attack":0.6, "xp":2, "coins":1.3, "heavy":0.8 },
     { "id":"brute",   "name":"Громило", "hp":120, "dmg":6, "speed":2.3, "radius":0.8,  "reach":1.1,  "attack":1.3, "xp":9, "coins":5, "heavy":5 },
     { "id":"spitter", "name":"Плювака", "hp":22,  "dmg":6, "speed":2.9, "radius":0.42, "reach":10,   "attack":0.8, "xp":3, "coins":2, "heavy":1 },
-    { "id":"boss",    "name":"Мер",     "hp":64000,"dmg":8, "speed":3.4, "radius":1.5,  "reach":3.2,  "attack":1.7, "xp":0, "heavy":60 }
+    { "id":"boss",    "name":"Мер",     "hp":64000,"dmg":10, "speed":3.4, "radius":1.5,  "reach":3.2,  "attack":1.7, "xp":0, "heavy":60 }
   ],
   "boss": { "slamRadius":4.6, "chargeSpeed":15, "chargeTime":1.3, "chargeWarn":0.9, "summon":10, "ringCount":10, "ringSpeed":6, "pause":2.1, "ragePerMin":0.35, "crowd":0.4 },
   "rarities": [
@@ -62,34 +62,34 @@
     { "id":"siren",   "name":"Сирена",          "icon":"siren",  "text":"Коли тебе оточили, виє й відкидає всіх", "damage":[14,18,24,32,44],  "radius":[4,4.4,4.8,5.2,6],     "count":[1,1,1,1,1], "cooldown":[9,8,7,6,5] },
     { "id":"snack",   "name":"Піца з неба",     "icon":"snack",  "text":"Час від часу поруч падає їжа",         "damage":[0,0,0,0,0],        "radius":[1,1,1,1,1],           "count":[1,1,1,1,2], "cooldown":[40,34,28,23,23] }
   ],
-  "magic": { "burnTime":3, "burn":0.32, "stun":0.7, "firm":1.8, "chain":0.95, "coinChance":0.25, "coinsPerMin":26, "coinsPerStage":14, "priceStep":0.12, "swordStep":0.10, "championCoins":25, "questCoins":20, "bossCoins":80 },
+  "magic": { "burnTime":3, "burn":0.32, "stun":0.7, "firm":1.8, "chain":0.95, "coinChance":0.25, "coinsPerMin":38, "coinsPerStage":14, "priceStep":0.12, "swordStep":0.10, "championCoins":25, "questCoins":8, "bossCoins":80 },
   "rewards": [
     { "id":"r_turbo",   "name":"Турборежим",        "text":"Раз на 18 секунд меч 6 секунд б'є вдвічі швидше" },
-    { "id":"r_helpers", "name":"Подвійний дзвінок", "text":"Усі твої помічники працюють удвічі швидше" },
-    { "id":"r_giant",   "name":"Меч-велетень",      "text":"Меч у півтора раза довший і сильніший на 20%, але б'є трохи повільніше", "stat":"Range", "add":0.5, "stat2":"AtkSpeed", "add2":-0.12 },
+    { "id":"r_helpers", "name":"Подвійний дзвінок", "text":"Усі твої помічники працюють у півтора раза швидше" },
+    { "id":"r_giant",   "name":"Меч-велетень",      "text":"Меч на третину довший, але б'є трохи повільніше", "stat":"Range", "add":0.33, "stat2":"AtkSpeed", "add2":-0.12 },
     { "id":"r_glass",   "name":"Скляна куля",       "text":"+60% шкоди всім, але мінус 35 здоров'я", "stat":"Damage", "add":0.6, "stat2":"MaxHp", "add2":-35 },
     { "id":"r_thermos", "name":"Рятівний термос",   "text":"Коли здоров'я мало, одразу повертає половину. Раз на хвилину" },
     { "id":"r_airmail", "name":"Повітряна пошта",   "text":"На найбільшу купу зомбі весь час падають вибухові посилки" },
     { "id":"r_skates",  "name":"Крилаті ролики",    "text":"+20% швидкості бігу, витривалість повертається вдвічі швидше", "stat":"Speed", "add":0.2, "stat2":"StaminaRegen", "add2":1 },
     { "id":"r_freeze",  "name":"Сумка-холодильник", "text":"Усі зомбі поруч з тобою рухаються й б'ють повільніше" },
-    { "id":"r_gold",    "name":"Золотий клієнт",    "text":"На новому рівні звичайні картки більше не трапляються", "stat":"Luck", "add":0.5 },
+    { "id":"r_gold",    "name":"Золотий клієнт",    "text":"На новому рівні звичайних карток стає менше", "stat":"Luck", "add":0.05 },
     { "id":"r_tips",    "name":"Банка чайових",     "text":"60 монет одразу і вдвічі більше монет далі", "coins":60, "stat":"CoinGain", "add":1 }
   ],
   "levels": [
     { "id":"night", "name":"Нічне місто",   "goal":"Протримайся до {0}, потім переможи Мера", "length":480, "minute":0,   "waveFrom":0,   "hordes":[130,255,370], "champions":[235,320,410] },
     { "id":"old",   "name":"Старе місто",   "goal":"Протримайся до {0}, потім переможи боса", "length":420, "minute":7,   "waveFrom":200, "hordes":[60,190,310],  "champions":[90,180,270,350], "enemies":[
-      { "id":"old_townsman", "name":"Міщанин", "hp":55, "dmg":12.3, "speed":3.1, "radius":0.42, "reach":0.75, "attack":0.7, "xp":1, "coins":1, "heavy":1 },
-      { "id":"old_runner", "name":"Газетяр", "hp":37, "dmg":9.9, "speed":5.7, "radius":0.36, "reach":0.7, "attack":0.6, "xp":2, "coins":1.3, "heavy":0.8 },
-      { "id":"old_brute", "name":"Пекар", "hp":422, "dmg":17.2, "speed":2.6, "radius":0.8, "reach":1.1, "attack":1.2, "xp":9, "coins":5, "heavy":5 },
-      { "id":"old_spitter", "name":"Бариста", "hp":70, "dmg":16, "speed":3, "radius":0.42, "reach":10, "attack":0.8, "xp":3, "coins":2, "heavy":1 },
-      { "id":"old_boss", "name":"Годинникар", "hp":285000, "dmg":13.6, "speed":3.6, "radius":1.5, "reach":3.2, "attack":1.6, "xp":0, "coins":0, "heavy":60 } ],
+      { "id":"old_townsman", "name":"Міщанин", "hp":51, "dmg":11.2, "speed":3.1, "radius":0.42, "reach":0.75, "attack":0.7, "xp":1, "coins":1, "heavy":1 },
+      { "id":"old_runner", "name":"Газетяр", "hp":35, "dmg":9, "speed":5.7, "radius":0.36, "reach":0.7, "attack":0.6, "xp":2, "coins":1.3, "heavy":0.8 },
+      { "id":"old_brute", "name":"Пекар", "hp":393, "dmg":15.7, "speed":2.6, "radius":0.8, "reach":1.1, "attack":1.2, "xp":9, "coins":5, "heavy":5 },
+      { "id":"old_spitter", "name":"Бариста", "hp":66, "dmg":14.6, "speed":3, "radius":0.42, "reach":10, "attack":0.8, "xp":3, "coins":2, "heavy":1 },
+      { "id":"old_boss", "name":"Годинникар", "hp":270000, "dmg":12.4, "speed":3.6, "radius":1.5, "reach":3.2, "attack":1.6, "xp":0, "coins":0, "heavy":60 } ],
       "boss":{ "slamRadius":4.4, "chargeSpeed":16, "chargeTime":1.3, "chargeWarn":0.9, "summon":10, "ringCount":10, "ringSpeed":6, "pause":1.9, "ragePerMin":0.35, "crowd":0.4 } },
     { "id":"cyber", "name":"Місто майбутнього","goal":"Переможи якомога більше роботів",      "length":420, "minute":13,  "waveFrom":260, "endless":true, "rush":0.12, "hordes":[60,180,300], "champions":[60,140,220,300,370], "enemies":[
-      { "id":"robot_walker", "name":"Робот-клерк", "hp":180, "dmg":19.5, "speed":3.5, "radius":0.42, "reach":0.75, "attack":0.65, "xp":1, "coins":1, "heavy":1 },
-      { "id":"robot_runner", "name":"Робот-бігун", "hp":120, "dmg":15, "speed":6.1, "radius":0.36, "reach":0.7, "attack":0.55, "xp":2, "coins":1.3, "heavy":0.8 },
-      { "id":"robot_brute", "name":"Робот-вантажник", "hp":1400, "dmg":27, "speed":2.8, "radius":0.8, "reach":1.1, "attack":1.1, "xp":9, "coins":5, "heavy":5 },
-      { "id":"robot_spitter", "name":"Робот-стрілець", "hp":240, "dmg":24, "speed":3.1, "radius":0.42, "reach":10, "attack":0.75, "xp":3, "coins":2, "heavy":1 },
-      { "id":"robot_boss", "name":"Генеральний директор", "hp":1300000, "dmg":19.5, "speed":3.8, "radius":1.5, "reach":3.2, "attack":1.5, "xp":0, "coins":0, "heavy":60 } ],
+      { "id":"robot_walker", "name":"Робот-клерк", "hp":171, "dmg":18.1, "speed":3.5, "radius":0.42, "reach":0.75, "attack":0.65, "xp":1, "coins":1, "heavy":1 },
+      { "id":"robot_runner", "name":"Робот-бігун", "hp":114, "dmg":14, "speed":6.1, "radius":0.36, "reach":0.7, "attack":0.55, "xp":2, "coins":1.3, "heavy":0.8 },
+      { "id":"robot_brute", "name":"Робот-вантажник", "hp":1330, "dmg":25.1, "speed":2.8, "radius":0.8, "reach":1.1, "attack":1.1, "xp":9, "coins":5, "heavy":5 },
+      { "id":"robot_spitter", "name":"Робот-стрілець", "hp":228, "dmg":22.3, "speed":3.1, "radius":0.42, "reach":10, "attack":0.75, "xp":3, "coins":2, "heavy":1 },
+      { "id":"robot_boss", "name":"Генеральний директор", "hp":1300000, "dmg":18.1, "speed":3.8, "radius":1.5, "reach":3.2, "attack":1.5, "xp":0, "coins":0, "heavy":60 } ],
       "boss":{ "slamRadius":4.6, "chargeSpeed":17, "chargeTime":1.3, "chargeWarn":0.85, "summon":12, "ringCount":12, "ringSpeed":6.5, "pause":1.7, "ragePerMin":0.35, "crowd":0.4 } }
   ],
   "nodes": [

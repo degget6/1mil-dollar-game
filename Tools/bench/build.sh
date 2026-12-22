@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /private/tmp/claude-501/s/778601840035/scratchpad/balance
+cd /private/tmp/claude-501/s/778601840035/scratchpad/next/nb
 D="/Applications/Unity/Hub/Editor/6000.7.1f1/Unity.app/Contents/Resources/Scripting/DotNetSdk"
 R=$(ls -d "$D"/packs/Microsoft.NETCore.App.Ref/*/ref/net* 2>/dev/null | head -1); [ -z "$R" ] && R="$D/shared/Microsoft.NETCore.App/10.0.11"
 refs=(); for f in "$R"/System*.dll "$R"/mscorlib.dll "$R"/netstandard.dll; do case "$f" in *Native*) ;; *) refs+=("-r:$f");; esac; done
