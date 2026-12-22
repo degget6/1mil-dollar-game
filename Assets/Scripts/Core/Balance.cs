@@ -12,10 +12,11 @@ namespace Night
         [Serializable] public class Sword { public float damage, cooldown, range, arc, knock, thirdMul, hitDelay; }
         [Serializable] public class Run
         {
-            public float xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, foodPerMin, leechMax, magnetChance, carryCrowd, carryRate;
+            public float xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, hordeCrowd, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, foodPerMin, leechMax, magnetChance, carryCrowd, carryRate;
             public int maxAlive, championXp;
         }
-        [Serializable] public class Wave { public float t, alive, rate; public float[] mix; }
+        [Serializable] public class Wave { public float t, alive, rate; public float[] mix, roles; }
+        [Serializable] public class Roles { public float chargerHp, bearerHp, guard, rushWarn, rushSpeed, rushLength, rushDmg, rushTired, ambush, lunge; }
         [Serializable] public class Enemy { public string id, name; public float hp, dmg, speed, radius, reach, attack, heavy, coins; public int xp; }
         [Serializable] public class Boss { public float slamRadius, chargeSpeed, chargeTime, chargeWarn, ringSpeed, pause, ragePerMin, crowd; public int summon, ringCount; }
         [Serializable] public class Rarity { public string name; public float weight, luck, mul; }
@@ -28,7 +29,7 @@ namespace Night
         [Serializable] public class Level { public string id, name, goal; public float length, minute, waveFrom, rush; public bool endless; public float[] hordes, champions; public Enemy[] enemies; public Boss boss; }
 
         public Magic magic; public Reward[] rewards; public Level[] levels;
-        public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Enemy[] enemies; public Boss boss;
+        public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
         public Rarity[] rarities; public float skillChance; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
 
         public static Balance Parse(string json)

@@ -16,11 +16,11 @@ namespace Night
             if (jumpT > 0 && DashT <= 0 && LandT <= 0 && (first || leaps == 1 && Has("w4")))
             {
                 jumpT = 0; if (Stamina < JumpCost) { if (press) Emit(Ev.NoStamina, Pos); return; }
-                Stamina -= JumpCost; StaminaWait = h.staminaDelay; if (first) { leaps = 0; ground = Pos; crossed = hover = false; }
+                Stamina -= JumpCost; StaminaWait = Mathf.Max(StaminaWait, 0.35f); if (first) { leaps = 0; ground = Pos; crossed = hover = false; }
                 leaps++; AirV = 4 * h.jumpHeight / h.jumpTime * (first ? 1 : 0.85f); Emit(Ev.Jump, Pos, 0, first ? 0 : 1);
             }
             if (Grounded || DashT > 0) { hover = false; return; } // a dash in the air flies level
-            StaminaWait = Mathf.Max(StaminaWait, 0.15f); Air += AirV * dt - spanG * dt * dt / 2; AirV -= spanG * dt; hover = false;
+            Air += AirV * dt - spanG * dt * dt / 2; AirV -= spanG * dt; hover = false;
             if (!Stands(Pos))
             {   // something is still under her: float over it to the nearest free place
                 float low = h.jumpClear * 0.8f; if (Air > low || AirV > 0) return; if (Air < low) Air = low; AirV = 0; hover = true; if ((hoverT += dt) > 2) Pos = ground; return;

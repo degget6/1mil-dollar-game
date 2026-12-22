@@ -27,7 +27,7 @@ namespace Night
             ref Enemy e = ref E[i]; if (e.Hp <= 0 || !Has("f1")) return; if (e.Burn <= 0) Emit(Ev.Ignite, e.Pos);
             e.Burn = Mathf.Max(e.Burn, Has("f2") ? B.magic.burnTime * 1.7f : B.magic.burnTime);
         }
-        void StunIt(int i, float t) { ref Enemy e = ref E[i]; if (e.Firm > 0) return; if (e.Type == 4) t *= 0.15f; else if (e.Champion) t *= 0.4f; e.Stun = t; e.Firm = t + B.magic.firm; if (e.Type != 4) e.Atk = 0; } // without the pause a quick sword keeps the whole crowd asleep for ever
+        void StunIt(int i, float t) { ref Enemy e = ref E[i]; if (e.Firm > 0) return; if (e.Type == 4) t *= 0.15f; else if (e.Champion) t *= 0.4f; e.Stun = t; e.Firm = t + B.magic.firm; if (e.Type == 4) return; e.Atk = 0; if (e.Role == Charger && e.Mode == 2) { e.Mode = 3; e.ModeT = 0; } } // without the pause a quick sword keeps the whole crowd asleep for ever
         void Chain(int cur, int jumps, float dmg, Vector2 from, bool stun)
         {
             if (inChain) return; inChain = true; bool sky = false; int guard = nextId++; Vector2 last = from; if (Has("l2")) jumps += 2;
@@ -71,8 +71,8 @@ namespace Night
             float len = 7 * this[Stat.Area]; Emit(Ev.Gust, Pos, YawOf(fwd), 0, new Vector2(len, 0)); int bolts = 0;
             foreach (int i in Around(Pos, len))
             {
-                Vector2 o = E[i].Pos - Pos; float d = o.magnitude; if (d > 1.2f && Vector2.Dot(o / d, fwd) < 0.64f) continue;
-                Damage(i, ElementDmg * B.magic.gust, default, false); Blow(i, (fwd * 2 + o.normalized).normalized * (17 - d)); if (Has("x4") && bolts < 4 && E[i].Hp > 0) { bolts++; Chain(i, 2, ElementDmg * 0.8f, E[i].Pos, false); }
+                Vector2 o = E[i].Pos - Pos; float d = o.magnitude; if (d > 1.2f && Vector2.Dot(o / d, fwd) < 0.64f) continue; // who is too heavy to fly takes the whole blow
+                Damage(i, ElementDmg * B.magic.gust * (E[i].Type == 4 || E[i].Type == 2 || E[i].Champion ? 1.8f : 1), default, false); Blow(i, (fwd * 2 + o.normalized).normalized * (17 - d)); if (Has("x4") && bolts < 4 && E[i].Hp > 0) { bolts++; Chain(i, 2, ElementDmg * 0.8f, E[i].Pos, false); }
             }
             if (Has("w7")) for (int k = Shots.Count - 1; k >= 0; k--)
             {

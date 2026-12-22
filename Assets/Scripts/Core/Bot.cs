@@ -8,16 +8,17 @@ namespace Night
     // when they dash, whether they plan a street ahead, and how they pick upgrades.
     public class Bot
     {
-        public string Prefer; public bool NoShops, NoQuests, NoCards; public int Branch; // the balance bench forces builds: a card id to always take, a sword branch to finish first
+        public const int Owner = 3; // Owner: plans like a practised player, dodges almost like a beginner; fitted to one real run of 8:57 on 22.12.2026
+        public string Prefer; public bool Hopper, NoJump, NoShops, NoQuests, NoCards; public int Branch; // the balance bench forces builds: a card id to always take, a sword branch to finish first
         readonly Sim s; readonly int skill, row; Flow way; float shopThink; int goShop = -1; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
         readonly int[] near = new int[512]; int nearN;
-        static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f }, Panic = { 8f, 6f, 4.5f, 3.4f }, Judge = { 0.78f, 0.85f, 0.93f, 1f }, Rash = { 0.4f, 0.3f, 0.08f, 0f }, Lost = { 0.06f, 0, 0, 0 };
-        public Bot(Sim sim, int level, int seed) { s = sim; skill = Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(4); }
+        static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f, 0.4f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f, 0.85f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f, 0.35f }, Panic = { 8f, 6f, 4.5f, 3.4f, 6.2f }, Judge = { 0.78f, 0.85f, 0.93f, 1f, 0.84f }, Rash = { 0.4f, 0.3f, 0.08f, 0f, 0.14f }, Lost = { 0.06f, 0, 0, 0, 0 };
+        public Bot(Sim sim, int level, int seed) { s = sim; skill = level == Owner ? 1 : Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(4); }
 
         public Input2 Step(float dt)
         {
             Choose(); if (way.Map != s.Map) { way = new Flow(s.Map); wayTo = new Vector2(1e6f, 0); }
-            think -= dt; shopThink -= dt; last.Dash = false; if (think > 0) return last;
+            think -= dt; shopThink -= dt; last.Dash = last.Jump = false; if (Hopper && s.Grounded && s.LandT <= 0) last.Jump = true; if (think > 0) return last;
             think = React[row] * rng.Range(0.7f, 1.3f);
             if (rng.F() < Lost[row]) { last.Move = default; think += 0.5f; return last; } // stops to look at the keys or the screen
             nearN = 0; int crowd = 0; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - s.Pos).sqrMagnitude; if (d < 196) near[nearN++] = i; if (d < 100) crowd++; }
@@ -37,7 +38,10 @@ namespace Night
                 if (v > best) { best = v; pick = d; }
             }
             // Dash: a beginner only when already swamped and wherever he was running; a practised player also through a big blow he cannot walk out of.
-            bool swamped = here > Panic[row] && rng.F() < 0.75f, blow = rng.F() < Notice[row] && Incoming(pick * speed) > s[Stat.MaxHp] * 0.08f;
+            bool swamped = here > Panic[row] && rng.F() < 0.75f, sees = rng.F() < Notice[row], blow = sees && Incoming(pick * speed, 0, s.B.hero.dashSafe, false) > s[Stat.MaxHp] * 0.08f;
+            // Jump: over a low blow he saw coming, or out of a ring when there is no breath for a dash. A beginner mostly hops at random.
+            bool can = !NoJump && !Hopper && s.Grounded && s.Stamina >= s.JumpCost;
+            if (can && (sees && Incoming(pick * speed, 0.1f, 0.45f, true) > s[Stat.MaxHp] * 0.08f || swamped && s.Stamina < s.DashCost && -bestDash < here - 1 || skill == 0 && here > 2 && rng.F() < 0.05f)) { last.Jump = true; last.Dash = last.Sprint = false; last.Move = skill > 0 && leap != default ? leap : pick; return last; } // a practised one looks where she will land
             last.Move = pick; last.Dash = (blow || swamped && (skill < 2 || s.BossIndex < 0 || Warned(s.Pos) || s.Stamina >= s.DashCost * 2)) && s.Stamina >= s.DashCost; // an expert keeps one dash for the boss
             if (last.Dash && skill > 0 && leap != default) last.Move = leap;
             last.Sprint = skill > 0 && here > 2.2f && s.Stamina > (skill == 2 && s.BossIndex >= 0 ? s.DashCost * 2 : 60);
@@ -105,24 +109,25 @@ namespace Night
             foreach (var w in s.Warns)
             {
                 Vector2 o = p - w.Pos; float a = Vector2.Dot(o, w.Dir);
-                if (w.Kind == 0 ? o.magnitude < w.R + 0.4f : a > 0 && a < 20 && Mathf.Abs(o.x * w.Dir.y - o.y * w.Dir.x) < w.R + 0.6f) return true;
+                if (w.Kind == 0 ? o.magnitude < w.R + 0.4f : a > 0 && a < (w.Len > 0 ? w.Len + 1 : 20) && Mathf.Abs(o.x * w.Dir.y - o.y * w.Dir.x) < w.R + 0.6f) return true;
             }
             return false;
         }
 
-        // Damage of the big readable blows that land within one dash if the hero keeps walking like this.
-        float Incoming(Vector2 vel)
+        // Damage of the readable blows that land between two moments from now if the hero keeps walking like this. low: only those a jump clears.
+        float Incoming(Vector2 vel, float from, float to, bool low)
         {
-            float sum = 0, safe = s.B.hero.dashSafe;
+            float sum = 0;
             for (int n = 0; n < nearN; n++)
             {
-                ref var e = ref s.E[near[n]]; var d = s.Foes[e.Type];
-                if (e.Type == 4) { if (e.Mode == 3 && !e.Struck) { Vector2 o = s.Pos - e.Pos; float a = Vector2.Dot(o, e.Aim); if (a > 0 && a < s.Chief.chargeSpeed * safe + 2 && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.9f) sum += d.dmg; } continue; }
-                if ((e.Type != 2 && !e.Champion) || e.Atk <= 0 || e.Struck) continue; // one small zombie in a crowd is not readable
-                float left = d.attack * 0.5f - e.Atk; if (left < safe && (s.Pos + vel * left - e.Pos).magnitude < Reach(ref e)) sum += d.dmg * s.DmgMul;
+                ref var e = ref s.E[near[n]]; var d = s.Foes[e.Type]; Vector2 o = s.Pos - e.Pos;
+                if (e.Type == 4) { if (!low && e.Mode == 3 && !e.Struck) { float a = Vector2.Dot(o, e.Aim); if (a > 0 && a < s.Chief.chargeSpeed * to + 2 && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.9f) sum += d.dmg; } continue; }
+                if (e.Role == Sim.Charger && e.Mode == 2 && !e.Struck) { float a = Vector2.Dot(o, e.Aim), t = a / s.B.roles.rushSpeed; if (a > 0 && t >= from * 0.5f && t < to && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.7f) sum += d.dmg * s.B.roles.rushDmg * s.DmgMul; continue; }
+                if ((e.Type != 2 && !e.Champion && !(low && skill > 0)) || e.Atk <= 0 || e.Struck) continue; // one small zombie in a crowd is not readable, raised hands of a whole ring are
+                float left = d.attack * 0.5f - e.Atk; if (left >= from && left < to && (s.Pos + vel * left - e.Pos).magnitude < Reach(ref e)) sum += d.dmg * s.DmgMul * (e.Type < 2 ? 0.5f : 1);
             }
-            foreach (var w in s.Warns) { float left = w.Max - w.T; if (w.Kind == 0 && left < safe && (s.Pos + vel * left - w.Pos).magnitude < w.R + 0.2f) sum += s.Foes[w.R > 2 ? 4 : 3].dmg * s.DmgMul; }
-            foreach (var q in s.Shots) if (q.Kind == Shot.Ring) { Vector2 o = q.Pos - s.Pos; if (o.sqrMagnitude < 9 && (o + (q.Vel - vel) * 0.15f).magnitude < 0.9f) sum += q.Damage; }
+            foreach (var w in s.Warns) { float left = w.Max - w.T; if (w.Kind == 0 && left >= from && left < to && (s.Pos + vel * left - w.Pos).magnitude < w.R + 0.2f) sum += s.Foes[w.R > 2 ? 4 : 3].dmg * s.DmgMul; }
+            foreach (var q in s.Shots) if (q.Kind == Shot.Ring) { Vector2 o = q.Pos - s.Pos; if (o.sqrMagnitude < 9 && (o + (q.Vel - vel) * (from + 0.15f)).magnitude < 0.9f) sum += q.Damage; }
             return sum;
         }
 

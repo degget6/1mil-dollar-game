@@ -25,7 +25,7 @@ namespace Night.EditorTools
                 // shops: one circle in every shop, nodes only in order, a poor hero buys nothing
                 if (map.Shops.Count > 0) { Need(map.Shops.Count == 3 && map.Shops.All(p => seen[flow.NearestWalk(p.Pos)]), "three shops, all reachable"); Need(map.Door.Pos != default && seen[flow.NearestWalk(map.DoorPos)], "the door is reachable"); }
                 s.Phase = Phase.Shop; s.ShopIndex = 0; Need(!s.Buy("l1"), "no coins, no purchase"); s.Pay(99999); Need(!s.Buy("l11") && !s.Buy("x4"), "nodes go in order"); int guard = 0; bool any = true; while (any && guard++ < 99) { any = false; foreach (var n in b.nodes) if (s.Buy(n.id)) any = true; } Need(s.Nodes.Count == b.nodes.Length && b.nodes.Length == 49, "all 48 sword nodes can be bought in one shop"); s.LeaveShop();
-                Jumps(b, map, flow); Swords(b, map, flow);
+                Jumps(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow);
                 // cards apply, win, lose, dash costs stamina, i-frames
                 s.Phase = Phase.Running; s.LevelPoints = 1; s.Tick(.02f, default); Need(s.Phase == Phase.Cards && s.Cards.Count == 3, "level gives three cards"); s.Pick(0); Need(s.Phase == Phase.Running, "picking a card resumes the run");
                 float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); Need(s.Stamina < st, "dash costs stamina"); float hp = s.Hp; s.Hurt(10, default); Need(s.Hp == hp, "no damage during the dash");
@@ -59,6 +59,24 @@ namespace Night.EditorTools
                 }
             }
             Need(bad == 0 && yard == 0 && over > 500, $"4000 random jumps and dashes: in walls {bad}, in closed yards {yard}, moments over low things {over}");
+        }
+        // Shield bearers and chargers: what the picture promises is what the rules do.
+        static void Crowd(Balance b, CityMap map, Flow flow)
+        {
+            // one enemy at arm's length, turned to her or away; the first blow of the sword is an ordinary one. Returns how much health is left, 0..1
+            float Hit(float turn, bool jump, int blows, out int guard, out int broken)
+            {
+                var s = new Sim(b, map, 31, flow) { SafeT = 99 }; s.Add(0, s.Pos + Vector2.up * 1.6f, false); s.SetRole(0, Sim.Bearer); s.E[0].Hp = s.E[0].MaxHp = 1e6f; s.E[0].Yaw = 180 + turn; s.E[0].Stun = 9; guard = broken = 0; int done = 0;
+                for (int k = 0; k < 400 && done < blows; k++) { s.E[0].Pos = s.Pos + Vector2.up * 1.6f; s.E[0].Yaw = 180 + turn; s.E[0].Stun = 9; s.Tick(.02f, new Input2 { Jump = jump && k == 0 }); while (s.Phase != Phase.Running) s.Pick(0); foreach (var e in s.Events) { if (e.Kind == Ev.GuardHit) { guard++; done++; } if (e.Kind == Ev.GuardBreak) { broken++; done++; } if (e.Kind == Ev.Hit || e.Kind == Ev.Crit) done++; } s.Events.Clear(); }
+                return s.E[0].Hp / 1e6f;
+            }
+            Need(Hit(0, false, 1, out int g, out int br) == 1 && g == 1 && br == 0, "a shield stops a blow from the front"); Need(Hit(180, false, 1, out g, out br) < 1 && g == 0, "a blow from behind passes the shield"); Hit(0, true, 1, out g, out br); Need(br == 1, "a blow from the air breaks the shield"); Need(Hit(0, false, 4, out g, out br) < 1 && br == 1 && g < 3, "the third blow breaks the shield");
+            foreach (bool jump in new[] { false, true })
+            {
+                var s = new Sim(b, map, 32, flow); s.Add(0, s.Pos + Vector2.up * 7, false); s.SetRole(0, Sim.Charger); s.E[0].Hp = s.E[0].MaxHp = 1e6f; s.E[0].Cool = 0; float hp = s.Hp, warned = -1, rush = -1; bool line = false; s.Time = 1;
+                for (int k = 0; k < 150 && s.E[0].Mode < 3; k++) { for (int i = 1; i < s.EN; i++) s.E[i].Hp = -999; float before = s.Time; bool hop = jump && s.E[0].Mode == 2 && (s.E[0].Pos - s.Pos).magnitude < 4.5f; s.Tick(.02f, new Input2 { Jump = hop }); while (s.Phase != Phase.Running) s.Pick(0); if (warned < 0 && s.Warns.Exists(w => w.Kind == 1 && w.Len > 0)) { warned = before; line = true; } if (rush < 0 && s.E[0].Mode == 2) rush = before; }
+                Need(line && rush - warned > .6f, $"a rush is warned {rush - warned:0.00} s ahead"); Need(jump ? s.HurtBy[0] == 0 : s.HurtBy[0] > 0, jump ? "a jump clears the rush" : "whoever stays on the line is hit");
+            }
         }
         // Every node by itself, every element whole and everything together: no exceptions, no broken numbers.
         static void Swords(Balance b, CityMap map, Flow flow)
