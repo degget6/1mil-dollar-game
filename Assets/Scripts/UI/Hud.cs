@@ -17,7 +17,7 @@ namespace Night
 
         public Hud(Game game, Camera uiCam)
         {
-            g = game; var o = new GameObject("Hud", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); canvas = o.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            g = game; stepShown = S.DangerStep; var o = new GameObject("Hud", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); canvas = o.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var sc = o.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 1;
             BuildHud(); BuildTitle(); BuildCards(); BuildShop(); BuildPause(); BuildEnd(); BuildIntro();
             fade = Ui.Img(Ui.Fill(canvas.transform, "fade"), null, Pal.Ink); foreach (var r in screens.Values) r.gameObject.SetActive(false);
@@ -125,8 +125,10 @@ namespace Night
         {
             var r = Screen("title"); var logo = Ui.Icon(r, "logo", new Vector2(.29f, .7f), Vector2.zero, 10); logo.rectTransform.sizeDelta = new Vector2(930, 410);
             Ui.Img(Ui.Box(r, "tagline", new Vector2(.29f, .475f), Vector2.zero, new Vector2(760, 64), C), "brush_line", Pal.Hex("#14121f", .8f)); Ui.Text(r, "Одна ніч. Один меч. Ціле місто зомбі.", 32, Pal.Cream, new Vector2(.29f, .475f), Vector2.zero, new Vector2(800, 44));
-            Ui.Button(r, "Почати ніч", new Vector2(.29f, .375f), Vector2.zero, new Vector2(420, 96), g.Begin, 40); Ui.Button(r, "Налаштування", new Vector2(.29f, .285f), Vector2.zero, new Vector2(340, 68), () => setup.gameObject.SetActive(true), 28); Ui.Button(r, "Вийти", new Vector2(.29f, .21f), Vector2.zero, new Vector2(240, 60), g.Quit, 26); float best = PlayerPrefs.GetFloat("best", 0);
-            if (best > 0) Ui.Text(r, "Найдовша ніч: " + Clock(best) + (PlayerPrefs.GetInt("wins", 0) > 0 ? "     Подолано босів: " + PlayerPrefs.GetInt("wins") : ""), 26, Pal.Moon, new Vector2(.29f, .15f), Vector2.zero, new Vector2(700, 36));
+            bool saved = g.Saved != null; Vector2 At(float y, float low) => new Vector2(.29f, saved ? low : y); // a run put away: one more button, the rest moves down and gets a little smaller
+            if (saved) { Ui.Button(r, "Продовжити ніч\n<size=23>" + g.SavedText + "</size>", At(0, .383f), Vector2.zero, new Vector2(540, 108), g.Continue, 38); Twice(r, "Почати ніч", At(0, .292f), 0, 70, g.Begin); } else Ui.Button(r, "Почати ніч", At(.375f, 0), Vector2.zero, new Vector2(420, 96), g.Begin, 40);
+            Ui.Button(r, "Налаштування", At(.285f, .224f), Vector2.zero, new Vector2(340, saved ? 62 : 68), () => setup.gameObject.SetActive(true), 28); Ui.Button(r, "Вийти", At(.21f, .163f), Vector2.zero, new Vector2(240, saved ? 56 : 60), g.Quit, 26); float best = PlayerPrefs.GetFloat("best", 0);
+            if (best > 0) Ui.Text(r, "Найдовша ніч: " + Clock(best) + (PlayerPrefs.GetInt("wins", 0) > 0 ? "     Подолано босів: " + PlayerPrefs.GetInt("wins") : ""), 26, Pal.Moon, At(.15f, .112f), Vector2.zero, new Vector2(700, 36));
             Ui.Text(r, "WASD рух     Миша огляд     Пробіл стрибок     Shift ривок     1, 2, 3 вибір картки     Esc пауза", 24, Pal.Dim, B, new Vector2(0, 40), new Vector2(1400, 34));
             setup = Ui.Fill(r, "setup"); Dim(setup, .7f); var p = Ui.Box(setup, "panel", C, Vector2.zero, new Vector2(760, 600), C); Ui.Img(p, "panel", Color.white, true).raycastTarget = true; Ui.Text(p, "Налаштування", 50, Pal.Cream, C, new Vector2(0, 215), new Vector2(600, 70), bold: true); Settings(p, 110);
             Button tips = null; tips = Ui.Button(p, "Показати підказки знову", C, new Vector2(0, -105), new Vector2(460, 64), () => { hintsDone = 0; hintNow = -1; if (!g.Testing) PlayerPrefs.SetInt("hints2", 0); tips.interactable = false; tips.GetComponentInChildren<TextMeshProUGUI>().text = "Підказки ввімкнено"; }, 24); Ui.Button(p, "Готово", C, new Vector2(0, -195), new Vector2(320, 76), () => setup.gameObject.SetActive(false), 30); setup.gameObject.SetActive(false);
@@ -165,12 +167,12 @@ namespace Night
         void BuildPause()
         {
             var r = Screen("pause"); Dim(r, .7f); var p = Ui.Box(r, "panel", C, Vector2.zero, new Vector2(760, 720), C); Ui.Img(p, "panel", Color.white, true); Ui.Text(p, "Пауза", 56, Pal.Cream, C, new Vector2(0, 280), new Vector2(500, 70), bold: true); pauseT = Ui.Text(p, "", 24, Pal.Dim, C, new Vector2(0, 236), new Vector2(680, 34)); Settings(p, 175);
-            Ui.Button(p, "Далі", C, new Vector2(0, -45), new Vector2(400, 84), () => g.Pause(false), 34); Twice(p, "Спочатку", -145, () => g.Restart(true)); Twice(p, "Головне меню", -238, () => g.Restart(false));
+            Ui.Button(p, "Далі", C, new Vector2(0, -45), new Vector2(400, 84), () => g.Pause(false), 34); Twice(p, "Спочатку", C, -145, 76, () => g.Restart(true)); Ui.Button(p, "Головне меню", C, new Vector2(0, -238), new Vector2(400, 76), () => g.Restart(false), 28);
         }
         // An hour of play must not be lost by one wrong click.
         const string Sure = "Точно? Забіг зникне"; readonly List<(TextMeshProUGUI t, string label)> twice = new List<(TextMeshProUGUI, string)>();
-        void Twice(Transform p, string label, float y, Action go) { TextMeshProUGUI t = null; t = Ui.Button(p, label, C, new Vector2(0, y), new Vector2(400, 76), () => { if (t.text == Sure) go(); else t.text = Sure; }, 28).GetComponentInChildren<TextMeshProUGUI>(); twice.Add((t, label)); }
-        void ShowPause() { foreach (var (t, label) in twice) t.text = label; pauseT.text = "Місто " + (S.Stage + 1) + " із " + S.B.levels.Length + ", " + Clock(S.Total) + ". Ніч зачекає, скільки треба"; }
+        void Twice(Transform p, string label, Vector2 anchor, float y, float high, Action go) { TextMeshProUGUI t = null; t = Ui.Button(p, label, anchor, new Vector2(0, y), new Vector2(400, high), () => { if (t.text == Sure) go(); else t.text = Sure; }, 28).GetComponentInChildren<TextMeshProUGUI>(); twice.Add((t, label)); }
+        void ShowPause() { foreach (var (t, label) in twice) t.text = label; pauseT.text = "Місто " + (S.Stage + 1) + " із " + S.B.levels.Length + ", " + Clock(S.Total) + ". Забіг збережено, ніч зачекає"; }
         void BuildEnd()
         {
             var r = Screen("end"); Dim(r, .5f); var p = Ui.Box(r, "panel", C, Vector2.zero, new Vector2(980, 830), C); Ui.Img(p, "panel", Color.white, true); endTitle = Ui.Text(p, "", 62, Pal.Cream, C, new Vector2(0, 325), new Vector2(880, 80), bold: true); endText = Ui.Text(p, "", 28, Pal.Moon, C, new Vector2(0, 262), new Vector2(880, 40)); endRows = Ui.Box(p, "rows", C, Vector2.zero, Vector2.one, C);
