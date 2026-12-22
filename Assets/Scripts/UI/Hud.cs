@@ -68,7 +68,7 @@ namespace Night
         void Meter(float dt, bool live)
         {
             var s = S; int k = s.DangerStep; if (k < stepShown) stepShown = k; if (!s.DoorOpen) doorLeft = false; else doorLeft |= (s.Pos - s.DoorPos).sqrMagnitude > 16;
-            if (!s.BossDead) bossLeft = true; else if (live && bossLeft) { bossLeft = false; Say(s.Foes[4].name + (s.LastStage ? " усе! Тепер на рекорд" : " усе! Двері відчинено"), Pal.Yellow); }
+            if (!s.BossDead) bossLeft = true; else if (live && bossLeft) { bossLeft = false; Say(s.Foes[4].name + (s.LastStage ? " переможений! Тепер на рекорд" : " переможений! Двері відчинено"), Pal.Yellow); }
             if (live && k > stepShown && s.BossIndex < 0 && Time.unscaledTime - bannerAt > 2) { stepShown = k; meterPop = 1; Say(k == 5 && s.LastStage ? s.BossDead ? "Тут уже не втримати. Тримайся заради рекорду!" : "Тут уже не втримати. Час будити боса!" : DangerNews[k], Danger[k]); AudioHub.Play("boss_warn", .45f, .8f); }
             meterPop = Mathf.MoveTowards(meterPop, 0, dt * 1.4f); meter.localScale = Vector3.one * (1 + .3f * meterPop * meterPop + (k == 5 ? .025f * Mathf.Sin(Time.unscaledTime * 4) : 0)); dangerT.text = DangerNames[k]; dangerT.color = Danger[k]; lootT.text = "Здобич x" + s.Loot.ToString("0.0", Uk);
             for (int i = 0; i < 5; i++) { dangerBar[i].fillAmount = s.Danger * 5 - i; dangerBar[i].color = k == 5 ? Danger[5] : Danger[i + 1]; }
@@ -133,7 +133,7 @@ namespace Night
         }
         void BuildCards()
         {
-            var r = Screen("cards"); Dim(r, .62f); cardsTitle = Ui.Text(r, "", 58, Pal.Cream, T, new Vector2(0, -120), new Vector2(1400, 80), bold: true); cardsRoot = Ui.Fill(r, "row"); reroll = Ui.Button(r, "", B, new Vector2(0, 96), new Vector2(420, 74), () => { if (S.Reroll()) ShowCards(); }, 26); rerollT = reroll.GetComponentInChildren<TextMeshProUGUI>();
+            var r = Screen("cards"); Dim(r, .62f); cardsTitle = Ui.Text(r, "", 58, Pal.Cream, T, new Vector2(0, -192), new Vector2(1400, 80), bold: true); cardsRoot = Ui.Fill(r, "row"); reroll = Ui.Button(r, "", B, new Vector2(0, 96), new Vector2(420, 74), () => { if (S.Reroll()) ShowCards(); }, 26); rerollT = reroll.GetComponentInChildren<TextMeshProUGUI>();
         }
         void ShowCards()
         {
