@@ -9,7 +9,7 @@ namespace Night
     public class Bot
     {
         public const int Owner = 3; // Owner: plans like a practised player, dodges almost like a beginner; fitted to one real run of 8:57 on 22.12.2026
-        public string Prefer; public bool Hopper, NoJump, NoShops, NoQuests, NoCards; public int Branch; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe, going; int scares; bool scared, walk, stepped; // walk: crosses the city on purpose, so he runs. stepped: the open door lets in only who has stepped away from it and come back. LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first
+        public string Prefer; public bool Hopper, NoJump, NoShops, NoQuests, NoCards, Strict, Dice; public int Branch, Second; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe, going; int scares; bool scared, walk, stepped; // walk: crosses the city on purpose, so he runs. stepped: the open door lets in only who has stepped away from it and come back. LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first and a second one, Strict: no other elements, Dice: any card at random
         readonly Sim s; readonly int skill, row; Flow way; float shopThink; int goShop = -1; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
         readonly int[] near; int nearN;
         static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f, 0.4f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f, 0.85f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f, 0.35f }, Panic = { 8f, 6f, 4.5f, 3.4f, 6.2f }, Judge = { 0.78f, 0.85f, 0.93f, 1f, 0.84f }, Rash = { 0.4f, 0.3f, 0.08f, 0f, 0.14f }, Lost = { 0.06f, 0, 0, 0, 0 };
@@ -69,7 +69,7 @@ namespace Night
         // Goes to a shop when the purse is full enough: a beginner notices late, an expert saves a trip by buying two at once.
         void Shopping()
         {
-            if (NoShops) { goShop = -1; return; }
+            if (NoShops || !s.B.shops) { goShop = -1; return; }
             if (goShop >= 0 && !Worth(goShop)) goShop = -1;
             if (goShop >= 0 || shopThink > 0) return; shopThink = row == 0 ? 20 : row == 1 ? 10 : 3; if (rng.F() < (row == 0 ? 0.5f : row == 1 ? 0.3f : 0)) return;
             float bd = 1e9f; for (int i = 0; i < s.Map.Shops.Count; i++) if (Worth(i)) { float d = (s.Map.Shops[i].Pos - s.Pos).magnitude - 0; if (d < bd) { bd = d; goShop = i; } }
@@ -148,7 +148,7 @@ namespace Night
                     if (n == null || !s.Buy(n.id)) { s.LeaveShop(); goShop = -1; } continue;
                 }
                 int best = 0;
-                for (int i = 0; i < s.Cards.Count; i++) { var c = s.Cards[i]; float v = row == 0 ? rng.F() : skill == 0 ? rng.F() * 2 + (c.Kind == 1 ? (s.SkillLv[c.Index] > 0 ? 1.4f : 2) : c.Kind == 2 ? 1 : s.B.rarities[c.Rarity].mul) : Value(c) + rng.F() * (skill == 0 ? 0 : skill == 1 ? 1.2f : 0.3f); if (Prefer != null && Prefer == (c.Kind == 1 ? s.B.skills[c.Index].id : c.Kind == 2 ? s.B.rewards[c.Index].id : s.B.stats[c.Index].id)) v += 99; if (v > bs) { bs = v; best = i; } }
+                for (int i = 0; i < s.Cards.Count; i++) { var c = s.Cards[i]; float v = row == 0 || Dice ? rng.F() : skill == 0 ? rng.F() * 2 + (c.Kind == 1 ? (s.SkillLv[c.Index] > 0 ? 1.4f : 2) : c.Kind == 2 ? 1 : c.Kind == 3 ? 1.5f : s.B.rarities[c.Rarity].mul) : Value(c) + rng.F() * (skill == 0 ? 0 : skill == 1 ? 1.2f : 0.3f); if (Prefer != null && Prefer == (c.Kind == 1 ? s.B.skills[c.Index].id : c.Kind == 2 ? s.B.rewards[c.Index].id : c.Kind == 3 ? s.B.nodes[c.Index].id : s.B.stats[c.Index].id)) v += 99; if (Branch == 0 && c.Kind == 3 && s.B.nodes[c.Index].branch == 0) v += 9; if (v > bs) { bs = v; best = i; } }
                 s.Pick(best);
             }
         }
@@ -156,6 +156,7 @@ namespace Night
         {
             if (c.Kind == 1) return s.SkillLv[c.Index] > 0 ? 2.2f : 2;
             if (c.Kind == 2) return s.B.rewards[c.Index].id == "r_glass" ? 1.5f : 2;
+            if (c.Kind == 3) { var n = s.B.nodes[c.Index]; return n.branch == 0 ? 1.2f : n.branch == Branch || n.branch == Second ? n.big ? 3.6f : 2.8f : Strict ? -9 : n.big ? 2.4f : 1.8f; } // people pick a style and follow it
             float m = s.B.rarities[c.Rarity].mul;
             switch (s.B.stats[c.Index].id) { case "damage": case "tempo": return 1.7f * m; case "hp": return 1.2f * m; case "armor": return 1.35f * m; case "regen": return 1.2f * m; case "xp": return s.Total < 600 ? 1.4f * m : 0.4f; case "crit": case "area": return 1.2f * m; case "speed": return 1.1f * m; default: return 0.7f * m; }
         }

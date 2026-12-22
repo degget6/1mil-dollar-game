@@ -24,13 +24,15 @@ namespace Night
         [Serializable] public class Skill { public string id, name, icon, text; public float[] damage, radius, cooldown; public int[] count; }
         [Serializable] public class Node { public string id, name, text, up, stat, stat2, special; public string[] need; public int branch, price, ranks; public float x, y, add, add2; public bool big; }
 
+        [Serializable] public class SwordCards { public float chance, same, start, big, blade; } // chance: that a card is one for the sword. The rest is how often each kind of them comes: of an element she has, the first of a new one, a big one (times), the blade itself
         [Serializable] public class Magic { public float burnTime, burn, stun, firm, chain, clash, gust, crash, coinChance, coinsPerMin, priceStep, rankStep, swordStep, coreStep; public int forks, championCoins, questCoins, bossCoins; }
         [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
         [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, horde, champion; public bool endless; public Enemy[] enemies; public Boss boss; }
 
         public Magic magic; public Reward[] rewards; public Level[] levels;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
-        public Rarity[] rarities; public float skillChance; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
+        // shops: true brings back the shops that sell the sword for coins; false: the sword grows by level cards
+        public Rarity[] rarities; public float skillChance; public SwordCards swordCards; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
 
         public static Balance Parse(string json)
         {

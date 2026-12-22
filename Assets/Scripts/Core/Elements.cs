@@ -207,9 +207,10 @@ namespace Night
         float payAcc; public void Pay(int c) { payAcc += c * this[Stat.CoinGain]; int w = (int)payAcc; payAcc -= w; Coins += w; CoinsEarned += w; }
         public int Price(Balance.Node n) => Mathf.RoundToInt(n.price * (1 + B.magic.priceStep * Bought) * (1 + B.magic.rankStep * (Rank(n.id) - (n.branch > 0 ? 0 : 1)))); // of the next rank
         // Every shop sells the whole circle.
-        public bool CanAfford() { foreach (var n in B.nodes) if (CanTake(n) && Coins >= Price(n)) return true; return false; }
+        public bool CanAfford() { if (B.shops) foreach (var n in B.nodes) if (CanTake(n) && Coins >= Price(n)) return true; return false; }
         void Shops()
         {
+            if (!B.shops) return;
             int near = -1; for (int i = 0; i < Map.Shops.Count; i++) if ((Map.Shops[i].Pos - Pos).sqrMagnitude < (shopArmed ? 4 : 30)) near = i;
             if (near < 0) { shopArmed = true; return; }
             if (!shopArmed || DashT > 0 || !Grounded) return; shopArmed = false; ShopIndex = near; ShopVisits++; Phase = Phase.Shop; Emit(Ev.ShopIn, Pos, 0, near);
@@ -224,6 +225,7 @@ namespace Night
             bool first = Nodes.Add(n.id); ranks[n.id] = Rank(n.id) + 1; if (first) Owned[n.branch]++; Apply(Stat.SwordDmg, B.magic.swordStep + (n.branch > 0 ? 0 : B.magic.coreStep)); // every purchase also sharpens the blade
             if (n.id == "f11") PhoenixUsed = false; float part = first ? 1 : 0.5f; // the next ranks of a stat give half of the first
             if (!string.IsNullOrEmpty(n.stat)) Apply((Stat)Enum.Parse(typeof(Stat), n.stat), n.add * part); if (!string.IsNullOrEmpty(n.stat2)) Apply((Stat)Enum.Parse(typeof(Stat), n.stat2), n.add2 * part);
+            if (!B.shops) foreach (var m in B.nodes) if (m.branch == Mix && Rank(m.id) == 0 && CanTake(m)) { Own(m); Emit(Ev.Node, Pos, 0, Mix); } // two elements meet
         }
         public void Give(string id) { var n = Array.Find(B.nodes, x => x.id == id); if (n != null && Rank(id) < MaxRank(n)) Own(n); } // tests
         // The keeper sweeps the crowd away from the door, so leaving is never a trap.

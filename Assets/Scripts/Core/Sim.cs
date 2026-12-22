@@ -25,7 +25,7 @@ namespace Night
     public struct Gem { public Vector2 Pos; public int Xp; public bool Pulled; public float V; public int Kind; } // 0 xp, 1 food, 2 magnet, 3 coin
     public struct Parcel { public Vector2 Pos; public float T, Dmg; } // Dmg > 0: dropped from the sky
     public struct Warn { public Vector2 Pos, Dir; public float R, T, Max, Len; public int Kind, By; } // 0 circle, 1 line; Len: how long the line is, 0 = the rush of the boss; By: the zombie it belongs to
-    public struct Card { public int Kind, Index, Rarity; public float Value; } // kind 0 stat, 1 skill, 2 reward for a delivery
+    public struct Card { public int Kind, Index, Rarity; public float Value; } // kind 0 stat, 1 skill, 2 reward for a delivery, 3 sword node
 
     // The whole game without any graphics. The view draws it; the balance bots play it thousands of times faster.
     public partial class Sim
@@ -535,26 +535,42 @@ namespace Night
             Cards.Clear();
             if (ChestOffer)
             {   // rewards for a delivery come from their own pool, each once per run
-                var left = new List<int>(); for (int i = 0; i < B.rewards.Length; i++) if (!Has(B.rewards[i].id) && B.rewards[i].city <= Stage) left.Add(i);
+                var left = new List<int>(); for (int i = 0; i < B.rewards.Length; i++) if (!Has(B.rewards[i].id) && B.rewards[i].city <= Stage && (B.shops || B.rewards[i].stat != "CoinGain")) left.Add(i);
                 while (Cards.Count < 3 && left.Count > 0) { int k = Rng.Int(left.Count); Cards.Add(new Card { Kind = 2, Index = left[k], Rarity = 3 }); left.RemoveAt(k); }
                 if (Cards.Count > 0) return;
             }
+            bool born = !B.shops && Element == 0; // until she has an element, one of the cards is always the first of some element
             for (int slot = 0; slot < 3; slot++)
                 for (int tries = 0; tries < 40; tries++)
                 {
                     Card c;
-                    if (Rng.F() < B.skillChance)
+                    if (!B.shops && (born && slot == 0 || Rng.F() < B.swordCards.chance))
+                    {
+                        int n = SwordCard(born && slot == 0); if (n < 0) continue; c = new Card { Kind = 3, Index = n };
+                    }
+                    else if (Rng.F() < B.skillChance)
                     {
                         int s = Rng.Int(B.skills.Length); if (SkillLv[s] >= B.skills[s].damage.Length) continue; c = new Card { Kind = 1, Index = s };
                     }
                     else
                     {
-                        int s = Rng.Int(B.stats.Length); if (B.stats[s].max > 0 && this[B.stats[s].S] >= B.stats[s].max) continue; int r = RollRarity(ChestOffer ? 2 : Has("r_gold") && slot < 1 ? 1 : 0); float v = B.stats[s].add * B.rarities[r].mul;
+                        int s = Rng.Int(B.stats.Length); if (B.stats[s].max > 0 && this[B.stats[s].S] >= B.stats[s].max || !B.shops && B.stats[s].S == Stat.CoinGain) continue; int r = RollRarity(ChestOffer ? 2 : Has("r_gold") && slot < 1 ? 1 : 0); float v = B.stats[s].add * B.rarities[r].mul;
                         c = new Card { Index = s, Rarity = r, Value = v };
                     }
                     if (Cards.Exists(q => q.Kind == c.Kind && q.Index == c.Index)) continue;
                     Cards.Add(c); break;
                 }
+        }
+        // A random card of the sword that works right now. first: only the first ones of the elements. Mixes never come as cards, they wake up by themselves, see Own.
+        int SwordCard(bool first)
+        {
+            var q = B.swordCards; float sum = 0; int pick = -1;
+            for (int i = 0; i < B.nodes.Length; i++)
+            {
+                var n = B.nodes[i]; if (n.branch == Mix || first && n.branch == 0 || !CanTake(n)) continue;
+                float w = n.branch == 0 ? q.blade : (Owned[n.branch] > 0 ? q.same : q.start) * (n.big ? q.big : 1); sum += w; if (Rng.F() * sum < w) pick = i;
+            }
+            return pick;
         }
         int RollRarity(int min)
         {
@@ -566,7 +582,7 @@ namespace Night
         public void Pick(int i)
         {
             if (Phase != Phase.Cards || i < 0 || i >= Cards.Count) return;
-            var c = Cards[i]; if (c.Kind == 1) SkillLv[c.Index]++; else if (c.Kind == 2) TakeReward(B.rewards[c.Index]); else { var d = B.stats[c.Index]; Apply(d.S, c.Value); if (d.add2 != 0) Apply(d.S2, d.add2 * B.rarities[c.Rarity].mul); }
+            var c = Cards[i]; if (c.Kind == 1) SkillLv[c.Index]++; else if (c.Kind == 2) TakeReward(B.rewards[c.Index]); else if (c.Kind == 3) { var n = B.nodes[c.Index]; Bought++; Own(n); Emit(Ev.Node, Pos, 0, n.branch); } else { var d = B.stats[c.Index]; Apply(d.S, c.Value); if (d.add2 != 0) Apply(d.S2, d.add2 * B.rarities[c.Rarity].mul); }
             Phase = Phase.Running; NextChoice();
         }
         void Apply(Stat s, float v) { S[(int)s] += v; if (s == Stat.MaxHp) { S[(int)s] = Mathf.Max(20, S[(int)s]); Hp = Mathf.Clamp(Hp + v, 1, S[(int)s]); } if (s == Stat.Stamina) Stamina += v; }
@@ -578,7 +594,7 @@ namespace Night
         public List<Balance.Node> Available() { var l = new List<Balance.Node>(); foreach (var n in B.nodes) if (CanTake(n)) l.Add(n); return l; }
         public string CardText(Card c)
         {
-            if (c.Kind == 1) return B.skills[c.Index].text; if (c.Kind == 2) return B.rewards[c.Index].text;
+            if (c.Kind == 1) return B.skills[c.Index].text; if (c.Kind == 2) return B.rewards[c.Index].text; if (c.Kind == 3) { var n = B.nodes[c.Index]; return Rank(n.id) > (n.branch > 0 ? 0 : 1) || n.branch == 0 ? n.up : n.text; }
             var s = B.stats[c.Index]; return string.Format(s.text, Number(s.S, c.Value), Number(s.S2, s.add2 * B.rarities[c.Rarity].mul));
         }
         // Points for health, regeneration, armour and stamina, percent for everything else.

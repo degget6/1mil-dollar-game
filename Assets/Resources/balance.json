@@ -1,4 +1,5 @@
 {
+  "shops": false,
   "hero": { "hp":100, "regen":0.6, "armor":0, "speed":6.2, "crit":0.05, "critDmg":2.0, "magnet":2.6, "radius":0.4, "hurtPause":0.5,
             "stamina":100, "staminaRegen":24, "staminaDelay":0.7, "dashCost":34, "dashSpeed":21, "dashTime":0.22, "dashSafe":0.32,
             "sprintMul":1.32, "sprintCost":20, "rerolls":2,
@@ -34,6 +35,7 @@
     { "name":"Легендарна", "weight":1.5,"luck":2.2, "mul":3.4 }
   ],
   "skillChance": 0.38,
+  "swordCards": { "chance": 0.4, "same": 2.5, "start": 1, "big": 2, "blade": 0.7 },
   "stats": [
     { "id":"hp",     "stat":"MaxHp",    "add":20,   "name":"Міцні нерви",      "text":"+{0} здоров'я",                 "icon":"heart" },
     { "id":"regen",  "stat":"Regen",    "add":0.6, "name":"Гаряча кава",      "text":"+{0} здоров'я за секунду",      "icon":"cup" },

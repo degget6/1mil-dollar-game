@@ -24,10 +24,10 @@ namespace Night.EditorTools
                 var wr = new Rng(11); int bad = 0; for (int k = 0; k < 4000; k++) { var from = map.Places[k % map.Places.Count]; var wp = from; var dir = Quaternion.Euler(0, 0, wr.F() * 360) * Vector2.up; for (int t = 0; t < 60; t++) { map.Move(ref wp, (Vector2)dir * (45 * .034f), b.hero.radius); if (!map.Free(wp)) { bad++; break; } } } Need(bad == 0, "nobody passes through a wall, even at 45 m/s");
                 // shops: one circle in every shop, nodes only in order, a poor hero buys nothing
                 if (map.Shops.Count > 0) { Need(map.Shops.Count == 3 && map.Shops.All(p => seen[flow.NearestWalk(p.Pos)]), "three shops, all reachable"); Need(map.Door.Pos != default && seen[flow.NearestWalk(map.DoorPos)], "the door is reachable"); }
-                s.Phase = Phase.Shop; s.ShopIndex = 0; Need(!s.Buy("l1"), "no coins, no purchase"); s.Pay(99999); Need(!s.Buy("l11") && !s.Buy("x4"), "nodes go in order"); int guard = 0; bool any = true; s.Coins = int.MaxValue / 2; while (any && guard++ < 99) { any = false; foreach (var n in b.nodes) if (n.branch > 0 && s.Buy(n.id)) any = true; } Need(s.Nodes.Count == b.nodes.Length && b.nodes.Length == 49 && b.nodes.All(n => n.branch == 0 || s.Rank(n.id) == s.MaxRank(n)), "all 48 sword nodes can be bought in one shop, up to the last rank"); Need(b.nodes.All(n => n.ranks == 1 || !string.IsNullOrEmpty(n.up)), "every next rank is explained");
-                { var c = b.nodes[0]; int p1 = s.Price(c); s.Coins = p1; float blade = s[Stat.SwordDmg]; Need(s.CanAfford() && s.Buy("core") && s.Price(c) > p1 && s[Stat.SwordDmg] > blade && s.CanTake(c) && s.Rank("core") == 2, "the blade can be sharpened for ever, dearer every time"); } s.LeaveShop();
+                bool sells = b.shops; b.shops = true; s.Phase = Phase.Shop; s.ShopIndex = 0; Need(!s.Buy("l1"), "no coins, no purchase"); s.Pay(99999); Need(!s.Buy("l11") && !s.Buy("x4"), "nodes go in order"); int guard = 0; bool any = true; s.Coins = int.MaxValue / 2; while (any && guard++ < 99) { any = false; foreach (var n in b.nodes) if (n.branch > 0 && s.Buy(n.id)) any = true; } Need(s.Nodes.Count == b.nodes.Length && b.nodes.Length == 49 && b.nodes.All(n => n.branch == 0 || s.Rank(n.id) == s.MaxRank(n)), "all 48 sword nodes can be bought in one shop, up to the last rank"); Need(b.nodes.All(n => n.ranks == 1 || !string.IsNullOrEmpty(n.up)), "every next rank is explained");
+                { var c = b.nodes[0]; int p1 = s.Price(c); s.Coins = p1; float blade = s[Stat.SwordDmg]; Need(s.CanAfford() && s.Buy("core") && s.Price(c) > p1 && s[Stat.SwordDmg] > blade && s.CanTake(c) && s.Rank("core") == 2, "the blade can be sharpened for ever, dearer every time"); } s.LeaveShop(); b.shops = sells;
                 Need(b.skills.All(k => k.radius.Length == k.damage.Length && k.count.Length == k.damage.Length && k.cooldown.Length == k.damage.Length), "every helper has all its levels"); Need(b.rewards.All(k => k.city == 0 || Resources.Load<Sprite>("UI/" + k.icon)), "new rewards have pictures");
-                Jumps(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Saves(b, map, flow);
+                if (!b.shops) Deck(b, map, flow); Jumps(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Saves(b, map, flow);
                 // cards apply, win, lose, dash costs stamina, i-frames
                 s.Phase = Phase.Running; s.LevelPoints = 1; s.Tick(.02f, default); Need(s.Phase == Phase.Cards && s.Cards.Count == 3, "level gives three cards"); s.Pick(0); Need(s.Phase == Phase.Running, "picking a card resumes the run");
                 float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); Need(s.Stamina < st, "dash costs stamina"); float hp = s.Hp; s.Hurt(10, default); Need(s.Hp == hp, "no damage during the dash");
@@ -60,6 +60,25 @@ namespace Night.EditorTools
             string good = a.Save(); Need(SaveFile.Parse(good) != null && SaveFile.Parse(good.Substring(0, good.Length / 2)) == null && SaveFile.Parse("") == null && SaveFile.Parse("{\"a\":1}") == null && SaveFile.Parse(good.Replace("night=" + Sim.SaveVersion, "night=0")) == null, "a cut, foreign or old save is refused"); bool Fits(string t) { try { new Sim(b, next, 1, nf, 1).Restore(SaveFile.Parse(t)); return true; } catch (Exception e) when (!(e is NullReferenceException)) { return false; } }
             string With(string key, string v) => System.Text.RegularExpressions.Regex.Replace(good, "(?m)^" + key + "=.*$", key + "=" + v); Need(Fits(good) && !Fits(With("Hp", "NaN")) && !Fits(With("Hp", "abc")) && !Fits(With("stage", "2")) && !Fits(With("cards", "1 99 0 0")) && !Fits(With("Pos", "9999 9999")) && !Fits(With("nodes", "")), "a save with broken numbers is refused");
             File.WriteAllText(path, "\0\0\0"); Need(SaveFile.Read(path) == null, "a broken file is no save"); SaveFile.Write(path, good); SaveFile.Write(path, good + "x=1\n", true); Need(SaveFile.Read(path)["x"] == "1" && Directory.GetFiles(dir).Length == 1, "the last of two writes stays, nothing is left aside"); SaveFile.Delete(path); Need(SaveFile.Read(path) == null, "no file, no save"); var w = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 100; i++) a.Save(); Debug.Log($"NIGHT one save takes {w.Elapsed.TotalMilliseconds / 100:0.00} ms of the frame, {good.Length} letters"); Directory.Delete(dir, true);
+        }
+        // Without shops the sword grows by cards: an element is always within reach, no card is dead, mixes wake up by themselves, a run of build 2 goes on.
+        static void Deck(Balance b, CityMap map, Flow flow)
+        {
+            int sword = 0, all = 0; bool start = true, dead = false, twins = false; var met = new System.Collections.Generic.HashSet<string>();
+            for (int k = 0; k < 150; k++)
+            {
+                var s = new Sim(b, map, k, flow) { God = true }; var r = new Rng(k + 1);
+                for (int n = 0; n < 90; n++)
+                {
+                    s.LevelPoints = 1; s.SafeT = 9; s.Tick(.001f, default); if (n == 3) s.Reroll(); Need2(s.Phase == Phase.Cards && s.Cards.Count == 3, "three cards on level " + n);
+                    if (s.Element == 0) start &= s.Cards.Exists(c => c.Kind == 3 && b.nodes[c.Index].branch > 0); twins |= s.Cards.Select(c => c.Kind * 1000 + c.Index).Distinct().Count() < 3;
+                    foreach (var c in s.Cards) { all++; if (c.Kind == 0) dead |= b.stats[c.Index].S == Stat.CoinGain; if (c.Kind != 3) continue; sword++; var d = b.nodes[c.Index]; met.Add(d.id); dead |= !s.CanTake(d) || d.branch == Sim.Mix || s.CardText(c) == ""; }
+                    s.Pick(r.Int(3));
+                }
+            }
+            Need(start, "until she has an element, one card is always an element"); Need(!dead && !twins, "no card is dead or doubled"); Need(met.Count > 40, $"nearly every sword card comes up, {met.Count} kinds, {100 * sword / all}% of all cards");
+            var m = new Sim(b, map, 1, flow); foreach (var id in new[] { "l1", "l3", "f1" }) m.Give(id); bool before = m.Has("x1"); m.Give("f3"); Need(!before && m.Has("x1"), "lightning and fire wake their mix");
+            b.shops = true; var old = new Sim(b, map, 2, flow); foreach (var id in new[] { "f1", "f2" }) old.Give(id); old.Pay(300); string save = old.Save(); b.shops = false; var now = new Sim(b, map, 3, flow); now.Restore(SaveFile.Parse(save)); Need(now.Has("f2") && now.Coins == old.Coins, "a run saved with shops goes on without them");
         }
         static Sim Empty(Sim s) { s.EN = 0; return s; } // a street without the sleeping boss: the first added enemy is number 0
         // The jump: over a slam and a bench, never through a house, never out of the city.
