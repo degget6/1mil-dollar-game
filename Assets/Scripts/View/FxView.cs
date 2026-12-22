@@ -161,7 +161,6 @@ namespace Night
                     case Ev.OrbitHit: Snd("orbit_hit", e.A, .25f, 1, .07f); break;
                     case Ev.Spit: Snd("spit", e.A, .5f); break;
                     case Ev.Splash: Snd("spit", e.A, .4f, .7f); Burst(solid, W(e.A, .2f), 9, Pal.Hex(GooHex[Look], .8f), 2.5f, .5f, .45f); Burst(add, W(e.A, .2f), 6, Goo[Look], 4, .15f, .4f); break;
-                    case Ev.ChargeWarn when s.BossIndex < 0 || (s.E[s.BossIndex].Pos - e.A).sqrMagnitude > 9: Snd("charge_warn", e.A, .7f, 1, .25f); break;
                     case Ev.SlamWarn: case Ev.ChargeWarn: AudioHub.Play("boss_warn", .7f); break;
                     case Ev.Slam: Snd("boss_slam", e.A, 1); rig.Hit(.85f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.4f, Life = .6f, Col = Pal.Danger * 1.8f }); Burst(solid, W(e.A, .2f), 30, Pal.Hex("#5b4f78", .8f), 6, 1.3f, .9f); Flash(at, 12, Pal.Danger, 2, .3f); break;
                     case Ev.Thud: Snd("boss_slam", e.A, .45f, 1.35f); rig.Hit(.2f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.3f, Life = .35f, Col = Pal.Danger * 1.2f }); Burst(solid, W(e.A, .1f), 8, Pal.Hex("#5b4f78", .7f), 3, .6f, .5f); break;
@@ -248,7 +247,7 @@ namespace Night
             foreach (var w in s.Warns)
             {
                 Color c = (Pal.Danger * 1.5f).linear; c.a = .35f; float k = w.T / w.Max;
-                if (w.Kind == 0) b[1].Add(Matrix4x4.TRS(W(w.Pos, .16f), Q, Vector3.one * w.R), c, new Vector4(k, 0, 0, 0)); else { float len = s.Chief.chargeSpeed * s.Chief.chargeTime; b[4].Add(Matrix4x4.TRS(W(w.Pos, .17f), Quaternion.LookRotation(new Vector3(w.Dir.x, 0, w.Dir.y)), new Vector3(w.R, 1, len)), c, new Vector4(k, len, 0, 0)); }
+                if (w.Kind == 0) b[1].Add(Matrix4x4.TRS(W(w.Pos, .16f), Q, Vector3.one * w.R), c, new Vector4(k, 0, 0, 0)); else { if (w.Len > 0 && w.T < .06f) Snd("charge_warn", w.Pos, .7f, 1, .25f); float len = w.Len > 0 ? w.Len : s.Chief.chargeSpeed * s.Chief.chargeTime; b[4].Add(Matrix4x4.TRS(W(w.Pos, .17f), Quaternion.LookRotation(new Vector3(w.Dir.x, 0, w.Dir.y)), new Vector3(w.R, 1, len)), c, new Vector4(k, len, 0, 0)); }
             }
             Magic(dt, tm, cam); Places(tm);
             if (storm > 0)
