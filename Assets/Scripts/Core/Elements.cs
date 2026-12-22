@@ -177,7 +177,7 @@ namespace Night
             for (int i = 0; i < EN; i++)
             {
                 ref Enemy e = ref E[i]; e.Stun -= dt; e.Firm -= dt; e.Blown -= dt; e.Lift = Mathf.Max(0, e.Lift - dt); if (e.Burn <= 0) continue; burning++; e.Burn -= dt;
-                if (tick) Damage(i, scorch * (e.Type == 4 ? 1 : 1 + 0.004f * e.MaxHp / Mathf.Max(1, HpMul)), default, false, false);
+                if (tick) Damage(i, scorch * (e.Type == 4 ? 2.2f : 1 + 0.004f * e.MaxHp / Mathf.Max(1, HpMul)), default, false, false);
             }
             fireClock += dt; bool ftick = fireClock >= 0.25f; if (ftick) fireClock = 0;
             for (int i = Fires.Count - 1; i >= 0; i--) { var f = Fires[i]; f.T += dt; Fires[i] = f; if (ftick) { int n = Find(f.Pos, f.R); for (int q = 0; q < n; q++) Ignite(found[q]); } if (f.T >= f.Max) Fires.RemoveAt(i); }
