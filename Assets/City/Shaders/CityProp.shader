@@ -14,6 +14,7 @@ Shader "Night/CityProp"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #include "CityLit.hlsl"
             #include "CityProp.hlsl"
             ENDHLSL

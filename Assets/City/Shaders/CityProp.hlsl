@@ -1,6 +1,10 @@
 half4 F(I i) : SV_Target
 {
-    float see = SmoothAlpha(SeeThrough(i.ws), i.pos.xy); clip(see - 0.02);
+    float vis = SeeThrough(i.ws);
+#ifdef LOD_FADE_CROSSFADE
+    vis *= unity_LODFade.x > 0 ? unity_LODFade.x : 1 + unity_LODFade.x; // far and near version of a district swap softly
+#endif
+    float see = SmoothAlpha(vis, i.pos.xy); clip(see - 0.02);
     float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.ws);
     float3 alb = SRGBToLin(i.col.rgb);
     float glow = saturate(1 - i.col.a * 2.5), gloss = saturate(1 - abs(i.col.a - 0.5) * 4);

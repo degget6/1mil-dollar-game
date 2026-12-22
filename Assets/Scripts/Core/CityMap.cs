@@ -15,8 +15,8 @@ namespace Night
         public Vector2 Spawn;                  // hero start
         public List<Vector2> Places = new List<Vector2>(); // reachable delivery spots spread over the map
         public struct Shop { public Vector2 Pos; public float Yaw; public Vector2 Keeper; } // where the customer stands, which way she faces, where the shopkeeper stands
-        public Shop Door; public Vector2 DoorPos => Door.Pos == default ? Spawn : Door.Pos; // the way to the next level
         public List<Shop> Shops = new List<Shop>(); // lightning, fire, moon; empty in files made before the shops
+        public Shop Door; public Vector2 DoorPos => Door.Pos == default ? Spawn : Door.Pos; // to the next level: Pos = where the hero stands to enter, she faces it along Yaw; Yaw and Pos are 0 in files made before the door
 
         public CityMap(int w, int h, Vector2 origin) { W = w; H = h; Origin = origin; Flags = new byte[w * h]; }
 
@@ -105,8 +105,9 @@ namespace Night
             var ms = new MemoryStream(); var w = new BinaryWriter(ms);
             w.Write(W); w.Write(H); w.Write(Origin.x); w.Write(Origin.y); w.Write(Spawn.x); w.Write(Spawn.y);
             w.Write(Places.Count); foreach (var p in Places) { w.Write(p.x); w.Write(p.y); }
-            w.Write(Flags); w.Write(2); // version, after the old fields: files without it have no shops
+            w.Write(Flags); w.Write(3); // version, after the old fields: files without it have no shops
             w.Write(Shops.Count); foreach (var s in Shops) { w.Write(s.Pos.x); w.Write(s.Pos.y); w.Write(s.Yaw); w.Write(s.Keeper.x); w.Write(s.Keeper.y); }
+            w.Write(Door.Pos.x); w.Write(Door.Pos.y); w.Write(Door.Yaw);
             return ms.ToArray();
         }
         public static CityMap Load(byte[] data)
@@ -115,8 +116,9 @@ namespace Night
             var m = new CityMap(r.ReadInt32(), r.ReadInt32(), new Vector2(r.ReadSingle(), r.ReadSingle())) { Spawn = new Vector2(r.ReadSingle(), r.ReadSingle()) };
             for (int n = r.ReadInt32(); n > 0; n--) m.Places.Add(new Vector2(r.ReadSingle(), r.ReadSingle()));
             m.Flags = r.ReadBytes(m.W * m.H);
-            if (r.BaseStream.Position < r.BaseStream.Length && r.ReadInt32() >= 2)
-                for (int n = r.ReadInt32(); n > 0; n--) m.Shops.Add(new Shop { Pos = new Vector2(r.ReadSingle(), r.ReadSingle()), Yaw = r.ReadSingle(), Keeper = new Vector2(r.ReadSingle(), r.ReadSingle()) });
+            int version = r.BaseStream.Position < r.BaseStream.Length ? r.ReadInt32() : 1;
+            if (version >= 2) for (int n = r.ReadInt32(); n > 0; n--) m.Shops.Add(new Shop { Pos = new Vector2(r.ReadSingle(), r.ReadSingle()), Yaw = r.ReadSingle(), Keeper = new Vector2(r.ReadSingle(), r.ReadSingle()) });
+            if (version >= 3) m.Door = new Shop { Pos = new Vector2(r.ReadSingle(), r.ReadSingle()), Yaw = r.ReadSingle() };
             return m;
         }
     }

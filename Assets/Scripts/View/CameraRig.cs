@@ -40,8 +40,8 @@ namespace Night
         float shopT;
         void Counter(float dt)
         {
-            shopT += dt; var shop = s.Map.Shops[s.ShopIndex]; Vector2 d = shop.Keeper - shop.Pos; if (d.sqrMagnitude < .1f) d = Vector2.up; d.Normalize(); Vector2 side = new Vector2(d.y, -d.x), eye = shop.Keeper - d * 2.5f + side * (.75f + .06f * Mathf.Sin(shopT * .6f)); float h = s.Map.Height(shop.Pos.x, shop.Pos.y);
-            Vector3 p = new Vector3(eye.x, h + 1.62f, eye.y), at = new Vector3(shop.Keeper.x + side.x * .75f, h + 1.42f, shop.Keeper.y + side.y * .75f); Put(p, Quaternion.LookRotation(at - p), 46, 0); focus = Focus();
+            shopT += dt; var shop = s.Map.Shops[s.ShopIndex]; Vector2 d = shop.Keeper - shop.Pos; if (d.sqrMagnitude < .1f) d = Vector2.up; d.Normalize(); Vector2 side = new Vector2(d.y, -d.x), eye = shop.Keeper - d * 2.5f + side * (1.12f + .06f * Mathf.Sin(shopT * .6f)); float h = s.Map.Height(shop.Pos.x, shop.Pos.y);
+            Vector3 p = new Vector3(eye.x, h + 1.62f, eye.y), at = new Vector3(shop.Keeper.x + side.x * 1.12f, h + 1.42f, shop.Keeper.y + side.y * 1.12f); Put(p, Quaternion.LookRotation(at - p), 46, 0); focus = Focus();
         }
         public void StartIntro() { if (s.BossIndex < 0) return; IntroT = IntroLength; star = s.E[s.BossIndex].Pos; Shake = 0; }
         // Low in front of him, slowly rising past his face, then cut back to the player who already looks his way.

@@ -129,20 +129,20 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: 00e13ebbccc974fc7a384fe2ab0fbc67, type: 2}
       mat: {fileID: 2100000, guid: ce6b9cfe6000c4584a7042f818cf9673, type: 2}
       clips:
-      - name: Attack
-        start: 0
-        frames: 14
-        length: 0.70000005
-        loop: 0
       - name: Move
-        start: 14
+        start: 0
         frames: 23
         length: 1.2
         loop: 1
       - name: Death
-        start: 37
+        start: 23
         frames: 16
         length: 0.8000001
+        loop: 0
+      - name: Attack
+        start: 39
+        frames: 14
+        length: 0.70000005
         loop: 0
       height: 1.9174957
     - id: old_runner
@@ -189,47 +189,47 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: acccb171e8aae45a9a576adde518e63a, type: 2}
       mat: {fileID: 2100000, guid: a74a49ca0468b4fa89b09f51f053209e, type: 2}
       clips:
-      - name: Move
-        start: 0
-        frames: 21
-        length: 1.1
-        loop: 1
       - name: Death
-        start: 21
+        start: 0
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 37
+        start: 16
         frames: 14
         length: 0.70000005
         loop: 0
+      - name: Move
+        start: 30
+        frames: 21
+        length: 1.1
+        loop: 1
       height: 1.8292841
     - id: old_boss
       mesh: {fileID: 4300000, guid: cf8699ee8508b41eebae4fb50fe7fa0c, type: 2}
       mat: {fileID: 2100000, guid: 3da8edaa441ec4ffb8a4ea09d4e6b63d, type: 2}
       clips:
-      - name: Move
-        start: 0
-        frames: 30
-        length: 1.6000001
-        loop: 1
-      - name: Death
-        start: 30
-        frames: 16
-        length: 0.8000001
-        loop: 0
       - name: Charge
-        start: 46
+        start: 0
         frames: 12
         length: 0.6
         loop: 1
       - name: Attack
-        start: 58
+        start: 12
         frames: 27
         length: 1.4000001
         loop: 0
-      height: 5.03873
+      - name: Move
+        start: 39
+        frames: 30
+        length: 1.6000001
+        loop: 1
+      - name: Death
+        start: 69
+        frames: 16
+        length: 0.8000001
+        loop: 0
+      height: 4.1133194
   - kinds:
     - id: robot_walker
       mesh: {fileID: 4300000, guid: 60d40f4003f684e6ebab5d53a5824110, type: 2}
@@ -275,60 +275,60 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: f68e7e24833a04147b6f893b7de3a04a, type: 2}
       mat: {fileID: 2100000, guid: 2ece6863468664b84bb60ed4b091be4c, type: 2}
       clips:
-      - name: Move
-        start: 0
-        frames: 25
-        length: 1.3000001
-        loop: 1
       - name: Death
-        start: 25
+        start: 0
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 41
+        start: 16
         frames: 14
         length: 0.70000005
         loop: 0
+      - name: Move
+        start: 30
+        frames: 25
+        length: 1.3000001
+        loop: 1
       height: 2.4149027
     - id: robot_spitter
       mesh: {fileID: 4300000, guid: 9d1ff58f2030040f2b5bb2b0177adac3, type: 2}
       mat: {fileID: 2100000, guid: 76c625e66386140dfaae75ba17ec0ee7, type: 2}
       clips:
-      - name: Move
-        start: 0
-        frames: 21
-        length: 1.1
-        loop: 1
       - name: Death
-        start: 21
+        start: 0
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 37
+        start: 16
         frames: 14
         length: 0.70000005
         loop: 0
+      - name: Move
+        start: 30
+        frames: 21
+        length: 1.1
+        loop: 1
       height: 1.7108026
     - id: robot_boss
       mesh: {fileID: 4300000, guid: 6b7e7d5422a874cb6bffb2d998206e3e, type: 2}
       mat: {fileID: 2100000, guid: 2a632b116f3fd449cbd7510a0ec3c690, type: 2}
       clips:
-      - name: Death
+      - name: Move
         start: 0
+        frames: 30
+        length: 1.6000001
+        loop: 1
+      - name: Death
+        start: 30
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Charge
-        start: 16
+        start: 46
         frames: 12
         length: 0.6
-        loop: 1
-      - name: Move
-        start: 28
-        frames: 30
-        length: 1.6000001
         loop: 1
       - name: Attack
         start: 58

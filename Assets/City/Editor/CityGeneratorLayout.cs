@@ -112,7 +112,7 @@ namespace Night.City
         {
             raises.Clear(); blocks.Clear(); openCorners.Clear();
             // pavement round the whole edge
-            for (int k = 0; k < 7; k++) { float a = -119 + k * 34, b = a + 34, a1 = Mathf.Max(a, -116), b1 = Mathf.Min(b, 116); Paved(RectP(-119, a, -116, b)); Paved(RectP(116, a, 119, b)); Paved(RectP(a1, 116, b1, 119)); Paved(RectP(a1, -119, b1, -116)); }
+            for (int k = 0; k < 7; k++) { float a = -119 + k * 34, b = a + 34; Paved(RectP(-119, a, -116, b)); Paved(RectP(Mathf.Max(a, -116), 116, Mathf.Min(b, 116), 119)); }
             Up(new[] { V2(-19, -25), V2(19, -25), V2(25, -19), V2(25, 19), V2(19, 25), V2(-19, 25), V2(-25, 19), V2(-25, -19) }, C("#4e534d"), 2);
             // widths: rectangles list south, east, north, west
             B(RectP(-60, 12, -37, 60), new[] { 4.5f, 4, 3, 3 }); B(RectP(-33, 37, -12, 60), new[] { 4, 4.5f, 3, 0 }); B(RectP(-60, 74, -38, 105), new[] { 3f, 4, 3, 3 }); B(RectP(-34, 74, -12, 105), new[] { 3, 4.5f, 3, 0 });
@@ -124,13 +124,19 @@ namespace Night.City
             // open districts: park, playground, building site, market, parking edges, tram stop, green middle of the station avenue
             Paved(RectP(-116, 7.5f, -71, 63)); Paved(RectP(-116, 71, -71, 116)); Up(new[] { V2(76, 44), V2(108, 44), V2(108, 101.24f), V2(76, 69.24f) }, C("#5a4c40"), 4);
             Up(RectP(-65, -92, -21, -52), C("#4c483e"), 6); Paved(RectP(76, -11, 85, -7.5f)); Paved(RectP(95, -11, 116, -7.5f)); Paved(RectP(76, -65, 88, -62)); Paved(RectP(97, -65, 116, -62)); Paved(RectP(71, -54, 73.5f, -18));
-            Paved(RectP(83, 3.5f, 97, 7.5f)); foreach (float x in new[] { -58f, -78f, -98f }) Paved(RectP(x - 7, -1.5f, x + 7, 1.5f));
-            foreach (float s in new[] { -1f, 1f }) { map.Stamp(V2(0, s * 122), V2(250, 6), 0, 3); map.Stamp(V2(s * 122, 0), V2(6, 250), 0, 3); }
+            PlanSouthEast(); // after the old blocks: a house looks by its place in the list
+            Paved(RectP(83, 3.5f, 97, 7.5f)); foreach (float x in new[] { -58f, -78f }) Paved(RectP(x - 7, -1.5f, x + 7, 1.5f)); Paved(RectP(-103, -6.2f, -94.6f, 6.2f));
+            float mid = level.min.x + level.size / 2, mz = level.min.y + level.size / 2, half = level.size / 2 - 3; foreach (float s in new[] { -1f, 1f }) { map.Stamp(V2(mid, mz + s * half), V2(level.size, 6), 0, 3); map.Stamp(V2(mid + s * half, mz), V2(6, level.size), 0, 3); }
         }
 
         static void GroundMeshes()
         {
-            for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) Poly(RectP(-140 + x * 40, -140 + z * 40, -100 + x * 40, -100 + z * 40), 0, Asphalt, 0);
+            for (int x = 0; x < Geo.Count; x++) for (int z = 0; z < Geo.Count; z++)
+            {   // tiles with the canal cut out
+                var tiles = new List<Rect> { new Rect(Geo.Corner.x + x * Geo.Chunk, Geo.Corner.y + z * Geo.Chunk, Geo.Chunk, Geo.Chunk) };
+                foreach (var h in holes) { var cut = new List<Rect>(); foreach (var t in tiles) { if (!t.Overlaps(h)) { cut.Add(t); continue; } float z0 = Mathf.Max(t.yMin, h.yMin), z1 = Mathf.Min(t.yMax, h.yMax); cut.Add(Rect.MinMaxRect(t.xMin, t.yMin, t.xMax, z0)); cut.Add(Rect.MinMaxRect(t.xMin, z1, t.xMax, t.yMax)); cut.Add(Rect.MinMaxRect(t.xMin, z0, h.xMin, z1)); cut.Add(Rect.MinMaxRect(h.xMax, z0, t.xMax, z1)); } tiles = cut.FindAll(q => q.width > 0.01f && q.height > 0.01f); }
+                foreach (var t in tiles) Poly(RectP(t.xMin, t.yMin, t.xMax, t.yMax), 0, Asphalt, 0);
+            }
             foreach (var q in raises)
             {
                 Poly(q.p, K, q.c, q.type); int n = q.p.Length;
@@ -151,21 +157,21 @@ namespace Night.City
         {
             var m = Mean(p); g.World(Mat.Facade, V3(m.x, 0, m.y)); heights.Stamp(p, H);
             for (int i = 0; i < p.Length; i++) { Vector2 a = p[i], b = p[(i + 1) % p.Length]; float L = (b - a).magnitude; int n = Mathf.Max(1, Mathf.RoundToInt(L / cw)); WallQ(a, b, 0, H, 0, n, 0, H / fh, 7.37f + type, i == 0 ? kind : 4, L / n, fh, lit, type, col); }
-            g.Use(Mat.Prop);
+            g.Use(Mat.Solid);
             for (int i = 0; i < p.Length; i++) { Vector2 a = p[i], b = p[(i + 1) % p.Length], o = (b - a).normalized; o = new Vector2(o.y, -o.x) * 0.15f; foreach (var (y, w, h) in new[] { (H - 0.5f, 0.5f, 0.3f), (H, 0.9f, 0.35f) }) g.Bar(V3(a.x + o.x, y, a.y + o.y), V3(b.x + o.x, y, b.y + o.y), w, trim, h); }
             Cap(p, H + 0.1f, C("#2d333f"));
         }
         static void EdgeRows()
         {
             var r = new Rnd(77); float D = 12;
-            Row(V2(-131, 119), V2(-14, 119), D, r); Row(V2(14, 119), V2(131, 119), D, r); Row(V2(119, 119), V2(119, 15), D, r); Row(V2(119, -15), V2(119, -119), D, r);
-            Row(V2(131, -119), V2(9, -119), D, r); Row(V2(-9, -119), V2(-131, -119), D, r); Row(V2(-119, -119), V2(-119, -20), D, r); Row(V2(-119, 20), V2(-119, 119), D, r);
-            {   // hotel at the end of the south street
-                Building(new[] { V2(9, -119), V2(-9, -119), V2(-9, -131), V2(9, -131) }, 1, 8, r, (ZOld.walls, 8, 8, 0f), false, 0); At(V2(0, -119), 0, Mat.Prop, 0); g.Soft(V3(-5.2f, 16, 0.9f), V3(1.8f, 13.5f, 0.3f), C("#1d1a2c"), 0.08f);
-                foreach (float x in new[] { -6.13f, -4.27f }) g.Bar(V3(x, 9.4f, 1.0f), V3(x, 22.6f, 1.0f), 0.1f, E("#ff4f8a")); TextV("ГОТЕЛЬ", V3(-5.2f, 22.2f, 1.1f), Vector3.left, 1.5f, "#ffd27a", 1.7f); g.Halo(V3(-5.2f, 16, 1.6f), 7, Hex("#ff4f8a", 1), 0.14f); Light(V2(-5, -115), "#ff4f8a", 11, 0.9f);
+            Row(V2(-131, 119), V2(-14, 119), D, r); Row(V2(14, 119), V2(131, 119), D, r); r = new Rnd(78); Row(V2(131, 119), V2(229, 119), D, r); Row(V2(217, 119), V2(217, 15), D, r); Row(V2(217, -15), V2(217, -217), D, r);
+            Row(V2(229, -217), V2(-37, -217), D, r); Row(V2(-55, -217), V2(-131, -217), D, r); Row(V2(-119, -217), V2(-119, -20), D, r); Row(V2(-119, 20), V2(-119, 119), D, r);
+            {   // hotel between the garden and the fair
+                Building(new[] { V2(-37, -217), V2(-55, -217), V2(-55, -229), V2(-37, -229) }, 1, 8, r, (ZOld.walls, 8, 8, 0f), false, 0); At(V2(-46, -217), 0, Mat.Solid, 0); g.Soft(V3(-5.2f, 16, 0.9f), V3(1.8f, 13.5f, 0.3f), C("#1d1a2c"), 0.08f);
+                foreach (float x in new[] { -6.13f, -4.27f }) g.Bar(V3(x, 9.4f, 1.0f), V3(x, 22.6f, 1.0f), 0.1f, E("#ff4f8a")); TextV("ГОТЕЛЬ", V3(-5.2f, 22.2f, 1.1f), Vector3.left, 1.5f, "#ffd27a", 1.7f); g.Halo(V3(-5.2f, 16, 1.6f), 7, Hex("#ff4f8a", 1), 0.14f); Light(V2(-51, -213), "#ff4f8a", 11, 0.9f);
             }
             {   // theatre under the moon
-                Color w = C("#6d5a8c"), t = C("#b3a0b4"); Hall(new[] { V2(-14, 119), V2(14, 119), V2(14, 133), V2(-14, 133) }, 10.5f, 5, 4, 8.4f, 1, 0, w, t); At(V2(0, 119), 180, Mat.Prop, 0);
+                Color w = C("#6d5a8c"), t = C("#b3a0b4"); Hall(new[] { V2(-14, 119), V2(14, 119), V2(14, 133), V2(-14, 133) }, 10.5f, 5, 4, 8.4f, 1, 0, w, t); At(V2(0, 119), 180, Mat.Solid, 0);
                 for (int k = 0; k < 4; k++) g.Box(V3(0, 0.12f + k * 0.16f, 1.6f - k * 0.35f), V3(21 - k * 0.7f, 0.17f, 3.0f - k * 0.7f), Mul(t, 0.8f));
                 for (int k = 0; k < 6; k++) g.Lathe(new[] { V2(0.7f, 0.6f), V2(0.7f, 0.85f), V2(0.52f, 1.0f), V2(0.44f, 7.6f), V2(0.55f, 7.7f), V2(0.7f, 8.05f), V2(0.7f, 8.2f) }, 14, t, V3(-8.5f + k * 3.4f, 0, 1.6f));
                 g.Soft(V3(0, 8.7f, 1.2f), V3(19.5f, 1.0f, 2.6f), t, 0.08f); g.Panel(V3(-10, 9.2f, 2.5f), V3(10, 9.2f, 2.5f), V3(0, 12.4f, 2.5f), V3(0, 12.4f, 2.5f), V3(0, 10, 0), Mul(w, 1.1f), t);
@@ -175,17 +181,18 @@ namespace Night.City
                 Text("ТЕАТР", V3(0, 8.72f, 2.56f), Vector3.left, 0.8f, "#ffd27a", 1.6f); g.SoftQuad(V3(0, 4.5f, 0.5f), V3(10, 0, 0), V3(0, 4.5f, 0), Hex("#ffb95c", 1), 0.12f); Block(V2(0, 117.4f), V2(21, 3.2f), 0, true); for (float x = -9; x <= 9; x += 3) Light(V2(x, 115.6f), "#ffb95c", 9, 0.8f);
             }
             {   // railway station
-                Color w = C("#8a5a58"), t = C("#b89c94"); Hall(new[] { V2(-119, -20), V2(-119, 20), V2(-131, 20), V2(-131, -20) }, 12, 5, 5, 10, 1, 0, w, t); At(V2(-119, 0), 90, Mat.Prop, 0);
+                Color w = C("#8a5a58"), t = C("#b89c94"); Hall(new[] { V2(-119, -20), V2(-119, 20), V2(-131, 20), V2(-131, -20) }, 12, 5, 5, 10, 1, 0, w, t); At(V2(-119, 0), 90, Mat.Solid, 0);
                 foreach (float s in new[] { -1f, 1f }) { g.Box(V3(s * 17.4f, 8, -2), V3(5, 16, 5), w); g.Soft(V3(s * 17.4f, 16.2f, -2), V3(5.8f, 0.5f, 5.8f), t, 0.1f); Pyramid(V3(s * 17.4f, 16.4f, -2), 2.8f, 0.1f, 5, S("#2a5a5c")); g.Box(V3(s * 17.4f, 12.8f, 0.52f), V3(1.2f, 3, 0.06f), Mul(E("#ffb95c"), 0.7f), 0); }
                 g.Box(V3(0, 13.4f, -1), V3(14, 3.2f, 2.6f), w); g.Soft(V3(0, 15.1f, -1), V3(15, 0.4f, 3.2f), t, 0.1f); g.Cyl(V3(0, 16.9f, -0.9f), V3(0, 16.9f, 0.2f), 1.9f, 24, t); g.Cyl(V3(0, 16.9f, 0.2f), V3(0, 16.9f, 0.28f), 1.55f, 24, E("#ffe2a0")); g.Box(V3(0.02f, 17.4f, 0.34f), V3(0.14f, 1.1f, 0.05f), C("#1b1a24"), 0); g.Box(V3(-0.35f, 16.9f, 0.34f), V3(0.8f, 0.16f, 0.05f), C("#1b1a24"), 0);
                 Text("ВОКЗАЛ", V3(0, 13.4f, 0.5f), Vector3.left, 1.7f, "#5ad8ff", 1.6f); g.SoftQuad(V3(0, 13.4f, 0.6f), V3(7, 0, 0), V3(0, 2.6f, 0), Hex("#5ad8ff", 1), 0.16f); g.Use(Mat.Prop).Soft(V3(0, 4.6f, 1.5f), V3(30, 0.3f, 3.2f), S("#2f5a63"), 0.08f);
                 for (float x = -14; x <= 14; x += 7) { g.Bar(V3(x, 0, 2.7f), V3(x, 4.5f, 2.7f), 0.18f, Iron); g.Bar(V3(x, 6.6f, 0.1f), V3(x, 4.7f, 2.8f), 0.06f, Iron); g.Box(V3(x, 4.4f, 1.4f), V3(1.6f, 0.08f, 0.4f), E("#ffd9a0"), 0); Light(V2(-116.6f, -x), "#ffc070", 9, 1.1f); Block1(V2(-116.3f, -x)); }
             }
-            {   // tram depot, closed gates behind a tram parked across the avenue
-                Color w = C("#54607e"), t = C("#9c98b4"); Hall(new[] { V2(119, 15), V2(119, -15), V2(131, -15), V2(131, 15) }, 9.5f, 3, 6, 9.5f, 4, 2, w, t); At(V2(119, 0), 270, Mat.Prop, 0);
-                g.Panel(V3(-15, 9.6f, 0.2f), V3(15, 9.6f, 0.2f), V3(6, 13.5f, 0.2f), V3(-6, 13.5f, 0.2f), V3(0, 5, -5), w, Mul(w, 1.2f)); g.Bar(V3(-15, 9.8f, 0.2f), V3(-6, 13.6f, 0.2f), 0.4f, t); g.Bar(V3(15, 9.8f, 0.2f), V3(6, 13.6f, 0.2f), 0.4f, t); g.Bar(V3(-6, 13.6f, 0.2f), V3(6, 13.6f, 0.2f), 0.4f, t);
-                foreach (float x in new[] { -15f, -9f, -3f, 3f, 9f, 15f }) g.Soft(V3(x, 4.7f, 0.15f), V3(0.8f, 9.4f, 0.6f), Mul(t, 0.8f), 0.08f);
-                Text("ДЕПО №7", V3(0, 11.3f, 0.45f), Vector3.left, 1.5f, "#ffb03a", 1.6f); g.SoftQuad(V3(0, 11.3f, 0.5f), V3(6.5f, 0, 0), V3(0, 2, 0), Hex("#ffb03a", 1), 0.14f); foreach (float x in new[] { -9f, 0f, 9f }) { g.Use(Mat.Prop).Lathe(new[] { V2(0.36f, 7.0f), V2(0.1f, 7.2f), V2(0, 7.26f) }, 8, Iron, V3(x, 0, 0.75f)); g.Bar(V3(x, 7.25f, 0), V3(x, 7.25f, 0.75f), 0.06f, Iron); g.Ball(V3(x, 6.98f, 0.75f), V3(0.18f, 0.13f, 0.18f), Warm, Warm, 7, 4); g.Use(Mat.Glow).Halo(V3(x, 6.9f, 0.8f), 1.6f, Hex("#ffb45a", 1), 0.5f); Light(V2(116.5f, x), "#ffb03a", 9.5f, 1.5f); }
+            {   // tram depot, its middle gate is the door to the next level: the hall has a real opening there
+                Color w = C("#54607e"), t = C("#9c98b4"); Hall(new[] { V2(217, 15), V2(217, 4), V2(229, 4), V2(229, 15) }, 9.5f, 3, 5.5f, 9.5f, 2, 2, w, t); Hall(new[] { V2(217, -4), V2(217, -15), V2(229, -15), V2(229, -4) }, 9.5f, 3, 5.5f, 9.5f, 2, 2, w, t); At(V2(217, 0), 270, Mat.Solid, 0);
+                g.Panel(V3(-15, 9.6f, 0.2f), V3(15, 9.6f, 0.2f), V3(6, 13.5f, 0.2f), V3(-6, 13.5f, 0.2f), V3(0, 5, -5), w, Mul(w, 1.2f)); g.Bar(V3(-15, 9.8f, 0.2f), V3(-6, 13.6f, 0.2f), 0.4f, t); g.Bar(V3(15, 9.8f, 0.2f), V3(6, 13.6f, 0.2f), 0.4f, t); g.Bar(V3(-6, 13.6f, 0.2f), V3(6, 13.6f, 0.2f), 0.4f, t); g.Box(V3(0, 9.75f, -5.8f), V3(8.4f, 0.5f, 12.4f), Mul(w, 0.6f)); g.Box(V3(0, 5, -7), V3(8, 10, 0.3f), Mul(w, 0.25f));
+                foreach (float x in new[] { -15f, -9.5f, 9.5f, 15f }) g.Soft(V3(x, 4.7f, 0.15f), V3(0.8f, 9.4f, 0.6f), Mul(t, 0.8f), 0.08f);
+                Text("ДЕПО №7", V3(0, 11.6f, 0.45f), Vector3.left, 1.4f, "#ffb03a", 1.6f); g.SoftQuad(V3(0, 11.6f, 0.5f), V3(6.5f, 0, 0), V3(0, 2, 0), Hex("#ffb03a", 1), 0.14f); foreach (float x in new[] { -9.5f, -5.6f, 5.6f, 9.5f }) { g.Use(Mat.Prop).Lathe(new[] { V2(0.36f, 7.0f), V2(0.1f, 7.2f), V2(0, 7.26f) }, 8, Iron, V3(x, 0, 0.75f)); g.Bar(V3(x, 7.25f, 0), V3(x, 7.25f, 0.75f), 0.06f, Iron); g.Ball(V3(x, 6.98f, 0.75f), V3(0.18f, 0.13f, 0.18f), Warm, Warm, 7, 4); g.Use(Mat.Glow).Halo(V3(x, 6.9f, 0.8f), 1.6f, Hex("#ffb45a", 1), 0.5f); Light(V2(214.5f, x), "#ffb03a", 8.5f, 1.3f); }
+                Door(V2(217, 0), 270);
             }
         }
 
@@ -201,7 +208,7 @@ namespace Night.City
             foreach (float s in new[] { -1f, 1f }) { Zebra(V2(0, s * 29), V2(0, 1), 4); Zebra(V2(s * 29, 0), V2(1, 0), 4); }
             foreach (float q in new[] { -1f, 1f }) foreach (float s in new[] { -1f, 1f }) { TrafficLight(V2(s * 8.6f, q * 34.2f), q > 0 ? 180 : 0, s > 0 ? 2 : 0); TrafficLight(V2(q * 34.2f, s * 8.6f), q > 0 ? 270 : 90, s > 0 ? 0 : 1); }
             var loop = new List<Vector2>(); for (int c = 0; c < 4; c++) for (int k = 0; k <= 10; k++) { float a = (c * 90 + k * 9) * Mathf.Deg2Rad; var cc = new Vector2(c == 0 || c == 3 ? 23 : -23, c < 2 ? 23 : -23); loop.Add(cc + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 6); }
-            loop.Add(loop[0]); Rails(loop.ToArray()); Rails(V2(29, 1.9f), V2(118.5f, 1.9f)); Rails(V2(29, -1.9f), V2(118.5f, -1.9f));
+            loop.Add(loop[0]); Rails(loop.ToArray()); Rails(V2(29, 1.9f), V2(205, 1.9f), V2(216.9f, 1.1f)); Rails(V2(29, -1.9f), V2(205, -1.9f), V2(216.9f, -1.1f));
             for (int k = 0; k < 4; k++) { var f = Dir(k * 90); var s = new Vector2(f.y, -f.x); foreach (float t in new[] { -26f, -15f, 15f, 26f }) StreetLamp(f * 33.6f + s * t, k * 90 + 180, 1); }
             foreach (var (x, z, yaw, c, t) in new[] { (-27.2f, 14f, 0f, "#2f7f86", 1), (-27.2f, -12f, 0f, "#e8b02c", 3), (13f, 31.6f, 90f, "#b8322f", 0), (-18f, -31.6f, 90f, "#4a5fae", 2), (31.6f, 16f, 0f, "#e8b02c", 3) }) Car(V2(x, z), yaw, c, t, t == 3 && z < 0);
 
@@ -212,12 +219,12 @@ namespace Night.City
             Street(V2(36, 0), V2(108, 0), 7.5f, 1, 0.5f, 3, new Rnd(12), true, false); Strip(V2(41, 0), V2(108, 0), 0.14f, 0.014f, Paint, 5); for (float x = 46; x < 108; x += 15.5f)
             {   // lamps hung on the tram wires
                 At(V2(x, 0), 0, Mat.Prop, 0); Cable(V3(x, 6.7f, -11), V3(x, 6.7f, 11), 0.35f); At(V2(x, 0), 0, Mat.Prop, 0); g.Bar(V3(0, 5.95f, 0), V3(0, 6.4f, 0), 0.04f, Iron); g.Lathe(new[] { V2(0.42f, 5.72f), V2(0.12f, 5.92f), V2(0, 6.0f) }, 8, Iron); g.Ball(V3(0, 5.7f, 0), V3(0.2f, 0.14f, 0.2f), Warm, Warm, 8, 4); g.Use(Mat.Glow).Halo(V3(0, 5.65f, 0), 1.7f, Hex("#ffb45a", 1), 0.5f); g.Cone(V3(0, 5.6f, 0), V3(0, 0.1f, 0), 0.25f, 2.9f, Hex("#ffb45a", 1), 0.06f); Light(V2(x, 0), "#ffb45a", 11, 1.35f);
-            } BusStop(V2(90, 5.6f), 180, "ПЛОЩА — ДЕПО"); Tram(V2(89, 1.9f), 90, "#b8322f", true); Tram(V2(113.2f, 0.5f), 7, "#2f7f86", false, 14);
-            foreach (var (x, z, y) in new[] { (108.5f, -5.2f, 80f), (108.2f, 0.8f, 95f), (108.6f, 6.4f, 88f) }) Barrier(V2(x, z), y);
-            for (float x = 44; x < 112; x += 17) Cable(V3(x, 7.2f, -12), V3(x, 7.2f, 12), 0.35f); foreach (float z in new[] { -1.9f, 1.9f }) for (float x = 44; x < 112; x += 17) Cable(V3(x, 6.0f, z), V3(Mathf.Min(x + 17, 118), 6.0f, z), 0.08f);
+            } BusStop(V2(90, 5.6f), 180, "ПЛОЩА — ДЕПО"); Tram(V2(89, 1.9f), 90, "#b8322f", true);
+            foreach (var (x, z, y) in new[] { (206.5f, -6.6f, 80f), (206.6f, 7.2f, 88f) }) Barrier(V2(x, z), y);
+            for (float x = 44; x < 112; x += 17) Cable(V3(x, 7.2f, -12), V3(x, 7.2f, 12), 0.35f); foreach (float z in new[] { -1.9f, 1.9f }) for (float x = 44; x < 214; x += 17) Cable(V3(x, 6.0f, z), V3(Mathf.Min(x + 17, 216), 6.0f, z), 0.08f);
             // station avenue with a green middle
             Car(V2(-81, -6.0f), 91.5f, "#2c7078", 4); // abandoned bus
-            Street(V2(-36, 0), V2(-114, 0), 7.5f, 1, 0.55f, 1, new Rnd(13), true, false); foreach (float x in new[] { -58f, -78f, -98f }) { foreach (float o in new[] { -5f, 0f, 5f }) Tree(V2(x + o, 0), 4, 0.9f, r); Bench(V2(x - 2.5f, 0.6f), 0); Bench(V2(x + 2.5f, -0.6f), 180); }
+            Street(V2(-36, 0), V2(-114, 0), 7.5f, 1, 0.55f, 1, new Rnd(13), true, false); foreach (float x in new[] { -58f, -78f }) { foreach (float o in new[] { -4.4f, 4.4f }) Planter(V2(x + o, 0), 0, 4, o < 0 ? "#ff8a4a" : "#ffd05a"); Bench(V2(x, 0.6f), 0); Bench(V2(x, -0.7f), 180); } // no trees: the moon shop shows from the square
             foreach (float s in new[] { -1f, 1f }) { Car(V2(-112.5f, s * 5.2f), 90, "#e8b02c", 3, s > 0); Planter(V2(-114.4f, s * 12), 90, 3.5f, "#ffd05a"); }
         }
 
@@ -306,7 +313,7 @@ namespace Night.City
             var r = new Rnd(61); string[] cl = { "#b8322f", "#d99a2b", "#2f7f86", "#b04a7a", "#5a7f3a" };
             for (int row = 0; row < 4; row++) for (int c = 0; c < 6; c++) { if ((row == 1 || row == 2) && (c == 2 || c == 3)) continue; Stall(V2(-58.5f + c * 6.1f + (row % 2) * 1.2f, -59.5f - row * 8.2f), row % 2 == 0 ? 180 : 0, cl[(c + row * 2) % 5], r); }
             {   // giant borscht pot
-                var m = V2(-43, -72); At(m, 0); g.Lathe(new[] { V2(1.9f, 0), V2(1.9f, 0.4f), V2(1.4f, 0.55f), V2(1.2f, 1.5f), V2(0.5f, 1.7f), V2(0.45f, 3.6f), V2(1.0f, 3.9f), V2(1.0f, 4.0f) }, 14, WoodD); g.Lathe(new[] { V2(0.6f, 4.0f), V2(1.7f, 4.35f), V2(2.15f, 5.1f), V2(2.1f, 6.0f), V2(1.8f, 6.35f), V2(2.0f, 6.45f), V2(2.0f, 6.6f), V2(1.75f, 6.6f), V2(1.7f, 6.35f) }, 20, S("#c23a30")); g.Disc(V3(0, 6.4f, 0), Vector3.up, 1.75f, 18, E("#ff6a4a"));
+                var m = V2(-43, -72); At(m, 0, Mat.Solid); g.Lathe(new[] { V2(1.9f, 0), V2(1.9f, 0.4f), V2(1.4f, 0.55f), V2(1.2f, 1.5f), V2(0.5f, 1.7f), V2(0.45f, 3.6f), V2(1.0f, 3.9f), V2(1.0f, 4.0f) }, 14, WoodD); g.Lathe(new[] { V2(0.6f, 4.0f), V2(1.7f, 4.35f), V2(2.15f, 5.1f), V2(2.1f, 6.0f), V2(1.8f, 6.35f), V2(2.0f, 6.45f), V2(2.0f, 6.6f), V2(1.75f, 6.6f), V2(1.7f, 6.35f) }, 20, S("#c23a30")); g.Disc(V3(0, 6.4f, 0), Vector3.up, 1.75f, 18, E("#ff6a4a"));
                 foreach (float s in new[] { -1f, 1f }) { var h = new List<Vector3>(); for (int k = 0; k <= 6; k++) { float t = k * Mathf.PI / 6; h.Add(V3(s * (2.0f + Mathf.Sin(t) * 0.6f), 5.6f + Mathf.Cos(t) * 0.45f, 0)); } g.Tube(h, 0.12f, 6, Gold); }
                 for (int k = 0; k < 12; k++) { var d = Quaternion.Euler(0, k * 30, 0) * Vector3.forward; var c = k % 2 == 0 ? Gold : S("#e8dccb"); g.Ball(d * 2.16f + Vector3.up * 5.3f, V3(0.16f, 0.26f, 0.16f), c, c, 6, 4); } g.Bar(V3(0.6f, 6.3f, 0.3f), V3(1.5f, 8.2f, 0.7f), 0.16f, Wood);
                 g.Use(Mat.Glow).Halo(V3(0, 6.9f, 0), 3.4f, Hex("#ff7a4a", 1), 0.5f); g.Cone(V3(0, 10.5f, 0), V3(0, 6.5f, 0), 1.0f, 1.6f, Hex("#ff9a7a", 1), 0.22f); foreach (float s in new[] { -1f, 1f }) { g.Use(Mat.Prop).Soft(V3(0, 3.0f, s * 0.56f), V3(2.1f, 0.74f, 0.12f), C("#1d1a2c"), 0.05f); Text("БОРЩ", V3(0, 3.0f, s * 0.66f), Vector3.left * s, 0.42f, "#ff8a5a", 1.6f); } Light(m, "#ff7a4a", 9, 1.5f); map.StampDisc(m, 1.9f, CityMap.Blocked); for (int k = 0; k < 6; k++) Bench(m + Dir(k * 60) * 4.0f, k * 60);
@@ -334,7 +341,7 @@ namespace Night.City
             foreach (float x in new[] { 79f, 93f, 107f }) StreetLamp(V2(x, -35.15f), x < 90 ? 0 : 180, 1); foreach (var p in new[] { V2(80, -9.4f), V2(100, -9.4f), V2(112, -9.4f), V2(82, -63.4f), V2(104, -63.4f) }) { Tree(p, 3, 0.95f, r); Bush(p + V2(2.4f, 0), 0.9f, 3, r); }
             for (float z = -50; z < -20; z += 7.5f) { Tree(V2(72.3f, z), 3, 0.85f, r); Bush(V2(72.3f, z + 3.5f), 0.8f, 0, r); }
             {   // parking tower sign
-                var s = V2(86.2f, -13.2f); At(s, 0, Mat.Prop, 0); g.Soft(V3(0, 0.3f, 0), V3(1.6f, 0.6f, 1.6f), Stone, 0.08f); g.Box(V3(0, 4.2f, 0), V3(0.5f, 8, 0.4f), Iron, 0); g.Soft(V3(0, 7.6f, 0), V3(3.4f, 3.6f, 0.5f), S("#24408a"), 0.18f); foreach (float x in new[] { -1.72f, 1.72f }) g.Bar(V3(x, 6.0f, 0), V3(x, 9.2f, 0), 0.1f, E("#5ad8ff")); foreach (float y in new[] { 5.78f, 9.42f }) g.Bar(V3(-1.55f, y, 0), V3(1.55f, y, 0), 0.1f, E("#5ad8ff"));
+                var s = V2(86.2f, -13.2f); At(s, 0, Mat.Solid, 0); g.Soft(V3(0, 0.3f, 0), V3(1.6f, 0.6f, 1.6f), Stone, 0.08f); g.Box(V3(0, 4.2f, 0), V3(0.5f, 8, 0.4f), Iron, 0); g.Soft(V3(0, 7.6f, 0), V3(3.4f, 3.6f, 0.5f), S("#24408a"), 0.18f); foreach (float x in new[] { -1.72f, 1.72f }) g.Bar(V3(x, 6.0f, 0), V3(x, 9.2f, 0), 0.1f, E("#5ad8ff")); foreach (float y in new[] { 5.78f, 9.42f }) g.Bar(V3(-1.55f, y, 0), V3(1.55f, y, 0), 0.1f, E("#5ad8ff"));
                 foreach (float q in new[] { 1f, -1f }) { Text("P", V3(0, 7.65f, q * 0.3f), Vector3.left * q, 2.4f, "#dff6ff", 1.25f); Text("НІЧ 24/7", V3(0, 5.2f, q * 0.26f), Vector3.left * q, 0.36f, "#5ad8ff", 1.5f); } g.Halo(V3(0, 7.6f, 0), 6, Hex("#5ad8ff", 1), 0.16f); Light(s, "#5ad8ff", 11, 1.2f); Block(s, V2(1.6f, 1.6f), 0, true);
             }
             Gate(V2(96.4f, -13.4f), -1, true); Gate(V2(88.0f, -59.6f), 1, false); Billboard(V2(114.4f, -40), 270);
@@ -366,7 +373,7 @@ namespace Night.City
         }
         static void Billboard(Vector2 p, float yaw)
         {   // our own advert above the parked cars
-            At(p, yaw, Mat.Prop, 0); foreach (float x in new[] { -2.6f, 2.6f }) { g.Box(V3(x, 0.25f, -0.2f), V3(0.7f, 0.5f, 0.7f), C("#74787e")); g.Box(V3(x, 3.6f, -0.2f), V3(0.28f, 7.0f, 0.28f), Iron); Block(Off(p, yaw, x, -0.2f), V2(0.8f, 0.8f), 0); }
+            At(p, yaw, Mat.Solid, 0); foreach (float x in new[] { -2.6f, 2.6f }) { g.Box(V3(x, 0.25f, -0.2f), V3(0.7f, 0.5f, 0.7f), C("#74787e")); g.Box(V3(x, 3.6f, -0.2f), V3(0.28f, 7.0f, 0.28f), Iron); Block(Off(p, yaw, x, -0.2f), V2(0.8f, 0.8f), 0); }
             g.Soft(V3(0, 5.6f, 0), V3(9.0f, 3.9f, 0.3f), Iron, 0.08f); g.Box(V3(0, 5.6f, 0.16f), V3(8.6f, 3.5f, 0.04f), Mul(E("#1c4a62"), 0.62f), 4); g.Cyl(V3(-2.6f, 5.75f, 0.17f), V3(-2.6f, 5.75f, 0.2f), 1.35f, 22, Mul(E("#ffe2a4"), 0.82f)); foreach (var (x, y, q) in new[] { (-2.1f, 6.3f, 0.25f), (-3.1f, 5.9f, 0.32f), (-2.4f, 5.1f, 0.2f) }) g.Cyl(V3(x, y, 0.19f), V3(x, y, 0.206f), q, 12, Mul(E("#d8b478"), 0.82f));
             g.Push(V3(-2.5f, 5.3f, 0.24f), new Vector3(0, 0, -12)); g.Box(Vector3.zero, V3(1.15f, 0.9f, 0.08f), Mul(E("#c8742c"), 0.8f), 0); g.Box(V3(0, 0, 0.02f), V3(0.18f, 0.92f, 0.08f), Mul(E("#8c2430"), 0.8f), 0); g.Box(V3(0, 0.05f, 0.02f), V3(1.17f, 0.16f, 0.08f), Mul(E("#8c2430"), 0.8f), 0); g.Pop();
             Text("НІЧНА", V3(1.75f, 6.4f, 0.24f), Vector3.left, 0.8f, "#ffd06a", 1.15f); Text("ДОСТАВКА", V3(1.75f, 5.35f, 0.24f), Vector3.left, 0.58f, "#ffd06a", 1.15f); Text("ДОВЕЗЕМО ДО СВІТАНКУ", V3(1.75f, 4.5f, 0.24f), Vector3.left, 0.24f, "#a4e0ff", 1.1f); g.Use(Mat.Prop);
@@ -377,7 +384,7 @@ namespace Night.City
         {
             var r = new Rnd(81); Color con = C("#74787e"), yel = S("#e0a21f"); foreach (float o in new[] { -0.95f, 0.95f }) foreach (var tr in new[] { new[] { V2(77, 60 + o), V2(84, 68 + o), V2(92, 72 + o), V2(98, 78 + o), V2(103, 90) }, new[] { V2(107, 65.5f + o), V2(100, 67 + o), V2(90, 66 + o), V2(82, 58 + o), V2(80, 47) } }) Ribbon(new List<Vector2>(tr), 0.5f, K + 0.02f, C("#5e4638"), 4); // tyre tracks
             {   // unfinished house
-                var f = V2(95.5f, 57); At(f, 0);
+                var f = V2(95.5f, 57); At(f, 0, Mat.Solid);
                 for (int l = 0; l < 4; l++)
                 {
                     g.Box(V3(0, 3.5f + l * 3.4f, 0), V3(12.4f, 0.35f, 10.4f), con, 0); foreach (float x in new[] { -5.7f, 0, 5.7f }) foreach (float z in new[] { -4.7f, 0, 4.7f }) if (l < 3 || x < 1) g.Box(V3(x, 1.7f + l * 3.4f, z), V3(0.55f, 3.4f, 0.55f), Mul(con, 0.9f));
@@ -388,7 +395,7 @@ namespace Night.City
                 Block(f + V2(0, 0.6f), V2(12.8f, 12.0f), 0, true); heights.Stamp(RectP(89.3f, 51.8f, 101.7f, 62.2f), 14); foreach (float x in new[] { -4f, 0, 4 }) { g.Use(Mat.Glow).Halo(V3(x, 2.9f, 0), 1.6f, Hex("#ffb03a", 1), 0.5f); g.Use(Mat.Prop).Ball(V3(x, 2.9f, 0), Vector3.one * 0.13f, Warm, Warm, 7, 5); }
             }
             {   // tower crane
-                var c = V2(84.5f, 63); At(c, 38); g.Soft(V3(0, 0.4f, 0), V3(3, 0.8f, 3), con, 0.08f); float H = 27;
+                var c = V2(84.5f, 63); At(c, 38, Mat.Solid); g.Soft(V3(0, 0.4f, 0), V3(3, 0.8f, 3), con, 0.08f); float H = 27;
                 for (float y = 0.8f; y < H; y += 1.7f) { foreach (float x in new[] { -0.6f, 0.6f }) foreach (float z in new[] { -0.6f, 0.6f }) g.Bar(V3(x, y, z), V3(x, y + 1.7f, z), 0.13f, yel); for (int k = 0; k < 4; k++) { g.Push(Vector3.zero, new Vector3(0, k * 90, 0)); g.Bar(V3(-0.6f, y, 0.6f), V3(0.6f, y + 1.7f, 0.6f), 0.07f, yel); g.Pop(); } }
                 foreach (float z1 in new[] { 24f, -9f }) { float s = Mathf.Sign(z1); for (float z = 0; Mathf.Abs(z) < Mathf.Abs(z1); z += 2 * s) { foreach (float x in new[] { -0.5f, 0.5f }) { g.Bar(V3(x, H, z), V3(x, H, z + 2 * s), 0.12f, yel); g.Bar(V3(x, H, z), V3(0, H + 1.2f, z + s), 0.07f, yel); g.Bar(V3(0, H + 1.2f, z + s), V3(x, H, z + 2 * s), 0.07f, yel); } g.Bar(V3(0, H + 1.2f, z), V3(0, H + 1.2f, z + 2 * s), 0.1f, yel); } }
                 g.Box(V3(0, H - 0.6f, -8), V3(1.6f, 2.2f, 2), con, 0); g.Soft(V3(1.1f, H - 0.7f, 1.2f), V3(1.3f, 1.8f, 1.6f), S("#b8322f"), 0.1f); g.Bar(V3(0, H, 0), V3(0, H + 5, 0), 0.4f, yel); g.Bar(V3(0, H + 5, 0), V3(0, H + 1.2f, 18), 0.06f, Iron); g.Bar(V3(0, H + 5, 0), V3(0, H + 0.6f, -8), 0.06f, Iron); g.Bar(V3(0, H, 17), V3(0, 13, 17), 0.05f, Iron); g.Box(V3(0, 12.4f, 17), V3(2.4f, 0.5f, 0.5f), yel, 0);
@@ -409,7 +416,7 @@ namespace Night.City
 
         static void Cinema()
         {   // marquee over the pavement of the south street
-            At(V2(28.5f, -76), 0, Mat.Prop, 0); g.Soft(V3(0, 4.7f, 1.5f), V3(13, 1.3f, 2.6f), C("#8c2338"), 0.12f); g.Box(V3(0, 4.02f, 1.5f), V3(12.4f, 0.06f, 2.3f), E("#ffe0a0"), 0); foreach (float y in new[] { 4.15f, 5.25f }) for (float x = -6.2f; x <= 6.3f; x += 0.52f) g.Ball(V3(x, y, 2.86f), Vector3.one * 0.075f, Warm, Warm, 5, 3);
+            At(V2(28.5f, -76), 0, Mat.Solid, 0); g.Soft(V3(0, 4.7f, 1.5f), V3(13, 1.3f, 2.6f), C("#8c2338"), 0.12f); g.Box(V3(0, 4.02f, 1.5f), V3(12.4f, 0.06f, 2.3f), E("#ffe0a0"), 0); foreach (float y in new[] { 4.15f, 5.25f }) for (float x = -6.2f; x <= 6.3f; x += 0.52f) g.Ball(V3(x, y, 2.86f), Vector3.one * 0.075f, Warm, Warm, 5, 3);
             g.Box(V3(0, 4.7f, 2.83f), V3(11.6f, 0.78f, 0.05f), C("#1d1a2c"), 0); Text("СЬОГОДНІ: МІСЯЦЬ НАД МІСТОМ", V3(0, 4.7f, 2.9f), Vector3.left, 0.36f, "#ffe2a0", 1.4f);
             g.Use(Mat.Prop).Soft(V3(0, 11.2f, 1.1f), V3(2.4f, 11.4f, 0.6f), C("#1d1a2c"), 0.12f); foreach (float x in new[] { -1.25f, 1.25f }) g.Bar(V3(x, 5.8f, 1.1f), V3(x, 16.7f, 1.1f), 0.14f, E("#ff4f8a")); TextV("КІНО", V3(0, 16.5f, 1.46f), Vector3.left, 1.85f, "#ffd27a", 1.7f);
             g.Halo(V3(0, 11, 1.8f), 9, Hex("#ff4f8a", 1), 0.16f); g.SoftQuad(V3(0, 3, 2.2f), V3(7, 0, 0), V3(0, 2.4f, 0), Hex("#ffd28a", 1), 0.1f); for (float x = -5; x <= 5; x += 2.5f) Light(V2(28.5f + x, -74), "#ffd28a", 7.5f, 1.0f); Light(V2(28.5f, -71), "#ff4f8a", 13, 1.0f);
@@ -417,20 +424,27 @@ namespace Night.City
 
         // Silhouettes behind the edge. Low under the moon so its disc stays free.
         static void Skyline()
-        {
-            var r = new Rnd(91); g.World(Mat.Skyline, Vector3.zero);
+        {   // rings round the old square map; the east and south sides stand further out behind the new districts and straight rows fill the gaps
+            const float Out = 98; Rnd r = new Rnd(91), r2 = new Rnd(92); g.World(Mat.Skyline, Vector3.zero);
             foreach (var (R, h0, h1, col, haze) in new[] { (168f, 26f, 40f, "#2d2348", 0.25f), (225f, 38f, 62f, "#3d2c58", 0.5f), (300f, 55f, 92f, "#54386a", 0.75f) })
+            {
                 for (float a = 0; a < 360;)
                 {
                     var ax = Dir(a); float w = r.F(13, 27), far = R / Mathf.Max(Mathf.Abs(ax.x), Mathf.Abs(ax.y)), da = w / far * Mathf.Rad2Deg, m = a + da / 2, off = Mathf.Abs(Mathf.DeltaAngle(m, 0)), h = r.F(h0, h1) * (r.P(0.12f) ? 1.35f : 1), cap = far * Mathf.Tan(6.8f * Mathf.Deg2Rad);
                     if (off < 24) h = Mathf.Lerp(Mathf.Min(h, cap * r.F(0.75f, 1.05f)), h, Mathf.InverseLerp(13, 24, off));
-                    Vector2 d = Dir(m), s = new Vector2(d.y, -d.x), c = d * (far + r.F(-6, 6)); float D = 14, seed = Mathf.Floor(r.F(1, 200)); Color cc = Mul(C(col), r.F(0.9f, 1.12f)); var nn = V3(-d.x, 0, -d.y);
+                    var d = Dir(m); House(d * (far + r.F(-6, 6)) + (d.x > Mathf.Abs(d.y) ? V2(Out, 0) : -d.y > Mathf.Abs(d.x) ? V2(0, -Out) : default), d, w, h, r); a += da * 0.97f;
+                }
+                for (float t = R; t < R + Out;) { float w = r2.F(13, 27); foreach (var (c, d) in new[] { (V2(t, R), V2(0, 1)), (V2(t, -R - Out), V2(0, -1)), (V2(R + Out, -t), V2(1, 0)), (V2(-R, -t), V2(-1, 0)) }) House(c + d * r2.F(-6, 6), d, w, r2.F(h0, h1), r2); t += w * 0.97f; }
+
+                void House(Vector2 c, Vector2 d, float w, float h, Rnd r)
+                {
+                    var s = new Vector2(d.y, -d.x); float D = 14, seed = Mathf.Floor(r.F(1, 200)); Color cc = Mul(C(col), r.F(0.9f, 1.12f)); var nn = V3(-d.x, 0, -d.y);
                     int P(Vector2 p, float y, float u, float v) => g.V(V3(p.x, y, p.y), nn, cc, new Vector4(u, v, seed, haze));
                     void Wall(Vector2 p, Vector2 q, float y1) { float L = (q - p).magnitude; int i = P(p, -2, 0, -2); P(p, y1, 0, y1); P(q, y1, L, y1); P(q, -2, L, -2); g.T(i, i + 1, i + 2); g.T(i, i + 2, i + 3); }
                     Vector2 p0 = c - s * w * 0.52f, p1 = c + s * w * 0.52f; Wall(p0, p1, h); Wall(p0 + d * D, p0, h); Wall(p1, p1 + d * D, h); int top = r.I(0, 5);
                     if (top == 0) { Wall(c - s * w * 0.3f, c + s * w * 0.3f, h + w * 0.25f); Wall(c - s * 0.4f, c + s * 0.4f, h + w * 0.6f); } else if (top == 1) Wall(c - s * w * 0.4f, c - s * w * 0.1f, h + 4); else if (top == 2) { int i = P(p0, h, 0, -1); P(c, h + w * 0.35f, 0, -1); P(p1, h, 0, -1); g.T(i, i + 1, i + 2); }
-                    a += da * 0.97f;
                 }
+            }
         }
     }
 }

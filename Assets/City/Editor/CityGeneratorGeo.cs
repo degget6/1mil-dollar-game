@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace Night.City
 {
-    enum Mat { Prop, Small, Facade, Ground, Glow, Skyline }
+    // Prop: seen up to about 110 m, Small: up to 70 m, Solid: always, Far: cheap stand-ins shown instead of Prop. All four share one material.
+    enum Mat { Prop, Small, Solid, Far, Facade, Ground, Glow, Skyline }
 
     class Buf
     {
@@ -25,13 +26,14 @@ namespace Night.City
     class Geo
     {
         public const float Chunk = 40;
+        public static Vector2 Corner; public static int Count; // of the chunk grid, set per level
         public readonly Dictionary<(Mat, int, int), Buf> Bufs = new();
         public int Tris => cur.t.Count / 3;
         Buf cur; int cx, cz; Matrix4x4 m = Matrix4x4.identity; readonly Stack<Matrix4x4> stack = new();
 
         public Geo Place(Mat mat, Vector3 pos, float yaw = 0, float scale = 1)
         {
-            cx = Mathf.Clamp(Mathf.FloorToInt((pos.x + 140) / Chunk), 0, 6); cz = Mathf.Clamp(Mathf.FloorToInt((pos.z + 140) / Chunk), 0, 6);
+            cx = Mathf.Clamp(Mathf.FloorToInt((pos.x - Corner.x) / Chunk), 0, Count - 1); cz = Mathf.Clamp(Mathf.FloorToInt((pos.z - Corner.y) / Chunk), 0, Count - 1);
             m = Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one * scale); stack.Clear();
             return Use(mat);
         }
@@ -114,6 +116,13 @@ namespace Night.City
                     for (int s2 = 0; s2 < 2; s2++) T(id[0, s0, s1, s2], id[1, s0, s1, s2], id[2, s0, s1, s2]);
                 }
             }
+        }
+        // Flat convex shape standing in the XY plane, d thick.
+        public void Slab(Vector2[] p, float z, float d, Color c)
+        {
+            int n = p.Length; Vector2 mid = Vector2.zero; foreach (var q in p) mid += q / n; Color side = Dim(c, 0.7f);
+            foreach (float s in new[] { 1f, -1f }) { int i = cur.v.Count; for (int k = 0; k < n; k++) V(new Vector3(p[k].x, p[k].y, z + s * d / 2), Vector3.forward * s, c); for (int k = 2; k < n; k++) T(i, i + k - 1, i + k); }
+            for (int k = 0; k < n; k++) { Vector2 a = p[k], b = p[(k + 1) % n]; if ((b - a).sqrMagnitude > 1e-5f) Panel(new Vector3(a.x, a.y, z - d / 2), new Vector3(b.x, b.y, z - d / 2), new Vector3(b.x, b.y, z + d / 2), new Vector3(a.x, a.y, z + d / 2), new Vector3(mid.x, mid.y, z), side, side); }
         }
         public void Bar(Vector3 a, Vector3 b, float w, Color c, float h = 0)
         {   // thin square bar between two points

@@ -107,6 +107,7 @@ namespace Night.City
                 float yt = d.roof - 0.05f; Vector3 a = V3(0, y1, -0.12f), b = V3(0, yt, -0.5f), c = V3(0, yt, -doorL + 0.03f), e = V3(0, y1, -doorL + 0.03f); foreach (var (q, w) in new[] { (a, b), (b, c), (c, e) }) g.Bar(q, w, 0.045f, body); g.Pop(); Block(doorAt, V2(0.9f, 0.6f), yaw);
             }
             int used = g.Tris - before; if (used > 1500) throw new System.Exception($"car type {type} has {used} triangles (open {open}, smashed {smashed})"); carMax = Mathf.Max(carMax, used); carCount++;
+            g.Use(Mat.Far).Box(V3(0, (sill + d.belt) / 2, 0), V3(W * 2, d.belt - sill, L * 2), body); g.Box(V3(0, (d.belt + d.roof) / 2, (d.zb0 + d.zb1) / 2), V3(wr * 2, d.roof - d.belt, (d.zb1 - d.zb0) * 0.85f), S("#22303f"));
             if (hazard) { g.Use(Mat.Glow); foreach (float s in new[] { -1f, 1f }) { g.Halo(V3(s * W * 0.88f, ly, L), 0.7f, Hex("#ff9a26", 1), 0.6f); g.Halo(V3(s * W * 0.8f, 0.68f, -L), 0.8f, Hex("#ff5a26", 1), 0.6f); } Light(Off(p, yaw, 0, L + 1.2f), "#ffb45a", 4.5f, 0.7f); Light(Off(p, yaw, 0, -L - 0.9f), "#ff4a2a", 4, 0.6f); }
             Block(p, size - V2(0.1f, 0.1f), yaw, type == 4); return true;
         }

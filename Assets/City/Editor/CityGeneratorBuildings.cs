@@ -18,9 +18,16 @@ namespace Night.City
             ZStation = new() { walls = new[] { "#46586e", "#566678", "#385a72", "#6a727c", "#42687c", "#4c5470" }, neon = new[] { "#6fd0ff", "#e6f4ff", "#4f9cff", "#ffc86a" }, slab = "#444f5c", lamp = "#d2e6ff", tree = 4 },
             ZEast = new() { walls = new[] { "#5e7256", "#70805a", "#4c6c62", "#867e58", "#6a6250" }, neon = new[] { "#ffc65a", "#8fe07a", "#ff8a3a", "#e8f0b0" }, slab = "#4c5146", lamp = "#ffc46c", tree = 5 },
             ZNorthEast = new() { walls = new[] { "#8e5a3e", "#96764a", "#7c4a3c", "#7e7052", "#566a5c" }, neon = new[] { "#ff6a3a", "#ffb03a", "#ffe07a", "#5fd8e8" }, slab = "#524b43", lamp = "#ffd08c", tree = 4 },
-            ZParking = new() { walls = new[] { "#2a5468", "#334a6e", "#2c6470", "#485876", "#6c4858" }, neon = new[] { "#4fdcff", "#ff4f9a", "#8a7bff", "#6cffd8" }, slab = "#3c4859", lamp = "#a4e0ff", tree = 3, pink = true };
-        static Zone ZoneAt(Vector2 p)
+            ZParking = new() { walls = new[] { "#2a5468", "#334a6e", "#2c6470", "#485876", "#6c4858" }, neon = new[] { "#4fdcff", "#ff4f9a", "#8a7bff", "#6cffd8" }, slab = "#3c4859", lamp = "#a4e0ff", tree = 3, pink = true },
+            ZLuna = new() { walls = new[] { "#6e3f72", "#7c4a5e", "#5a4684", "#86584a" }, neon = new[] { "#ff5ab0", "#ffd24a", "#5fe8ff", "#ff7a3a" }, slab = "#55425c", lamp = "#ffb8d4", tree = 2, pink = true },
+            ZGarden = new() { walls = new[] { "#36695c", "#4a7a62", "#5a7a56", "#2f5c62" }, neon = new[] { "#8fffb0", "#e8ffb0", "#5fe0c8", "#ffe2a0" }, slab = "#43544a", lamp = "#c4ffd4", tree = 3, pave = 6 },
+            ZArcade = new() { walls = new[] { "#3a3478", "#4c2f70", "#2c4274", "#5c2f64", "#2f3a62" }, neon = new[] { "#ff4fd0", "#4fe8ff", "#a87aff", "#ffe04f" }, slab = "#3d3a56", lamp = "#cf9aff", tree = 2, pink = true },
+            ZCanal = new() { walls = new[] { "#3c6a7a", "#8a5a44", "#4a7a80", "#a0765a", "#5a5f7c", "#6e4a50" }, neon = new[] { "#5fe0e8", "#ffb45a", "#ff7a5a", "#d8f4ff" }, slab = "#4a5058", lamp = "#ffd9a0", tree = 3, pave = 6 },
+            ZStadium = new() { walls = new[] { "#4c6470", "#5e7480", "#6a6a5a", "#486458" }, neon = new[] { "#b8ff6a", "#e8f8ff", "#5fc8ff", "#ffd24a" }, slab = "#465158", lamp = "#e4f2ff", tree = 0 };
+        static Zone ZoneAt(Vector2 p) => level.zone(p);
+        static Zone NightZone(Vector2 p)
         {
+            if (p.y < -114) return p.x < -46 ? ZGarden : p.x < 46 ? ZLuna : p.x < 114 ? ZArcade : ZStadium; if (p.x > 114) return ZCanal;
             float x = p.x, z = p.y; if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < 47) return ZSquare; if (x < -50 && z > 8) return ZPark; if (x < 0 && z > -38 && z <= 8) return ZStation; if (Mathf.Abs(x) < 47 && z > 0) return ZMoon; if (x < 0 && z > 8) return ZMoon;
             if (x > -70 && x < -20 && z > -108 && z < 0) return ZMarket; if (x < 34 && z < 0) return ZOld; if (z > 41) return ZNorthEast; return z > -20 ? ZEast : ZParking;
         }
@@ -33,9 +40,13 @@ namespace Night.City
             ("КЛЮЧІ", 2, 0, 4), ("ЧАЙНА", 3, 0, 5), ("ГАЛУШКИ", 4, 0, 0), ("ВЕЛОСИПЕДИ", 2, 4, 1), ("НОТАРІУС", 6, 4, 4), ("КАПЕЛЮХИ", 5, 0, 3), ("РИБА", 2, 2, 4), ("НІЧНА ЇЖА", 1, 0, 0), ("ВІНИЛ", 5, 1, 3) };
         static int shopNext;
 
-        static (string[] walls, int min, int max, float residential) District(Vector2 p)
+        static (string[] walls, int min, int max, float residential) District(Vector2 p) => level.district(p);
+        static (string[] walls, int min, int max, float residential) NightDistrict(Vector2 p)
         {
             float x = p.x, z = p.y; var w = ZoneAt(p).walls;
+            if (z < -210) return Mathf.Abs(x) < 56 ? (w, 3, 3, 0.1f) : (w, 4, 6, 0.3f); // low behind the big wheel
+            if (z < -114) return x > 46 && x < 114 ? (w, 3, 4, 0) : (w, 4, 7, 0.4f); if (x > 114) return x < 170 ? (w, 4, 5, 0.3f) : (w, 5, 7, 0.4f);
+            if (z < -74 && x > 0) return (w, 4, 5, 0.2f); if (z < -90 && x > -64) return (w, 3, 5, 0.15f); // the wheel looks over these roofs
             if (Mathf.Abs(x) < 38 && z > 30 && z < 112) return (w, 4, z > 72 ? 5 : 6, 0.05f);   // moon avenue: low
             if (z >= 112 && Mathf.Abs(x) < 34) return (w, 4, 5, 0.1f);
             if (x < -56 && z > 4) return (w, 5, 8, 0.5f);      // park side
@@ -81,10 +92,10 @@ namespace Night.City
                 bool alley = wide < 7.5f; WallQ(a, b, gh, H, 0, nx, 1, floors, seed, alley && r.P(0.5f) ? 4 : kind, cw, fh, alley ? 0.3f : r.F(0.30f, 0.50f), 0, wall);
                 GroundFloor(a, b, n, L, gh, seed + e * 7, r, alley, ds, wall, trim, wide);
                 // everything below is local: x to the viewer's left, z towards the street, origin in the middle of the wall foot
-                g.Use(Mat.Prop); g.Push(V3((a.x + b.x) / 2, 0, (a.y + b.y) / 2), Quaternion.LookRotation(V3(n.x, 0, n.y))); float X(float t) => L / 2 - t;
+                g.Use(Mat.Solid); g.Push(V3((a.x + b.x) / 2, 0, (a.y + b.y) / 2), Quaternion.LookRotation(V3(n.x, 0, n.y))); float X(float t) => L / 2 - t;
                 g.Box(V3(0, gh + 0.02f, 0.1f), V3(L + 0.12f, 0.2f, 0.3f), trim, 4); g.Box(V3(0, gh + 0.2f, 0.14f), V3(L + 0.2f, 0.1f, 0.42f), trim, 4);
                 float top = H; g.Box(V3(0, top - 0.45f, 0.08f), V3(L + 0.1f, 0.16f, 0.22f), trim, 6); g.Box(V3(0, top - 0.1f, 0.18f), V3(L + 0.24f, 0.22f, 0.46f), trim, 6); g.Box(V3(0, top + 0.1f, 0.28f), V3(L + 0.4f, 0.18f, 0.72f), Mul(trim, 1.1f), 6);
-                if (kind == 0 && L > 4) for (float t = 0.4f; t < L; t += 0.8f) g.Box(V3(X(t), top - 0.29f, 0.17f), V3(0.24f, 0.2f, 0.28f), trim, 7);
+                g.Use(Mat.Prop); if (kind == 0 && L > 4) for (float t = 0.4f; t < L; t += 0.8f) g.Box(V3(X(t), top - 0.29f, 0.17f), V3(0.24f, 0.2f, 0.28f), trim, 7); g.Use(Mat.Solid);
                 if (kind != 2 && L > 5) foreach (float s in new[] { -1f, 1f }) g.Box(V3(s * (L / 2 - 0.24f), (gh + top) / 2, 0.02f), V3(0.42f, top - gh - 0.5f, 0.2f), Mul(trim, 0.85f), 7 & ~2 | 1);
                 if (kind == 2) for (int f = 1; f < floors; f++) g.Box(V3(0, gh + (f - 1) * fh + 0.02f, 0.03f), V3(L, 0.12f, 0.14f), Mul(wall, 1.2f), 4);
                 if (!mansard) { g.Box(V3(0, top + 0.55f, -0.05f), V3(L + 0.1f, 0.9f, 0.24f), Mul(wall, 0.9f), 1); g.Box(V3(0, top + 1.03f, -0.05f), V3(L + 0.16f, 0.1f, 0.36f), trim, 0); if (kind != 2 && L > 7 && r.P(0.4f)) { g.Box(V3(0, top + 1.3f, 0), V3(Mathf.Min(4, L * 0.4f), 1.2f, 0.3f), wall, 0); g.Box(V3(0, top + 1.95f, 0.02f), V3(Mathf.Min(4.4f, L * 0.45f), 0.16f, 0.46f), trim, 0); g.Cyl(V3(0, top + 1.3f, 0.1f), V3(0, top + 1.3f, 0.2f), 0.36f, 12, trim); } }
@@ -94,10 +105,10 @@ namespace Night.City
                     bayCol = nx / 2; float x = X((bayCol + 0.5f) * cw), w = cw * 0.92f, dep = 0.85f, y0 = gh + 0.35f, y1 = gh + Mathf.Max(1, floors - 2) * fh; int fl = Mathf.Max(1, floors - 2); g.Pop(); Vector2 c0 = (a + b) / 2 - d * x; // d points to local -x
                     Vector2 p0 = c0 - d * w / 2, p1 = c0 - d * w * 0.32f + n * dep, p2 = c0 + d * w * 0.32f + n * dep, p3 = c0 + d * w / 2; var wc = Mul(wall, 1.12f);
                     WallQ(p0, p1, y0, y1, 0, 1, 1, 1 + fl, seed + 11, 0, (p1 - p0).magnitude, fh, 0.45f, 0, wc); WallQ(p1, p2, y0, y1, 1, 2, 1, 1 + fl, seed + 11, 0, (p2 - p1).magnitude, fh, 0.55f, 0, wc); WallQ(p2, p3, y0, y1, 2, 3, 1, 1 + fl, seed + 11, 0, (p3 - p2).magnitude, fh, 0.45f, 0, wc);
-                    g.Use(Mat.Prop); var q = new[] { p0, p1, p2, p3 }; var ctr = V3(c0.x, y1, c0.y); for (int k = 0; k < 3; k++) { var A = V3(q[k].x, y1, q[k].y); var B = V3(q[k + 1].x, y1, q[k + 1].y); g.Panel(A, B, ctr + Vector3.up * 1.1f, ctr + Vector3.up * 1.1f, ctr - Vector3.up, Mul(roof, 0.8f), Mul(roof, 1.2f)); A.y = B.y = y0; ctr.y = y0; g.Panel(A, B, ctr - Vector3.up * 0.8f, ctr - Vector3.up * 0.8f, ctr + Vector3.up, trim, Mul(trim, 0.6f)); ctr.y = y1; for (int f = 0; f <= fl; f++) { float yy = Mathf.Lerp(y0, y1, f / (float)fl); g.Bar(V3(q[k].x, yy, q[k].y), V3(q[k + 1].x, yy, q[k + 1].y), 0.16f, trim, 0.2f); } }
+                    g.Use(Mat.Solid); var q = new[] { p0, p1, p2, p3 }; var ctr = V3(c0.x, y1, c0.y); for (int k = 0; k < 3; k++) { var A = V3(q[k].x, y1, q[k].y); var B = V3(q[k + 1].x, y1, q[k + 1].y); g.Panel(A, B, ctr + Vector3.up * 1.1f, ctr + Vector3.up * 1.1f, ctr - Vector3.up, Mul(roof, 0.8f), Mul(roof, 1.2f)); A.y = B.y = y0; ctr.y = y0; g.Panel(A, B, ctr - Vector3.up * 0.8f, ctr - Vector3.up * 0.8f, ctr + Vector3.up, trim, Mul(trim, 0.6f)); ctr.y = y1; for (int f = 0; f <= fl; f++) { float yy = Mathf.Lerp(y0, y1, f / (float)fl); g.Bar(V3(q[k].x, yy, q[k].y), V3(q[k + 1].x, yy, q[k + 1].y), 0.16f, trim, 0.2f); } }
                     g.Push(V3((a.x + b.x) / 2, 0, (a.y + b.y) / 2), Quaternion.LookRotation(V3(n.x, 0, n.y)));
                 }
-                // sills near the eye, balconies, air conditioners
+                g.Use(Mat.Prop); // sills near the eye, balconies, air conditioners
                 for (int c = 0; c < nx; c++)
                 {
                     if (c == bayCol) continue; float x = X((c + 0.5f) * cw); bool bal = !alley && r.P(balc) && cw > 1.8f;
@@ -113,7 +124,7 @@ namespace Night.City
                 if (e == (corner ? 1 : 0) && !alley) RoofFront(L, top + (mansard ? 0 : 1), r, kind, mansard, roof);
                 g.Pop();
             }
-            g.Use(Mat.Prop); float rh = H + 0.15f;
+            g.Use(Mat.Solid); float rh = H + 0.15f;
             if (mansard)
             {
                 var up = Inset(foot, 1.35f); float mh = 2.7f, y1 = rh + mh; var m3 = V3(mid.x, rh, mid.y);
@@ -139,7 +150,7 @@ namespace Night.City
         {
             float R = 1.75f; int s = 8; float y1 = H + 1.6f;
             for (int k = 0; k < s; k++) { float t0 = k * Mathf.PI * 2 / s, t1 = (k + 1) * Mathf.PI * 2 / s; Vector2 a = p + new Vector2(Mathf.Cos(t0), Mathf.Sin(t0)) * R, b = p + new Vector2(Mathf.Cos(t1), Mathf.Sin(t1)) * R; WallQ(a, b, gh + 0.3f, gh + (floors - 1) * fh, k, k + 1, 1, floors, seed + 23, 0, (b - a).magnitude, fh, 0.5f, 0, Mul(wall, 1.1f)); }
-            g.Use(Mat.Prop); var at = V3(p.x, 0, p.y); g.Lathe(new[] { V2(0.3f, gh - 0.75f), V2(1.1f, gh - 0.4f), V2(R + 0.12f, gh + 0.1f), V2(R + 0.12f, gh + 0.4f), V2(R, gh + 0.45f) }, 10, trim, at);
+            g.Use(Mat.Solid); var at = V3(p.x, 0, p.y); g.Lathe(new[] { V2(0.3f, gh - 0.75f), V2(1.1f, gh - 0.4f), V2(R + 0.12f, gh + 0.1f), V2(R + 0.12f, gh + 0.4f), V2(R, gh + 0.45f) }, 10, trim, at);
             for (int f = 1; f < floors - 1; f++) g.Lathe(new[] { V2(R + 0.02f, gh + f * fh - 0.08f), V2(R + 0.14f, gh + f * fh + 0.02f), V2(R, gh + f * fh + 0.14f) }, 10, trim, at);
             g.Lathe(new[] { V2(R, H - 0.4f), V2(R + 0.35f, H), V2(R + 0.35f, H + 0.25f), V2(R - 0.1f, H + 0.3f), V2(R - 0.1f, y1), V2(R + 0.3f, y1 + 0.15f), V2(R + 0.3f, y1 + 0.35f) }, 10, trim, at);
             g.Lathe(new[] { V2(R + 0.2f, y1 + 0.35f), V2(R + 0.15f, y1 + 0.9f), V2(R * 0.85f, y1 + 1.7f), V2(R * 0.5f, y1 + 2.5f), V2(0.35f, y1 + 3.1f), V2(0.3f, y1 + 3.7f), V2(0.42f, y1 + 3.8f), V2(0.06f, y1 + 4.6f), V2(0.05f, y1 + 6.0f), V2(0, y1 + 6.1f) }, 10, S("#2f6f73"), at); g.Ball(at + Vector3.up * (y1 + 4.9f), Vector3.one * 0.2f, Gold, Gold, 7, 5);
@@ -165,7 +176,7 @@ namespace Night.City
             }
             foreach (float o in new[] { -0.2f, 0.2f }) g.Bar(V3(x + o, 2.6f, 1.0f), V3(x + o, gh + 0.4f, 1.0f), 0.04f, Iron); for (float y = 2.7f; y < gh + 0.3f; y += 0.3f) g.Bar(V3(x - 0.2f, y, 1.0f), V3(x + 0.2f, y, 1.0f), 0.03f, Iron);
         }
-        static int roofSign; static readonly string[] ZSigns = { "#ffb03a", "#4fdcff", "#ff6a3a", "#6cffb0", "#ffe07a" }; static readonly string[] RoofWords = { "НІЧНА ПОШТА", "МІСТО", "РАДІО 106", "ЗОРЯ", "ТЕЛЕГРАФ", "МОЛОКО", "КУР'ЄР+", "КАШТАН" };
+        static int roofSign; static readonly string[] ZSigns = { "#ffb03a", "#4fdcff", "#ff6a3a", "#6cffb0", "#ffe07a" }; static readonly string[] RoofWords = { "НІЧНА ПОШТА", "МІСТО", "РАДІО 106", "ЗОРЯ", "ТЕЛЕГРАФ", "МОЛОКО", "КУР'ЄР+", "КАШТАН", "НЕОН", "НІЧНА ЗМІНА", "ПРИЧАЛ", "АРКАДА", "КАНАЛ 7", "МАЯК" };
         static void RoofFront(float L, float y, Rnd r, int kind, bool mansard, Color roof)
         {
             if (mansard || L < 8.5f || r.F() > 0.34f || roofSign >= RoofWords.Length) return; string w = RoofWords[roofSign], c = ZSigns[roofSign++ % ZSigns.Length]; float h = Mathf.Min(1.7f, (L - 1.5f) * 0.727f / TextWidth(w)), tw = TextWidth(w) * h / 0.727f;
@@ -182,7 +193,7 @@ namespace Night.City
                 var p = P(0.35f, gd.F(-2, 2)); var c = V3(p.x, y, p.y); foreach (float a in new[] { -0.8f, 0.8f }) foreach (float b in new[] { -0.8f, 0.8f }) g.Bar(c + V3(a, 0, b), c + V3(a * 0.8f, 1.9f, b * 0.8f), 0.12f, Iron); g.Bar(c + V3(-0.8f, 0.2f, 0.8f), c + V3(0.7f, 1.8f, 0.7f), 0.06f, Iron); g.Box(c + Vector3.up * 1.9f, V3(2.3f, 0.12f, 2.3f), WoodD, 0);
                 g.Lathe(new[] { V2(1.12f, 1.95f), V2(1.05f, 4.1f), V2(1.25f, 4.12f), V2(0.05f, 5.1f) }, 9, Wood, c); foreach (float h in new[] { 2.5f, 3.5f }) g.Lathe(new[] { V2(1.13f, h), V2(1.13f, h + 0.07f) }, 9, Iron, c);
             }
-            if (gd.P(0.55f)) { var p = P(0.45f, gd.F(-3, 3)); var c = V3(p.x, y, p.y); float h = gd.F(2.5f, 4.5f); g.Cyl(c, c + Vector3.up * h, 0.035f, 4, Iron); for (int k = 0; k < 3; k++) g.Bar(c + V3(-0.7f + k * 0.1f, h - 0.2f - k * 0.3f, 0), c + V3(0.7f - k * 0.1f, h - 0.2f - k * 0.3f, 0), 0.03f, Iron); if (gd.P(0.4f)) { g.Ball(c + Vector3.up * h, Vector3.one * 0.12f, E("#ff4a3a"), E("#ff4a3a"), 6, 4); g.Use(Mat.Glow).Halo(c + Vector3.up * h, 1.2f, Hex("#ff4a3a", 1), 0.5f); g.Use(Mat.Prop); } }
+            if (gd.P(0.55f)) { var p = P(0.45f, gd.F(-3, 3)); var c = V3(p.x, y, p.y); float h = gd.F(2.5f, 4.5f); g.Cyl(c, c + Vector3.up * h, 0.035f, 4, Iron); for (int k = 0; k < 3; k++) g.Bar(c + V3(-0.7f + k * 0.1f, h - 0.2f - k * 0.3f, 0), c + V3(0.7f - k * 0.1f, h - 0.2f - k * 0.3f, 0), 0.03f, Iron); if (gd.P(0.4f)) { g.Ball(c + Vector3.up * h, Vector3.one * 0.12f, E("#ff4a3a"), E("#ff4a3a"), 6, 4); g.Use(Mat.Glow).Halo(c + Vector3.up * h, 1.2f, Hex("#ff4a3a", 1), 0.5f); g.Use(Mat.Solid); } }
             if (kind == 2) { var p = P(0, 0); g.Box(V3(p.x, y + 1.3f, p.y), V3(3.4f, 2.6f, 3), Mul(wall, 0.8f)); g.Box(V3(p.x, y + 2.65f, p.y), V3(3.8f, 0.14f, 3.4f), C("#4b4463"), 0); for (int k = 0; k < 3; k++) { var q = P(0.5f, -3 + k * 2.6f); g.Soft(V3(q.x, y + 0.45f, q.y), V3(1.2f, 0.9f, 1.0f), C("#6d6484"), 0.04f); } }
         }
 
@@ -244,7 +255,7 @@ namespace Night.City
                 Vector2 p = poly[i], prev = poly[(i + n - 1) % n], next = poly[(i + 1) % n], d1 = (p - prev).normalized, d2 = (next - p).normalized; float w0 = wa[(i + n - 1) % n], w1 = wa[i]; var ds = District(p);
                 Building(new[] { p - d1 * w0, p - d1 * Cut, p + d2 * Cut, p + d2 * w1, p - d1 * w0 + d2 * w1 }, 3, r.I(ds.min, ds.max + 1), r, ds, true); Row(p, next, depth, r, w1, w1);
             }
-            var inn = Inset(poly, Mathf.Min(depth, 6)); var c = Mean(poly); g.World(Mat.Prop, V3(c.x, 0, c.y)); Cap(inn, 9, C("#241f38"));
+            var inn = Inset(poly, Mathf.Min(depth, 6)); var c = Mean(poly); g.World(Mat.Solid, V3(c.x, 0, c.y)); Cap(inn, 9, C("#241f38"));
         }
     }
 }

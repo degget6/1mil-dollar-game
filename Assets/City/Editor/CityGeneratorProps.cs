@@ -80,6 +80,7 @@ namespace Night.City
             }
             g.Use(Mat.Glow); g.Halo(head, style == 1 ? 1.9f : 1.5f, Hex(glow, 1), 0.55f);
             if (style < 2) g.Cone(head - V3(0, 0.2f, 0), V3(head.x, 0.1f, head.z), 0.25f, style == 1 ? 2.7f : 2.1f, Hex(glow, 1), 0.085f);
+            g.Use(Mat.Far); g.Bar(Vector3.zero, V3(0, head.y, 0), 0.16f, Iron); g.Box(head, V3(0.4f, 0.25f, 0.4f), E(glow), 0);
             var w = g.ToWorld(head); Light(V2(w.x, w.z), glow, style == 1 ? 11.5f : 9f, style == 1 ? 1.9f : 1.7f);
             Block1(p); return true;
         }
@@ -116,6 +117,7 @@ namespace Night.City
             foreach (float z in new[] { -L + 2.2f, L - 2.2f }) foreach (float s in new[] { -0.75f, 0.75f }) foreach (float o in new[] { -0.6f, 0.6f }) g.Cyl(V3(s - 0.08f, 0.32f, z + o), V3(s + 0.08f, 0.32f, z + o), 0.32f, 10, Iron, true, true);
             g.Tube(new[] { V3(0, 3.1f, -0.8f), V3(0, 3.7f, 0.3f), V3(0, 4.6f, -0.5f) }, 0.04f, 4, Iron); g.Bar(V3(-0.8f, 4.62f, -0.5f), V3(0.8f, 4.62f, -0.5f), 0.06f, Iron);
             if (lit) { g.Use(Mat.Glow); foreach (float s in new[] { -1f, 1f }) { g.SoftQuad(V3(s * 1.7f, 2.0f, 0), V3(0, 0, L), V3(0, 1.1f, 0), Hex("#ffb95c", 1), 0.10f); for (float z = -L + 1.5f; z < L; z += 3) Light(Off(p, yaw, s * 2.2f, z), "#ffb95c", 5.5f, 0.55f); } }
+            g.Use(Mat.Far).Box(V3(0, 1.7f, 0), V3(2.4f, 2.8f, len), body, 0); g.Box(V3(0, 2.12f, 0), V3(2.44f, 1.1f, len - 1), Mul(glass, lit ? 0.5f : 1), 3);
             Block(p, V2(2.5f, len), yaw, true);
         }
 
@@ -158,7 +160,7 @@ namespace Night.City
             var r = new Rnd((int)(p.x * 13 + p.y)); for (int i = 0; i < 14; i++) g.Box(V3(-1.15f + i * 0.17f, 1.12f + r.F(0.12f, 0.3f), 0.80f), V3(0.13f, r.F(0.25f, 0.6f), 0.08f), Mul(C(r.Pick(CarCols)), 0.8f), 0);
             g.Soft(V3(0, 2.52f, 0.05f), V3(3.2f, 0.18f, 2.7f), d, 0.05f); g.Lathe(new[] { V2(1.5f, 2.6f), V2(1.1f, 2.95f), V2(0.4f, 3.15f), V2(0.08f, 3.2f), V2(0.05f, 3.6f), V2(0, 3.65f) }, 8, c); Awning(V3(-1.45f, 2.42f, 1.35f), V3(1.45f, 2.42f, 1.35f), Vector3.forward, 0.7f, 0.35f, col, "#e8d6b8");
             g.Use(Mat.Prop).Soft(V3(0, 2.78f, 1.32f), V3(2.4f, 0.46f, 0.1f), C("#1b1a24"), 0.04f); Text(word, V3(0, 2.78f, 1.40f), Vector3.left, 0.34f, glow, 1.5f);
-            g.Use(Mat.Glow).SoftQuad(V3(0, 1.8f, 1.0f), V3(1.8f, 0, 0), V3(0, 1.1f, 0), Hex(glow, 1), 0.10f); Light(Off(p, yaw, 0, 1.8f), glow, 6.5f, 1.3f); Block(p, V2(2.8f, 2.2f), yaw);
+            g.Use(Mat.Glow).SoftQuad(V3(0, 1.8f, 1.0f), V3(1.8f, 0, 0), V3(0, 1.1f, 0), Hex(glow, 1), 0.10f); g.Use(Mat.Far).Box(V3(0, 1.3f, 0), V3(2.8f, 2.6f, 2.2f), c); g.Box(V3(0, 1.75f, 0.1f), V3(2.4f, 1.2f, 2.1f), Mul(E(glow), 0.6f), 3); Light(Off(p, yaw, 0, 1.8f), glow, 6.5f, 1.3f); Block(p, V2(2.8f, 2.2f), yaw);
         }
         // striped cloth along a wall edge. a->b top line, out = direction away from the wall
         static void Awning(Vector3 a, Vector3 b, Vector3 dir, float reach, float drop, string c1, string c2)
@@ -181,7 +183,7 @@ namespace Night.City
                 float cx = -1.1f + c * 0.73f; var gd = goods[r.I(0, goods.Length)]; g.Push(V3(cx, 0.92f, 0.22f), new Vector3(16, 0, 0)); g.Box(Vector3.zero, V3(0.66f, 0.16f, 0.85f), WoodD); for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) { var q = C(r.Pick(gd)); g.Ball(V3(-0.2f + i * 0.2f + r.F(-0.02f, 0.02f), 0.13f, -0.3f + j * 0.2f), Vector3.one * 0.115f, Mul(q, 1.15f), Mul(q, 0.7f), 6, 3, -0.2f); }
                 g.Pop();
             }
-            g.Ball(V3(0, 2.2f, 0.1f), Vector3.one * 0.11f, Warm, Warm, 7, 5); g.Bar(V3(0, 2.25f, 0.1f), V3(0, 2.7f, 0.1f), 0.02f, Iron); g.Use(Mat.Glow).Halo(V3(0, 2.2f, 0.1f), 1.1f, Hex("#ffc65a", 1), 0.55f); Light(Off(p, yaw, 0, 0.9f), "#ffa844", 6, 1.25f); Block(p, V2(3.1f, 1.7f), yaw);
+            g.Ball(V3(0, 2.2f, 0.1f), Vector3.one * 0.11f, Warm, Warm, 7, 5); g.Bar(V3(0, 2.25f, 0.1f), V3(0, 2.7f, 0.1f), 0.02f, Iron); g.Use(Mat.Glow).Halo(V3(0, 2.2f, 0.1f), 1.1f, Hex("#ffc65a", 1), 0.55f); g.Use(Mat.Far).Box(V3(0, 2.6f, 0.2f), V3(3.3f, 0.25f, 2.3f), C(c1), 0); g.Box(V3(0, 0.45f, 0.1f), V3(2.9f, 0.9f, 1.2f), WoodD); Light(Off(p, yaw, 0, 0.9f), "#ffa844", 6, 1.25f); Block(p, V2(3.1f, 1.7f), yaw);
         }
         static void Crates(Vector2 p, Rnd r)
         {
@@ -255,7 +257,8 @@ namespace Night.City
             {
                 float a = i * Mathf.PI * 2 / n + r.F(-0.3f, 0.3f), d = r.F(0.8f, 1.15f); var c = b + V3(Mathf.Cos(a) * d, r.F(0.25f, 0.9f), Mathf.Sin(a) * d); g.Tube(new[] { b - Vector3.up * 0.5f, c }, 0.09f, 4, bark, 0.04f); float k = r.F(0.85f, 1.1f); g.Leaves(c, r.F(0.85f, 1.1f), Mul(top, k), Mul(bot, k), r, 24);
             }
-            g.Leaves(b + V3(r.F(-0.2f, 0.2f), 1.35f, r.F(-0.2f, 0.2f)), r.F(1.05f, 1.3f), Mul(top, 1.12f), bot, r, 34); Block1(p); return true;
+            g.Leaves(b + V3(r.F(-0.2f, 0.2f), 1.35f, r.F(-0.2f, 0.2f)), r.F(1.05f, 1.3f), Mul(top, 1.12f), bot, r, 34);
+            top.a = bot.a = Leaf; g.Use(Mat.Far).Ball(b + V3(0, 0.75f, 0), V3(1.9f, 1.35f, 1.9f), top, bot, 7, 4); g.Bar(Vector3.zero, b, 0.3f, bark); Block1(p); return true;
         }
         static void Bush(Vector2 p, float s, int pal, Rnd r, bool block = true)
         { if (block && !Free(p, V2(0.5f, 0.5f), 0, 0.1f)) return; At(p, r.F(0, 360), Mat.Small); int n = r.I(2, 4); for (int i = 0; i < n; i++) g.Leaves(V3(r.F(-0.4f, 0.4f) * s, 0.35f * s, r.F(-0.4f, 0.4f) * s), r.F(0.45f, 0.65f) * s, C(Greens[pal][0]), C(Greens[pal][1]), r, 16); if (block) Block(p, V2(0.9f, 0.9f) * s, 0); }
@@ -263,7 +266,7 @@ namespace Night.City
         // --- landmarks
         static void Pigeon()
         {   // giant bronze courier pigeon taking off from a fountain, silhouette against the moon
-            var o = Vector2.zero; At(o, 180, Mat.Prop); Color br = S("#5a9c96"), brD = S("#3a6478"), gold = S("#e0a83a");
+            var o = Vector2.zero; At(o, 180, Mat.Solid); Color br = S("#5a9c96"), brD = S("#3a6478"), gold = S("#e0a83a");
             g.Lathe(new[] { V2(6.0f, 0), V2(6.0f, 0.5f), V2(6.15f, 0.55f), V2(6.15f, 0.72f), V2(5.45f, 0.72f), V2(5.45f, 0.2f) }, 32, Stone);
             g.Lathe(new[] { V2(2.1f, 0.2f), V2(2.0f, 1.0f), V2(1.5f, 1.2f), V2(1.35f, 1.5f), V2(2.0f, 2.0f), V2(3.1f, 2.45f), V2(3.15f, 2.65f), V2(2.85f, 2.65f), V2(2.0f, 2.25f), V2(1.0f, 2.25f) }, 24, Stone);
             g.Lathe(new[] { V2(1.0f, 2.2f), V2(1.05f, 2.6f), V2(0.8f, 2.8f), V2(0.72f, 3.2f), V2(0.62f, 4.7f), V2(0.7f, 4.8f), V2(0.95f, 5.1f), V2(1.05f, 5.4f), V2(1.3f, 5.5f), V2(1.3f, 5.75f), V2(0, 5.8f) }, 16, StoneD);
@@ -272,9 +275,9 @@ namespace Night.City
             {
                 float a = k * Mathf.PI / 4 + 0.39f; Vector3 d = V3(Mathf.Cos(a), 0, Mathf.Sin(a)); g.Soft(d * 5.8f + Vector3.up * 0.85f, V3(0.45f, 0.3f, 0.45f), StoneD, 0.06f);
                 var j = new List<Vector3>(); for (int t = 0; t <= 6; t++) { float u = t / 6f; j.Add(d * Mathf.Lerp(5.6f, 3.4f, u) + Vector3.up * (0.95f + 3.4f * u * (1 - u) + u * 1.1f)); } g.Tube(j, 0.05f, 5, S("#a8d8f0"), 0.03f);
-                g.Cyl(d * 4.6f + Vector3.up * 0.25f, d * 4.6f + Vector3.up * 0.34f, 0.18f, 8, E("#ffd28a")); g.Use(Mat.Glow).Halo(d * 4.6f + Vector3.up * 0.6f, 1.5f, Hex("#7fd0ff", 1), 0.35f); g.Use(Mat.Prop); Light(V2(d.x, d.z) * 6.8f, k % 2 == 0 ? "#ffcf80" : "#7fd0ff", 6.5f, 0.75f);
+                g.Cyl(d * 4.6f + Vector3.up * 0.25f, d * 4.6f + Vector3.up * 0.34f, 0.18f, 8, E("#ffd28a")); g.Use(Mat.Glow).Halo(d * 4.6f + Vector3.up * 0.6f, 1.5f, Hex("#7fd0ff", 1), 0.35f); g.Use(Mat.Solid); Light(V2(d.x, d.z) * 6.8f, k % 2 == 0 ? "#ffcf80" : "#7fd0ff", 6.5f, 0.75f);
             }
-            g.Use(Mat.Ground).Disc(V3(0, 0.5f, 0), Vector3.up, 5.5f, 28, C("#26406a")); Retype(29 + 1, 8); g.Disc(V3(0, 2.5f, 0), Vector3.up, 2.75f, 20, C("#26406a")); Retype(21 + 1, 8); g.Use(Mat.Prop);
+            g.Use(Mat.Ground).Disc(V3(0, 0.5f, 0), Vector3.up, 5.5f, 28, C("#26406a")); Retype(29 + 1, 8); g.Disc(V3(0, 2.5f, 0), Vector3.up, 2.75f, 20, C("#26406a")); Retype(21 + 1, 8); g.Use(Mat.Solid);
             // bird, faces local +z
             g.Push(V3(0, 7.7f, 0), new Vector3(-10, 0, 0), 1.15f);
             var body = new List<Vector3[]>(); foreach (var (z, w, y0, y1) in new[] { (-1.75f, 0.12f, -0.02f, 0.18f), (-1.2f, 0.5f, -0.42f, 0.36f), (-0.4f, 0.86f, -0.86f, 0.58f), (0.45f, 0.98f, -0.98f, 0.72f), (1.05f, 0.82f, -0.72f, 0.92f), (1.45f, 0.5f, -0.2f, 1.02f), (1.6f, 0.3f, 0.2f, 0.98f) }) body.Add(Geo.RRect(w, y0, y1, 2, 2, z, 4));
@@ -304,7 +307,7 @@ namespace Night.City
 
         static void ClockTower(Vector2 c, float baseY)
         {
-            At(c, 0, Mat.Prop, 0); float y = baseY; Color w = C("#7a5560"), tr = C("#a88878"), rf = S("#2f6f73");
+            At(c, 0, Mat.Solid, 0); float y = baseY; Color w = C("#7a5560"), tr = C("#a88878"), rf = S("#2f6f73");
             g.Box(V3(0, y + 6, 0), V3(6.4f, 12, 6.4f), w); foreach (float x in new[] { -3f, 3f }) foreach (float z in new[] { -3f, 3f }) g.Soft(V3(x, y + 6, z), V3(0.9f, 12, 0.9f), tr, 0.08f); g.Soft(V3(0, y + 0.3f, 0), V3(7.4f, 0.6f, 7.4f), tr, 0.1f);
             foreach (float yy in new[] { 5.2f, 12f }) { g.Soft(V3(0, y + yy, 0), V3(7.3f, 0.35f, 7.3f), tr, 0.08f); g.Soft(V3(0, y + yy + 0.3f, 0), V3(7.8f, 0.3f, 7.8f), tr, 0.08f); }
             for (int f = 0; f < 4; f++)
@@ -314,7 +317,7 @@ namespace Night.City
                 g.Cyl(V3(0, 8.75f, 3.1f), V3(0, 8.75f, 3.45f), 2.55f, 2.45f, 32, tr, tr); g.Cyl(V3(0, 8.75f, 3.4f), V3(0, 8.75f, 3.5f), 2.2f, 32, E("#ffd98a"));
                 for (int k = 0; k < 12; k++) { g.Push(V3(0, 8.75f, 3.52f), new Vector3(0, 0, k * 30)); g.Box(V3(0, 1.85f, 0), V3(k % 3 == 0 ? 0.17f : 0.09f, 0.42f, 0.04f), C("#1b1a24"), 0); g.Pop(); }
                 foreach (var (a, l, wd) in new[] { (38f, 1.15f, 0.2f), (-62f, 1.7f, 0.13f) }) { g.Push(V3(0, 8.75f, 3.56f), new Vector3(0, 0, a)); g.Box(V3(0, l / 2 - 0.2f, 0), V3(wd, l, 0.05f), C("#1b1a24"), 0); g.Pop(); } g.Cyl(V3(0, 8.75f, 3.5f), V3(0, 8.75f, 3.64f), 0.17f, 10, Gold);
-                g.Use(Mat.Glow).Halo(V3(0, 8.75f, 3.7f), 4.2f, Hex("#ffc65a", 1), 0.34f); g.Use(Mat.Prop);
+                g.Use(Mat.Glow).Halo(V3(0, 8.75f, 3.7f), 4.2f, Hex("#ffc65a", 1), 0.34f); g.Use(Mat.Solid);
                 foreach (float x in new[] { -1.6f, 1.6f }) g.Soft(V3(x, 13.5f, 2.6f), V3(0.6f, 2.4f, 0.6f), tr, 0.08f); g.Pop();
             }
             g.Box(V3(0, y + 13.5f, 0), V3(4.4f, 2.4f, 4.4f), C("#2a2140")); g.Ball(V3(0, y + 13.4f, 0), V3(0.8f, 0.9f, 0.8f), Gold, Gold, 12, 8); g.Soft(V3(0, y + 14.9f, 0), V3(7.0f, 0.4f, 7.0f), tr, 0.1f); Pyramid(V3(0, y + 15.1f, 0), 3.4f, 1.5f, 3f, rf); Pyramid(V3(0, y + 18.1f, 0), 1.5f, 0.05f, 5.5f, rf); g.Ball(V3(0, y + 23.7f, 0), Vector3.one * 0.35f, Gold, Gold, 10, 7); g.Bar(V3(0, y + 23.7f, 0), V3(0, y + 25.6f, 0), 0.08f, Gold);

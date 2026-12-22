@@ -10,10 +10,23 @@ using UnityEngine.Rendering;
 
 namespace Night.City
 {
-    // Builds Assets/City/Generated/City.prefab and Assets/Resources/citymap.bytes. Same seed, same city.
+    // Builds the prefab, meshes and grid of one level. Same seed, same city. Level 1 keeps the plain names City.prefab, CityData*.asset, citymap.bytes; level 2 gets City2.prefab, CityData2*.asset, citymap2.bytes.
     public static partial class CityGenerator
     {
-        const string Dir_ = "Assets/City/Generated", Prefab = Dir_ + "/City.prefab", Data = Dir_ + "/CityData.asset", FontPath = Dir_ + "/Inter-SemiBold.ttf";
+        const string Dir_ = "Assets/City/Generated", FontPath = Dir_ + "/Inter-SemiBold.ttf";
+        // One playable city: a square of the world and the functions that fill it. A new city = a new entry here and its own layout file; the houses, props, streets and shops are shared.
+        class Level
+        {
+            public Vector2 min, spawn; public float size; public int minPlaces; public Vector2[] places; // places: wishes for delivery spots
+            public Action build; public Func<Vector2, Zone> zone; public Func<Vector2, (string[] walls, int min, int max, float residential)> district;
+            public Action doorFrame; public Action<int> doorLeaf; public string doorLight, doorLight2; // the door to the next level, see Door()
+        }
+        static Level[] Levels => new[] { NightLevel };
+        static Level level;
+        public static string Suffix(int id) => id == 1 ? "" : id.ToString();
+        public static string PrefabPath(int id) => $"{Dir_}/City{Suffix(id)}.prefab";
+        public static string MapPath(int id) => $"Assets/Resources/citymap{Suffix(id)}.bytes";
+        public static int LevelArg() { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-level"); return i < 0 ? 1 : int.Parse(a[i + 1]); }
         public const float MoonElevation = 16;
         static Geo g; static CityMap map; static bool[] keep; static HeightMap heights;
 
@@ -30,54 +43,84 @@ namespace Night.City
 
         public static void GenerateBatch()
         {
-            try { Generate(); if (Environment.GetCommandLineArgs().Contains("-shots")) CityShots.Render(); EditorApplication.Exit(0); }
+            try { Generate(LevelArg()); if (Environment.GetCommandLineArgs().Contains("-shots")) CityShots.Render(); EditorApplication.Exit(0); }
             catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
         }
 
         [MenuItem("Night/Generate city")]
-        public static void Generate()
+        public static void Generate() => Generate(1);
+        public static void Generate(int id)
         {
+            level = Levels[id - 1]; string data = $"{Dir_}/CityData{Suffix(id)}"; int cells = Mathf.RoundToInt(level.size / CityMap.Cell); Geo.Corner = level.min - Vector2.one * 15; Geo.Count = Mathf.CeilToInt((level.size + 30) / Geo.Chunk);
             Directory.CreateDirectory(Dir_); Directory.CreateDirectory("Assets/Resources");
-            g = new Geo(); map = new CityMap(500, 500, new Vector2(-125, -125)) { Spawn = new Vector2(0, -15) }; keep = new bool[500 * 500]; heights = new HeightMap { h = new float[500 * 500] }; lights = new List<Lamp>(); shopNext = roofSign = carMax = carCount = 0;
-            var old = AssetDatabase.LoadAssetAtPath<CityMeshes>(Data); if (old == null) { old = ScriptableObject.CreateInstance<CityMeshes>(); AssetDatabase.CreateAsset(old, Data); }
-            var pool = AssetDatabase.LoadAllAssetsAtPath(Data).Where(o => o != old).ToDictionary(o => o.name); // reuse sub-assets so that references stay valid
-            T Keep_<T>(T fresh, string name) where T : UnityEngine.Object
+            g = new Geo(); map = new CityMap(cells, cells, level.min) { Spawn = level.spawn }; keep = new bool[cells * cells]; heights = new HeightMap { h = new float[cells * cells] }; movers = new List<Mover>(); gate = null; lights = new List<Lamp>(); shopNext = roofSign = carMax = carCount = 0;
+            var files = new Dictionary<string, (CityMeshes holder, Dictionary<string, UnityEngine.Object> pool)>();
+            (CityMeshes holder, Dictionary<string, UnityEngine.Object> pool) File_(string path)
             {
-                fresh.name = name; if (pool.Remove(name, out var o) && o is T t) { EditorUtility.CopySerialized(fresh, t); UnityEngine.Object.DestroyImmediate(fresh); return t; }
-                AssetDatabase.AddObjectToAsset(fresh, old); return fresh;
+                if (files.TryGetValue(path, out var f)) return f; var h = AssetDatabase.LoadAssetAtPath<CityMeshes>(path); if (h == null) { h = ScriptableObject.CreateInstance<CityMeshes>(); AssetDatabase.CreateAsset(h, path); }
+                return files[path] = (h, AssetDatabase.LoadAllAssetsAtPath(path).Where(o => o != h).ToDictionary(o => o.name)); // reuse sub-assets so that references stay valid
             }
-            var atlas = Keep_(BakeGlyphs(), "Letters");
+            T Keep_<T>(T fresh, string name, string path) where T : UnityEngine.Object
+            {
+                var (h, pool) = File_(path); fresh.name = name; if (pool.Remove(name, out var o) && o is T t) { EditorUtility.CopySerialized(fresh, t); UnityEngine.Object.DestroyImmediate(fresh); return t; }
+                AssetDatabase.AddObjectToAsset(fresh, h); return fresh;
+            }
+            var atlas = Keep_(BakeGlyphs(), "Letters", Dir_ + "/CityLetters.asset");
 
-            Plan(); GroundMeshes();
-            foreach (var b in blocks) Block(b.p, new Rnd(b.seed), b.depth); EdgeRows(); ClockTower(V2(-15.6f, 40.6f), 17); heights.Stamp(RectP(-19, 37.4f, -12.4f, 44), 34);
-            Skyline(); SquareAndAvenues(); Cinema(); Market(); Parking(); Construction(); Park(); Play(); Streets();
+            level.build();
             int filled = CloseGaps(); PickPlaces(); SelfCheck();
 
             var moonLight = Quaternion.Euler(38, 180 + 28, 0) * Vector3.forward; // light comes from the moon side, a little from the east
-            var (lamp, shade) = Bake(-moonLight); lamp = Keep_(lamp, "Lamp map"); shade = Keep_(shade, "Shade map");
+            var (lamp, shade) = Bake(-moonLight); lamp = Keep_(lamp, "Lamp map", data + ".asset"); shade = Keep_(shade, "Shade map", data + ".asset");
 
             var mats = new Dictionary<Mat, Material>();
             foreach (var (m, sh) in new[] { (Mat.Prop, "Night/CityProp"), (Mat.Facade, "Night/Facade"), (Mat.Ground, "Night/CityGround"), (Mat.Glow, "Night/CityGlow"), (Mat.Skyline, "Night/Skyline") }) mats[m] = Material_("City " + m, sh);
-            mats[Mat.Prop].SetFloat("_Glow", 1.35f); mats[Mat.Small] = mats[Mat.Prop]; mats[Mat.Glow].SetTexture("_Glyphs", atlas); var sky = Material_("City Sky", "Night/Sky");
+            mats[Mat.Prop].SetFloat("_Glow", 1.35f); mats[Mat.Small] = mats[Mat.Solid] = mats[Mat.Far] = mats[Mat.Prop]; mats[Mat.Glow].SetTexture("_Glyphs", atlas); var sky = Material_("City Sky", "Night/Sky");
 
-            var root = new GameObject("City"); int tris = 0, verts = 0;
+            var root = new GameObject("City"); int tris = 0, verts = 0; var parts = new Dictionary<(Mat, int, int), GameObject>();
+            GameObject Part(string name, Mat m, Buf buf, int cx, int cz, Transform parent)
+            {
+                var mesh = Keep_(ToMesh(buf, m), name, $"{data} {cx / 4}{cz / 4}.asset"); tris += buf.t.Count / 3; verts += buf.v.Count; // one file per 160 m square, GitHub refuses big ones
+                var go = new GameObject(name); go.transform.SetParent(parent, false); go.AddComponent<MeshFilter>().sharedMesh = mesh; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mats[m];
+                mr.shadowCastingMode = m == Mat.Prop || m == Mat.Solid || m == Mat.Facade ? ShadowCastingMode.On : ShadowCastingMode.Off; mr.reflectionProbeUsage = ReflectionProbeUsage.Off; mr.motionVectorGenerationMode = MotionVectorGenerationMode.Camera; return go;
+            }
             foreach (var kv in g.Bufs.OrderBy(k => k.Key.Item1).ThenBy(k => k.Key.Item2).ThenBy(k => k.Key.Item3))
             {
-                if (kv.Value.t.Count == 0) continue; var (m, cx, cz) = kv.Key; string name = m == Mat.Skyline ? "Skyline" : $"{m} {cx}{cz}"; var mesh = Keep_(ToMesh(kv.Value, m), name); tris += kv.Value.t.Count / 3; verts += kv.Value.v.Count;
-                var go = new GameObject(name); go.transform.SetParent(root.transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mats[m];
-                mr.shadowCastingMode = m == Mat.Prop || m == Mat.Facade ? ShadowCastingMode.On : ShadowCastingMode.Off; mr.reflectionProbeUsage = ReflectionProbeUsage.Off; mr.motionVectorGenerationMode = MotionVectorGenerationMode.Camera;
+                if (kv.Value.t.Count == 0) continue; var (m, cx, cz) = kv.Key; var go = Part(m == Mat.Skyline ? "Skyline" : $"{m} {cx}{cz}", m, kv.Value, cx, cz, root.transform); parts[kv.Key] = go;
                 // no BatchingStatic: the chunks are already merged and Unity would store every mesh twice
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic);
             }
-            foreach (var o in pool.Values) UnityEngine.Object.DestroyImmediate(o, true);
+            foreach (var kv in parts) if (kv.Key.Item1 == Mat.Prop || kv.Key.Item1 == Mat.Small)
+            {   // details of a chunk disappear with distance, trees and cars keep a cheap outline
+                var (m, cx, cz) = kv.Key; var l_ = kv.Value.AddComponent<LODGroup>(); l_.localReferencePoint = V3(Geo.Corner.x + (cx + 0.5f) * Geo.Chunk, 2, Geo.Corner.y + (cz + 0.5f) * Geo.Chunk); l_.size = 20; l_.fadeMode = LODFadeMode.CrossFade; l_.animateCrossFading = true;
+                float At_(float metres) => 20 * 2 / (2 * metres * Mathf.Tan(30 * Mathf.Deg2Rad)); // at the 60 degree game camera and lod bias 2 of the PC quality level
+                var lods = new List<LOD> { new LOD(At_(m == Mat.Prop ? 85 : 58), new Renderer[] { kv.Value.GetComponent<MeshRenderer>() }) }; if (m == Mat.Prop && parts.TryGetValue((Mat.Far, cx, cz), out var far)) lods.Add(new LOD(0.0001f, new Renderer[] { far.GetComponent<MeshRenderer>() })); l_.SetLODs(lods.ToArray());
+            }
+            if (gate != null)
+            {
+                int cx = Mathf.FloorToInt((gate.p.x - Geo.Corner.x) / Geo.Chunk), cz = Mathf.FloorToInt((gate.p.y - Geo.Corner.y) / Geo.Chunk); var top = new GameObject("Level door"); top.transform.SetParent(root.transform, false); top.transform.SetPositionAndRotation(V3(gate.p.x, 0, gate.p.y), Quaternion.Euler(0, gate.yaw, 0));
+                Transform Body(Geo b, string n, Vector3 at) { var t = new GameObject(n).transform; t.SetParent(top.transform, false); t.localPosition = at; foreach (var kv in b.Bufs) if (kv.Value.t.Count > 0) Part($"Door {n} {kv.Key.Item1}", kv.Key.Item1, kv.Value, cx, cz, t); return t; }
+                var d = top.AddComponent<LevelDoor>(); Body(gate.frame, "frame", Vector3.zero); d.left = Body(gate.left, "left", V3(-3, 0, 0.2f)); d.right = Body(gate.right, "right", V3(3, 0, 0.2f)); d.glow = Body(gate.glow, "glow", Vector3.zero); d.beam = Body(gate.beam, "beam", V3(0, 10.6f, -4));
+                d.lamp = new GameObject("lamp").AddComponent<Light>(); d.lamp.transform.SetParent(top.transform, false); d.lamp.transform.localPosition = V3(0, 4, 2.5f); d.lamp.type = LightType.Point; d.lamp.range = 16; d.lamp.color = gate.lamp; d.lamp.shadows = LightShadows.None; d.Show();
+            }
+            foreach (var mv in movers)
+            {
+                int cx = Mathf.FloorToInt((mv.at.x - Geo.Corner.x) / Geo.Chunk), cz = Mathf.FloorToInt((mv.at.z - Geo.Corner.y) / Geo.Chunk); var top = new GameObject(mv.name); top.transform.SetParent(root.transform, false); top.transform.SetPositionAndRotation(mv.at, Quaternion.Euler(0, mv.yaw, 0));
+                Transform Body(Geo b, string n) { var t = new GameObject(n).transform; t.SetParent(top.transform, false); foreach (var kv in b.Bufs) if (kv.Value.t.Count > 0) Part($"{n} {kv.Key.Item1}", kv.Key.Item1, kv.Value, cx, cz, t); return t; }
+                var w = top.AddComponent<FerrisWheel>(); w.wheel = Body(mv.turn, mv.name + " turn"); w.axis = mv.axis; w.speed = mv.speed; var kinds = mv.cabins?.Select((c, i) => Body(c, $"{mv.name} cabin {i}")).ToArray();
+                w.cabins = (mv.hang ?? new Vector3[0]).Select((h, i) => { var k = kinds[i % kinds.Length]; var t = i < kinds.Length ? k : UnityEngine.Object.Instantiate(k, w.wheel); t.name = "Cabin " + i; t.SetParent(w.wheel, false); t.localPosition = h; return t; }).ToArray();
+            }
+            foreach (var f in files.Values) foreach (var o in f.pool.Values) UnityEngine.Object.DestroyImmediate(o, true);
 
             var moon = new GameObject("Moon light"); moon.transform.SetParent(root.transform, false); moon.transform.rotation = Quaternion.LookRotation(moonLight); var l = moon.AddComponent<Light>(); l.type = LightType.Directional; l.color = C("#9db4ff"); l.intensity = 1.15f; l.shadows = LightShadows.Soft; l.shadowStrength = 1; l.shadowBias = 0.05f; l.shadowNormalBias = 0.4f;
-            var cl = root.AddComponent<CityLight>(); cl.lampMap = lamp; cl.shadeMap = shade; cl.mapST = new Vector4(-125, -125, 1 / 250f, 1 / 250f); cl.sky = sky; cl.moon = l; cl.moonDir = Quaternion.Euler(-MoonElevation, 0, 0) * Vector3.forward;
+            var cl = root.AddComponent<CityLight>(); cl.lampMap = lamp; cl.shadeMap = shade; cl.mapST = new Vector4(level.min.x, level.min.y, 1 / level.size, 1 / level.size); cl.sky = sky; cl.moon = l; cl.moonDir = Quaternion.Euler(-MoonElevation, 0, 0) * Vector3.forward;
             cl.ambientSky = C("#7486bc") * 1.0f; cl.ambientSide = C("#667090") * 1.0f; cl.ambientGround = C("#4a4a56") * 1.0f; cl.fog = C("#3d3b60"); cl.fogStart = 60; cl.fogEnd = 340;
-            PrefabUtility.SaveAsPrefabAsset(root, Prefab); UnityEngine.Object.DestroyImmediate(root);
-            File.WriteAllBytes("Assets/Resources/citymap.bytes", map.Save()); EditorUtility.SetDirty(old); AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(id)); UnityEngine.Object.DestroyImmediate(root);
+            File.WriteAllBytes(MapPath(id), map.Save()); foreach (var f in files.Values) EditorUtility.SetDirty(f.holder); AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
             long size = new DirectoryInfo("Assets/City").GetFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
             Debug.Log($"NIGHT city: {tris} tris, {verts} verts, {g.Bufs.Count(b => b.Value.t.Count > 0)} meshes, {lights.Count} baked lights, {size / 1048576f:0.0} MB, {filled} cells closed, {map.Places.Count} places, walkable {map.Flags.Count(f => (f & 1) == 0)}");
+            foreach (var f in new DirectoryInfo(Dir_).GetFiles()) if (f.Length > 45 << 20) throw new Exception($"{f.Name} is too big for GitHub: {f.Length >> 20} MB");
+            Debug.Log($"NIGHT door {map.Door.Pos} yaw {map.Door.Yaw}, biggest file {new DirectoryInfo(Dir_).GetFiles().Max(f => f.Length) / 1048576f:0.0} MB; shops {string.Join(" ", map.Shops.Select(q => q.Pos + " yaw " + q.Yaw + " keeper " + q.Keeper))}");
             Debug.Log($"NIGHT cars: {carCount}, at most {carMax} tris each");
             foreach (Mat m in Enum.GetValues(typeof(Mat))) Debug.Log($"NIGHT   {m}: {g.Bufs.Where(b => b.Key.Item1 == m).Sum(b => b.Value.t.Count / 3)} tris");
         }
@@ -90,7 +133,7 @@ namespace Night.City
 
         static Mesh ToMesh(Buf b, Mat m)
         {   // compact vertices: 20 bytes plus the uvs a material really reads
-            bool fac = m == Mat.Facade, uv = m != Mat.Prop && m != Mat.Small, uv1 = fac || m == Mat.Glow, big = fac || m == Mat.Skyline; int n = b.v.Count;
+            bool fac = m == Mat.Facade, uv = m > Mat.Far, uv1 = fac || m == Mat.Glow, big = fac || m == Mat.Skyline; int n = b.v.Count;
             var d = new List<VertexAttributeDescriptor> { new(VertexAttribute.Position), new(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4), new(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4) };
             if (uv) d.Add(new(VertexAttribute.TexCoord0, big ? VertexAttributeFormat.Float32 : VertexAttributeFormat.Float16, 4)); if (uv1) d.Add(new(VertexAttribute.TexCoord1, VertexAttributeFormat.Float16, 4));
             int st = 20 + (uv ? big ? 16 : 8 : 0) + (uv1 ? 8 : 0); var ms = new MemoryStream(n * st); var w = new BinaryWriter(ms); void H4(Vector4 q) { for (int k = 0; k < 4; k++) w.Write(Mathf.FloatToHalf(q[k])); }
@@ -100,7 +143,7 @@ namespace Night.City
                 if (uv) { if (big) for (int k = 0; k < 4; k++) w.Write(b.a[i][k]); else H4(b.a[i]); } if (uv1) H4(b.b[i]);
             }
             var mesh = new Mesh(); mesh.SetVertexBufferParams(n, d.ToArray()); mesh.SetVertexBufferData(ms.ToArray(), 0, 0, n * st); mesh.indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16; mesh.SetTriangles(b.t, 0, true);
-            mesh.Optimize(); mesh.RecalculateBounds(); var bb = mesh.bounds; if (bb.size.magnitude < 0.5f) throw new Exception("mesh without bounds: " + m); if (m == Mat.Glow) { bb.Expand(6); mesh.bounds = bb; } // billboards grow in the shader
+            mesh.Optimize(); mesh.RecalculateBounds(); var bb = mesh.bounds; if (m == Mat.Glow) { bb.Expand(Mathf.Max(6, b.b.Max(q => q.x) * 2)); mesh.bounds = bb; } /* billboards grow in the shader */ if (bb.size.magnitude < 0.5f) throw new Exception("mesh without bounds: " + m);
             return mesh;
         }
 
@@ -118,30 +161,36 @@ namespace Night.City
         static bool Clear(Vector2 p, float r) { var q = p; return !map.Resolve(ref q, r); }
         static void PickPlaces()
         {   // wishes in every district, moved to the nearest open spot
-            foreach (var w in new[] { V2(0, 24), V2(0, 98), V2(-5, 60), V2(102, 5), V2(54, -5), V2(-106, 4), V2(-66, 5), V2(-85, 35), V2(-104, 56), V2(-95, 92), V2(-36, 68), V2(48, 48), V2(90, 90), V2(88, 70), V2(73, 40), V2(-30, -72), V2(-54, -88), V2(93, -45), V2(28, -72), V2(100, -112), V2(-90, -57), V2(-70, -111), V2(0, -98), V2(20, 112) })
+            foreach (var w in level.places)
             {
                 Vector2 best = default; float bd = 99; for (float x = -8; x <= 8; x += 0.5f) for (float y = -8; y <= 8; y += 0.5f) { var o = new Vector2(x, y); if (o.magnitude < bd && Clear(w + o, 1.6f)) { bd = o.magnitude; best = w + o; } }
-                if (bd < 99 && map.Places.Count < 20 && map.Places.All(p => (p - best).magnitude >= 25)) map.Places.Add(best);
+                if (bd < 99 && map.Places.All(p => (p - best).magnitude >= 25)) map.Places.Add(best);
             }
         }
         static void SelfCheck()
         {
             int W = map.W; var f = map.Flags; var seen = new bool[f.Length]; var q = new Queue<int>(); int s = Cell(map.Spawn), n = 1; q.Enqueue(s); seen[s] = true; while (q.Count > 0) { int c = q.Dequeue(); foreach (int k in new[] { c + 1, c - 1, c + W, c - W }) if (k >= 0 && k < f.Length && !seen[k] && (f[k] & 1) == 0) { seen[k] = true; n++; q.Enqueue(k); } }
             int all = f.Count(v => (v & 1) == 0); if (n != all) throw new Exception($"grid not connected: {n} of {all}"); for (int i = 0; i < W; i++) foreach (int k in new[] { i, i * W, i * W + W - 1, (map.H - 1) * W + i }) if ((f[k] & 3) != 3) throw new Exception("the edge is open at cell " + k);
-            if (map.Places.Count < 14) throw new Exception("too few places: " + map.Places.Count); foreach (var p in map.Places) if (!Clear(p, 1.5f) || !seen[Cell(p)]) throw new Exception("bad place " + p);
-            var back = CityMap.Load(map.Save()); if (!back.Flags.SequenceEqual(f) || back.Places.Count != map.Places.Count) throw new Exception("citymap does not survive saving"); Debug.Log($"NIGHT grid: {n} walkable cells, all connected, edge closed, {map.Places.Count} places reachable");
+            if (map.Places.Count < level.minPlaces) throw new Exception("too few places: " + map.Places.Count); foreach (var p in map.Places) if (!Clear(p, 1.5f) || !seen[Cell(p)]) throw new Exception("bad place " + p);
+            {   // a 3 m wide body walks from the start to every shop, and the 8 x 8 m in front of the counter are open
+                var wide = new bool[f.Length]; bool Fits(int k) => Clear(map.Origin + new Vector2(k % W + 0.5f, k / W + 0.5f) * CityMap.Cell, 1.5f); q.Enqueue(s); wide[s] = true; while (q.Count > 0) { int c = q.Dequeue(); foreach (int k in new[] { c + 1, c - 1, c + W, c - W }) if (!wide[k] && Fits(k)) { wide[k] = true; q.Enqueue(k); } }
+                foreach (var p in map.Shops) { if (!wide[Cell(p.Pos)]) throw new Exception("shop out of reach " + p.Pos); for (float x = -3.7f; x <= 3.8f; x += 0.5f) for (float z = 1.4f; z >= -6; z -= 0.5f) { var o = Off(p.Pos, p.Yaw, x, z); if (Is(o, 1)) throw new Exception("something stands in front of a shop at " + o); } }
+                if (gate != null) { var p = map.Door; if (!wide[Cell(p.Pos)]) throw new Exception("level door out of reach"); for (float x = -3; x <= 3; x += 0.5f) for (float z = 2; z >= -6; z -= 0.5f) { var o = Off(p.Pos, p.Yaw, x, z); if (Is(o, 1)) throw new Exception("something stands in front of the level door at " + o); } if (!Is(Off(p.Pos, p.Yaw, 0, 4), 1)) throw new Exception("the level door is not solid"); }
+                foreach (var p in map.Places) if (!wide[Cell(p)]) Debug.Log("NIGHT narrow way to place " + p);
+            }
+            var back = CityMap.Load(map.Save()); if (!back.Flags.SequenceEqual(f) || back.Places.Count != map.Places.Count || !back.Shops.SequenceEqual(map.Shops) || !back.Door.Equals(map.Door)) throw new Exception("citymap does not survive saving"); Debug.Log($"NIGHT grid: {n} walkable cells, all connected, edge closed, {map.Places.Count} places reachable");
         }
 
         // --- light on the ground
         static (Texture2D, Texture2D) Bake(Vector3 toMoon)
         {
-            const int N = 512; float px = 250f / N; var sum = new Color[N * N];
+            int N = Mathf.RoundToInt(level.size * 512 / 250 / 4) * 4; float px = level.size / N, ox = level.min.x, oz = level.min.y; var sum = new Color[N * N];
             foreach (var l in lights)
             {
-                int i0 = Mathf.Max(0, (int)((l.p.x - l.r + 125) / px)), i1 = Mathf.Min(N - 1, (int)((l.p.x + l.r + 125) / px)), j0 = Mathf.Max(0, (int)((l.p.y - l.r + 125) / px)), j1 = Mathf.Min(N - 1, (int)((l.p.y + l.r + 125) / px));
+                int i0 = Mathf.Max(0, (int)((l.p.x - l.r - ox) / px)), i1 = Mathf.Min(N - 1, (int)((l.p.x + l.r - ox) / px)), j0 = Mathf.Max(0, (int)((l.p.y - l.r - oz) / px)), j1 = Mathf.Min(N - 1, (int)((l.p.y + l.r - oz) / px));
                 for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++)
                 {
-                    var q = new Vector2((i + 0.5f) * px - 125, (j + 0.5f) * px - 125); Vector2 d = q - l.p; float len = d.magnitude, wob = len * (0.88f + 0.24f * Mathf.PerlinNoise(q.x * 0.6f + 40, q.y * 0.6f + 40)); if (wob >= l.r) continue; Vector2 u = d / Mathf.Max(len, 1e-3f);
+                    var q = new Vector2((i + 0.5f) * px + ox, (j + 0.5f) * px + oz); Vector2 d = q - l.p; float len = d.magnitude, wob = len * (0.88f + 0.24f * Mathf.PerlinNoise(q.x * 0.6f + 40, q.y * 0.6f + 40)); if (wob >= l.r) continue; Vector2 u = d / Mathf.Max(len, 1e-3f);
                     bool hid = false; for (float t = 0.9f; t < len - 0.9f && !hid; t += 0.4f) hid = Is(l.p + u * t, CityMap.Tall); if (hid) continue;
                     float x = 1 - wob / l.r, k = l.k * x * x * (1.5f - 0.5f * x); if (l.dir != default) k *= Mathf.Clamp01(0.4f + 0.6f * Vector2.Dot(u, l.dir)); sum[j * N + i] += l.col * k;
                 }
@@ -149,10 +198,10 @@ namespace Night.City
             for (int i = 0; i < sum.Length; i++) { var c = sum[i]; float m = c.maxColorComponent; float s = m > 1.6f ? (1.6f + (m - 1.6f) * 0.35f) / m : 1; sum[i] = new Color(c.r * s, c.g * s, c.b * s, 1); } // soft limit where many lamps meet
             var lamp = new Texture2D(N, N, TextureFormat.RGBAHalf, false, true) { wrapMode = TextureWrapMode.Clamp }; lamp.SetPixels(sum); lamp.Apply();
 
-            var shade = new Color[N * N]; float[] bl = new float[N * N], tmp = new float[N * N]; for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) bl[j * N + i] = Is(new Vector2((i + 0.5f) * px - 125, (j + 0.5f) * px - 125), 1) ? 1 : 0;
+            var shade = new Color[N * N]; float[] bl = new float[N * N], tmp = new float[N * N]; for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) bl[j * N + i] = Is(new Vector2((i + 0.5f) * px + ox, (j + 0.5f) * px + oz), 1) ? 1 : 0;
             for (int pass = 0; pass < 2; pass++) { void Blur(int step) { for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { float s = 0; for (int k = -2; k <= 2; k++) { int a = step == 1 ? j * N + Mathf.Clamp(i + k, 0, N - 1) : Mathf.Clamp(j + k, 0, N - 1) * N + i; s += bl[a]; } tmp[j * N + i] = s / 5; } (bl, tmp) = (tmp, bl); } Blur(1); Blur(N); }
             var dir = new Vector2(toMoon.x, toMoon.z).normalized; float tan = toMoon.y / new Vector2(toMoon.x, toMoon.z).magnitude;
-            for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { var q = new Vector2((i + 0.5f) * px - 125, (j + 0.5f) * px - 125); float top = 0; for (float t = 1.2f; t < 50; t += 0.6f) top = Mathf.Max(top, heights.At(q + dir * t) - t * tan); shade[j * N + i] = new Color(1 - bl[j * N + i], top / 64, 0, 1); }
+            for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { var q = new Vector2((i + 0.5f) * px + ox, (j + 0.5f) * px + oz); float top = 0; for (float t = 1.2f; t < 50; t += 0.6f) top = Mathf.Max(top, heights.At(q + dir * t) - t * tan); shade[j * N + i] = new Color(1 - bl[j * N + i], top / 64, 0, 1); }
             var st = new Texture2D(N, N, TextureFormat.RGHalf, false, true) { wrapMode = TextureWrapMode.Clamp }; st.SetPixels(shade); st.Apply(); return (lamp, st);
         }
 
@@ -160,7 +209,7 @@ namespace Night.City
         static Texture2D BakeGlyphs()
         {
             if (!File.Exists(FontPath)) { File.Copy(Path_(EditorApplication.applicationContentsPath, "Resources/Fonts/Inter-SemiBold.ttf"), FontPath); File.Copy(Path_(EditorApplication.applicationContentsPath, "Resources/Fonts/Inter-LICENSE.txt"), Dir_ + "/Inter-LICENSE.txt", true); AssetDatabase.ImportAsset(FontPath); }
-            const string chars = "АБВГДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ0123456789P№/':+—. "; const int size = 88, pad = 14, N = 1024; var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath); font.RequestCharactersInTexture(chars, size); var src = font.material.mainTexture;
+            const string chars = "АБВГДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ0123456789P№/':+—.- "; const int size = 88, pad = 14, N = 1024; var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath); font.RequestCharactersInTexture(chars, size); var src = font.material.mainTexture;
             var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear); Graphics.Blit(src, rt); var act = RenderTexture.active; RenderTexture.active = rt; var rd = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false, true); rd.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0); rd.Apply(); RenderTexture.active = act; RenderTexture.ReleaseTemporary(rt);
             glyphs = new Glyphs(); var a = new float[N * N]; int cx = 0, cy = 0, row = 0; float peak = 0;
             foreach (char ch in chars)

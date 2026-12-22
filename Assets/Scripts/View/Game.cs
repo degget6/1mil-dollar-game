@@ -37,7 +37,7 @@ namespace Night
         {
             string id = "City" + stage; if (!Application.CanStreamedLevelBeLoaded(id)) { id = "City0"; stage = 0; } city = id; SceneManager.LoadScene(id, LoadSceneMode.Additive); return MapOf(stage);
         }
-        static CityMap MapOf(int stage) { var bytes = Resources.Load<TextAsset>("citymap" + (stage == 0 ? "" : stage.ToString())); return bytes ? CityMap.Load(bytes.bytes) : TestMap.Make(); }
+        static CityMap MapOf(int stage) { var bytes = Resources.Load<TextAsset>("citymap" + (stage == 0 ? "" : (stage + 1).ToString())); return bytes ? CityMap.Load(bytes.bytes) : TestMap.Make(); }
         System.Collections.IEnumerator Travel()
         {
             Traveling = true; yield return new WaitForSecondsRealtime(.45f); int next = Sim.Stage + 1; string id = "City" + next; bool own = Application.CanStreamedLevelBeLoaded(id); if (!own) id = "City0";

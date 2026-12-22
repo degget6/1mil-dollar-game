@@ -69,9 +69,10 @@ half4 F(I i) : SV_Target
         float2 md = normalize(_MoonDir.xz); float ang = dot(normalize(r.xz), md);
         float ragged = (NNoise(float2(w.x * 2.2, w.y * 5.5)) - 0.5) * 0.012;
         ref += float3(1, 0.74, 0.38) * 0.65 * smoothstep(0.988, 0.9995, ang + ragged) * smoothstep(0.02, 0.2, r.y) * smoothstep(0.70, 0.30, r.y);
-        if (type == 8) ref += float3(1, 0.80, 0.46) * 1.5 * smoothstep(0.93, 0.995, ang + ragged * 3) * smoothstep(0.42, 0.62, NNoise(float2(w.x * 1.3, w.y * 5.2) + rip * 5)) * smoothstep(0.75, 0.25, r.y); // broken moon road
+        float deep = type == 8 && i.ws.y < -0.5; // the long canal needs a thinner moon road and weaker lamps than the small pond
+        if (type == 8) ref += float3(1, 0.80, 0.46) * (deep ? 0.8 : 1.5) * smoothstep(deep ? 0.978 : 0.93, 0.995, ang + ragged * 3) * smoothstep(0.42, 0.62, NNoise(float2(w.x * 1.3, w.y * 5.2) + rip * 5)) * smoothstep(0.75, 0.25, r.y); // broken moon road
         float3 l = 0; [unroll] for (int k = 0; k < 4; k++) l += SAMPLE_TEXTURE2D_LOD(_LampMap, sampler_LampMap, MapUV(w + away * (0.8 + k * 2.1) + rip * 9), 0).rgb * (1 - k * 0.2);
-        ref += max(l - 0.8, 0) * 0.13 * (0.6 + 0.8 * NNoise(float2(dot(w, float2(away.y, -away.x)) * 1.3, dot(w, away) * 0.7) + rip * 14));
+        ref += max(l - 0.8, 0) * (deep ? 0.04 : 0.13) * (0.6 + 0.8 * NNoise(float2(dot(w, float2(away.y, -away.x)) * 1.3, dot(w, away) * 0.7) + rip * 14));
         float fr = lerp(0.35, 1, pow(1 - saturate(v.y), 2.5));
         c += ref * wet * fr;
     }
