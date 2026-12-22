@@ -24,3 +24,6 @@ Read first in your own work copy: `Reference/PLAN_5.md` (owner's words), the sec
 - Without shops the game calls `map.DropShops()` right after a map is loaded and `ShopHouses.Hide()` right after a city scene is loaded.
 - `night.save` of build 2 must still load. Do not reorder `skills`, `stats`, `nodes`, `rewards`: new ones go to the end.
 - Later rounds: C meta file is its own file with a version; D combinations and E events live in new partial files of `Sim`.
+
+# Speed
+Keep single commands around a minute: split independent runs and start them side by side in one call (at most 4 processes, `nice`), run builds in the background. Never drop a check to save time, and never overload the Mac: other helpers work on it too.
