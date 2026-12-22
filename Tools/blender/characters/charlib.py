@@ -276,7 +276,7 @@ class Rig:
         bpy.ops.object.mode_set(mode='OBJECT')
         s.rest = {k: np.array(ad.bones[k].matrix_local.to_3x3()) for k in s.b}; s.order = list(s.b)
         for pb in s.ob.pose.bones: pb.rotation_mode = 'QUATERNION'
-        s.clips = {}; s.bend = 55; s.wrist = 0; s.scaled = {}   # bone -> usual scale; channel scale_<bone> shrinks what hangs on it (lights off, thrown blob)
+        s.clips = {}; s.bend = 55; s.wrist = 0; s.arm = None; s.scaled = {}   # bone -> usual scale; channel scale_<bone> shrinks what hangs on it (lights off, thrown blob)
     def solve(s, P):
         """P: dict of channels, see clip(). Returns bone -> (local rot 3x3 in armature axes, D world, head pos)."""
         D = {}; pos = {}; loc = {}
@@ -308,6 +308,7 @@ class Rig:
             ik('UpperArm_' + S, 'LowerArm_' + S, 'Hand_' + S, tgt, Dc @ pole)
             bl = P.get('blade_' + S)
             if bl is None: put('Hand_' + S, e('Hand_' + S))
+            elif s.arm: s.hold(S, P, Dc, D, put)
             else:  # blade axis (thumb side) exact, knuckles follow the forearm
                 d0, t0 = s.grip[S]; dr = D['LowerArm_' + S] @ norm(s.b['Hand_' + S][0] - s.b['LowerArm_' + S][0])
                 if 'knuck_' + S in P: dr = dr + Dc @ V(*P['knuck_' + S])
@@ -322,6 +323,23 @@ class Rig:
         for k in s.order:
             if k not in D: put(k, e(k))
         return loc, D, pos
+    def hold(s, S, P, Dc, D, put):
+        """The heroine's hands: forearm twist, wrist flexion and deviation that bring the blade nearest to blade_S (and its edge to edge_S) without leaving what a living arm can do."""
+        d, a, p, k0, lim = s.arm[S]; g = 1 if S == 'L' else -1; F = D['LowerArm_' + S]; b = F.T @ Dc @ norm(V(*P['blade_' + S])); t0 = s.grip[S][1]; ed = F.T @ Dc @ norm(V(*P['edge_' + S])) if 'edge_' + S in P else None
+        lo, hi = np.radians(np.array([lim[k] for k in ('twist', 'flex', 'dev')], float) + (1, -1)).T; ro = lambda v: np.array(Matrix.Rotation(float(np.linalg.norm(v)), 3, Vector(v))) if np.linalg.norm(v) > 1e-9 else np.eye(3); fd, ad = np.cross(d, p), np.cross(d, a)
+        R = lambda q: ro(d * q[0] * g) @ ro(fd * q[1] + ad * q[2]); W = np.array([.10, .16, .22])
+        def res(q): M = R(q); r = [M @ t0 - b, W * q]; return np.concatenate(r + ([.45 * (M @ k0 - ed)] if ed is not None else []))
+        best = None
+        for st in (0, -.8, .8):
+            q = np.array([st, 0, 0]); r = res(q)
+            for _ in range(24):
+                A = np.stack([(res(q + e) - r) / 1e-4 for e in np.eye(3) * 1e-4], 1); n = np.clip(q - np.linalg.solve(A.T @ A + np.eye(3) * .02, A.T @ r), lo, hi); rn = res(n)
+                if rn @ rn >= r @ r - 1e-12: n = (q + n) / 2; rn = res(n)
+                if rn @ rn >= r @ r - 1e-12: break
+                q, r = n, rn
+            if best is None or r @ r < best[0] - 1e-3: best = (r @ r, q)
+        q = best[1]; s.wrist = max(s.wrist, math.degrees(math.acos(np.clip(R(q) @ t0 @ b, -1, 1)))); tw = lambda x: F @ ro(d * q[0] * g * x)      # wrist: how far the blade is from the wish
+        put('LowerArm_' + S, world=tw(.2)); put('Hand_' + S, world=F @ R(q)); put('Twist_' + S, world=tw(.8))
     def clip(s, name, dur, fn, loop):
         """fn(t in 0..1) -> pose channels. Every frame is keyed; a loop repeats frame 0 at the end."""
         act = bpy.data.actions.new(name); act.use_fake_user = True
@@ -334,8 +352,8 @@ class Rig:
                 if k in prev and prev[k].dot(q) < 0: q.negate()
                 prev[k] = q; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=i)
                 if k == 'Hips': pb.location = r.T @ P.get('hips', V(0, 0, 0)); pb.keyframe_insert('location', frame=i)
-        s.clips[name] = (act, n); print(f'  {name}: wrist asks for {s.wrist:.0f} deg')
-    def ground(s, body, skip=('Hand_', 'LowerArm_', 'Tail')):
+        s.clips[name] = (act, n); print(f'  {name}: ' + ('blade misses its wish by' if s.arm else 'wrist asks for') + f' {s.wrist:.0f} deg')
+    def ground(s, body, skip=('Hand_', 'LowerArm_', 'Twist_', 'Tail')):
         """Lift every frame that sinks; let the end of Death settle on the ground. Arms and weapons do not count, they are reported."""
         gi = {g.index for g in body.vertex_groups if g.name.startswith(skip)}; arm = np.array([any(g.group in gi and g.weight > .3 for g in v.groups) for v in body.data.vertices])
         for name, (act, n) in s.clips.items():

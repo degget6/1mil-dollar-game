@@ -1,7 +1,7 @@
 """Anatomy: loads the CC0 base (see docs/credits.md), reshapes it into our heroine and paints her skin.
 Painting works in the coordinates of the untouched base, so features stay on the anatomy whatever the warp does."""
 from lib import *
-EYE = V(.0329, -.1212, 1.5344); ER = .0120; ES = 1.46; OFF = V(.0020, .0040, -.0010)        # base eyeball, how much bigger ours is, where it moves (x outwards)
+EYE = V(.0329, -.1212, 1.5344); ER = .0120; ES = 1.60; OFF = V(.0020, .0040, -.0010)        # base eyeball, how much bigger ours is, where it moves (x outwards)
 def load():
     return np.load(os.path.join(HERE, 'base.npz'))              # made by extract.py
 
@@ -47,11 +47,12 @@ def eye_at(s): return EYE * (s, 1, 1) + OFF * (s, 1, 1), ER * ES
 # ---------------------------------------------------------------- body proportions and skeleton
 TRUNK = [(0, 1), (.40, 1), (.62, 1.05), (.74, 1.07), (.80, 1.045), (.86, .995), (.91, .93), (.96, .85), (1.01, .79), (1.06, .78), (1.11, .82), (1.17, .90), (1.26, .96), (1.34, .94), (1.40, 1)]      # width by height
 LIFT = .050                                                      # heels
+NECK = -.006                                                     # how much longer (shorter) the neck is than the scan
 def warp_body(p):
     """Base -> our rest shape: calmer chest, slim neck, longer legs, standing on heels. The face warp comes first."""
     p = warp_face(p); ax = np.abs(p[:, 0]); z = p[:, 2].copy()
     b = blob(np.c_[ax, p[:, 1:]], (.072, -.150, 1.195), (.055, .040, .055)); p[:, 1] += np.maximum(-.108 - p[:, 1], 0) * .52 * b
-    n = ss(1.352, 1.395, z) * ss(1.47, 1.425, z) * ss(.085, .060, ax) * ss(-.125, -.095, p[:, 1]); p[:, 0] *= 1 - .27 * n; p[:, 1] = mix(p[:, 1], -.022, .10 * n); p[:, 2] += .010 * ss(1.372, 1.418, z)
+    n = ss(1.352, 1.395, z) * ss(1.47, 1.425, z) * ss(.085, .060, ax) * ss(-.125, -.095, p[:, 1]); p[:, 0] *= 1 - .27 * n; p[:, 1] = mix(p[:, 1], -.022, .10 * n); p[:, 2] += NECK * ss(1.372, 1.418, z)
     # drawn proportions: narrow shoulders, a waist at the belt, hips; the arms only move in
     lo = curve([(.95, .205), (1.10, .170), (1.20, .140), (1.30, .085), (1.36, .060), (1.385, .20)], z); arm = ss(lo, lo + .055, ax); k = curve(TRUNK, z)
     p[:, 0] = mix(p[:, 0] * k, p[:, 0] - np.sign(p[:, 0]) * .022, arm); p[:, 1] = mix(p[:, 1], -.02 + (p[:, 1] + .02) * curve([(.87, 1), (.98, .90), (1.07, .88), (1.2, 1)], z), 1 - arm)

@@ -4,7 +4,7 @@ def glasses(n=40):
     """Thin black rectangular frame, two lenses."""
     def bend(p):   # wraps slightly around the face and leans in at the bottom
         p = p.copy(); p[:, 1] += 3.2 * p[:, 0] ** 2 + (p[:, 2] - 1.545) * .10; return p
-    parts = []; lens = []; w, h, r, e = .0248, .0144, .0050, V(.0362, -.1500, 1.5325)
+    parts = []; lens = []; w, h, r, e = .0258, .0162, .0050, V(.0362, -.1500, 1.5325)
     for s in (1, -1):
         L = []
         for a in np.linspace(0, 2 * np.pi, n, endpoint=False):
@@ -20,14 +20,14 @@ def sori(z): return .030 * np.clip(z / BLADE, 0, 1.1) ** 2          # curves bac
 def orient(p):
     v, f = p[:2]; f = np.asarray(f); s = (normals(v, f) * (v - v.mean(0))).sum(); return (v, f if s > 0 else f[:, ::-1])
 def katana(n=26):
-    out = {}; z = np.linspace(0, 1, n); G = HILT * .42 + .004                                       # guard above the fist
+    out = {}; z = np.linspace(0, 1, n); G = .0775                                       # guard above the fist
     prof = []                                                                                       # blade: spine, flat, ridge, edge
     for t in np.r_[z * .93, .955, .98, 1.0]:
         tip = float(ss(.90, 1.0, t)); w = .0152 * (1 - .25 * t); th = .0034 * (1 - .3 * t) * (1 - .55 * tip); y0 = sori(t * BLADE); back = w * (1 - tip * .05); fr = -w * (1 - 1.96 * tip); fr = min(fr, back - .0004); rd = mix(back, fr, .36)
         prof.append([(0, y0 + back, 0), (th, y0 + back - .0022 * (1 - tip), 0), (th * 1.06, y0 + rd, 0), (0, y0 + fr, 0), (-th * 1.06, y0 + rd, 0), (-th, y0 + back - .0022 * (1 - tip), 0)]); prof[-1] = [(a, b, G + .010 + t * BLADE) for a, b, _ in prof[-1]]
     v, f, _ = grid(np.array(prof), True); out['blade'] = orient((v, f)); disc = lambda r, z0, z1, m=28, sq=2.6: tube([(0, 0, z0), (0, 0, z1)], (r, r * .92), m, flat=sq, side=(1, 0, 0))
     out['guard'] = orient(join(tube([(0, 0, G - .0005), (0, 0, G + .0008), (0, 0, G + .0040), (0, 0, G + .0053)], np.array([[.0335, .0300], [.0350, .0315], [.0350, .0315], [.0335, .0300]]), 32, flat=2.5, side=(1, 0, 0))[:2])); out['collar_'] = orient(tube([(0, .0004, G + .005), (0, .0006, G + .026)], (.0052, .0150), 14, flat=2.6, side=(1, 0, 0)))
-    zs = np.linspace(-HILT * .58, G - .001, 22); rx = .0118 + .0010 * np.cos((zs - zs[0]) / (zs[-1] - zs[0]) * 2 * np.pi); out['hilt'] = orient(tube(np.c_[0 * zs, 0 * zs + .0006 * np.sin(zs * 40), zs], np.c_[rx, rx * 1.28], 20, flat=2.4, side=(1, 0, 0))); e = zs[0]
+    zs = np.linspace(-HILT * .54, G - .001, 22); rx = .0120 + .0004 * np.cos((zs - zs[0]) / (zs[-1] - zs[0]) * 2 * np.pi); out['hilt'] = orient(tube(np.c_[0 * zs, 0 * zs + .0006 * np.sin(zs * 40), zs], np.c_[rx, rx * 1.28], 20, flat=2.4, side=(1, 0, 0))); e = zs[0]
     out['pommel'] = orient(tube([(0, 0, e + .004), (0, 0, e + .001), (0, 0, e - .008), (0, 0, e - .012)], np.array([[.0132, .0165], [.0140, .0176], [.0138, .0172], [.0100, .0135]]), 20, flat=2.6, side=(1, 0, 0))); out['ferrule'] = orient(tube([(0, 0, G - .015), (0, 0, G - .001)], (.0137, .0172), 20, flat=2.5, side=(1, 0, 0))); return out
 def scabbard(n=22, grip=.10):
     """Mouth up, origin where the hand holds it, body goes to +Z."""
