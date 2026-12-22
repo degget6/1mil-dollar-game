@@ -63,7 +63,7 @@ namespace Night
         // Blows that land close to each other within a moment become one growing number.
         void DamageNumber(Vector2 p, float v, bool crit, float y)
         {
-            for (int i = 0; i < nums.Length; i++) if (numT[i] > .62f && numSum[i] >= 0 && (numP[i] - p).sqrMagnitude < 2.2f) { numSum[i] += v; nums[i].text = Mathf.Max(1, Mathf.RoundToInt(numSum[i])).ToString(); if (crit) { nums[i].color = Pal.Yellow; nums[i].fontSize = 4; } return; }
+            for (int i = 0; i < nums.Length; i++) if (numT[i] > .62f && numSum[i] >= 0 && (numP[i] - p).sqrMagnitude < (s.EN > 400 ? 6 : 2.2f)) { numSum[i] += v; nums[i].text = Mathf.Max(1, Mathf.RoundToInt(numSum[i])).ToString(); if (crit) { nums[i].color = Pal.Yellow; nums[i].fontSize = 4; } return; }
             if (!crit && numT[(numI + 1) % nums.Length] > .45f) return; // all busy: a small number is not worth covering the fight
             Number(p, Mathf.Max(1, Mathf.RoundToInt(v)).ToString(), crit ? Pal.Yellow : Pal.Cream, crit ? 4 : 2.6f, y); numSum[numI] = v;
         }

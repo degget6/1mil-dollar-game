@@ -24,7 +24,7 @@ namespace Night
             public void Flush() { foreach (var b in all) b.Flush(); }
         }
         const float Far = 34, ShadowR = 36; // both faded out by the shader before they end
-        readonly Plane[] planes = new Plane[6]; Vector3 eye, ahead;
+        float press; readonly Plane[] planes = new Plane[6]; Vector3 eye, ahead;
         bool Seen(Vector3 p, float r) { for (int i = 0; i < 5; i++) if (planes[i].GetDistanceToPoint(p) < -r) return false; return true; }
         int Lod(Vector3 p, float tall) { float z = Vector3.Dot(p - eye, ahead); return z > Far ? 2 : z > 9 * tall ? 1 : 0; }
         public CrowdView(Sim sim)
@@ -76,6 +76,7 @@ namespace Night
         void DrawAll(float dt, Camera cam)
         {
             Vector3 cp = cam.transform.position, cf = cam.transform.forward; Drawn = 0; eye = cp; ahead = cf; GeometryUtility.CalculateFrustumPlanes(cam, planes); if (Probe.NoCrowd) return; Vector3 heroAt = new Vector3(s.Pos.x, 1.1f, s.Pos.y) - cp; float heroD = heroAt.magnitude; heroAt /= Mathf.Max(heroD, .01f);
+            int close = 0; for (int i = 0; i < s.EN; i++) if ((s.E[i].Pos - s.Pos).sqrMagnitude < 20) close++; press = Mathf.Lerp(press, Mathf.InverseLerp(18, 45, close), 1 - Mathf.Exp(-3 * dt)); // in a crush the glass window around her grows
             for (int i = 0; i < s.EN; i++)
             {
                 ref var e = ref s.E[i]; float tall = c[e.Type].height * e.Scale; Vector3 p = new Vector3(e.Pos.x, 0, e.Pos.y), centre = new Vector3(p.x, tall * .5f, p.z); bool seen = Seen(centre, tall * .8f + (e.Lift > 0 ? 1 : 0)), shade = (e.Pos - s.Pos).sqrMagnitude < ShadowR * ShadowR && (seen || Seen(centre, tall * 2.4f)); // a shadow reaches into the picture from outside
@@ -86,7 +87,7 @@ namespace Night
                 if (boss && Entrance > 0) { kc = k.Attack; t = Mathf.Clamp01((1 - Entrance) * 1.5f - .25f) * kc.length * .55f; }
                 Vector4 look = Tint(e.Id, e.Champion); if (asleep) look = Vector4.Scale(look, new Vector4(.6f, .64f, .82f, 1)); if (e.Burn > 0) { float w = .85f + .25f * Mathf.Sin(Time.time * 17 + e.Id); look = Vector4.Scale(look, new Vector4(1.75f * w, 1.05f * w, .55f, 1)); } if (e.Stun > 0) look = Vector4.Scale(look, new Vector4(.7f, 1.15f, 1.6f, 1)); if (e.Lift > 0) p.y += Mathf.Min(1, e.Lift * 3) * (.75f + .15f * Mathf.Sin(Time.time * 4 + e.Id)); Vector3 mid = p + Vector3.up * Mathf.Min(tall * .55f, cp.y) - cp; float along = Vector3.Dot(mid, heroAt), off = (mid - heroAt * Mathf.Clamp(along, 0, heroD)).magnitude, wide = tall * .3f + .25f; if (e.Type == 2) { Vector3 top = mid + Vector3.up * tall * .5f; off = Mathf.Min(off, (top - heroAt * Mathf.Clamp(Vector3.Dot(top, heroAt), 0, heroD)).magnitude); } /* brutes lift barrels over their heads */ // whoever stands between the lens and her turns to glass
                 float near = boss ? Mathf.InverseLerp(wide + 2.1f, wide + .9f, mid.magnitude) : Mathf.InverseLerp(wide * 3 + (e.Type == 2 ? 2.4f : 1), wide * 3 - (e.Type == 2 ? -.6f : .4f), mid.magnitude) * Mathf.InverseLerp(heroD + .3f, heroD - .8f, along); // the bigger the body, the earlier it clears the lens
-                float hide = Entrance > 0 ? 0 : Mathf.Max(Mathf.InverseLerp(wide, wide * .55f, off) * Mathf.InverseLerp(heroD - .5f, heroD - 1.3f, along) * (boss ? .72f : .78f), near); if (Entrance > 0 && !boss && (mid.magnitude < 8 || s.BossIndex >= 0 && (e.Pos - s.E[s.BossIndex].Pos).sqrMagnitude < 9)) continue; if (hide > .97f && !boss) continue; look.w = -Mathf.Min(hide, boss ? .8f : 1);
+                float hide = Entrance > 0 ? 0 : Mathf.Max(Mathf.InverseLerp(wide * (1 + .7f * press), wide * (.55f + .6f * press), off) * Mathf.InverseLerp(heroD - .5f, heroD - 1.3f, along) * (boss ? .72f : .78f), near); if (Entrance > 0 && !boss && (mid.magnitude < 8 || s.BossIndex >= 0 && (e.Pos - s.E[s.BossIndex].Pos).sqrMagnitude < 9)) continue; if (hide > .97f && !boss) continue; look.w = -Mathf.Min(hide, boss ? .8f : 1);
                 if (e.Role == 2) look = Vector4.Scale(look, new Vector4(1.35f, .8f, .6f, 1)); else if (e.Role == 1) look = Vector4.Scale(look, new Vector4(1.05f, .75f, 1.4f, 1)); float hit = e.Flash * e.Flash, bend = Mathf.Min(e.Push.magnitude * 5, 26); var turn = Quaternion.Euler(0, e.Yaw, 0); if (bend > 1) turn = Quaternion.AngleAxis(bend, new Vector3(e.Push.y, 0, -e.Push.x)) * turn; if (boss && Entrance > 0) turn = Quaternion.Euler(0, EntranceYaw, 0); if (asleep) turn *= Quaternion.Euler(5 + 2 * Mathf.Sin(Time.time * 1.2f), 0, 0); if (e.Role == 2) turn *= Quaternion.Euler(e.Mode == 1 ? -14 : e.Mode == 2 ? 24 : e.Mode == 3 ? 30 : 9, 0, 0); // leans back before the rush, dives into it, then pants bent over
                 var at = Matrix4x4.TRS(p, turn, Vector3.one * (e.Scale * (1 + hit * (boss ? .015f : .06f)))); var row = Row(kc, t, hit * (boss ? .3f : e.Type == 2 ? .6f : .9f)); if (shade) k.Shade(at, row, look); if (!seen) continue; k.Add(boss ? 0 : Lod(centre, tall), at, row, look); Drawn++; if (e.Role > 0 && hide < (e.Role == 3 ? .1f : .5f)) Wear(ref e, at, turn, tracks[e.Type], row, dt);
             }
