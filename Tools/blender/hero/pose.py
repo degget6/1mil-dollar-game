@@ -25,7 +25,7 @@ def deltas(rig, P):
     _, D, pos = rig.solve(P); out = {}
     for k in D: M = np.eye(4); M[:3, :3] = D[k]; M[:3, 3] = pos[k] - D[k] @ rig.b[k][0]; out[k] = M
     return out
-MENU = dict(hips=(.040, .010, -.014), Hips=(0, 6, 12), Spine=(2, -4, -5), Chest=(-3, -7, -6), Neck=(4, 2, -1), Head=(3, 2, 0), foot_L=(.0, -.005, 0, 0, 8), foot_R=(-.045, -.110, 0, 0, -24), knee_out=.10, hand_R=(-.312, -.020, .990), blade_R=(-.26, -.75, -.61), pole_R=(-.25, 1, 0), hand_L=(.258, -.005, .995), blade_L=(-.05, -.93, .36), pole_L=(.22, 1, 0))
+MENU = dict(hips=(0.064, 0.012, -0.026), Hips=(0, -6.5, 10), Spine=(2, 4, -4), Chest=(-2, 5.5, -6), Neck=(5, -1, 0), Head=(9, -2.5, -1), foot_L=(-0.03, 0.0, 0, 0, 6), foot_R=(-0.03, -0.07, 0, 0, -28), knee_out=0.1, hand_R=(-0.267, -0.03, 0.961), blade_R=(-0.17, -0.78, -0.61), pole_R=(-0.25, 1.0, -0.08), hand_L=(0.297, -0.008, 1.046), blade_L=(-0.1, -0.91, 0.39), pole_L=(0.21, 1.0, -0.01))      # the weight is on her left leg: that hip is high, that shoulder low, the right knee hangs loose
 
 # What a living arm can do, degrees. twist + = the palm turns back (pronation), flex + = towards the palm, dev + = towards the little finger; 0 = thumb in front, straight wrist
 LIMIT = dict(twist=(-75, 75), flex=(-60, 60), dev=(-20, 35), elbow=(0, 145))

@@ -2,7 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from assemble import *; from bake import *; import paint
 ART = os.path.join(ROOT, 'Assets/Art/Hero'); os.makedirs(ART, exist_ok=True); SK, CL = 2048, 2048
-SCALE = {'skin': 1., 'k_blade': .75, 's_sheath': .6, 'chain': .5, 'frame': .8, 'buckle': 1.6, 'gem': 2., 'k_hilt': 1.4, 'k_guard': 1.5, 'collar': 1.15, 'trousers': .80, 'sole': .5}
+SCALE = {'skin': 1., 'k_blade': .75, 's_sheath': .6, 'chain': .5, 'frame': .8, 'lens': 1.8, 'buckle': 1.6, 'gem': 2., 'k_hilt': 1.4, 'k_guard': 1.5, 'collar': 1.15, 'trousers': .80, 'sole': .5}
 def relief(at, h):
     """Texel normals of the smooth cloth plus the height h, in rest space."""
     n = unit(at.vert('n0')); z = lambda k: np.zeros((at.size, at.size, *k)); Q = z((3,)); Q[at.mask] = at.vert('v0'); H = z(()); H[at.mask] = h; own = np.full((at.size, at.size), -1); own[at.mask] = at.part; y, x = np.nonzero(at.mask); m = at.size - 1; D = []; dh = []
@@ -29,7 +29,8 @@ def textures(H):
     for p in P: p.n0 = normals(p.v0, p.f)
     at = Atlas(P, CL, SCALE, face=np.concatenate([np.where(p.pid >= 100, .4, 1.) for p in P])); b, p, n = at.vert('b'), at.vert('v0'), unit(at.vert('n0')); h = np.zeros(len(b)); C = np.zeros((len(b), 3)); G = np.zeros(len(b)); Mt = np.zeros(len(b))
     for i, q in enumerate(P): m = at.part == i; h[m] = paint.height(q, p[m], b[m]); C[m], G[m], Mt[m] = paint.color(q, p[m], b[m], n[m], h[m], L=b[m] if q.name[:2] in ('k_', 's_') else None)
-    save(at.image(C), f'{ART}/hero_cloth.png'); save(at.image(to_tangent(at, relief(at, h)), .5), f'{ART}/hero_cloth_n.png', False); np.savez(f'{WORK}/cloth_tex.npz', uv=np.concatenate(at.uv), G=at.image(G), M=at.image(Mt))
+    save(at.image(C), f'{ART}/hero_cloth.png'); nt = to_tangent(at, relief(at, h)); nt[at.part == len(P) - 1] = (.5, .5, 1); save(at.image(nt, .5), f'{ART}/hero_cloth_n.png', False)      # the last part is the lenses: perfectly smooth glass
+    np.savez(f'{WORK}/cloth_tex.npz', uv=np.concatenate(at.uv), G=at.image(G), M=at.image(Mt))
     s = H.skin[0]; s.n0 = normals(s.v0, s.f); s.pid = clean_pid(s.f, halves(s, H.B)); s.nb = normals(s.b, s.f); w = s.b[s.f].mean(1); at = Atlas([s], SK, {'skin': 1.}, face=np.where((s.pid % 1000 == 310), 2.6, np.where(s.pid % 1000 > 310, .8, 1.))); b, p, n = at.vert('b'), at.vert('v0'), unit(at.vert('n0'))
     c, nail = paint.skin_all(b, p, n, H.B.J); br = brow_mask(warp_face(b)); c = mix(c, hexc('#0c0a10'), .97 * br[:, None]); N = hires(H, b); nb = unit(at.vert('nb')); fine = N - nb; pore = np.zeros(len(b)); h = .00003 * noise(b * 2300, 7) + .00004 * noise(b * 900, 8) - .00012 * nail + .0003 * nail; N = unit(relief(at, h) + fine * 1.0)
     m, _ = lips(b); head = ss(1.40, 1.43, b[:, 2]); q = np.c_[np.abs(b[:, 0]), b[:, 1:]]; g = .36 + .14 * m + .30 * nail - .06 * br; th = np.clip(.35 + .5 * blob(q, (.012, -.155, 1.495), (.010, .02, .010)) + .4 * m + .5 * ss(-.10, .0, b[:, 1] + .06) * ss(.06, .075, q[:, 0]) * head, 0, 1)
@@ -43,7 +44,7 @@ def layout(H):
         assert o == len(a), f'{f}: the mesh changed, run with --tex'
 def fused(H):
     """(name, parts) of the exported meshes."""
-    return (('Skin', H.skin), ('Cloth', H.cloth), ('Hair', H.hair), ('Eyes', H.eyes), ('Ink', H.ink), ('Lens', H.lens))
+    return (('Skin', H.skin), ('Cloth', H.cloth), ('Hair', H.hair), ('Eyes', H.eyes), ('Ink', H.ink), *([('Lens', H.lens)] if H.lens else []))
 def mesh_of(name, parts, attr='v', col=None):
     v = np.concatenate([getattr(p, attr) for p in parts]); o = np.r_[0, np.cumsum([len(p.v) for p in parts])]; f = np.concatenate([p.f + o[i] for i, p in enumerate(parts)]); uv = np.concatenate([p.auv if hasattr(p, 'auv') else (np.asarray(p.uv)[p.f][:, :, :2] if p.uv is not None else np.zeros((len(p.f), 4, 2))) for p in parts]); return make(name, v, f, uv=uv, col=col)
 def pose_parts(H, P):
@@ -103,7 +104,9 @@ def export(H):
 if __name__ == '__main__':
     clear(); H = Hero(1); print('built', {n: sum(len(p.f) for p in L) * 2 for n, L in fused(H)})
     if 'tex' in sys.argv: textures(H)
-    layout(H); D = pose_parts(H, MENU)
+    layout(H)
+    if 'alt' in sys.argv: H.lens = [H.cloth.pop()]; H.ink += H.lash; e = f'{ART}/hero_eye.png'; im = bpy.data.images.load(e); a = np.empty(512 * 512 * 4, 'f'); im.pixels.foreach_get(a); a = a.reshape(512, 512, 4)[..., :3]; k = ss(.60, .56, np.hypot(*np.meshgrid(*[(np.arange(512) + .5) / 256 - 1] * 2)) * 1.9)[..., None]; save(mix(a, a * (.10, .11, .14), k), e)      # for one picture only, never commit what it writes: clear glass, almost black irises
+    D = pose_parts(H, MENU)
     if 'ao' in sys.argv: occlusion(H)
     if 'pic' in sys.argv: portrait(H, D, 'menu')
     if 'fbx' in sys.argv: export(H)

@@ -11,6 +11,7 @@ WANT = {'hero': (25000, 1.76, dict(Idle=2, Run=.567, Dash=.3, Slash1=.4, Slash2=
 WANT.update({'old_walker': (2800, 1.92, dict(Move=1.2, Attack=.7, Death=.8)), 'old_runner': (2800, 1.60, dict(Move=.5, Attack=.7, Death=.8)), 'old_brute': (2800, 2.45, dict(Move=1.3, Attack=.7, Death=.8)), 'old_spitter': (2800, 1.80, dict(Move=1.1, Attack=.7, Death=.8)), 'old_boss': (7500, 4.8, dict(Move=1.6, Attack=1.4, Death=.8, Charge=.6))})
 if '--' in sys.argv: WANT = {k: WANT[k] for k in sys.argv[sys.argv.index('--') + 1:]}
 if 'hero' in WANT: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hero')); import assemble as hero; HJ = hero.skeleton()
+TURN = 40      # degrees a wrist may turn between two frames at 30 a second: more looks like a snapped hand
 LOOPS = {'Idle', 'Run', 'Fall', 'Move', 'Charge'}; bad = []
 def need(ok, msg):
     if not ok: bad.append(msg); print('  FAIL', msg)
@@ -39,12 +40,14 @@ for name, (tri, H, clips) in WANT.items():
     if name == 'hero': [need(False, f'hero grip {x}') for x in hero.contact_faults(hero.Hero(1, True))]
     for c, d in clips.items():
         a = acts[c]; r = a.frame_range; L = (r[1] - r[0]) / 30; need(abs(L - d) < .02, f'{name}.{c} length {L:.3f}')
-        arm.animation_data.action = a; arm.animation_data.action_slot = a.slots[0]; lo = 9; hi = -9; first = None; fw = []
+        arm.animation_data.action = a; arm.animation_data.action_slot = a.slots[0]; lo = 9; hi = -9; first = None; fw = []; was = {}; turn = {'L': (0, 0), 'R': (0, 0)}
         for k in range(int(r[0]), int(r[1]) + 1):
             sc.frame_set(k)
             if name == 'hero':
                 D = {b.name: np.array((arm.matrix_world @ b.matrix).to_3x3().normalized() @ (arm.matrix_world @ b.bone.matrix_local).to_3x3().normalized().inverted()) for b in arm.pose.bones}; fw += [f'{k}: {x}' for S in 'LR' for x in hero.arm_faults(HJ, S, D)]
+                for S in 'LR': w = D['LowerArm_' + S].T @ D['Hand_' + S]; q = math.degrees(math.acos(np.clip((np.trace(was.get(S, w).T @ w) - 1) / 2, -1, 1))); was[S] = w; turn[S] = max(turn[S], (round(q), k))
             P = pts(); q = np.concatenate(list(P.values())); lo = min(lo, q[:, 2].min()); hi = max(hi, q[:, 2].min()); first = P['Body'] if first is None else first
+        if name == 'hero': print('   wrist turns most between frames (degrees, frame)', turn); need(max(turn.values())[0] <= TURN, f'{name}.{c} wrist jumps {turn}')
         need(not fw, f'{name}.{c} arms in frames {fw}'); gap = np.abs(P['Body'] - first).max(); need(c not in LOOPS or gap < 1e-3, f'{name}.{c} loop gap {gap:.4f}'); need(lo > -.03 * H, f'{name}.{c} goes {lo:.3f} below ground')
         print(f'   {a.name:12} {L:.2f}s  lowest point {lo:+.3f}..{hi:+.3f}  end height {np.ptp(P["Body"][:, 2]):.2f}')
 print('RESULT', 'OK' if not bad else bad)

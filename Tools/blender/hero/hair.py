@@ -28,13 +28,16 @@ def lock(phi, z_end, off, w, rnd, seg, ac, tip=.35, bulge=.0022):
     v, f, uv = grid(P)
     if (normals(v, f) * np.repeat(N, ac + 1, 0)).sum() < 0: f = f[:, ::-1]
     return v, f, uv
-def build(seg=16, ac=4, layers=((.0000, 40, .0125), (.0022, 36, .0120), (.0042, 30, .0100)), fly=26, seed=5):
+def dark(r): return r + .04 if (r * 7.3) % 1 < .13 else r      # NightHeroMenu.shader paints a lock blue when frac(7.3 r) < .09: whole locks stay black
+def build(seg=16, ac=4, layers=((.0000, 40, .0125), (.0022, 36, .0120), (.0042, 30, .0100)), fly=26, seed=5, blue=26):
     rnd = np.random.RandomState(seed); parts = []
     for li, (off, n, w) in enumerate(layers):
         for k in range(n):
-            phi = (k + .5 * (li % 2) + rnd.uniform(-.22, .22)) / n * 2 * math.pi - math.pi; v, f, uv = lock(phi, end_z(phi, rnd), off + rnd.uniform(0, .0012), w * rnd.uniform(.85, 1.2), rnd, seg, ac * 3 if abs(phi) < FR else ac, tip=rnd.uniform(.90, 1.0) if abs(phi) < FR else rnd.uniform(.80, 1.0)); parts.append((v, f, uv, np.full(len(v), rnd.rand())))
+            phi = (k + .5 * (li % 2) + rnd.uniform(-.22, .22)) / n * 2 * math.pi - math.pi; v, f, uv = lock(phi, end_z(phi, rnd), off + rnd.uniform(0, .0012), w * rnd.uniform(.85, 1.2), rnd, seg, ac * 3 if abs(phi) < FR else ac, tip=rnd.uniform(.90, 1.0) if abs(phi) < FR else rnd.uniform(.80, 1.0)); parts.append((v, f, uv, np.full(len(v), dark(rnd.rand()))))
     for k in range(fly):   # a few loose hairs keep the outline alive
-        phi = rnd.uniform(-math.pi, math.pi); v, f, uv = lock(phi, end_z(phi, rnd) + rnd.uniform(-.006, .02), rnd.uniform(.0055, .0085), .0011, rnd, seg, 1, tip=.2, bulge=0); parts.append((v, f, uv * (.06, 1) + (.47, 0), np.full(len(v), rnd.rand())))
+        phi = rnd.uniform(-math.pi, math.pi); v, f, uv = lock(phi, end_z(phi, rnd) + rnd.uniform(-.006, .02), rnd.uniform(.0055, .0085), .0011, rnd, seg, 1, tip=.2, bulge=0); parts.append((v, f, uv * (.06, 1) + (.47, 0), np.full(len(v), dark(rnd.rand()))))
+    for k in range(blue):  # thin blue strands all around, each on its own dark lock
+        phi = (k + rnd.uniform(.15, .85)) / blue * 2 * math.pi - math.pi; v, f, uv = lock(phi, end_z(phi, rnd) + rnd.uniform(.0, .012), .0058, rnd.uniform(.0009, .0016), rnd, seg, 1, tip=.3, bulge=0); parts.append((v, f, uv * (.06, 1) + (.47, 0), np.full(len(v), (1 + k % 6 + .045) / 7.3)))
     return join(*parts)
 def shell(seg=14, n=56):
     """Dark inner volume: closes every gap between the locks."""
