@@ -1,4 +1,4 @@
-"""MENU heroine: textures, skeleton with eyelids, the calm idle, export. Usage: blender -b -P menu.py -- [--tex] [--ao] [--fbx] [--pic]"""
+"""MENU heroine: textures, skeleton with eyelids, the calm idle, export. args: [tex] [ao] [fbx] [pic]. A new shape needs tex ao fbx, several minutes."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from assemble import *; from bake import *; import paint
 ART = os.path.join(ROOT, 'Assets/Art/Hero'); os.makedirs(ART, exist_ok=True); SK, CL = 2048, 2048
@@ -99,3 +99,10 @@ def export(H):
         if n in vc.files: r = np.concatenate([p.rand if hasattr(p, 'rand') else np.zeros(len(p.v)) for p in L]); c = np.c_[vc[n][:, 0], r, 0 * r, vc[n][:, 1]]
         O.append(bind(mesh_of(n, L, 'v', c), W, N, rig))
     rig.clip('Idle', 8, idle, True); cl.OUT = ART; cl.export('hero_menu.fbx', rig, O); print('exported', {o.name: len(o.data.polygons) for o in O})
+if __name__ == '__main__':
+    clear(); H = Hero(1); print('built', {n: sum(len(p.f) for p in L) * 2 for n, L in fused(H)})
+    if 'tex' in sys.argv: textures(H)
+    layout(H); D = pose_parts(H, MENU)
+    if 'ao' in sys.argv: occlusion(H)
+    if 'pic' in sys.argv: portrait(H, D, 'menu')
+    if 'fbx' in sys.argv: export(H)

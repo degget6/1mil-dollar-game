@@ -37,8 +37,9 @@ Shader "Night/HeroToon"
             {
                 float3 ng = normalize(i.n), tn = normalize(i.t.xyz), bn = cross(ng, tn) * i.t.w; float3 q = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv)); float3 n = normalize(lerp(ng, normalize(tn * q.x + bn * q.y + ng * q.z), 0.6)); if (!face) n = -n; // full relief breaks the rim into stripes
                 float4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); float3 v = normalize(GetCameraPositionWS() - i.ws);
-                float3 c = NightLit(tex.rgb, i.ws, n, v, TransformWorldToShadowCoord(i.ws), smoothstep(0.4, 0.75, tex.a), BrushUV(i.uv * 40), _Rim * lerp(0.3, 1, saturate(dot(tex.rgb, 1)))); // on black cloth a full rim turns into white dots
-                c = lerp(c, _FlashColor.rgb * (0.4 + 1.6 * dot(c, 0.333)), saturate(_Flash * 1.6)); // keeps the shading, so she does not turn into a red cut-out return half4(MixFog(c, i.fog), 1);
+                float3 c = NightLit(tex.rgb, i.ws, n, v, TransformWorldToShadowCoord(i.ws), smoothstep(0.4, 0.75, tex.a) * 0.3, BrushUV(i.uv * 40), _Rim * lerp(0.3, 1, saturate(dot(tex.rgb, 1)))); // on black cloth a full rim turns into white dots
+                // the flash keeps the shading, or she turns into a red cut-out
+                c = lerp(c, _FlashColor.rgb * (0.4 + 1.6 * dot(c, 0.333)), saturate(_Flash * 1.6)); return half4(MixFog(c, i.fog), 1);
             }
             ENDHLSL
         }
