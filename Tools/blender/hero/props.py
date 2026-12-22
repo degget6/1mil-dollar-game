@@ -4,7 +4,7 @@ def glasses(n=40):
     """Thin black rectangular frame, two lenses."""
     def bend(p):   # wraps slightly around the face and leans in at the bottom
         p = p.copy(); p[:, 1] += 3.2 * p[:, 0] ** 2 + (p[:, 2] - 1.545) * .10; return p
-    parts = []; lens = []; w, h, r, e = .0248, .0144, .0050, V(.0362, -.1500, 1.5325)
+    parts = []; lens = []; w, h, r, e = .0258, .0162, .0050, V(.0362, -.1500, 1.5325)
     for s in (1, -1):
         L = []
         for a in np.linspace(0, 2 * np.pi, n, endpoint=False):

@@ -6,7 +6,7 @@ class Body:
     def __init__(s, L=1):
         D = load(); s.b = D[f'v{L}'].astype(float); s.f = D[f'vi{L}'].reshape(-1, 4); s.uv = D[f'uv{L}'].reshape(-1, 4, 2); s.tile = np.floor(s.uv.mean(1)).astype(int); s.t = s.tile[:, 0] + 10 * s.tile[:, 1]; s.v = warp_body(s.b)
         s.v = calm(s.v, s.f, s.b)
-        for g in (1, -1): e, r = eye_at(g); e = e + V(0, 0, rise(e[2]) - e[2] + LIFT + .010); q = s.v - e; l = np.linalg.norm(q, axis=1); k = (l < r + .0011) & (q[:, 1] < -.002) & (s.b[:, 1] < -.09); s.v[k] = e + q[k] * ((r + .0011) / l[k])[:, None]      # smoothing must not let the eyeball through the lids
+        for g in (1, -1): e, r = eye_at(g); e = e + V(0, 0, rise(e[2]) - e[2] + LIFT + NECK); q = s.v - e; l = np.linalg.norm(q, axis=1); k = (l < r + .0011) & (q[:, 1] < -.002) & (s.b[:, 1] < -.09); s.v[k] = e + q[k] * ((r + .0011) / l[k])[:, None]      # smoothing must not let the eyeball through the lids
         s.J = skeleton(); c = os.path.join(WORK, f'weights{L}.npz'); key = float(np.abs(s.v).sum() + sum(np.abs(np.array(j[:2])).sum() for j in s.J.values()))
         z = np.load(c, allow_pickle=True) if os.path.exists(c) else None
         if z is None or abs(float(z['key']) - key) > 1e-6: N, W = heat(s.v, s.f, s.J); np.savez(c, N=N, W=W, key=key); z = np.load(c, allow_pickle=True)

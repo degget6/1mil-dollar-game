@@ -47,7 +47,11 @@ class Low:
         v, f, uv, r = low_hair(); s.hair = sew(H.B, Part('hair', v, f, kind='hair'), 'Head'); s.hair.uv = uv; s.hair.rand = r; print('hair', sum(len(set(q)) - 2 for q in f.tolist()))
     def bake(s):
         """Colour, relief and shadowed corners of the rich model, burnt into one atlas part by part."""
-        clear(); P = s.parts; own = np.concatenate([np.full(len(p.f), i) for i, p in enumerate(P)]); names = [p.name for p in P]; face = np.concatenate([(np.where(p.pid % 1000 == 310, 1.9, 1.) if p.name == 'skin' else np.where(p.pid >= 200, .5, 1.)) for p in P]); uv = unwrap(P, {'skin': 1.15, 'hands': 1.15, 'eye': 2.2, 'k_hilt': 1.3, 'k_guard': 1.3, 'trousers': .85, 'chain': .5, 'frame': .8, 's_sheath': .7, 'sole': .5, 'liner': .5}, 4 / SIZE, face); np.savez(f'{WORK}/game_uv.npz', uv=np.concatenate(uv)); clear(); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 4; sc.cycles.use_denoising = False
+        clear(); P = s.parts; own = np.concatenate([np.full(len(p.f), i) for i, p in enumerate(P)]); names = [p.name for p in P]; face = np.concatenate([(np.where(p.pid % 1000 == 310, 1.9, 1.) if p.name == 'skin' else np.where(p.pid >= 200, .5, 1.)) for p in P])
+        k = P[0]; N = s.H.B.N; c = k.v0[k.f].mean(1)      # an arm is a closed tube: without a seam all of it shrinks to a few pixels
+        for i, S in enumerate('LR'):
+            m = k.W[:, [N.index(n + S) for n in ('UpperArm_', 'LowerArm_', 'Twist_')]].sum(1)[k.f].mean(1) > .6; q = c[m]; t = q[:, 2] - q[:, 2].mean(); y = q[:, 1] - q[:, 1].mean(); r = np.polyfit(t, y, 2); k.pid[m] = 5000 + i * 2 + (y > np.polyval(r, t))
+        uv = unwrap(P, {'skin': 1.15, 'hands': 1.15, 'eye': 2.2, 'k_hilt': 1.3, 'k_guard': 1.3, 'trousers': .85, 'chain': .5, 'frame': .8, 's_sheath': .7, 'sole': .5, 'liner': .5}, 4 / SIZE, face); t = [np.abs(np.cross(u[:, 1] - u[:, 0], u[:, 2] - u[:, 0])).sum() * SIZE ** 2 / 2 for u in (uv[0][k.pid >= 5000],)]; print('arm texels', int(t[0])); assert t[0] > 60000, 'arms got no texture'; np.savez(f'{WORK}/game_uv.npz', uv=np.concatenate(uv)); clear(); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 4; sc.cycles.use_denoising = False
         I = {k: bpy.data.images.new(k, SIZE, SIZE, float_buffer=True, alpha=True) for k in ('col', 'msk', 'nrm')}
         for k in I: I[k].colorspace_settings.name = 'Non-Color'
         def emit(img, srgb):

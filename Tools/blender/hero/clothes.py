@@ -84,7 +84,7 @@ def collar(B):
     neck = spline([at(.0490, 1.374, 1), at(.0545, 1.388, 1), V(.0660, -.018, up(1.399)), at(.050, 1.4015, 0), at(.026, 1.4005, 0), at(0, 1.400, 0)], m); edge = np.vstack([spline([at(.0475, 1.283, 1), at(.078, 1.318, 1), at(.112, 1.360, 1)], 8)[:-1], spline([at(.112, 1.360, 1), V(.122, -.012, up(1.372)), at(.108, 1.362, 0), at(.060, 1.349, 0), at(0, 1.344, 0)], m - 7)])
     neck, edge = (np.vstack([q * (-1, 1, 1), q[-2::-1]]) for q in (neck, edge)); t = np.r_[0, .12, .26, .42, .58, .74, .88, 1]; R = []
     for u in t:
-        q = on(T, neck + (edge - neck) * u); nn = np.array([np.array(T.find_nearest(Vector(p))[1]) for p in q]); nn = smooth(nn, np.array([[i, i + 1, i + 1, i] for i in range(len(nn) - 1)]), 4); R.append(q + unit(nn) * (.0042 + .0050 * math.sin(math.pi * min(u * 1.25, 1)) ** .8))
+        q = on(T, neck + (edge - neck) * u); nn = np.array([np.array(T.find_nearest(Vector(p))[1]) for p in q]); nn = smooth(nn, np.array([[i, i + 1, i + 1, i] for i in range(len(nn) - 1)]), 4); R.append(q + unit(nn) * (.0060 + .0046 * math.sin(math.pi * min(u * 1.25, 1)) ** .8))
     c = R[0].mean(0); o = unit((R[0] - V(0, c[1] - .01, 0)) * (1, 1, 0)); R = [R[0] + V(0, 0, -.004) - o * .0105, R[0] + V(0, 0, .0070) - o * .0075, R[0] + V(0, 0, .0085) - o * .0035] + R; P = np.array(R)
     for _ in range(6): P[1:-1, 1:-1] = P[1:-1, 1:-1] * .5 + (P[:-2, 1:-1] + P[2:, 1:-1] + P[1:-1, :-2] + P[1:-1, 2:]) * .125
     v, f, uv = grid(P); f = f if (normals(v, f) * (v - V(0, -.02, up(1.30)))).sum() > 0 else f[:, ::-1]; v, f, uv, pid = rim(v, f, .0030, uv, pid=np.zeros(len(f), int), depth=2); p = sew(B, Part('collar', v, f, np.c_[uv, v[:, 2]], pid=pid)); p.W = trunk(B, p.W, .30); return p      # exactly as the vest under it, or the vest comes through

@@ -62,13 +62,13 @@ Shader "Night/HeroMenu"
                 if (_Mode > 2.5) // eyes: soft ball, clear cornea with the lamp and the sky in it
                 {
                     float ao = i.col.r, sh = lerp(0.65, 1, i.col.a); float3 el = normalize(kl + v * 0.7); /* pulled to the viewer, so the lamp sits on the iris */ float d = saturate(dot(ng, kl) * 0.5 + 0.5); float3 c = tex.rgb * (_HKeyCol.rgb * d * sh * 0.62 + _HFillCol.rgb * saturate(dot(ng, fl) * 0.5 + 0.5) + _HSky.rgb * 0.6) * lerp(0.6, 1, ao);
-                    float3 up = float3(0, 1, 0), sd = normalize(cross(up, v)); float3 r = reflect(-v, ng); float2 w = float2(dot(r, normalize(cross(up, el))), r.y - el.y - 0.05); float lamp = smoothstep(0.20, 0.14, abs(w.x)) * smoothstep(0.26, 0.19, abs(w.y)) * step(0, dot(r, kl));
-                    c += _HKeyCol.rgb * lamp * 1.25 + _HRimCol.rgb * smoothstep(0.955, 0.985, dot(r, normalize(fl * float3(1, 0.4, 1) - up * 0.2))) * 0.10; return half4(c, 1);
+                    float3 up = float3(0, 1, 0), sd = normalize(cross(up, v)); float3 r = reflect(-v, ng); float2 w = float2(dot(r, normalize(cross(up, el))), r.y - el.y - 0.05); float lamp = smoothstep(0.25, 0.19, abs(w.x)) * smoothstep(0.31, 0.24, abs(w.y)) * step(0, dot(r, kl));
+                    c += _HKeyCol.rgb * lamp * 1.6 + _HRimCol.rgb * smoothstep(0.955, 0.985, dot(r, normalize(fl * float3(1, 0.4, 1) - up * 0.2))) * 0.10; return half4(c, 1);
                 }
                 if (_Mode > 1.5) // hair: two silky bands that slide along the strands
                 {
                     float a = tex.a; clip(a - 0.18); float ao = i.col.r, sh = lerp(0.25, 1, smoothstep(0.1, 0.8, i.col.a)); float s = tex.r - 0.32 + (i.col.g - 0.5) * 0.18; float3 st = normalize(bn);
-                    float3 t1 = normalize(st + ng * (0.10 + s * 0.30)), t2 = normalize(st + ng * (-0.12 + s * 0.40)); float3 alb = lerp(float3(0.0032, 0.0028, 0.0044), float3(0.0115, 0.0105, 0.0165), saturate(tex.r * 1.2)) * (0.75 + 0.5 * i.col.g);
+                    float3 t1 = normalize(st + ng * (0.10 + s * 0.30)), t2 = normalize(st + ng * (-0.12 + s * 0.40)); float3 alb = lerp(float3(0.0032, 0.0028, 0.0044), float3(0.0115, 0.0105, 0.0165), saturate(tex.r * 1.2)) * (0.75 + 0.5 * i.col.g); alb = lerp(alb, float3(0.005, 0.022, 0.105) * (0.4 + tex.r), step(0.02, i.col.g) * step(frac(i.col.g * 7.3), 0.09)); // a few blue locks
                     float3 hk = normalize(kl + v), hr = normalize(rl + v), hf = normalize(fl + v); 
                     #define KK(t,h,p) pow(saturate(sqrt(saturate(1 - dot(t, h) * dot(t, h)))), p)
                     float nk = saturate(dot(ng, kl) * 0.75 + 0.25), nr = saturate(dot(ng, rl) * 0.7 + 0.3); float3 c = alb * (_HKeyCol.rgb * nk * sh + _HSky.rgb * 2 + _HFillCol.rgb * saturate(dot(ng, fl) * 0.5 + 0.5)) * lerp(0.5, 1, ao);
