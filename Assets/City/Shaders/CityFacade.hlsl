@@ -33,13 +33,13 @@ half4 F(I i) : SV_Target
     wall *= 0.72 + 0.6 * brL;
     float2 wp = float2(dot(i.ws, right), i.ws.y);
     float drift = NNoise(wp * float2(0.16, 0.22) + seed);
-    wall *= lerp(float3(0.86, 0.9, 1.15), float3(1.18, 1.0, 0.88), drift);
+    wall *= lerp(float3(0.88, 0.95, 1.08), float3(1.12, 1.0, 0.9), drift);
     float brick = kind == 1 ? smoothstep(0.30, 0.42, NNoise(wp * 0.35 + seed * 3)) : kind == 4 ? smoothstep(0.46, 0.52, NNoise(wp * 0.4 + seed * 5)) : smoothstep(0.70, 0.74, NNoise(wp * float2(0.5, 0.7) + seed * 5)) * (hb > 0.35);
     {
         float2 bp = wp / float2(0.46, 0.2); bp.x += 0.5 * fmod(abs(floor(bp.y)), 2);
         float2 bf = abs(frac(bp) - 0.5); float bh = NHash(floor(bp) + 5.3);
         float line_ = smoothstep(0.44, 0.49, bf.x) + smoothstep(0.36, 0.46, bf.y);
-        float3 bc = (kind == 1 ? wall : wall * float3(1.25, 0.8, 0.75)) * (0.8 + 0.45 * bh) * (1 - 0.4 * saturate(line_));
+        float3 bc = (kind == 1 ? wall : wall * float3(1.15, 0.88, 0.8)) * (0.8 + 0.45 * bh) * (1 - 0.4 * saturate(line_));
         wall = lerp(wall, bc, brick * near);
     }
     if (kind == 2) wall *= 1 - 0.35 * near * Aa(abs(p.y - 0.05) - 0.03, aa);
@@ -58,7 +58,7 @@ half4 F(I i) : SV_Target
         float inner = win * Aa(sr, aa);
         float on = step(1 - lit, h);
         // surround, sill, lintel
-        float3 trim = lerp(base * 1.5, float3(0.36, 0.30, 0.42), 0.35) * (0.8 + 0.4 * br);
+        float3 trim = lerp(base * 1.5, float3(0.36, 0.35, 0.34), 0.35) * (0.8 + 0.4 * br);
         float trimM = (kind == 0 || kind == 5) ? Aa(s - 0.13, aa) : kind == 1 ? Aa(Box2(p, float2(0, d.z + 0.12), float2(d.x + 0.12, 0.12)), aa) : 0;
         float sill = Aa(Box2(p, float2(0, d.y - 0.09), float2(d.x + 0.2, 0.07)), aa) * exists;
         float under = Aa(Box2(p, float2(0, d.y - 0.45), float2(d.x + 0.12, 0.32)), 0.25) * exists;
@@ -66,7 +66,7 @@ half4 F(I i) : SV_Target
         alb = lerp(alb, trim, max(trimM * exists, sill));
         alb = lerp(alb, wall * (par.y > 0 ? 0.35 : 0.6), win - inner);             // reveal
         // frame bars
-        float3 frame = hb > 0.5 ? float3(0.34, 0.30, 0.38) : hb > 0.25 ? float3(0.05, 0.045, 0.08) : float3(0.17, 0.07, 0.08);
+        float3 frame = hb > 0.5 ? float3(0.33, 0.33, 0.33) : hb > 0.25 ? float3(0.05, 0.045, 0.08) : float3(0.17, 0.07, 0.08);
         float bars = Aa(-sr - 0.07, aa);
         float2 q = pr;
         if (kind == 2) { float w3 = d.x * 2 / 3; q.x = abs(frac((pr.x + d.x) / w3 + 0.5) - 0.5) * w3; }
@@ -129,7 +129,7 @@ half4 F(I i) : SV_Target
             float fan = Aa(abs(frac(atan2(pr.y - 2.15, pr.x) / 0.52) - 0.5) * 0.3 - 0.02, aa) + Aa(-sr - 0.05, aa) + Aa(abs(pr.y - 2.15) - 0.05, aa);
             glassMask = inner * tr * (1 - saturate(fan)); emis = float3(1, 0.48, 0.13);
             alb = lerp(alb, float3(0.05, 0.03, 0.05), inner * tr * saturate(fan));
-            alb = lerp(alb, lerp(base * 1.6, float3(0.36, 0.30, 0.42), 0.4), Aa(s - 0.2, aa) * (1 - win));
+            alb = lerp(alb, lerp(base * 1.6, float3(0.36, 0.35, 0.34), 0.4), Aa(s - 0.2, aa) * (1 - win));
         }
         else
         {

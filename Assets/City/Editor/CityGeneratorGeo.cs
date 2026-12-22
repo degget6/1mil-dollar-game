@@ -26,6 +26,7 @@ namespace Night.City
     {
         public const float Chunk = 40;
         public readonly Dictionary<(Mat, int, int), Buf> Bufs = new();
+        public int Tris => cur.t.Count / 3;
         Buf cur; int cx, cz; Matrix4x4 m = Matrix4x4.identity; readonly Stack<Matrix4x4> stack = new();
 
         public Geo Place(Mat mat, Vector3 pos, float yaw = 0, float scale = 1)

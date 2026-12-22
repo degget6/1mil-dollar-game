@@ -8,7 +8,7 @@ namespace Night.City
     public static partial class CityGenerator
     {
         const float K = CityMap.KerbHeight;
-        static readonly Color Iron = C("#262437"), IronL = C("#3b3954"), Wood = C("#7a4a35"), WoodD = C("#4d2f33"), Warm = E("#ffa640"), Cream = C("#d8c3a8"), Gold = S("#e0a83a"), Stone = C("#6d6484"), StoneD = C("#4b4463");
+        static readonly Color Iron = C("#23262f"), IronL = C("#3a3f4c"), Wood = C("#7a4a35"), WoodD = C("#4d2f33"), Warm = E("#ffa640"), Cream = C("#d8c3a8"), Gold = S("#e0a83a"), Stone = C("#686d78"), StoneD = C("#444a57");
 
         static Color Hex(string h, float a) { ColorUtility.TryParseHtmlString(h, out var c); c.a = a; return c; }
         static Color C(string h) => Hex(h, 1); // matte
@@ -50,9 +50,9 @@ namespace Night.City
         static Geo At(Vector2 p, float yaw, Mat m = Mat.Prop, float y = -1, float scale = 1) => g.Place(m, new Vector3(p.x, y < 0 ? Ground(p) : y, p.y), yaw, scale);
 
         // --- light sources
-        static bool StreetLamp(Vector2 p, float yaw, int style, string glow = "#ffa844")
+        static bool StreetLamp(Vector2 p, float yaw, int style, string glow = null)
         {   // yaw: the arm looks along +z
-            if (!Free(p, V2(0.3f, 0.3f), yaw, 0.1f)) return false;
+            glow ??= ZoneAt(p).lamp;             if (!Free(p, V2(0.3f, 0.3f), yaw, 0.1f)) return false;
             At(p, yaw); Vector3 head;
             if (style == 0)
             {   // old lantern with a curl
@@ -102,48 +102,6 @@ namespace Night.City
         static void Cable(Vector3 a, Vector3 b, float sag) { g.World(Mat.Small, (a + b) / 2); Vector3 prev = a; for (int i = 1; i <= 6; i++) { float t = i / 6f; var p = Vector3.Lerp(a, b, t) - Vector3.up * sag * 4 * t * (1 - t); g.Cyl(prev, p, 0.02f, 3, C("#1b1a28"), false); prev = p; } }
 
         // --- vehicles
-        static readonly string[] CarCols = { "#b8322f", "#d99a2b", "#2f7f86", "#4a5fae", "#8c2f5c", "#d8cbb8", "#5e8a4a", "#2c2a44", "#c65f33", "#6d4aa0" };
-        static void Wheel(float x, float z, float r = 0.34f)
-        {
-            float s = Mathf.Sign(x); g.Cyl(V3(x - s * 0.12f, r, z), V3(x + s * 0.06f, r, z), r, 9, C("#17151f")); g.Cyl(V3(x, r, z), V3(x + s * 0.085f, r, z), r * 0.62f, r * 0.5f, 6, S("#5f5a78"), S("#8a84a0"));
-        }
-        static bool Car(Vector2 p, float yaw, string col, int type, bool hazard = false, float margin = 0.15f)
-        {   // 0 sedan 1 hatch 2 van 3 taxi
-            var size = type == 2 ? V2(2.0f, 4.8f) : V2(1.9f, type == 1 ? 3.7f : 4.4f); if (!Free(p, size, yaw, margin)) return false;
-            At(p, yaw); Color body = S(col), glass = S("#1a2440"), dark = C("#15141f"); float L = size.y / 2, W = size.x / 2 - 0.05f;
-            if (type == 2)
-            {
-                var r = new List<Vector3[]>(); foreach (var (z, h, w) in new[] { (-L, 1.75f, 0.92f), (-L + 0.12f, 1.95f, 1f), (0.4f, 2.0f, 1f), (0.95f, 1.92f, 0.99f), (1.55f, 1.2f, 0.98f), (L - 0.15f, 1.02f, 0.94f), (L, 0.85f, 0.88f) }) r.Add(Geo.RRect(W * w, 0.34f, h, 0.28f, 0.12f, z, 2));
-                g.Loft(r, body, true, q => q.y < 0.45f ? Mul(body, 0.6f) : body);
-                foreach (float s in new[] { -1f, 1f }) g.Panel(V3(s * (W + 0.012f), 1.15f, 0.45f), V3(s * (W + 0.012f), 1.15f, 1.3f), V3(s * (W - 0.05f), 1.7f, 0.98f), V3(s * (W - 0.05f), 1.7f, 0.45f), Vector3.zero, glass, glass);
-                g.Panel(V3(-W * 0.86f, 1.24f, 1.56f), V3(W * 0.86f, 1.24f, 1.56f), V3(W * 0.8f, 1.83f, 1.06f), V3(-W * 0.8f, 1.83f, 1.06f), V3(0, 1, 0), glass, S("#35507a"));
-                g.Box(V3(0, 1.05f, -0.6f), V3(W * 2 + 0.03f, 0.18f, 2.6f), C("#f0c14b"), 0);
-            }
-            else
-            {
-                float hood = 0.86f, tail = type == 1 ? 0.95f : 0.9f; var r = new List<Vector3[]>();
-                foreach (var (z, h, w, b) in new[] { (-L, 0.68f, 0.84f, 0.40f), (-L + 0.10f, tail - 0.04f, 0.93f, 0.32f), (-L + 0.5f, tail, 0.99f, 0.27f), (-0.2f, 0.95f, 1f, 0.25f), (L - 1.3f, 0.93f, 1f, 0.25f), (L - 0.5f, hood, 0.98f, 0.27f), (L - 0.12f, hood - 0.1f, 0.92f, 0.32f), (L, 0.60f, 0.83f, 0.40f) }) r.Add(Geo.RRect(W * w, b, h, 0.2f, 0.14f, z, 2));
-                g.Loft(r, body, true, q => q.y < 0.36f ? Mul(body, 0.5f) : q.y > 0.8f ? Mul(body, 1.12f) : body);
-                float zb = type == 1 ? -L + 0.12f : -L + 0.55f, zf = L - 1.15f, rb = type == 1 ? zb + 0.35f : zb + 0.6f, rf = zf - 0.75f;
-                Vector3[] Ring(float y, float w, float a, float b, float c) { var l = new List<Vector3>(); for (int k = 0; k < 12; k++) { float t = (k + 0.5f) * Mathf.PI / 6, cs = Mathf.Cos(t), sn = Mathf.Sin(t); l.Add(V3(Mathf.Sign(cs) * Mathf.Pow(Mathf.Abs(cs), c) * w, y, (a + b) / 2 + Mathf.Sign(sn) * Mathf.Pow(Mathf.Abs(sn), c) * (b - a) / 2)); } return l.ToArray(); }
-                g.Loft(new[] { Ring(0.88f, W * 0.95f, zb, zf, 0.35f), Ring(1.36f, W * 0.78f, rb, rf, 0.4f) }, glass, false, q => q.y > 1.2f ? S("#34486f") : glass);
-                g.Loft(new[] { Ring(1.33f, W * 0.80f, rb - 0.03f, rf + 0.03f, 0.4f), Ring(1.40f, W * 0.78f, rb, rf, 0.42f), Ring(1.46f, W * 0.62f, rb + 0.15f, rf - 0.15f, 0.5f) }, Mul(body, 1.1f));
-                foreach (float s in new[] { -1f, 1f }) foreach (float e in new[] { -1f, 0f, 1f }) { float k0 = e == 0 ? 0.95f : 0.85f, k1 = e == 0 ? 0.78f : 0.685f; g.Bar(V3(s * W * k0, 0.9f, (zb + zf) / 2 + e * (zf - zb) * 0.445f), V3(s * W * k1, 1.36f, (rb + rf) / 2 + e * (rf - rb) * 0.44f), 0.075f, body); }
-                foreach (float s in new[] { -1f, 1f }) { g.Ball(V3(s * (W + 0.07f), 0.98f, zf - 0.15f), V3(0.1f, 0.08f, 0.07f), body, body, 5, 3); g.Box(V3(s * (W + 0.002f), 0.72f, 0.05f), V3(0.02f, 0.03f, 0.22f), S("#c9c2d6"), 0); }
-            }
-            float ax = L - 0.82f; foreach (float s in new[] { -1f, 1f }) foreach (float z in new[] { -ax, ax }) { float x = s * (W - 0.05f); g.Disc(V3(x + s * 0.062f, 0.36f, z), Vector3.right * s, 0.43f, 9, dark); Wheel(x + s * 0.03f, z); }
-            foreach (float s in new[] { -1f, 1f })
-            {
-                g.Ball(V3(s * W * 0.66f, 0.68f, L - 0.03f), V3(0.17f, 0.11f, 0.08f), hazard ? E("#ffe6b0") : S("#d8d2c8"), hazard ? E("#ffe6b0") : S("#9a94a8"), 7, 3);
-                g.Soft(V3(s * W * 0.68f, 0.72f, -L + 0.0f), V3(0.3f, 0.13f, 0.08f), hazard ? E("#ff3a2a") : S("#8f1f26"), 0.03f);
-                if (hazard) { g.Soft(V3(s * W * 0.9f, 0.62f, L - 0.16f), V3(0.14f, 0.09f, 0.14f), E("#ff9a26"), 0.02f); g.Soft(V3(s * W * 0.93f, 0.62f, -L + 0.12f), V3(0.12f, 0.09f, 0.14f), E("#ff9a26"), 0.02f); }
-            }
-            g.Soft(V3(0, 0.42f, L - 0.02f), V3(W * 1.7f, 0.16f, 0.14f), C("#2a2838"), 0.03f); g.Soft(V3(0, 0.42f, -L + 0.02f), V3(W * 1.7f, 0.16f, 0.14f), C("#2a2838"), 0.03f); g.Box(V3(0, 0.56f, -L - 0.03f), V3(0.42f, 0.12f, 0.03f), Cream, 0);
-            if (type == 3) { g.Soft(V3(0, 1.55f, -0.25f), V3(0.62f, 0.2f, 0.22f), E("#ffcf5a"), 0.05f); for (int k = 0; k < 8; k++) foreach (float s in new[] { -1f, 1f }) g.Box(V3(s * (W + 0.008f), 0.8f - (k % 2) * 0.09f, -1.1f + k * 0.28f), V3(0.02f, 0.09f, 0.28f), C("#1b1a24"), 0); }
-            if (hazard) { g.Use(Mat.Glow); foreach (float s in new[] { -1f, 1f }) { g.Halo(V3(s * W * 0.9f, 0.62f, L), 0.7f, Hex("#ff9a26", 1), 0.6f); g.Halo(V3(s * W * 0.9f, 0.65f, -L), 0.8f, Hex("#ff5a26", 1), 0.6f); } Light(Off(p, yaw, 0, L + 1.2f), "#ffb45a", 4.5f, 0.7f); Light(Off(p, yaw, 0, -L - 0.9f), "#ff4a2a", 4, 0.6f); }
-            Block(p, size - V2(0.1f, 0.1f), yaw); return true;
-        }
-
         static void Tram(Vector2 p, float yaw, string col, bool lit, float len = 13)
         {
             At(p, yaw); float L = len / 2; Color body = S(col), cream = S("#d9c39a"), glass = lit ? E("#ffb95c") : S("#1c2744");
@@ -287,17 +245,17 @@ namespace Night.City
 
         // --- green things
         const float Leaf = 0.75f; // surface code: foliage
-        static readonly string[][] Greens = { new[] { "#5fa07a", "#1d3b4a" }, new[] { "#d99a3a", "#6a2f3c" }, new[] { "#c8568a", "#4a2454" }, new[] { "#4f86a0", "#232a58" }, new[] { "#c2523a", "#4d1f3a" } };
+        static readonly string[][] Greens = { new[] { "#5c9464", "#1c3d3c" }, new[] { "#cf963a", "#5c3a28" }, new[] { "#bc5a80", "#472a48" }, new[] { "#3c8288", "#1b3550" }, new[] { "#b8522e", "#482526" }, new[] { "#8b9446", "#33402e" } }; // green, gold, cherry, teal, rust, olive
         static bool Tree(Vector2 p, int pal, float s, Rnd r, bool pit = true)
         {
-            if (!Free(p, V2(0.4f, 0.4f), 0, 0.15f) || pit && openCorners.Exists(q => (q - p).sqrMagnitude < 18)) return false; float yaw = r.F(0, 360); At(p, yaw, Mat.Prop, -1, s); Color top = C(Greens[pal][0]), bot = C(Greens[pal][1]), bark = C("#3d2a3a"); float h = (3.1f + r.F(0, 0.45f)) / s + 0.95f; // lowest leaves stay above 3 m
-            if (pit) g.Use(Mat.Small).Lathe(new[] { V2(0.62f / s, 0), V2(0.62f / s, 0.05f), V2(0.5f / s, 0.05f), V2(0.45f / s, 0.02f), V2(0, 0.03f) }, 10, C("#38293a")); g.Use(Mat.Prop);
+            if (!Free(p, V2(0.4f, 0.4f), 0, 0.15f) || pit && openCorners.Exists(q => (q - p).sqrMagnitude < 18)) return false; float yaw = r.F(0, 360); At(p, yaw, Mat.Prop, -1, s); Color top = C(Greens[pal][0]), bot = C(Greens[pal][1]), bark = C("#3a2e2c"); float h = (3.1f + r.F(0, 0.45f)) / s + 0.95f; // lowest leaves stay above 3 m
+            if (pit) g.Use(Mat.Small).Lathe(new[] { V2(0.62f / s, 0), V2(0.62f / s, 0.05f), V2(0.5f / s, 0.05f), V2(0.45f / s, 0.02f), V2(0, 0.03f) }, 10, C("#2c2a2a")); g.Use(Mat.Prop);
             var b = V3(r.F(-0.25f, 0.25f), h, r.F(-0.25f, 0.25f)); g.Tube(new[] { Vector3.zero, V3(b.x * 0.1f, h * 0.35f, b.z * 0.4f), V3(b.x * 0.8f, h * 0.7f, b.z * 0.7f), b }, 0.19f, 5, bark, 0.12f); g.Cyl(V3(0, -0.02f, 0), V3(0, 0.3f, 0), 0.32f, 0.18f, 5, bark, bark, false);
             int n = 4; for (int i = 0; i < n; i++)
             {
-                float a = i * Mathf.PI * 2 / n + r.F(-0.3f, 0.3f), d = r.F(0.8f, 1.15f); var c = b + V3(Mathf.Cos(a) * d, r.F(0.25f, 0.9f), Mathf.Sin(a) * d); g.Tube(new[] { b - Vector3.up * 0.5f, c }, 0.09f, 4, bark, 0.04f); float k = r.F(0.85f, 1.1f); g.Leaves(c, r.F(0.85f, 1.1f), Mul(top, k), Mul(bot, k), r, 16);
+                float a = i * Mathf.PI * 2 / n + r.F(-0.3f, 0.3f), d = r.F(0.8f, 1.15f); var c = b + V3(Mathf.Cos(a) * d, r.F(0.25f, 0.9f), Mathf.Sin(a) * d); g.Tube(new[] { b - Vector3.up * 0.5f, c }, 0.09f, 4, bark, 0.04f); float k = r.F(0.85f, 1.1f); g.Leaves(c, r.F(0.85f, 1.1f), Mul(top, k), Mul(bot, k), r, 24);
             }
-            g.Leaves(b + V3(r.F(-0.2f, 0.2f), 1.35f, r.F(-0.2f, 0.2f)), r.F(1.05f, 1.3f), Mul(top, 1.12f), bot, r, 24); Block1(p); return true;
+            g.Leaves(b + V3(r.F(-0.2f, 0.2f), 1.35f, r.F(-0.2f, 0.2f)), r.F(1.05f, 1.3f), Mul(top, 1.12f), bot, r, 34); Block1(p); return true;
         }
         static void Bush(Vector2 p, float s, int pal, Rnd r, bool block = true)
         { if (block && !Free(p, V2(0.5f, 0.5f), 0, 0.1f)) return; At(p, r.F(0, 360), Mat.Small); int n = r.I(2, 4); for (int i = 0; i < n; i++) g.Leaves(V3(r.F(-0.4f, 0.4f) * s, 0.35f * s, r.F(-0.4f, 0.4f) * s), r.F(0.45f, 0.65f) * s, C(Greens[pal][0]), C(Greens[pal][1]), r, 16); if (block) Block(p, V2(0.9f, 0.9f) * s, 0); }

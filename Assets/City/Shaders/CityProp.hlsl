@@ -7,8 +7,8 @@ half4 F(I i) : SV_Target
     float leaf = saturate(1 - abs(i.col.a - 0.75) * 10), br = BrushWS(i.ws * 1.3, n);
     if (leaf > 0.5)
     {   // clumps of painted leaves: light tips over dark gaps
-        float3 q = i.ws * 4.5; float a = NNoise(q.xy + q.z * 0.7), b = NNoise(q.zy * 1.9 + q.x * 1.1);
-        float d = a * 0.6 + b * 0.4; alb *= 0.62 + 0.5 * smoothstep(0.30, 0.42, d) + 0.42 * smoothstep(0.54, 0.62, d);
+        float3 q = i.ws * 3.4; float a = NNoise(float2(q.x + q.y * 0.6 + q.z * 0.7, q.y * 1.7 - q.x * 0.5)), b = NNoise(float2(q.z + q.y * 0.8, q.y * 3.1 - q.z) * 1.4 + q.x * 1.1);
+        float d = a * 0.6 + b * 0.4; alb *= 0.70 + 0.26 * smoothstep(0.28, 0.44, d) + 0.30 * smoothstep(0.54, 0.66, d);
         n = normalize(n + (float3(a, b, d) - 0.5) * 0.9); br = d;
     }
     float3 c = CityLit(alb, i.ws, n, v, gloss, br);

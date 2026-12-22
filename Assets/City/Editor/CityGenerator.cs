@@ -38,7 +38,7 @@ namespace Night.City
         public static void Generate()
         {
             Directory.CreateDirectory(Dir_); Directory.CreateDirectory("Assets/Resources");
-            g = new Geo(); map = new CityMap(500, 500, new Vector2(-125, -125)) { Spawn = new Vector2(0, -15) }; keep = new bool[500 * 500]; heights = new HeightMap { h = new float[500 * 500] }; lights = new List<Lamp>(); shopNext = roofSign = 0;
+            g = new Geo(); map = new CityMap(500, 500, new Vector2(-125, -125)) { Spawn = new Vector2(0, -15) }; keep = new bool[500 * 500]; heights = new HeightMap { h = new float[500 * 500] }; lights = new List<Lamp>(); shopNext = roofSign = carMax = carCount = 0;
             var old = AssetDatabase.LoadAssetAtPath<CityMeshes>(Data); if (old == null) { old = ScriptableObject.CreateInstance<CityMeshes>(); AssetDatabase.CreateAsset(old, Data); }
             var pool = AssetDatabase.LoadAllAssetsAtPath(Data).Where(o => o != old).ToDictionary(o => o.name); // reuse sub-assets so that references stay valid
             T Keep_<T>(T fresh, string name) where T : UnityEngine.Object
@@ -73,11 +73,12 @@ namespace Night.City
 
             var moon = new GameObject("Moon light"); moon.transform.SetParent(root.transform, false); moon.transform.rotation = Quaternion.LookRotation(moonLight); var l = moon.AddComponent<Light>(); l.type = LightType.Directional; l.color = C("#9db4ff"); l.intensity = 1.15f; l.shadows = LightShadows.Soft; l.shadowStrength = 1; l.shadowBias = 0.05f; l.shadowNormalBias = 0.4f;
             var cl = root.AddComponent<CityLight>(); cl.lampMap = lamp; cl.shadeMap = shade; cl.mapST = new Vector4(-125, -125, 1 / 250f, 1 / 250f); cl.sky = sky; cl.moon = l; cl.moonDir = Quaternion.Euler(-MoonElevation, 0, 0) * Vector3.forward;
-            cl.ambientSky = C("#7f7cc8") * 1.0f; cl.ambientSide = C("#7a609c") * 1.0f; cl.ambientGround = C("#5a4058") * 1.0f; cl.fog = C("#4a3566"); cl.fogStart = 60; cl.fogEnd = 340;
+            cl.ambientSky = C("#7486bc") * 1.0f; cl.ambientSide = C("#667090") * 1.0f; cl.ambientGround = C("#4a4a56") * 1.0f; cl.fog = C("#3d3b60"); cl.fogStart = 60; cl.fogEnd = 340;
             PrefabUtility.SaveAsPrefabAsset(root, Prefab); UnityEngine.Object.DestroyImmediate(root);
             File.WriteAllBytes("Assets/Resources/citymap.bytes", map.Save()); EditorUtility.SetDirty(old); AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
             long size = new DirectoryInfo("Assets/City").GetFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
             Debug.Log($"NIGHT city: {tris} tris, {verts} verts, {g.Bufs.Count(b => b.Value.t.Count > 0)} meshes, {lights.Count} baked lights, {size / 1048576f:0.0} MB, {filled} cells closed, {map.Places.Count} places, walkable {map.Flags.Count(f => (f & 1) == 0)}");
+            Debug.Log($"NIGHT cars: {carCount}, at most {carMax} tris each");
             foreach (Mat m in Enum.GetValues(typeof(Mat))) Debug.Log($"NIGHT   {m}: {g.Bufs.Where(b => b.Key.Item1 == m).Sum(b => b.Value.t.Count / 3)} tris");
         }
 
