@@ -12,6 +12,7 @@ namespace Night
         public void SetRole(int i, int role)
         {
             ref Enemy e = ref E[i]; var r = B.roles; e.Role = role; e.Mode = 0; e.ModeT = 0; if (role == 0) return;
+            if (role >= Stilt) { var d = Foe(e); e.Type = role < Doll ? 0 : 1; e.Hp = e.MaxHp = d.hp * HpMul; e.Radius = d.radius * e.Scale; e.Cool = Rng.Range(0.6f, 2); return; }
             float hp = role == Charger ? r.chargerHp : role == Bearer ? r.bearerHp : 1; e.Hp *= hp; e.MaxHp *= hp; if (role != Flanker && !e.Champion) { e.Scale = 1.12f; e.Radius = Foes[e.Type].radius * 1.12f; }
             e.Guard = role == Bearer ? r.guard * (e.Champion ? 2 : 1) : 0; if (role == Charger) e.Cool = Rng.Range(0.6f, 2);
         }

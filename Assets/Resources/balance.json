@@ -98,6 +98,23 @@
       { "id":"robot_boss", "name":"Генеральний директор", "hp":45000, "dmg":7, "speed":3.8, "radius":1.5, "reach":3.2, "attack":1.5, "xp":0, "coins":0, "heavy":60 } ],
       "boss":{ "slamRadius":4.6, "chargeSpeed":17, "chargeTime":1.3, "chargeWarn":0.85, "summon":12, "ringCount":12, "ringSpeed":6.5, "pause":1.7, "ragePerMin":0.35, "crowd":0.4 } }
   ],
+  "park": { "mode":0, "walls":2, "wallWarn":0.6, "wallTime":3.5, "wallPause":5, "wallHalf":2, "stickSlow":0.55,
+    "cities":[
+      { "goal":"Набирай силу. Двері стереже Мер, він спить", "relief":1, "rise":13, "climb":10, "steep":0.9, "waveFrom":0, "horde":130, "champion":200 },
+      { "goal":"Лутай далі. Двері стереже Годинникар", "relief":0.8, "rise":13, "climb":12, "steep":0, "waveFrom":0.45, "horde":70, "champion":90 },
+      { "goal":"Лутай далі. Двері стереже Генеральний директор", "relief":0.7, "rise":13, "climb":16, "steep":0.6, "waveFrom":0.4, "horde":60, "champion":70 } ],
+    "level":{ "id":"park", "name":"Покинутий парк", "goal":"Останнє місце. Тут спить Директор цирку", "relief":0.7, "rise":15, "climb":24, "steep":1.2, "endless":true, "waveFrom":0.35, "horde":60, "champion":70, "sticky":1.6, "enemies":[
+      { "id":"clown", "name":"Клоун", "hp":110, "dmg":9.8, "speed":3.6, "radius":0.42, "reach":0.75, "attack":0.7, "xp":1, "coins":1, "heavy":1 },
+      { "id":"clown_runner", "name":"Клоун", "hp":74, "dmg":8, "speed":6.1, "radius":0.36, "reach":0.7, "attack":0.6, "xp":2, "coins":1.3, "heavy":0.8 },
+      { "id":"strongman", "name":"Силач", "hp":860, "dmg":15, "speed":2.7, "radius":0.8, "reach":1.2, "attack":1.4, "xp":9, "coins":5, "heavy":5, "area":1.6 },
+      { "id":"candyman", "name":"Продавець вати", "hp":145, "dmg":8, "speed":3, "radius":0.45, "reach":10, "attack":0.9, "xp":3, "coins":2, "heavy":1 },
+      { "id":"circus_boss", "name":"Директор цирку", "hp":45000, "dmg":7, "speed":3.8, "radius":1.3, "reach":3.2, "attack":1.6, "xp":0, "coins":0, "heavy":60 } ],
+      "extra":[
+      { "id":"stilt", "name":"Клоун на ходулях", "hp":170, "dmg":12, "speed":3.3, "radius":0.45, "reach":3, "attack":1.5, "xp":3, "coins":2, "heavy":1.5, "area":1.1, "share":0.07, "from":0 },
+      { "id":"mime", "name":"Мім", "hp":130, "dmg":7, "speed":3.8, "radius":0.42, "reach":0.7, "attack":0.7, "xp":3, "coins":2, "heavy":1, "share":0.03, "from":0.3 },
+      { "id":"doll", "name":"Лялька з тиру", "hp":120, "dmg":10, "speed":6.6, "radius":0.4, "reach":0.7, "attack":0.8, "xp":3, "coins":2, "heavy":1.2, "share":0.06, "from":0.1 },
+      { "id":"balloon", "name":"Клоун із кульками", "hp":90, "dmg":17, "speed":4.2, "radius":0.42, "reach":1, "attack":2, "xp":3, "coins":2, "heavy":0.6, "area":2.3, "share":0.04, "from":0.2 } ],
+      "boss":{ "slamRadius":4, "chargeSpeed":0, "chargeTime":1, "chargeWarn":1, "summon":12, "ringCount":0, "ringSpeed":0, "pause":1.6, "ragePerMin":0.35, "crowd":0.4, "whip":9, "rides":2, "rideWarn":1.3, "rideR":3.2, "rideDmg":0.9, "dark":12 } } },
   "nodes": [
     {"id": "core", "name": "Катана", "x": 0, "y": 0, "need": [], "branch": 0, "text": "Твій меч б'є сам, коли зомбі поруч", "price": 25, "ranks": 0, "up": "Лезо ще гостріше. Гострити можна без кінця"},
     {"id": "l1", "name": "Іскра", "x": 0, "y": 0, "need": ["core"], "branch": 1, "text": "Кожен 3-й удар: з кожного зачепленого зомбі б'є блискавка й стрибає далі", "price": 15, "ranks": 5, "up": "Блискавка з меча б'є на 30% сильніше"},
