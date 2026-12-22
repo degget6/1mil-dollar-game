@@ -7,7 +7,7 @@ namespace Night
     {
         public const int Far = 1 << 28;
         const int Reach = 80; // metres around the hero
-        readonly CityMap map;
+        readonly CityMap map; public CityMap Map => map;
         public readonly int W, H;
         public readonly bool[] Walk;
         public readonly int[] Dist;     // 5 per straight metre, 7 per diagonal

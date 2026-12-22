@@ -12,6 +12,7 @@ namespace Night
         public void Look(Vector2 d) { Yaw += d.x * Sens; Pitch = Mathf.Clamp(Pitch - d.y * Sens, -4, 52); if (d.sqrMagnitude > .02f) looked = 1; }
         public void Update(float dt)
         {
+            if (s.Phase == Phase.Shop) { Counter(dt); return; } shopT = 0;
             if (IntroT > 0) { Intro(dt); return; }
             // The Mayor is five metres tall: step back, look from above, slowly turn so that both stay in the picture unless the player is looking around.
             bool fight = s.BossIndex >= 0; Vector2 to = fight ? s.E[s.BossIndex].Pos - s.Pos : default; float away = to.magnitude; looked = Mathf.MoveTowards(looked, 0, dt * .8f); boss = Mathf.MoveTowards(boss, fight ? Mathf.InverseLerp(30, 18, away) : 0, dt * .9f);
@@ -34,6 +35,13 @@ namespace Night
         {
             seed += dt * 27; Shake = Mathf.MoveTowards(Shake, 0, dt * (Shake * 5 + .3f)); float k = Shake * Shake; Vector3 n = new Vector3(Mathf.PerlinNoise(seed, 0) - .5f, Mathf.PerlinNoise(0, seed) - .5f, Mathf.PerlinNoise(seed, seed) - .5f);
             Cam.transform.SetPositionAndRotation(p + rot * new Vector3(n.x, n.y, 0) * k * 1.2f, rot * Quaternion.Euler(n.y * k * 9, n.x * k * 9, n.z * k * 8)); Cam.fieldOfView = fov;
+        }
+        // At the counter: the keeper stands on the left, the shelf with upgrades covers the right side.
+        float shopT;
+        void Counter(float dt)
+        {
+            shopT += dt; var shop = s.Map.Shops[s.ShopIndex]; Vector2 d = shop.Keeper - shop.Pos; if (d.sqrMagnitude < .1f) d = Vector2.up; d.Normalize(); Vector2 side = new Vector2(d.y, -d.x), eye = shop.Keeper - d * 2.5f + side * (.75f + .06f * Mathf.Sin(shopT * .6f)); float h = s.Map.Height(shop.Pos.x, shop.Pos.y);
+            Vector3 p = new Vector3(eye.x, h + 1.62f, eye.y), at = new Vector3(shop.Keeper.x + side.x * .75f, h + 1.42f, shop.Keeper.y + side.y * .75f); Put(p, Quaternion.LookRotation(at - p), 46, 0); focus = Focus();
         }
         public void StartIntro() { if (s.BossIndex < 0) return; IntroT = IntroLength; star = s.E[s.BossIndex].Pos; Shake = 0; }
         // Low in front of him, slowly rising past his face, then cut back to the player who already looks his way.

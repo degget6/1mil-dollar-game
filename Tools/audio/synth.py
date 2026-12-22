@@ -667,4 +667,4 @@ def verify():
             spectrogram(n, d)
     assert not bad, bad
 
-make_sfx(); make_voices(); make_ui(); make_ambience(); make_run(); make_boss(); make_menu(); verify()
+if __name__ == "__main__": make_sfx(); make_voices(); make_ui(); make_ambience(); make_run(); make_boss(); make_menu(); verify()

@@ -35,6 +35,11 @@ Shader "Night/Fx"
                     float3 c = TransformObjectToWorld(float3(0,0,0)); float s = length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20));
                     o.ws = c + (UNITY_MATRIX_V[0].xyz * p.x + UNITY_MATRIX_V[1].xyz * p.y) * s; o.pos = TransformWorldToHClip(o.ws); o.uv = a.uv; return o;
                 }
+                if (_Mode > 7.5)
+                {   // flame: upright, turns to the camera, stands on its origin
+                    float3 c = TransformObjectToWorld(float3(0,0,0)), side = normalize(float3(UNITY_MATRIX_V[0].x, 0, UNITY_MATRIX_V[0].z));
+                    o.ws = c + side * p.x * length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20)) + float3(0, a.uv.y * length(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21)), 0); o.pos = TransformWorldToHClip(o.ws); o.uv = a.uv; return o;
+                }
                 o.ws = TransformObjectToWorld(p); o.pos = TransformWorldToHClip(o.ws); o.uv = a.uv; return o;
             }
             half4 F(I i) : SV_Target
@@ -66,6 +71,12 @@ Shader "Night/Fx"
                 {   // warning lane, arrows run forward
                     float ar = frac(u.y * k.y * 0.4 - _Time.y * 1.6 + abs(q.x) * 0.6); float rim = smoothstep(0.86, 0.92, abs(q.x));
                     a = rim * 0.9 + 0.16 + 0.35 * step(0.5, ar) + 0.3 * step(u.y, k.x); a *= 0.8; return half4(c.rgb * a, a * c.a);
+                }
+                if (_Mode > 7.5)
+                {   // tongue of fire: orange outside, yellow heart, the tip licks sideways
+                    float n = NNoise(float2(u.x * 2.5 + k.z * 7, u.y * 2.2 - _Time.y * 2.6 + k.z)), n2 = NNoise(float2(u.x * 6 + k.z * 3, u.y * 5 - _Time.y * 4)); float x = abs(q.x + (n - 0.5) * 1.5 * u.y);
+                    float w = pow(saturate(1 - u.y), 0.75) * 0.72 * smoothstep(-0.12, 0.16, u.y) + (n2 - 0.5) * 0.3 * u.y; float body = smoothstep(0, 0.09, w - x), heart = smoothstep(0, 0.1, w * 0.5 - x - u.y * 0.22);
+                    return half4(lerp(c.rgb, float3(2.6, 1.35, 0.22), heart) * body * k.w, body * 0.8 * k.w);
                 }
                 if (_Mode > 6.5)
                 {   // where the heroine stands: soft shade, thin bright ring, a notch in the running direction

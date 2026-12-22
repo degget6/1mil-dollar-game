@@ -61,6 +61,19 @@ namespace Night
             for (int i = 0; i < 6; i++) { float a = i * Mathf.PI / 3, c = a + Mathf.PI / 3; Vector3 p = new Vector3(Mathf.Cos(a) * w, h * .6f, Mathf.Sin(a) * w), q = new Vector3(Mathf.Cos(c) * w, h * .6f, Mathf.Sin(c) * w); Color k = Color.Lerp(low, top, (i % 3) * .35f); b.Tri(new Vector3(0, h, 0), q, p, k); b.Tri(Vector3.zero, p, q, k * new Color(.8f, .8f, .9f, 1)); }
             return b.Done();
         }
+        public static Mesh Coin()
+        {
+            var b = new B(); int n = 10; Color g = K("#ffc23a", 0), d = K("#d98a1a", 0), l = K("#fff0b0", 0); Vector3 P(int i, float r, float z) { float a = i * Mathf.PI * 2 / n; return new Vector3(Mathf.Cos(a) * r, .2f + Mathf.Sin(a) * r, z); }
+            for (int i = 0; i < n; i++) foreach (int s in new[] { -1, 1 }) { float z = s * .035f; Vector3 c = new Vector3(0, .2f, z); if (s < 0) { b.Tri(c, P(i + 1, .13f, z), P(i, .13f, z), l); b.Quad(P(i, .13f, z), P(i + 1, .13f, z), P(i + 1, .2f, z * .6f), P(i, .2f, z * .6f), g); b.Quad(P(i, .2f, -.02f), P(i + 1, .2f, -.02f), P(i + 1, .2f, .02f), P(i, .2f, .02f), d); } else { b.Tri(c, P(i, .13f, z), P(i + 1, .13f, z), l); b.Quad(P(i, .2f, z * .6f), P(i + 1, .2f, z * .6f), P(i + 1, .13f, z), P(i, .13f, z), g); } }
+            return b.Done();
+        }
+        // Smooth low ball, darker below: a piece of cloud.
+        public static Mesh Ball(string top, string low)
+        {
+            var b = new B(); int n = 9, m = 6; Color t = K(top, 1), l = K(low, 1); Vector3 P(int i, int j) { float a = i * Mathf.PI * 2 / n, c = j * Mathf.PI / m; return new Vector3(Mathf.Cos(a) * Mathf.Sin(c), -Mathf.Cos(c), Mathf.Sin(a) * Mathf.Sin(c)); }
+            for (int j = 0; j < m; j++) for (int i = 0; i < n; i++) { var k = Color.Lerp(l, t, j / (m - 1f)); k.a = 1; if (j > 0) b.Tri(P(i, j), P(i, j + 1), P(i + 1, j), k); if (j < m - 1) b.Tri(P(i + 1, j), P(i, j + 1), P(i + 1, j + 1), k); }
+            for (int i = 0; i < b.V.Count; i++) b.N[i] = b.V[i]; return b.Done();
+        }
         public static Mesh ParcelBox()
         {
             var b = new B(); b.Box(new Vector3(0, .25f, 0), new Vector3(.55f, .5f, .55f), K("#c98d4e", 1)); b.Box(new Vector3(0, .25f, 0), new Vector3(.14f, .515f, .565f), K("#8c2338", .5f)); b.Box(new Vector3(0, .25f, 0), new Vector3(.565f, .515f, .14f), K("#8c2338", .5f));

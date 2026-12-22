@@ -8,16 +8,16 @@ namespace Night
     // when they dash, whether they plan a street ahead, and how they pick upgrades.
     public class Bot
     {
-        public string Prefer; public int Branch; // the balance bench forces builds: a card id to always take, a sword branch to finish first
-        readonly Sim s; readonly int skill, row; readonly Flow way; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
+        public string Prefer; public bool NoShops, NoQuests, NoCards; public int Branch; // the balance bench forces builds: a card id to always take, a sword branch to finish first
+        readonly Sim s; readonly int skill, row; Flow way; float shopThink; int goShop = -1; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
         readonly int[] near = new int[512]; int nearN;
         static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f }, Panic = { 8f, 6f, 4.5f, 3.4f }, Judge = { 0.78f, 0.85f, 0.93f, 1f }, Rash = { 0.4f, 0.3f, 0.08f, 0f }, Lost = { 0.06f, 0, 0, 0 };
         public Bot(Sim sim, int level, int seed) { s = sim; skill = Mathf.Max(0, level); row = level + 1; rng = new Rng(seed * 31 + 7); way = new Flow(sim.Map); Branch = 1 + rng.Int(3); }
 
         public Input2 Step(float dt)
         {
-            Choose();
-            think -= dt; last.Dash = false; if (think > 0) return last;
+            Choose(); if (way.Map != s.Map) { way = new Flow(s.Map); wayTo = new Vector2(1e6f, 0); }
+            think -= dt; shopThink -= dt; last.Dash = false; if (think > 0) return last;
             think = React[row] * rng.Range(0.7f, 1.3f);
             if (rng.F() < Lost[row]) { last.Move = default; think += 0.5f; return last; } // stops to look at the keys or the screen
             nearN = 0; int crowd = 0; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - s.Pos).sqrMagnitude; if (d < 196) near[nearN++] = i; if (d < 100) crowd++; }
@@ -47,14 +47,25 @@ namespace Night
         Vector2 Goal(out float gw)
         {
             Vector2 goal = default; gw = 0;
+            if (s.DoorOpen) { gw = 1; Shopping(); return WayTo(goShop >= 0 ? s.Map.Shops[goShop].Pos : s.DoorPos); }
             if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.8f ? 0.8f : -0.3f; return goal.normalized; }
             if (s.QuestStage != stage) { stage = s.QuestStage; if (stage == 1) carry = rng.F() < (skill == 0 ? 0.3f : 1); } // a beginner mostly ignores the marker
-            if (stage > 0 && carry && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(stage == 1 ? s.QuestFrom : s.QuestTo); }
+            if (stage > 0 && carry && !NoQuests && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(stage == 1 ? s.QuestFrom : s.QuestTo); }
+            Shopping(); if (goShop >= 0 && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(s.Map.Shops[goShop].Pos); }
             bool hurt = skill > 0 && s.Hp < s[Stat.MaxHp] * 0.6f; // food first when hurt
             float bd = 30; foreach (var g in s.Gems) { float d = (g.Pos - s.Pos).magnitude * (hurt && g.Kind == 1 ? 0.3f : 1); if (d < bd && d > 0.5f) { bd = d; goal = g.Pos - s.Pos; gw = 0.7f; } }
             int close = -1; bd = 26; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - s.Pos).magnitude; if (d < bd) { bd = d; close = i; } }
             if (close >= 0 && (bd > s.Range || goal == default) && Threat(s.Pos, 0) < 3) { goal = goal.normalized * 0.7f + (s.E[close].Pos - s.Pos).normalized; gw = 1.1f; }
             return goal.normalized;
+        }
+        // Goes to a shop when the purse is full enough: a beginner notices late, an expert saves a trip by buying two at once.
+        void Shopping()
+        {
+            if (NoShops) { goShop = -1; return; }
+            if (goShop >= 0 && !s.CanAfford(goShop)) goShop = -1;
+            if (goShop >= 0 || shopThink > 0) return; shopThink = row == 0 ? 20 : row == 1 ? 10 : 3; if (rng.F() < (row == 0 ? 0.5f : row == 1 ? 0.3f : 0)) return;
+            float bd = 1e9f; for (int i = 0; i < s.Map.Shops.Count; i++) if (s.CanAfford(i)) { float d = (s.Map.Shops[i].Pos - s.Pos).magnitude - (i + 1 == Branch && s.Owned[Branch] < 11 ? 400 : 0); if (d < bd) { bd = d; goShop = i; } }
+            if (goShop >= 0 && Branch < 4 && goShop + 1 != Branch && s.Owned[Branch] < 8) goShop = -1; // people finish one element first
         }
         // A person knows where the marker is and walks the streets to it.
         Vector2 WayTo(Vector2 p)
@@ -64,7 +75,7 @@ namespace Night
         }
 
         // Centre to centre distance at which this enemy can hurt.
-        float Reach(ref Enemy e) { var d = s.B.enemies[e.Type]; return e.Type == 3 ? 0 : e.Type == 4 ? e.Radius + 0.9f : d.reach * e.Scale + e.Radius + s.B.hero.radius + 0.35f; }
+        float Reach(ref Enemy e) { var d = s.Foes[e.Type]; return e.Type == 3 ? 0 : e.Type == 4 ? e.Radius + 0.9f : d.reach * e.Scale + e.Radius + s.B.hero.radius + 0.35f; }
 
         float Threat(Vector2 p, float ahead)
         {
@@ -74,7 +85,7 @@ namespace Night
                 ref var e = ref s.E[near[n]]; float d = (e.Pos + e.Vel * ahead - p).magnitude, k = d - Reach(ref e) * Judge[row]; if (k > 6) continue;
                 if (k > 0 && d - e.Radius < s.Range) ring++;
                 if (skill == 0 && d - e.Radius > 2.2f && Vector2.Dot(e.Pos - s.Pos, last.Move) < 0) continue; // a beginner forgets what is behind
-                float w = s.B.enemies[e.Type].dmg / s.B.enemies[0].dmg; if (e.Type == 3) w *= 0.3f; if (e.Champion) w *= 1 + 0.4f * skill;
+                float w = s.Foes[e.Type].dmg / s.Foes[0].dmg; if (e.Type == 3) w *= 0.3f; if (e.Champion) w *= 1 + 0.4f * skill;
                 if (k < 0) t += w * (0.9f - k * 1.4f) * (e.Struck && e.Atk > 0 ? 0.6f : 1); else t += w * (skill == 0 ? 0.2f : 0.13f) / (k + 0.6f); // sword reach is comfortable, their reach is not
             }
             t -= Mathf.Min(ring, 6) * (0.3f + 0.12f * skill) * greed;
@@ -99,12 +110,12 @@ namespace Night
             float sum = 0, safe = s.B.hero.dashSafe;
             for (int n = 0; n < nearN; n++)
             {
-                ref var e = ref s.E[near[n]]; var d = s.B.enemies[e.Type];
-                if (e.Type == 4) { if (e.Mode == 3 && !e.Struck) { Vector2 o = s.Pos - e.Pos; float a = Vector2.Dot(o, e.Aim); if (a > 0 && a < s.B.boss.chargeSpeed * safe + 2 && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.9f) sum += d.dmg; } continue; }
+                ref var e = ref s.E[near[n]]; var d = s.Foes[e.Type];
+                if (e.Type == 4) { if (e.Mode == 3 && !e.Struck) { Vector2 o = s.Pos - e.Pos; float a = Vector2.Dot(o, e.Aim); if (a > 0 && a < s.Chief.chargeSpeed * safe + 2 && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.9f) sum += d.dmg; } continue; }
                 if ((e.Type != 2 && !e.Champion) || e.Atk <= 0 || e.Struck) continue; // one small zombie in a crowd is not readable
                 float left = d.attack * 0.5f - e.Atk; if (left < safe && (s.Pos + vel * left - e.Pos).magnitude < Reach(ref e)) sum += d.dmg * s.DmgMul;
             }
-            foreach (var w in s.Warns) { float left = w.Max - w.T; if (w.Kind == 0 && left < safe && (s.Pos + vel * left - w.Pos).magnitude < w.R + 0.2f) sum += s.B.enemies[w.R > 2 ? 4 : 3].dmg * s.DmgMul; }
+            foreach (var w in s.Warns) { float left = w.Max - w.T; if (w.Kind == 0 && left < safe && (s.Pos + vel * left - w.Pos).magnitude < w.R + 0.2f) sum += s.Foes[w.R > 2 ? 4 : 3].dmg * s.DmgMul; }
             foreach (var q in s.Shots) if (q.Kind == Shot.Ring) { Vector2 o = q.Pos - s.Pos; if (o.sqrMagnitude < 9 && (o + (q.Vel - vel) * 0.15f).magnitude < 0.9f) sum += q.Damage; }
             return sum;
         }
@@ -112,23 +123,23 @@ namespace Night
         void Choose()
         {
             int guard = 0;
-            while ((s.Phase == Phase.Cards || s.Phase == Phase.Forge) && guard++ < 200)
+            while ((s.Phase == Phase.Cards || s.Phase == Phase.Shop) && guard++ < 200)
             {
                 float bs = -1e9f;
-                if (s.Phase == Phase.Forge)
-                {   // people pick a style and follow it; a beginner takes what sounds nice
-                    var a = s.Available(); if (a.Count == 0) return; var n = a[0];
-                    foreach (var q in a) { float v = rng.F() * (skill == 2 ? 1 : 2) + (skill > 0 && q.branch == Branch ? 9 : 0) + (q.big ? 1 : 0); if (v > bs) { bs = v; n = q; } }
-                    s.Take(n.id); continue;
+                if (s.Phase == Phase.Shop)
+                {   // people pick a style and follow it
+                    Balance.Node n = null; foreach (var q in s.B.nodes) if (s.Sells(s.ShopIndex, q) && s.CanTake(q) && s.Coins >= s.Price(q)) { float v = rng.F() + (q.big ? 2 : 0); if (v > bs) { bs = v; n = q; } }
+                    if (n == null || !s.Buy(n.id)) { s.LeaveShop(); goShop = -1; } continue;
                 }
                 int best = 0;
-                for (int i = 0; i < s.Cards.Count; i++) { var c = s.Cards[i]; float v = row == 0 ? rng.F() : skill == 0 ? rng.F() * 2 + (c.Kind == 1 ? (s.SkillLv[c.Index] > 0 ? 1.4f : 2) : s.B.rarities[c.Rarity].mul) : Value(c) + rng.F() * (skill == 0 ? 0 : skill == 1 ? 1.2f : 0.3f); if (Prefer != null && Prefer == (c.Kind == 1 ? s.B.skills[c.Index].id : s.B.stats[c.Index].id)) v += 99; if (v > bs) { bs = v; best = i; } }
+                for (int i = 0; i < s.Cards.Count; i++) { var c = s.Cards[i]; float v = row == 0 ? rng.F() : skill == 0 ? rng.F() * 2 + (c.Kind == 1 ? (s.SkillLv[c.Index] > 0 ? 1.4f : 2) : c.Kind == 2 ? 1 : s.B.rarities[c.Rarity].mul) : Value(c) + rng.F() * (skill == 0 ? 0 : skill == 1 ? 1.2f : 0.3f); if (Prefer != null && Prefer == (c.Kind == 1 ? s.B.skills[c.Index].id : c.Kind == 2 ? s.B.rewards[c.Index].id : s.B.stats[c.Index].id)) v += 99; if (v > bs) { bs = v; best = i; } }
                 s.Pick(best);
             }
         }
         float Value(Card c)
         {
             if (c.Kind == 1) return s.SkillLv[c.Index] > 0 ? 2.2f : 2;
+            if (c.Kind == 2) return s.B.rewards[c.Index].id == "r_glass" ? 1.5f : 2;
             float m = s.B.rarities[c.Rarity].mul;
             switch (s.B.stats[c.Index].id) { case "damage": case "tempo": return 1.7f * m; case "hp": return 1.2f * m; case "armor": return 1.35f * m; case "regen": return 1.2f * m; case "xp": return s.Time < 240 ? 1.4f * m : 0.4f; case "crit": case "area": return 1.2f * m; case "speed": return 1.1f * m; default: return 0.7f * m; }
         }

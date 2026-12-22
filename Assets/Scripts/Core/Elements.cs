@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Night
+{
+    public struct Fire { public Vector2 Pos; public float R, T, Max; }
+
+    // Three elements of the sword (lightning, fire, moon), their mixes, coins and the shops that sell them.
+    // Nodes are data in balance.json; what a node does is looked up here by its id.
+    public partial class Sim
+    {
+        public const int Lightning = 1, Flame = 2, Moon = 3, Mix = 4;
+        public int Coins, Bought, ShopIndex = -1, ShopVisits, CoinsEarned; bool shopArmed = true;
+        public readonly List<Fire> Fires = new List<Fire>();
+        public float SlowT, StormT, SkyT = 6, NovaT = 3, EclipseT = 8, EclipseOn, ShieldT, TimeCool, RodT; public bool Shield, PhoenixUsed; public Vector2 ShadowPos; public float ShadowT = -1, ShadowYaw; float shadowDmg, burnClock, fireClock; int burning; bool inChain;
+        public readonly int[] Owned = new int[5];
+        // The look of the blade follows the element with the most nodes, 0 = plain steel.
+        public int Element { get { int b = 0; for (int i = 1; i < 4; i++) if (Owned[i] > (b == 0 ? 0 : Owned[b])) b = i; return b; } }
+        public int Burning => burning;
+        float ElementDmg => B.sword.damage * this[Stat.SwordDmg] * this[Stat.SkillDmg];
+        public float EnemySpeed => EclipseOn > 0 ? 0.12f : SlowT > 0 ? 0.35f : 1;
+
+        // ---------- statuses ----------
+        void Ignite(int i)
+        {
+            ref Enemy e = ref E[i]; if (e.Hp <= 0 || !Has("f1")) return; if (e.Burn <= 0) Emit(Ev.Ignite, e.Pos);
+            e.Burn = Mathf.Max(e.Burn, Has("f2") ? B.magic.burnTime * 1.7f : B.magic.burnTime);
+        }
+        void StunIt(int i, float t) { ref Enemy e = ref E[i]; if (e.Type == 4) t *= 0.15f; else if (e.Champion) t *= 0.4f; if (t > e.Stun) e.Stun = t; if (e.Type != 4) e.Atk = 0; }
+        void Chain(int cur, int jumps, float dmg, Vector2 from, bool stun)
+        {
+            if (inChain) return; inChain = true; int guard = nextId++; Vector2 last = from; if (Has("l2")) jumps += 2;
+            for (int k = 0; k < jumps && cur >= 0; k++)
+            {
+                E[cur].LastShot = guard; Vector2 at = E[cur].Pos; Emit(Ev.Bolt, last, 0, k, at); bool alive = E[cur].Hp > 0;
+                Damage(cur, dmg * Mathf.Pow(0.92f, k), default, false); if (alive && E[cur].Hp <= 0 && Has("l7")) Stamina = Mathf.Min(this[Stat.Stamina], Stamina + 4);
+                if (stun || Has("l3")) StunIt(cur, B.magic.stun); if (Has("x1")) Ignite(cur); last = at; cur = Nearest(at, 5.5f, guard);
+            }
+            inChain = false;
+        }
+        int Nearest(Vector2 p, float r, int guard)
+        {
+            int m = Find(p, r), best = -1; float bd = 1e9f;
+            for (int q = 0; q < m; q++) { if (E[found[q]].LastShot == guard) continue; float z = (E[found[q]].Pos - p).sqrMagnitude; if (z < bd) { bd = z; best = found[q]; } }
+            return best;
+        }
+        int[] Around(Vector2 p, float r) { int n = Find(p, r); var a = new int[n]; Array.Copy(found, a, n); return a; } // a copy: what we do to them searches again
+        void Pull(Vector2 to, float r)
+        {
+            Emit(Ev.Pull, to, r);
+            foreach (int i in Around(to, r))
+            {
+                ref Enemy e = ref E[i]; if (e.Type == 4) continue; Vector2 o = to - e.Pos; float d = o.magnitude; e.Push = o / Mathf.Max(d, 0.1f) * Mathf.Min(d * 4.5f, 17) / (e.Champion || e.Type == 2 ? 1.8f : 1);
+                if (Has("m8")) { StunIt(i, 1.1f); if (!e.Champion) e.Lift = 1.1f; }
+            }
+            if (Has("x3")) for (int k = 0; k < 3; k++) { int c = Nearest(to, r * 0.7f, -1); if (c >= 0) Chain(c, 3, ElementDmg * 0.9f, E[c].Pos + Dir(k * 120) * 0.5f, true); }
+        }
+        void FireBurst(Vector2 at, float r, float dmg, float knock)
+        {
+            Emit(Ev.FireBurst, at, r); foreach (int i in Around(at, r)) { Damage(i, dmg, (E[i].Pos - at).normalized * knock, false); Ignite(i); }
+        }
+
+        // ---------- hooks called from the main rules ----------
+        void ElementStrike(Vector2 fwd, float dmg) // after every swing of the sword
+        {
+            float r = Has("m2") ? 1.45f : 1;
+            if (Has("l1") && swings % 3 == 0) { int c = Nearest(Pos, SwingRange + 2, -1); if (c >= 0) Chain(c, 3, ElementDmg * B.magic.chain, Pos, false); }
+            if (Has("l9") && swings % 7 == 0) { Shoot(Shot.Ball, Pos + fwd, fwd * 4.5f, 3.2f, 0.9f, ElementDmg * 0.7f); Emit(Ev.BallOut, Pos); }
+            if (Has("f6") && swings % 4 == 0) { Shoot(Shot.FireWave, Pos + fwd, fwd * 14, 0.9f, 1.5f * this[Stat.Area], ElementDmg * 1.3f); Emit(Ev.FireWave, Pos, SwingYaw); }
+            if (Has("m1") && swings % 3 == 0) Pull(Pos + fwd * 2.2f, 5.5f * r);
+            if (Has("m3") && swings % 4 == 0)
+            {
+                int c = Has("m7") ? 2 : 1; for (int k = 0; k < c; k++) Shoot(Shot.Moon, Pos + fwd, Dir(SwingYaw + (c == 1 ? 0 : k * 50 - 25)) * 15, 1.9f, 1.7f * this[Stat.Area], ElementDmg * 1.5f);
+                Emit(Ev.MoonSlash, Pos, SwingYaw);
+            }
+            if (Has("m6"))
+            {   // the double looks for the thickest crowd near the hero and repeats the swing there
+                int best = -1, most = 0; for (int k = 0; k < 6 && EN > 0; k++) { int i = Rng.Int(EN); float d = (E[i].Pos - Pos).magnitude; if (d < 3 || d > 10) continue; int m = Find(E[i].Pos, 2.4f); if (m > most) { most = m; best = i; } }
+                if (best >= 0) { ShadowPos = E[best].Pos - (E[best].Pos - Pos).normalized * 1.2f; ShadowYaw = YawOf(E[best].Pos - Pos); ShadowT = 0.35f; shadowDmg = dmg * 0.55f; Emit(Ev.Shadow, ShadowPos, ShadowYaw); foreach (int i in Around(ShadowPos, 2.7f)) SwordHit(i, shadowDmg, (E[i].Pos - ShadowPos).normalized * 2); }
+            }
+        }
+        // Everything the blade itself touches.
+        void SwordHit(int i, float dmg, Vector2 push)
+        {
+            bool eclipse = EclipseOn > 0 && E[i].Type < 4 && !E[i].Champion && E[i].Hp < E[i].MaxHp * 0.4f; if (eclipse) dmg = 1e6f;
+            Damage(i, dmg, push, true); Ignite(i);
+        }
+        void ElementDash(Vector2 from) // while the dash runs
+        {
+            if (Has("l4")) foreach (int i in Around(Pos, 1.7f)) if (E[i].OrbitT <= 0) { E[i].OrbitT = 0.35f; Damage(i, ElementDmg * 1.2f, DashDir * 3, false); StunIt(i, B.magic.stun); Emit(Ev.Bolt, from, 0, 0, E[i].Pos); }
+            if (Has("f4") && (Fires.Count == 0 || (Fires[Fires.Count - 1].Pos - Pos).sqrMagnitude > 1)) AddFire(Pos, 1.15f, 3.2f);
+        }
+        void AddFire(Vector2 p, float r, float time) { if (Fires.Count > 60) Fires.RemoveAt(0); Fires.Add(new Fire { Pos = p, R = r, Max = time }); }
+        void ElementDashStart()
+        {
+            if (Has("m5") && TimeCool <= 0 && Find(Pos, 4.5f) > 0) { TimeCool = 8; SlowT = 2.2f; Emit(Ev.TimeSlow, Pos); }
+        }
+        bool ElementGuard(Vector2 from) // true when the blow is cancelled
+        {
+            if (Shield) { Shield = false; ShieldT = 14; HurtT = 0.6f; Emit(Ev.ShieldOff, Pos); return true; }
+            if (Has("l6") && RodT <= 0) { RodT = 4; foreach (int i in Around(Pos, 4.5f)) { Emit(Ev.Bolt, Pos, 0, 0, E[i].Pos); Damage(i, ElementDmg * 0.8f, (E[i].Pos - Pos).normalized * 5, false); StunIt(i, 1.2f); } }
+            return false;
+        }
+        bool Reborn()
+        {
+            if (!Has("f11") || PhoenixUsed) return false; PhoenixUsed = true; Hp = this[Stat.MaxHp] * 0.6f; SafeT = 2.5f; Emit(Ev.Phoenix, Pos); FireBurst(Pos, 9, ElementDmg * 8, 12);
+            for (int k = 0; k < 10; k++) AddFire(Pos + Dir(k * 36) * 3.4f, 1.2f, 4); return true;
+        }
+        readonly List<Enemy> fallen = new List<Enemy>(); // what the dead leave behind happens in the next tick, when the grid is fresh
+        void ElementKill(in Enemy e)
+        {
+            if (e.Burn > 0)
+            {
+                if (Has("f3")) { int left = 2; foreach (int i in Around(e.Pos, 3.6f)) if (E[i].Burn <= 0 && left-- > 0) Ignite(i); }
+                if (Has("f5") && burstBudget > 0) { burstBudget--; FireBurst(e.Pos, 2.3f, ElementDmg * 0.75f, 3); }
+            }
+            if (e.Stun > 0 && Has("l10")) { int c = Nearest(e.Pos, 5, -1); if (c >= 0) Chain(c, 2, ElementDmg * 0.6f, e.Pos, false); }
+        }
+        int burstBudget; float leechAcc;
+        float Weak(in Enemy e) => e.Burn > 0 && Has("f8") ? 0.6f : 1;
+
+        void Elements(float dt)
+        {
+            burstBudget = 3; coinBudget = Mathf.Min(coinBudget + (B.magic.coinsPerMin + B.magic.coinsPerStage * Stage) * dt / 60, 8); SlowT -= dt; EclipseOn -= dt; TimeCool -= dt; RodT -= dt; ShadowT -= dt; burning = 0;
+            for (int i = 0, n = fallen.Count; i < n; i++) ElementKill(fallen[i]); fallen.Clear();
+            // burning
+            burnClock += dt; bool tick = burnClock >= 0.5f; if (tick) burnClock = 0;
+            for (int i = 0; i < EN; i++)
+            {
+                ref Enemy e = ref E[i]; e.Stun -= dt; e.Lift = Mathf.Max(0, e.Lift - dt); if (e.Burn <= 0) continue; burning++; e.Burn -= dt;
+                if (tick) Damage(i, ElementDmg * B.magic.burn * (Has("f2") ? 1.5f : 1) * (e.Type == 4 ? 1 : 1 + 0.004f * e.MaxHp / Mathf.Max(1, HpMul)), default, false, false);
+            }
+            fireClock += dt; bool ftick = fireClock >= 0.25f; if (ftick) fireClock = 0;
+            for (int i = Fires.Count - 1; i >= 0; i--) { var f = Fires[i]; f.T += dt; Fires[i] = f; if (ftick) { int n = Find(f.Pos, f.R); for (int q = 0; q < n; q++) Ignite(found[q]); } if (f.T >= f.Max) Fires.RemoveAt(i); }
+            if (Has("f7") && burning >= 5) Heal(2 * dt);
+            if (Has("f9") && (NovaT -= dt) <= 0) { if (Find(Pos, 6) > 3) { NovaT = 7; FireBurst(Pos, 6.5f * this[Stat.Area], ElementDmg * 1.6f, 9); } else NovaT = 0.3f; }
+            // storm
+            if (Has("l5") && (StormT -= dt) <= 0) { int n = Find(Pos, 9); StormT = n > 0 ? 0.75f : 0.2f; if (n > 0) { int c = found[Rng.Int(n)]; Emit(Ev.Bolt, E[c].Pos, 1, 0, E[c].Pos); Chain(c, 2, ElementDmg * 1.1f, E[c].Pos, false); } }
+            if (Has("l11") && (SkyT -= dt) <= 0)
+            {
+                if (Find(Pos, 14) < 6) SkyT = 0.5f;
+                else { SkyT = 18; Emit(Ev.Sky, Pos, 14); foreach (int i in Around(Pos, 14)) { Emit(Ev.Bolt, E[i].Pos, 1, 0, E[i].Pos); Damage(i, ElementDmg * 3.2f, default, false); StunIt(i, 1.6f); if (Has("x1")) Ignite(i); } }
+            }
+            // moon
+            if (Has("m9") && !Shield && (ShieldT -= dt) <= 0) { Shield = true; Emit(Ev.ShieldOn, Pos); }
+            if (Has("m11") && (EclipseT -= dt) <= 0) { if (Find(Pos, 10) < 6) EclipseT = 0.5f; else { EclipseT = 24; EclipseOn = 4.5f; Emit(Ev.Eclipse, Pos); } }
+        }
+
+        // ---------- coins and shops ----------
+        void DropCoins(in Enemy e)
+        {
+            if (e.Champion) { for (int k = 0; k < 5; k++) Gems.Add(new Gem { Pos = e.Pos + Dir(k * 72) * 0.9f, Kind = 3, Xp = B.magic.championCoins / 5 }); return; }
+            // The crowd grows a hundred times during the night, so coins come by a budget per minute, not by the number of the dead.
+            if (coinBudget >= 1 && Rng.F() < B.magic.coinChance * Foes[e.Type].coins) { coinBudget--; Gems.Add(new Gem { Pos = e.Pos - Vector2.right * 0.5f, Kind = 3, Xp = 1 }); }
+        }
+        float coinBudget = 3;
+        float payAcc; public void Pay(int c) { payAcc += c * this[Stat.CoinGain]; int w = (int)payAcc; payAcc -= w; Coins += w; CoinsEarned += w; }
+        public int Price(Balance.Node n) => Mathf.RoundToInt(n.price * (1 + B.magic.priceStep * Bought));
+        // A shop sells its own element, and a mix is sold in both of its shops.
+        public bool Sells(int shop, Balance.Node n) => n.branch == shop + 1 || (n.branch == Mix && Array.Exists(n.need, q => Array.Find(B.nodes, m => m.id == q).branch == shop + 1));
+        public bool CanAfford(int shop) { foreach (var n in B.nodes) if (Sells(shop, n) && CanTake(n) && Coins >= Price(n)) return true; return false; }
+        void Shops()
+        {
+            int near = -1; for (int i = 0; i < Map.Shops.Count; i++) if ((Map.Shops[i].Pos - Pos).sqrMagnitude < (shopArmed ? 4 : 30)) near = i;
+            if (near < 0) { shopArmed = true; return; }
+            if (!shopArmed || DashT > 0) return; shopArmed = false; ShopIndex = near; ShopVisits++; Phase = Phase.Shop; Emit(Ev.ShopIn, Pos, 0, near);
+        }
+        public bool Buy(string id)
+        {
+            if (Phase != Phase.Shop) return false; var n = Array.Find(B.nodes, x => x.id == id); if (n == null || !Sells(ShopIndex, n) || !CanTake(n) || Coins < Price(n)) return false;
+            Coins -= Price(n); Bought++; Own(n); Emit(Ev.Node, Pos, 0, n.branch); return true;
+        }
+        void Own(Balance.Node n)
+        {
+            Nodes.Add(n.id); if (n.branch > 0) { Owned[n.branch]++; Apply(Stat.SwordDmg, B.magic.swordStep); } // every purchase also sharpens the blade
+            if (!string.IsNullOrEmpty(n.stat)) Apply((Stat)Enum.Parse(typeof(Stat), n.stat), n.add); if (!string.IsNullOrEmpty(n.stat2)) Apply((Stat)Enum.Parse(typeof(Stat), n.stat2), n.add2);
+        }
+        public void Give(string id) { var n = Array.Find(B.nodes, x => x.id == id); if (n != null && !Has(id)) Own(n); } // tests
+        // The keeper sweeps the crowd away from the door, so leaving is never a trap.
+        public void LeaveShop()
+        {
+            if (Phase != Phase.Shop) return; Rehash(); Phase = Phase.Running; ShopIndex = -1; SafeT = Mathf.Max(SafeT, 1.5f); Emit(Ev.ShopOut, Pos, 7);
+            foreach (int i in Around(Pos, 7)) { E[i].Push = (E[i].Pos - Pos).normalized * 14; StunIt(i, 1); } NextChoice();
+        }
+    }
+}

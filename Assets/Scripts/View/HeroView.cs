@@ -7,7 +7,8 @@ namespace Night
     {
         readonly Sim s; readonly Transform root; readonly Animation anim; readonly Renderer[] rends; readonly MaterialPropertyBlock block = new MaterialPropertyBlock(); readonly SkinnedMeshRenderer[] skins;
         readonly List<(Mesh m, Matrix4x4 t, float life)> ghosts = new List<(Mesh, Matrix4x4, float)>(); float ghostT, lean, dieT, hurt; bool ended; string current; int slash;
-        public Transform Root => root;
+        public Transform Root => root; Transform hand; Vector3 tip, guard; // the blade, for its element
+        public bool HasBlade => hand; public Vector3 Tip => hand.TransformPoint(tip); public Vector3 Guard => hand.TransformPoint(guard);
         public HeroView(Sim sim)
         {
             s = sim; var a = GameAssets.I;
@@ -20,7 +21,7 @@ namespace Night
                 var o = new GameObject("See through").AddComponent<SkinnedMeshRenderer>(); o.transform.SetParent(k.transform, false); o.sharedMesh = k.sharedMesh; o.bones = k.bones; o.rootBone = k.rootBone; o.updateWhenOffscreen = true;
                 var ms = new Material[k.sharedMesh.subMeshCount]; System.Array.Fill(ms, a.seeThrough); o.sharedMaterials = ms; o.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; o.receiveShadows = false;
             }
-            if (!anim) return;
+            FindBlade(); if (!anim) return;
             Transform spine = null; foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == "Spine") spine = t;
             foreach (AnimationState st in anim)
             {
@@ -30,13 +31,30 @@ namespace Night
             }
             Play("Idle", 0);
         }
+        // The sword is part of her mesh: its tip is the point of the right hand's bone that lies farthest from the hand.
+        void FindBlade()
+        {
+            float far = 0; foreach (var k in skins)
+            {
+                int h = System.Array.FindIndex(k.bones, x => x && x.name == "Hand_R"); if (h < 0) continue; var v = k.sharedMesh.vertices; var w = k.sharedMesh.boneWeights; var bind = k.sharedMesh.bindposes[h];
+                for (int i = 0; i < v.Length; i++) if (w[i].boneIndex0 == h && w[i].weight0 > .9f) { var q = bind.MultiplyPoint3x4(v[i]); if (q.sqrMagnitude > far) { far = q.sqrMagnitude; tip = q; hand = k.bones[h]; } }
+            }
+            guard = tip * .16f;
+        }
+        // Her moon double: one frozen pose that fades out.
+        public void Double(Vector2 at, float yaw)
+        {
+            var move = Matrix4x4.TRS(new Vector3(at.x, s.Map.Height(at.x, at.y), at.y), Quaternion.Euler(0, yaw, 0), Vector3.one) * root.worldToLocalMatrix;
+            foreach (var k in skins) { var m = new Mesh(); k.BakeMesh(m, true); ghosts.Add((m, move * k.transform.localToWorldMatrix, .42f)); }
+        }
         void Play(string n, float fade) { if (!anim || current == n || anim[n] == null) return; current = n; anim.CrossFade(n, fade); }
         public void On(Event e)
         {
             if (e.Kind == Ev.PlayerHurt) { hurt = 1; if (anim && anim["Hurt"]) anim.CrossFade("Hurt", .05f); }
+            if (e.Kind == Ev.Shadow) Double(e.A, e.V);
             if (e.Kind != Ev.Swing || !anim) return;
             string n = "Slash" + (e.N == 3 ? 3 : e.N + 1); var st = anim[n]; if (st == null) return;
-            float speed = Mathf.Max(1, s[Stat.AtkSpeed] * (s.RushT > 0 ? 1.45f : 1)); st.speed = speed * 1.15f; st.time = 0; anim.CrossFade(n, .05f, PlayMode.StopSameLayer);
+            float speed = Mathf.Max(1, s[Stat.AtkSpeed] * (s.RushT > 0 ? 1.7f : 1) * (s.TurboOn > 0 ? 2 : 1)); st.speed = speed * 1.15f; st.time = 0; anim.CrossFade(n, .05f, PlayMode.StopSameLayer);
         }
         public void Update(float dt)
         {
@@ -54,7 +72,7 @@ namespace Night
             for (int i = ghosts.Count - 1; i >= 0; i--)
             {
                 var g = ghosts[i]; g.life -= dt; if (g.life <= 0) { Object.Destroy(g.m); ghosts.RemoveAt(i); continue; } ghosts[i] = g;
-                block.Clear(); block.SetColor("_Tint", Color.Lerp(Pal.Violet, Pal.Xp, g.life / .3f) * (g.life / .3f)); Graphics.RenderMesh(new RenderParams(GameAssets.I.fx[6]) { matProps = block }, g.m, 0, g.t);
+                block.Clear(); block.SetColor("_Tint", Color.Lerp(Pal.Violet, g.life > .3f ? Pal.Lunar : Pal.Xp, g.life / .3f) * Mathf.Min(1, g.life / .3f)); Graphics.RenderMesh(new RenderParams(GameAssets.I.fx[6]) { matProps = block }, g.m, 0, g.t);
             }
         }
     }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Night
 {
-    public enum Stat { MaxHp, Regen, Armor, Damage, AtkSpeed, Crit, CritDmg, Speed, Magnet, Stamina, StaminaRegen, Area, XpGain, Luck, SwordDmg, Knock, BigDmg, Range, Arc, DashCost, SkillDmg, Count }
+    public enum Stat { MaxHp, Regen, Armor, Damage, AtkSpeed, Crit, CritDmg, Speed, Magnet, Stamina, StaminaRegen, Area, XpGain, CoinGain, Leech, Luck, SwordDmg, Knock, BigDmg, Range, Arc, DashCost, SkillDmg, Count }
 
     // All numbers live in Resources/balance.json. The game and the balance simulation read the same file.
     [Serializable] public class Balance
@@ -12,17 +12,22 @@ namespace Night
         [Serializable] public class Sword { public float damage, cooldown, range, arc, knock, thirdMul, hitDelay; }
         [Serializable] public class Run
         {
-            public float length, xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, magnetChance;
-            public int forgeEvery, maxAlive, championXp; public float[] hordes, champions;
+            public float xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, magnetChance, carryCrowd, carryRate;
+            public int maxAlive, championXp;
         }
         [Serializable] public class Wave { public float t, alive, rate; public float[] mix; }
-        [Serializable] public class Enemy { public string id, name; public float hp, dmg, speed, radius, reach, attack, heavy; public int xp; }
+        [Serializable] public class Enemy { public string id, name; public float hp, dmg, speed, radius, reach, attack, heavy, coins; public int xp; }
         [Serializable] public class Boss { public float slamRadius, chargeSpeed, chargeTime, chargeWarn, ringSpeed, pause, ragePerMin, crowd; public int summon, ringCount; }
         [Serializable] public class Rarity { public string name; public float weight, luck, mul; }
         [Serializable] public class StatCard { public string id, stat, stat2, name, text, icon; public float add, add2; [NonSerialized] public Stat S, S2; }
         [Serializable] public class Skill { public string id, name, icon, text; public float[] damage, radius, cooldown; public int[] count; }
-        [Serializable] public class Node { public string id, name, text, stat, stat2, special; public string[] need; public int x, y, branch; public float add, add2; public bool big; }
+        [Serializable] public class Node { public string id, name, text, stat, stat2, special; public string[] need; public int branch, price; public float x, y, add, add2; public bool big; }
 
+        [Serializable] public class Magic { public float burnTime, burn, stun, chain, coinChance, coinsPerMin, coinsPerStage, priceStep, swordStep; public int championCoins, questCoins, bossCoins; }
+        [Serializable] public class Reward { public string id, name, text, stat, stat2; public float add, add2; public int coins; }
+        [Serializable] public class Level { public string id, name, goal; public float length, minute, waveFrom; public bool endless; public float[] hordes, champions; public Enemy[] enemies; public Boss boss; }
+
+        public Magic magic; public Reward[] rewards; public Level[] levels;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Enemy[] enemies; public Boss boss;
         public Rarity[] rarities; public float skillChance; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
 
@@ -30,6 +35,7 @@ namespace Night
         {
             var b = JsonUtility.FromJson<Balance>(json);
             foreach (var s in b.stats) { s.S = (Stat)Enum.Parse(typeof(Stat), s.stat); if (!string.IsNullOrEmpty(s.stat2)) s.S2 = (Stat)Enum.Parse(typeof(Stat), s.stat2); }
+            foreach (var r in b.rewards) { if (!string.IsNullOrEmpty(r.stat)) Enum.Parse(typeof(Stat), r.stat); if (!string.IsNullOrEmpty(r.stat2)) Enum.Parse(typeof(Stat), r.stat2); }
             foreach (var n in b.nodes)
             {   // a typo in the data must fail at load, not in the middle of a run
                 if (!string.IsNullOrEmpty(n.stat)) Enum.Parse(typeof(Stat), n.stat);

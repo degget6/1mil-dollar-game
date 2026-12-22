@@ -75,7 +75,7 @@ def foot(t, sc, st=1, lift=1, x=0, yaw=0, tab=STEP): y, z, p = interp(tab, t, Tr
 def die(first, J, back, lie, arms, mid={}):
     """Buckle, then drop on the back (back=1) or on the face (back=-1). lie = height of the hips when flat."""
     h = J['Hips'][0][2]; L = h - J['Foot_L'][0][2]; a = J['Foot_L'][0][2]; s = back
-    base = dict(Neck=(0, 0, 0), Head=(0, 0, 0)); end = dict(hips=(0, s * L * .30, lie - h), Hips=(-86 * s, 0, 6), Spine=(0, 4, 0), Chest=(-3 * s, -5, 0), Neck=(6 * s, 0, 14), Head=(4 * s, 8, 26), foot_L=(.06, -s * L * .55, lie * .75 - a, -70 if s > 0 else 95, 14), foot_R=(-.05, -s * L * .62, lie * .75 - a, -74 if s > 0 else 95, -10), **arms)
+    base = dict(Neck=(0, 0, 0), Head=(0, 0, 0)); end = {**dict(hips=(0, s * L * .30, lie - h), Hips=(-86 * s, 0, 6), Spine=(0, 4, 0), Chest=(-3 * s, -5, 0), Neck=(6 * s, 0, 14), Head=(4 * s, 8, 26), foot_L=(.06, -s * L * .55, lie * .75 - a, -70 if s > 0 else 95, 14), foot_R=(-.05, -s * L * .62, lie * .75 - a, -74 if s > 0 else 95, -10)), **arms}
     up = {**end, 'hips': (0, s * L * .30, lie - h + .05 * L)}
     return keyed([(0, {**base, **first}), (.18, dict(Head=(-18, 10, 0), Chest=(-12, 0, 8), hips=(0, .04, -.06 * L))), (.42, dict(hips=(0, s * .16 * L, -.46 * L), Hips=(-28 * s, 0, 4), Spine=(8, 0, 0), Head=(18, -8, 0), foot_L=(.03, -.10 * L, 0, 0, 14), foot_R=(-.03, .04 * L, 0, 10, -10), **mid)), (.70, end), (.80, up), (.90, end), (1, end)])
 def flat(P): return {k: tuple(np.ravel(v)) for k, v in P.items()}
@@ -266,7 +266,8 @@ def boss():
     rig.clip('Death', .8, die(M, J, 1, .46, dict(hand_L=(1.45, .02, 3.1), pole_L=(1, .1, -.5), hand_R=(-1.32, .02, 2.3), pole_R=(-1, .1, .4), blade_R=(-.75, -.12, .65), Tail=(-12, 0, 0)), dict(blade_R=(-.62, -.35, .70), hand_R=(-1.15, -.30, 2.45), Tail=(-42, 0, 0))), False); return rig, [body], 4.2, (0, -.1, 3.45)
 
 FIVE = (0, .25, .5, .7, .95)
-for name in [a for a in sys.argv if a in ('walker', 'runner', 'brute', 'spitter', 'boss')] or ['walker', 'runner', 'brute', 'spitter', 'boss']:
-    reset(); rig, obs, H, head = globals()[name]()
-    rig.ground(obs[0]); clips = [('Move', (0, .2, .4, .6, .8), 70), ('Move', (0, .2, .4, .6, .8), 20), ('Attack', FIVE, 60), ('Death', (.15, .4, .6, .8, 1), 60)] + ([('Charge', (0, .2, .4, .6, .8), 70)] if name == 'boss' else [])
-    finish(name, rig, obs, H, head, clips)
+if __name__ == '__main__':
+  for name in [a for a in sys.argv if a in ('walker', 'runner', 'brute', 'spitter', 'boss')] or ['walker', 'runner', 'brute', 'spitter', 'boss']:
+      reset(); rig, obs, H, head = globals()[name]()
+      rig.ground(obs[0]); clips = [('Move', (0, .2, .4, .6, .8), 70), ('Move', (0, .2, .4, .6, .8), 20), ('Attack', FIVE, 60), ('Death', (.15, .4, .6, .8, 1), 60)] + ([('Charge', (0, .2, .4, .6, .8), 70)] if name == 'boss' else [])
+      finish(name, rig, obs, H, head, clips)

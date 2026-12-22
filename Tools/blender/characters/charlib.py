@@ -6,10 +6,10 @@ from mathutils import Vector, Matrix, Quaternion, Euler
 from mathutils.bvhtree import BVHTree
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
-ASSETS = os.path.join(ROOT, 'Assets/Art/Characters')
-OUT = os.path.join(ROOT, 'Logs/shots/characters/staging')   # verify.py copies files that pass into ASSETS
+ASSETS = os.environ.get('CHAR_ASSETS') or os.path.join(ROOT, 'Assets/Art/Characters')   # CHAR_* variables: work outside the project
+OUT = os.environ.get('CHAR_OUT') or os.path.join(ROOT, 'Logs/shots/characters/staging')   # verify.py copies files that pass into ASSETS
 os.makedirs(OUT, exist_ok=True)
-SHOTS = os.path.join(ROOT, 'Logs/shots/characters')
+SHOTS = os.environ.get('CHAR_SHOTS') or os.path.join(ROOT, 'Logs/shots/characters')
 FPS = 30
 MATTE, GLOSS, GLOW = 1.0, 0.5, 0.0
 V = lambda *a: np.array(a, float)
@@ -276,7 +276,7 @@ class Rig:
         bpy.ops.object.mode_set(mode='OBJECT')
         s.rest = {k: np.array(ad.bones[k].matrix_local.to_3x3()) for k in s.b}; s.order = list(s.b)
         for pb in s.ob.pose.bones: pb.rotation_mode = 'QUATERNION'
-        s.clips = {}; s.bend = 55; s.wrist = 0
+        s.clips = {}; s.bend = 55; s.wrist = 0; s.scaled = {}   # bone -> usual scale; channel scale_<bone> shrinks what hangs on it (lights off, thrown blob)
     def solve(s, P):
         """P: dict of channels, see clip(). Returns bone -> (local rot 3x3 in armature axes, D world, head pos)."""
         D = {}; pos = {}; loc = {}
@@ -328,6 +328,7 @@ class Rig:
         ad = s.ob.animation_data_create(); ad.action = act; n = round(dur * FPS); prev = {}; s.wrist = 0
         for i in range(n + 1):
             loc, _, _ = s.solve(P := fn(0.0 if loop and i == n else i / n))
+            for k, v in s.scaled.items(): pb = s.ob.pose.bones[k]; pb.scale = [max(.001, float(np.ravel(P.get('scale_' + k, v))[0]))] * 3; pb.keyframe_insert('scale', frame=i)
             for k in s.order:
                 pb = s.ob.pose.bones[k]; r = s.rest[k]; q = Matrix(r.T @ loc[k] @ r).to_quaternion()
                 if k in prev and prev[k].dot(q) < 0: q.negate()
@@ -431,7 +432,7 @@ def previews(name, rig, H, head, clips, what=('body', 'face', 'anim'), objs=()):
     mid = (0, 0, H * .5); d = H * 2.15
     if 'body' in what:
         rig.show(*clips[0][:1], 0)
-        sheet(name + '_body', [shot(TMP, mid, d, y, 5, size=(400, 760)) for y in (0, 35, 90, 180)], 4)
+        sheet(name + '_body', [shot(TMP, mid, d, y, 5, size=(getattr(rig, 'sheet_w', 400), 760)) for y in (0, 35, 90, 180)], 4)
     if 'face' in what:
         rig.rest_pose(); [setattr(o.modifiers['Ink'], 'thickness', H * .0009) for o in objs]; sheet(name + '_face', [shot(TMP, head, H * .42, y, 2, size=(440, 480)) for y in (0, 40)], 2); [setattr(o.modifiers['Ink'], 'thickness', .0045 * H / 1.75) for o in objs]
     if 'anim' in what:

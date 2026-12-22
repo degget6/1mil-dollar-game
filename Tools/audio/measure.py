@@ -11,7 +11,7 @@ VOL = dict(swing=.75, hit=.45, crit=.6, zombie_death=.5, player_hurt=.9, dash=.8
     scooter=.55, orbit_hit=.25, spit=.5, boss_warn=.8, boss_slam=1, boss_roar=1, brute_roar=.9, quest_start=.7,
     quest_done=.9, step=.3, zombie_groan=.55, ui_click=.7, ui_back=.7, card_hover=.35, card_pick=.8, rare_card=.7,
     win=.9, lose=.9)
-MIX = {"ambience_night": .8 * SFX, "low_hp": .8 * SFX, **{f"music_{k}": .55 * MUSIC for k in ("run", "boss", "menu")}}
+MIX = {"ambience_night": .8 * SFX, "low_hp": .8 * SFX, **{f"music_{k}": .55 * MUSIC for k in ("run", "boss", "menu", "old", "cyber")}}
 LOOPS = set(MIX)
 CATS = [("top", "player_hurt boss_slam boss_roar boss_warn brute_roar level_up"),
     ("combat", "swing hit crit orbit_hit zap"), ("frequent", "xp_ step zombie_groan zombie_death"),

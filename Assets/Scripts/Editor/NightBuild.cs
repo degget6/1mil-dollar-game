@@ -69,16 +69,19 @@ namespace Night.EditorTools
             Directory.CreateDirectory(Out); AssetDatabase.Refresh();
             string gp = "Assets/Resources/GameAssets.asset"; var a = AssetDatabase.LoadAssetAtPath<GameAssets>(gp); if (a == null) { a = ScriptableObject.CreateInstance<GameAssets>(); AssetDatabase.CreateAsset(a, gp); }
             a.toon = Mat("Toon", "Night/Toon", m => m.SetFloat("_OutlineWidth", 1.6f)); a.toonBold = Mat("ToonHero", "Night/Toon", m => { m.SetFloat("_OutlineWidth", 1.9f); m.SetFloat("_Rim", 1.9f); }); a.toonBold.renderQueue = 2450; a.seeThrough = Mat("SeeThrough", "Night/SeeThrough"); a.toonGlow = Mat("ToonGlow", "Night/Toon", m => { m.SetFloat("_OutlineWidth", 0); m.SetFloat("_Glow", 1.15f); m.SetFloat("_Cull", 0); }); a.partAdd = Mat("PartAdd", "Night/Particle", m => m.SetFloat("_Add", 1)); a.partSolid = Mat("PartSolid", "Night/Particle", m => m.SetFloat("_Add", 0));
-            a.fx = Enumerable.Range(0, 6).Select(i => Mat("Fx" + i, "Night/Fx", m => { m.SetFloat("_Mode", i); m.SetFloat("_ZT", 4); m.renderQueue = i == 1 || i == 4 ? 3001 : 3005; })).Append(Mat("Ghost", "Night/Ghost")).Append(Mat("Fx7", "Night/Fx", m => { m.SetFloat("_Mode", 7); m.SetFloat("_ZT", 4); m.renderQueue = 3000; })).ToArray();
+            a.fx = Enumerable.Range(0, 6).Select(i => Mat("Fx" + i, "Night/Fx", m => { m.SetFloat("_Mode", i); m.SetFloat("_ZT", 4); m.renderQueue = i == 1 || i == 4 ? 3001 : 3005; })).Append(Mat("Ghost", "Night/Ghost")).Append(Mat("Fx7", "Night/Fx", m => { m.SetFloat("_Mode", 7); m.SetFloat("_ZT", 4); m.renderQueue = 3000; })).Append(Mat("Fx8", "Night/Fx", m => { m.SetFloat("_Mode", 8); m.SetFloat("_ZT", 4); m.renderQueue = 3004; })).ToArray();
             a.font = Font(); a.fontPlain = Save(new Material(a.font.material), Out + "NightFontPlain.mat"); a.fontPlain.DisableKeyword("OUTLINE_ON"); a.fontPlain.SetFloat("_OutlineWidth", 0); string[] ids = { "walker", "runner", "brute", "spitter", "boss" }, tint = { "#7fa06a", "#5f8fa0", "#a0654a", "#8f6aa0", "#523a5c" }; float[] scale = { 1, .95f, 1.45f, 1, 2.4f };
-            a.crowds = ids.Select((id, i) => Bake(id, tint[i], scale[i])).ToArray(); var fbx = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/hero.fbx");
-            if (fbx)
-            {
-                var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.sharedMaterials = Enumerable.Repeat(a.toonBold, Mathf.Max(1, r.sharedMaterials.Length)).ToArray(); r.shadowCastingMode = ShadowCastingMode.On; }
-                var an = g.GetComponentInChildren<Animation>(); if (!an) an = g.AddComponent<Animation>(); foreach (var c in Clips("hero")) an.AddClip(c, c.name); Debug.Log("NIGHT hero clips: " + string.Join(", ", Clips("hero").Select(c => c.name + " " + c.length.ToString("0.00"))) + " tris " + g.GetComponentsInChildren<SkinnedMeshRenderer>().Sum(r => r.sharedMesh.triangles.Length / 3));
-                a.hero = PrefabUtility.SaveAsPrefabAsset(g, Out + "Hero.prefab"); UnityEngine.Object.DestroyImmediate(g);
-            }
+            GameAssets.Set People(string pre) => new GameAssets.Set { kinds = ids.Select((id, i) => Bake(File.Exists($"Assets/Art/Characters/{pre}{id}.fbx") ? pre + id : id, tint[i], scale[i])).ToArray() }; a.crowds = new[] { People(""), People("old_"), People("robot_") }; a.keepers = new[] { "shop_grim", "shop_zhar", "shop_misyats" }.Select(x => Person(x, a.toonBold)).ToArray();
+            a.hero = Person("hero", a.toonBold);
             EditorUtility.SetDirty(a); AssetDatabase.SaveAssets();
+        }
+        // Someone who moves by bones: the heroine and the shopkeepers.
+        static GameObject Person(string id, Material mat)
+        {
+            var fbx = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Art/Characters/{id}.fbx"); if (!fbx) return null;
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.sharedMaterials = Enumerable.Repeat(mat, Mathf.Max(1, r.sharedMaterials.Length)).ToArray(); r.shadowCastingMode = ShadowCastingMode.On; }
+            var an = g.GetComponentInChildren<Animation>(); if (!an) an = g.AddComponent<Animation>(); foreach (var c in Clips(id)) an.AddClip(c, c.name); Debug.Log("NIGHT " + id + " clips: " + string.Join(", ", Clips(id).Select(c => c.name + " " + c.length.ToString("0.00"))) + " tris " + g.GetComponentsInChildren<SkinnedMeshRenderer>().Sum(r => r.sharedMesh.triangles.Length / 3));
+            var p = PrefabUtility.SaveAsPrefabAsset(g, Out + (id == "hero" ? "Hero" : id) + ".prefab"); UnityEngine.Object.DestroyImmediate(g); return p;
         }
         static List<AnimationClip> Clips(string id) => AssetDatabase.LoadAllAssetsAtPath($"Assets/Art/Characters/{id}.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).ToList();
 
@@ -117,11 +120,13 @@ namespace Night.EditorTools
 
         static void Scene()
         {
-            var sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var city = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/City/Generated/City.prefab"); if (city) PrefabUtility.InstantiatePrefab(city); else StandIn();
-            var cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>(); cam.nearClipPlane = .12f; cam.farClipPlane = 700; cam.fieldOfView = 60; cam.allowHDR = true; cam.allowMSAA = true; cam.clearFlags = city ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor; cam.backgroundColor = Pal.Violet; var ud = cam.GetUniversalAdditionalCameraData(); ud.renderPostProcessing = true; ud.renderShadows = true;
+            var list = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(ScenePath, true) }; // every city is a scene of its own, the game lays one over the main scene
+            for (int i = 0; i < 3; i++) { var pre = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/City/Generated/City{(i == 0 ? "" : i.ToString())}.prefab"); if (!pre && i > 0) continue; var cs = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); if (pre) PrefabUtility.InstantiatePrefab(pre); else StandIn(); string cp = $"Assets/Scenes/City{i}.unity"; EditorSceneManager.SaveScene(cs, cp); list.Add(new EditorBuildSettingsScene(cp, true)); }
+            var sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>(); cam.nearClipPlane = .12f; cam.farClipPlane = 700; cam.fieldOfView = 60; cam.allowHDR = true; cam.allowMSAA = true; cam.clearFlags = CameraClearFlags.Skybox; cam.backgroundColor = Pal.Violet; var ud = cam.GetUniversalAdditionalCameraData(); ud.renderPostProcessing = true; ud.renderShadows = true;
             string vp = Out + "Look.asset"; AssetDatabase.DeleteAsset(vp); var prof = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(prof, vp); T V<T>() where T : VolumeComponent { var c = prof.Add<T>(true); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, prof); return c; }
             var bl = V<Bloom>(); bl.intensity.Override(.55f); bl.threshold.Override(1.05f); bl.scatter.Override(.62f); bl.highQualityFiltering.Override(false); V<Tonemapping>().mode.Override(TonemappingMode.Neutral); var vg = V<Vignette>(); vg.intensity.Override(.24f); vg.smoothness.Override(.5f); vg.color.Override(Pal.Ink); var ca = V<ColorAdjustments>(); ca.saturation.Override(12); ca.contrast.Override(8); ca.postExposure.Override(.12f); EditorUtility.SetDirty(prof);
-            var vol = new GameObject("Look").AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = prof; new GameObject("Game").AddComponent<Game>().Cam = cam; EditorSceneManager.SaveScene(sc, ScenePath); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            var vol = new GameObject("Look").AddComponent<Volume>(); vol.isGlobal = true; vol.sharedProfile = prof; new GameObject("Game").AddComponent<Game>().Cam = cam; EditorSceneManager.SaveScene(sc, ScenePath); EditorBuildSettings.scenes = list.ToArray();
         }
         static void StandIn()
         {   // plain blocks until the generated city is there
@@ -130,7 +135,7 @@ namespace Night.EditorTools
 
         static void Player()
         {
-            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, target = BuildTarget.StandaloneOSX, locationPathName = App, options = BuildOptions.None }); Debug.Log($"NIGHT build {r.summary.result} errors {r.summary.totalErrors} size {r.summary.totalSize / 1048576} MB time {r.summary.totalTime.TotalSeconds:0} s"); if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new Exception("build failed");
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = EditorBuildSettings.scenes.Select(x => x.path).ToArray(), target = BuildTarget.StandaloneOSX, locationPathName = App, options = BuildOptions.None }); Debug.Log($"NIGHT build {r.summary.result} errors {r.summary.totalErrors} size {r.summary.totalSize / 1048576} MB time {r.summary.totalTime.TotalSeconds:0} s"); if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new Exception("build failed");
         }
     }
 }
