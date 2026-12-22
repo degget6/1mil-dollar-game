@@ -20,11 +20,13 @@ namespace Night
             else { float bd = 30; foreach (var g in s.Gems) { float d = (g.Pos - s.Pos).magnitude; if (d < bd && d > 0.5f) { bd = d; goal = g.Pos - s.Pos; gw = 0.7f; } } }
             if (s.BossIndex < 0 && s.QuestStage == 0) { int near = -1; float bd = 26; for (int i = 0; i < s.EN; i++) { float d = (s.E[i].Pos - s.Pos).magnitude; if (d < bd) { bd = d; near = i; } } if (near >= 0 && (bd > s.Range || goal == default) && Threat(s.Pos) < 3) { goal = goal.normalized * 0.7f + (s.E[near].Pos - s.Pos).normalized; gw = 1.1f; } }
             goal = goal.sqrMagnitude > 0 ? goal.normalized : default;
+            bool rash = skill == 0 && rng.F() < 0.3f; // a beginner often runs for a crystal without looking
             float best = -1e9f, here = 0; Vector2 pick = default; noise = Noise[skill];
             for (int k = 0; k <= 12; k++)
             {
                 Vector2 d = k == 12 ? default : new Vector2(Mathf.Sin(k * Mathf.PI / 6), Mathf.Cos(k * Mathf.PI / 6));
                 float threat = Threat(s.Pos + d * 1.6f) + 0.7f * Threat(s.Pos + d * 3.6f); if (k == 12) { here = threat; threat += 0.4f; }
+                if (rash) threat *= 0.2f;
                 if (d != default) { float w = s.Map.Ray(s.Pos, d, 5, CityMap.Blocked); if (w < 1.2f) threat += 6; else if (w < 5) threat += (5 - w) * (skill == 0 ? 0.15f : 0.4f); }
                 float v = -threat + Vector2.Dot(d, goal) * gw + Vector2.Dot(d, last.Move) * 0.35f + rng.Range(-noise, noise);
                 if (v > best) { best = v; pick = d; }

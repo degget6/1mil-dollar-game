@@ -58,7 +58,7 @@ Shader "Night/Crowd"
             {
                 float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.ws);
                 float3 alb = SRGBToLin(i.col.rgb) * _BaseColor.rgb * i.look.rgb;
-                float dis = BrushWS(i.ws * 3, n) - i.look.a * 1.1; clip(dis);
+                float dis = BrushWS(i.ws * 3, n) - i.look.a * 1.1; clip(dis); clip(BrushUV(i.pos.xy * 0.11) + 0.12 - InTheWay(i.ws, 1.15) * 0.92);
                 float glow = saturate(1 - i.col.a * 2.5), gloss = saturate(1 - abs(i.col.a - 0.5) * 4);
                 float3 c = NightLit(alb, i.ws, n, v, TransformWorldToShadowCoord(i.ws), gloss, BrushWS(i.ws * 1.3, n), _Rim);
                 c = lerp(c, alb * _Glow, glow);
@@ -76,7 +76,7 @@ Shader "Night/Crowd"
             #pragma fragment F
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
-            struct I { float4 pos : SV_POSITION; float fog : TEXCOORD0; float dis : TEXCOORD1; };
+            struct I { float4 pos : SV_POSITION; float fog : TEXCOORD0; float dis : TEXCOORD1; float3 ws : TEXCOORD2; };
             I V(A a)
             {
                 UNITY_SETUP_INSTANCE_ID(a); Pose(a);
@@ -84,9 +84,9 @@ Shader "Night/Crowd"
                 float3 nc = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldNormal(a.n));
                 float w = _OutlineWidth * min(o.pos.w, 14) * _ScreenParams.y / 1080.0;
                 o.pos.xy += normalize(nc.xy + 1e-5) * w * 2 / _ScreenParams.xy * step(0.01, _OutlineWidth);
-                o.fog = ComputeFogFactor(o.pos.z); o.dis = UNITY_ACCESS_INSTANCED_PROP(Props, _Look).a; return o;
+                o.fog = ComputeFogFactor(o.pos.z); o.ws = TransformObjectToWorld(a.pos.xyz); o.dis = UNITY_ACCESS_INSTANCED_PROP(Props, _Look).a; return o;
             }
-            half4 F(I i) : SV_Target { clip(0.05 - i.dis); return half4(MixFog(_OutlineColor.rgb, i.fog), 1); }
+            half4 F(I i) : SV_Target { clip(0.05 - i.dis); clip(BrushUV(i.pos.xy * 0.11) + 0.12 - InTheWay(i.ws, 1.15) * 0.92); return half4(MixFog(_OutlineColor.rgb, i.fog), 1); }
             ENDHLSL
         }
         Pass

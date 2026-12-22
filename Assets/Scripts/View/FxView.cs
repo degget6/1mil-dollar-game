@@ -57,15 +57,15 @@ namespace Night
                     case Ev.Swing:
                     {
                         Color c = e.N == 3 ? Pal.Xp : e.N == 2 ? Pal.Yellow : Pal.Moon; if (s.RushT > 0) c = Color.Lerp(c, Pal.Xp, .5f);
-                        fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * (e.N == 2 ? 1.15f : 1), Yaw = e.V, Size = e.B.y * 1.12f, SizeZ = e.N == 1 ? -1 : 1, Life = .26f, P1 = e.B.x + 20, P2 = Random.value * 9, P3 = .38f, Col = c * 1.25f });
+                        fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * (e.N == 2 ? 1.15f : 1), Yaw = e.V, Size = e.B.y * 1.12f, SizeZ = e.N == 1 ? -1 : 1, Life = .26f, P1 = e.B.x + 20, P2 = Random.value * 9, P3 = .38f, Col = c });
                         if (s.Has("t2") && e.N < 3) fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * .9f, Yaw = e.V + 180, Size = e.B.y, SizeZ = 1, Life = .24f, P1 = 360 - e.B.x, P2 = Random.value * 9, P3 = .5f, Col = Pal.Blue * .9f });
                         AudioHub.Play("swing", e.N >= 2 ? .75f : .55f, e.N >= 2 ? .85f : 1); break;
                     }
                     case Ev.Hit: case Ev.Crit:
                     {
-                        if (hitsThisFrame++ > 14) break; bool cr = e.Kind == Ev.Crit; var d = new Vector3(e.B.x, 0, e.B.y).normalized;
+                        if (hitsThisFrame++ > 7) break; bool cr = e.Kind == Ev.Crit; var d = new Vector3(e.B.x, 0, e.B.y).normalized;
                         Burst(add, at, cr ? 7 : 3, cr ? Pal.Yellow : Pal.Glow, 5, .16f, .3f, d, .3f); if (cr) fx.Add(new T { Mode = M.Glow, Pos = at, Size = 1.1f, Life = .12f, Col = Pal.Warm * 1.6f });
-                        if (Numbers) Number(e.A, Mathf.Max(1, Mathf.RoundToInt(e.V)).ToString(), cr ? Pal.Yellow : Pal.Cream, cr ? 6.2f : 4f, e.N == 2 ? 2.8f : e.N == 4 ? 4 : 1.9f); Snd(cr ? "crit" : "hit", e.A, cr ? .6f : .45f, 1, .035f); break;
+                        if (Numbers) Number(e.A, Mathf.Max(1, Mathf.RoundToInt(e.V)).ToString(), cr ? Pal.Yellow : Pal.Cream, cr ? 4.8f : 3f, e.N == 2 ? 2.8f : e.N == 4 ? 4 : 1.9f); Snd(cr ? "crit" : "hit", e.A, cr ? .6f : .45f, 1, .035f); break;
                     }
                     case Ev.Kill:
                         crowd.Died(e); Burst(solid, at, 4, Pal.Hex("#7fa06a", .7f), 1.6f, .5f, .5f); Burst(add, at, 5, Pal.Glow, 4, .14f, .4f); if (Random.value < .35f || e.N == 2) Snd("zombie_death", e.A, .5f, e.N == 2 ? .7f : 1, .09f);
@@ -144,7 +144,7 @@ namespace Night
                     case Shot.Moon: bigMoon.Add(Matrix4x4.TRS(p - r * Vector3.forward * q.Radius * .4f, r * Quaternion.Euler(0, 0, 12), new Vector3(q.Radius, 2, q.Radius) * 1.15f)); b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * q.Radius * 1.5f), Glow(Pal.Moon, .5f)); if (Random.value < .5f) Burst(add, p, 1, Pal.Moon, 1.5f, .2f, .5f); break;
                     case Shot.Bullet: b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * .5f), Glow(Pal.Xp, 2.2f)); break;
                     case Shot.Scooter: scooter.Add(Matrix4x4.TRS(W(q.Pos, Mathf.Abs(Mathf.Sin(tm * 22)) * .06f), r * Quaternion.Euler(-6, 0, Mathf.Sin(tm * 9) * 6), Vector3.one * (q.Radius / 1.1f))); b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * 1.8f), Glow(Pal.Blue, .45f)); if (Random.value < .7f) Burst(add, W(q.Pos, .3f), 1, Pal.Yellow, 2, .2f, .5f); break;
-                    case Shot.Spit: { float k = Mathf.Clamp01(q.T / .95f); Vector3 c = Vector3.Lerp(W(q.Pos, 1.5f), W(q.To, .1f), k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 2.6f; spit.Add(Matrix4x4.TRS(c, Quaternion.Euler(tm * 300, tm * 200, 0), Vector3.one * .24f)); b[2].Add(Matrix4x4.TRS(c, Q, Vector3.one * .8f), Glow(Pal.Glow, .8f)); break; }
+                    case Shot.Spit: { float k = Mathf.Clamp01(q.T / .95f); Vector3 c = Vector3.Lerp(W(q.Pos, 1.5f), W(q.To, .1f), k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 2.6f; spit.Add(Matrix4x4.TRS(c, Quaternion.Euler(tm * 300, tm * 200, 0), Vector3.one * .17f)); b[2].Add(Matrix4x4.TRS(c, Q, Vector3.one * .55f), Glow(Pal.Glow, .6f)); break; }
                     case Shot.Ring: rock.Add(Matrix4x4.TRS(W(q.Pos, .45f), Quaternion.Euler(tm * 400, a, 0), Vector3.one * .42f)); b[2].Add(Matrix4x4.TRS(W(q.Pos, .45f), Q, Vector3.one * .9f), Glow(Pal.Danger, .8f)); break;
                 }
             }
