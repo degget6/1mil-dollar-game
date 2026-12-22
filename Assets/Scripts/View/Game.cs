@@ -142,7 +142,7 @@ namespace Night
         public void Drive(float real, float dt)
         {
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-perf") >= 0 && Perf(real)) return;
-            int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { if (god) g.Sim.Hp = 1e6f; var press = bot.Step(speed * dt / n); press.Jump |= hop && i == 0; g.Sim.Tick(speed * dt / n, press); } hop = false;
+            int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { g.Sim.God = god; var press = bot.Step(speed * dt / n); press.Jump |= hop && i == 0; g.Sim.Tick(speed * dt / n, press); } hop = false;
             if (win && !second)
             {   // -win: through all three cities; the bot only has to land one hit on every boss, at the end she falls
                 var q = g.Sim; if (q.BossIndex >= 0) { if ((bossT += real) > 6) q.E[q.BossIndex].Hp = 1; } else bossT = 0; if (q.Stage > 0 && !q.BossCame && q.Time > 6 && q.Time < q.Lv.length - 4) q.Time = q.Lv.length - 4; if (q.LastStage && q.BossDead) { q.PhoenixUsed = true; q.Hp = 0; } if (stageSeen != q.Stage) { stageSeen = q.Stage; next = this.real + 2; } if (q.DoorOpen && seen.Add("door" + q.Stage)) next = this.real + 1.6f;

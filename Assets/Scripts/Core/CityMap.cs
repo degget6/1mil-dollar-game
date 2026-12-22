@@ -15,7 +15,7 @@ namespace Night
         public Vector2 Spawn;                  // hero start
         public List<Vector2> Places = new List<Vector2>(); // reachable delivery spots spread over the map
         public struct Shop { public Vector2 Pos; public float Yaw; public Vector2 Keeper; } // where the customer stands, which way she faces, where the shopkeeper stands
-        public List<Shop> Shops = new List<Shop>(); // lightning, fire, moon; empty in files made before the shops
+        public List<Shop> Shops = new List<Shop>(); // all of them sell the whole circle; empty in files made before the shops
         public Shop Door; public Vector2 DoorPos => Door.Pos == default ? Spawn : Door.Pos; // to the next level: Pos = where the hero stands to enter, she faces it along Yaw; Yaw and Pos are 0 in files made before the door
 
         public CityMap(int w, int h, Vector2 origin) { W = w; H = h; Origin = origin; Flags = new byte[w * h]; }
