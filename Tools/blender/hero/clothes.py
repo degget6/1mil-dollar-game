@@ -105,10 +105,11 @@ def loop_on(Ps, z, n=56, off=0., cy=-.025):
     """Closed horizontal loop around the outermost of the parts at height z."""
     TT = [tree(P.v, P.f) for P in Ps]; o = []
     for a in np.linspace(0, 2 * np.pi, n, endpoint=False):
-        d = V(math.sin(a), -math.cos(a), 0); H = [np.array(T.ray_cast(Vector(V(0, cy, z) + d * .4), Vector(-d))[0]) for T in TT]; o.append(max(H, key=lambda q: q @ d) + d * off)
+        d = V(math.sin(a), -math.cos(a), 0); H = [np.array(h) for h in (T.ray_cast(Vector(V(0, cy, z) + d * .4), Vector(-d))[0] for T in TT) if h is not None]; o.append(max(H, key=lambda q: q @ d) + d * off)
     return np.array(o)
 def belt(*P):
-    z = up(.9795); C = loop_on(P, z, 64, .0026); C = smooth(C, np.array([[i, (i + 1) % 64, (i + 1) % 64, i] for i in range(64)]), 6); v = []; prof = [(-.0165, -.001), (-.0165, .0024), (-.0145, .0034), (0, .0036), (.0145, .0034), (.0165, .0024), (.0165, -.001)]; d = unit((C - V(0, -.025, z)) * (1, 1, 0))
+    z = up(.9795); C = np.array([max(q, key=lambda c: np.hypot(c[0], c[1] + .025)) for q in zip(*(loop_on(P, z + h, 64, .0026) for h in (-.015, 0, .015)))]) * (1, 1, 0) + (0, 0, z);   # widest over its whole height, or the top pokes through
+    C = smooth(C, np.array([[i, (i + 1) % 64, (i + 1) % 64, i] for i in range(64)]), 6); v = []; prof = [(-.0165, -.001), (-.0165, .0024), (-.0145, .0034), (0, .0036), (.0145, .0034), (.0165, .0024), (.0165, -.001)]; d = unit((C - V(0, -.025, z)) * (1, 1, 0))
     P_ = np.stack([C + d * o + V(0, 0, h) for h, o in prof]); v, f, uv = grid(np.concatenate([P_, P_[:, :1]], 1)); return Part('belt', v, f)
 def glove_field(B, S):
     """> 0 inside a fingerless glove: from the wrist strap to the middle of the first finger bones."""
