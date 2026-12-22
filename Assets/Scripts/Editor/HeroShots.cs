@@ -16,16 +16,16 @@ namespace Night.EditorTools
             foreach (var r in g.GetComponentsInChildren<SkinnedMeshRenderer>()) r.updateWhenOffscreen = r.forceMatrixRecalculationPerRender = true; MenuHero.Lamps(g.transform.rotation); int bi = System.Array.IndexOf(args, "-blink"); if (bi >= 0) { float shut = float.Parse(args[bi + 1], System.Globalization.CultureInfo.InvariantCulture); Transform hd = g.GetComponentsInChildren<Transform>().First(t => t.name == "Head"); var right = Vector3.Cross(Vector3.up, g.transform.forward); foreach (var t in g.GetComponentsInChildren<Transform>()) { if (t.name.StartsWith("Lid_")) t.rotation = Quaternion.AngleAxis(41 * shut, right) * t.rotation; if (t.name.StartsWith("Eye_")) t.position -= g.transform.forward * .0022f * shut; } }
             void Gaze() { foreach (var (t, axis) in eyes) if (Vector3.Angle(cam.transform.position - t.position, g.transform.forward) < 60) MenuHero.Aim(t, axis, g.transform.forward, cam.transform.position); }
             cam.fieldOfView = 24; int k = 0; var body = g.transform; cam.nearClipPlane = .05f;
-            if (args.Contains("-poses"))
-            {   // the small heroine in every clip, front row and back row
-                var list = new[] { ("Idle", 0f), ("Idle", 1f), ("Run", 0f), ("Run", .14f), ("Run", .28f), ("Run", .42f), ("Dash", .12f), ("Jump", .1f), ("Jump", .4f), ("Fall", .3f), ("Land", .06f), ("Slash1", .06f), ("Slash1", .13f), ("Slash2", .06f), ("Slash2", .14f), ("Slash3", .08f), ("Slash3", .18f), ("Hurt", .08f), ("Death", .4f), ("Death", 1.2f), ("Victory", .7f), ("Victory", 1.6f) };
-                const int W = 260, H = 340; int cols = 11; var sheet = new Texture2D(W * cols, H * 4, TextureFormat.RGB24, false); var clips = g.GetComponentInChildren<Animation>(); cam.fieldOfView = 26; var small = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; cam.targetTexture = small;
+            bool swing = args.Contains("-swing"); if (swing || args.Contains("-poses"))
+            {   // the small heroine in every clip, front row and back row; -swing: every frame of the three slashes one after another
+                var list = new[] { ("Idle", 0f), ("Idle", 1f), ("Run", 0f), ("Run", .14f), ("Run", .28f), ("Run", .42f), ("Dash", .12f), ("Jump", .1f), ("Jump", .4f), ("Fall", .3f), ("Land", .06f), ("Slash1", .06f), ("Slash1", .13f), ("Slash2", .06f), ("Slash2", .14f), ("Slash3", .08f), ("Slash3", .18f), ("Hurt", .08f), ("Death", .4f), ("Death", 1.2f), ("Victory", .7f), ("Victory", 1.6f) }; if (swing) list = Enumerable.Range(0, 48).Select(i => ("Slash" + (i / 16 + 1), Mathf.Min(i % 16 / 30f, i < 32 ? .4f : .5f))).ToArray();
+                const int W = 260, H = 340; int cols = swing ? 16 : 11, rows = list.Length * 2 / cols; var sheet = new Texture2D(W * cols, H * rows, TextureFormat.RGB24, false); var clips = g.GetComponentInChildren<Animation>(); cam.fieldOfView = 26; var small = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; cam.targetTexture = small;
                 for (int i = 0; i < list.Length * 2; i++)
                 {
                     var (n, t) = list[i % list.Length]; clips.GetClip(n).SampleAnimation(clips.gameObject, t); var from = body.position + Vector3.up * 1.5f + body.rotation * Quaternion.Euler(0, i < list.Length ? 30 : 205, 0) * Vector3.forward * 5; cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(body.position + Vector3.up * .95f - from));
-                    for (int w = 0; w < (i == 0 ? 5 : 2); w++) cam.Render(); RenderTexture.active = small; sheet.ReadPixels(new Rect(0, 0, W, H), i % cols * W, (3 - i / cols) * H);
+                    for (int w = 0; w < (i == 0 ? 5 : 2); w++) cam.Render(); RenderTexture.active = small; sheet.ReadPixels(new Rect(0, 0, W, H), i % cols * W, (rows - 1 - i / cols) * H);
                 }
-                sheet.Apply(); File.WriteAllBytes(Path.Combine(outDir, "poses.png"), sheet.EncodeToPNG()); Debug.Log("NIGHT shots poses"); EditorApplication.Exit(0); return;
+                sheet.Apply(); File.WriteAllBytes(Path.Combine(outDir, swing ? "swing.png" : "poses.png"), sheet.EncodeToPNG()); Debug.Log("NIGHT shots poses"); EditorApplication.Exit(0); return;
             }
             if (args.Contains("-portraits"))
             {   // big pictures for the owner: face, front, back; height of the camera, height it looks at, distance, turn, lens
