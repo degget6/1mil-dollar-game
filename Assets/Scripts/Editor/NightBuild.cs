@@ -14,18 +14,22 @@ namespace Night.EditorTools
     // Import rules for our own generated art.
     public class NightImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 7;
         void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.importNormals = ModelImporterNormals.Import; m.importTangents = ModelImporterTangents.None; m.optimizeMeshVertices = true;
+            bool rich = assetPath.StartsWith("Assets/Art/Hero") || assetPath.EndsWith("/hero.fbx"); if (!rich && !assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.importNormals = ModelImporterNormals.Import; m.importTangents = rich ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None; m.optimizeMeshVertices = true;
         }
         void OnPostprocessModel(GameObject g)
         {
-            if (!assetPath.StartsWith("Assets/Art/Characters")) return; foreach (var c in AssetDatabase.LoadAllAssetsAtPath(assetPath).OfType<AnimationClip>()) c.name = c.name.Split('|').Last();
+            if (!assetPath.StartsWith("Assets/Art/Characters") && !assetPath.StartsWith("Assets/Art/Hero")) return; foreach (var c in AssetDatabase.LoadAllAssetsAtPath(assetPath).OfType<AnimationClip>()) c.name = c.name.Split('|').Last();
         }
-        void OnPostprocessAnimation(GameObject g, AnimationClip c) { if (assetPath.StartsWith("Assets/Art/Characters")) c.name = c.name.Split('|').Last(); }
+        void OnPostprocessAnimation(GameObject g, AnimationClip c) { if (assetPath.StartsWith("Assets/Art/Characters") || assetPath.StartsWith("Assets/Art/Hero")) c.name = c.name.Split('|').Last(); }
         void OnPreprocessTexture()
         {
+            if (assetPath.StartsWith("Assets/Art/Hero") || assetPath.StartsWith("Assets/Art/Characters"))
+            {   // _n = normals, _m = masks (numbers, not colours), hair = streaks and coverage
+                var h = (TextureImporter)assetImporter; string f = Path.GetFileNameWithoutExtension(assetPath); bool nrm = f.EndsWith("_n"); h.textureType = nrm ? TextureImporterType.NormalMap : TextureImporterType.Default; h.sRGBTexture = !nrm && !f.EndsWith("_m") && !f.EndsWith("hair"); h.alphaIsTransparency = false; h.mipmapEnabled = true; h.mipMapsPreserveCoverage = f.EndsWith("hair"); h.alphaTestReferenceValue = .4f; h.filterMode = FilterMode.Trilinear; h.anisoLevel = 8; h.maxTextureSize = 2048; h.textureCompression = TextureImporterCompression.CompressedHQ; h.wrapMode = f.EndsWith("hair") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat; return;
+            }
             if (!assetPath.StartsWith("Assets/Resources/UI")) return; var t = (TextureImporter)assetImporter; t.textureType = TextureImporterType.Sprite; t.spriteImportMode = SpriteImportMode.Single; t.mipmapEnabled = true; t.alphaIsTransparency = true; t.filterMode = FilterMode.Trilinear; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ;
             string bj = "Assets/Resources/UI/borders.json"; if (!File.Exists(bj)) return; var hit = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(bj), "\"" + Path.GetFileNameWithoutExtension(assetPath) + "\"\\s*:\\s*\\[([^\\]]+)\\]"); if (!hit.Success) return; var v = hit.Groups[1].Value.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); t.spriteBorder = new Vector4(v[0], v[1], v[2], v[3]);
         }
@@ -72,16 +76,26 @@ namespace Night.EditorTools
             a.fx = Enumerable.Range(0, 6).Select(i => Mat("Fx" + i, "Night/Fx", m => { m.SetFloat("_Mode", i); m.SetFloat("_ZT", 4); m.renderQueue = i == 1 || i == 4 ? 3001 : 3005; })).Append(Mat("Ghost", "Night/Ghost")).Append(Mat("Fx7", "Night/Fx", m => { m.SetFloat("_Mode", 7); m.SetFloat("_ZT", 4); m.renderQueue = 3000; })).Append(Mat("Fx8", "Night/Fx", m => { m.SetFloat("_Mode", 8); m.SetFloat("_ZT", 4); m.renderQueue = 3004; })).ToArray();
             a.font = Font(); a.fontPlain = Save(new Material(a.font.material), Out + "NightFontPlain.mat"); a.fontPlain.DisableKeyword("OUTLINE_ON"); a.fontPlain.SetFloat("_OutlineWidth", 0); string[] ids = { "walker", "runner", "brute", "spitter", "boss" }, tint = { "#7fa06a", "#5f8fa0", "#a0654a", "#8f6aa0", "#523a5c" }; float[] scale = { 1, .95f, 1.45f, 1, 2.4f };
             GameAssets.Set People(string pre) => new GameAssets.Set { kinds = ids.Select((id, i) => Bake(File.Exists($"Assets/Art/Characters/{pre}{id}.fbx") ? pre + id : id, tint[i], scale[i])).ToArray() }; a.crowds = new[] { People(""), People("old_"), People("robot_") }; a.keepers = new[] { "shop_grim", "shop_zhar", "shop_misyats" }.Select(x => Person(x, a.toonBold)).ToArray();
-            a.hero = Person("hero", a.toonBold);
+            Material Ink(string n, string tex, bool relief) => Mat(n, "Night/HeroToon", m => { m.enableInstancing = false; m.renderQueue = 2450; m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex}.png")); if (relief) m.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex}_n.png")); });
+            a.hero = Person("hero", Ink("HeroBody", "hero_col", true), Ink("HeroHair", "hero_locks", false)); a.menuHero = MenuHero();
             EditorUtility.SetDirty(a); AssetDatabase.SaveAssets();
         }
         // Someone who moves by bones: the heroine and the shopkeepers.
-        static GameObject Person(string id, Material mat)
+        static GameObject Person(string id, Material mat, Material hair = null)
         {
             var fbx = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Art/Characters/{id}.fbx"); if (!fbx) return null;
-            var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.sharedMaterials = Enumerable.Repeat(mat, Mathf.Max(1, r.sharedMaterials.Length)).ToArray(); r.shadowCastingMode = ShadowCastingMode.On; }
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.sharedMaterials = Enumerable.Repeat(hair && r.name == "Hair" ? hair : mat, Mathf.Max(1, r.sharedMaterials.Length)).ToArray(); r.shadowCastingMode = ShadowCastingMode.On; }
             var an = g.GetComponentInChildren<Animation>(); if (!an) an = g.AddComponent<Animation>(); foreach (var c in Clips(id)) an.AddClip(c, c.name); Debug.Log("NIGHT " + id + " clips: " + string.Join(", ", Clips(id).Select(c => c.name + " " + c.length.ToString("0.00"))) + " tris " + g.GetComponentsInChildren<SkinnedMeshRenderer>().Sum(r => r.sharedMesh.triangles.Length / 3));
             var p = PrefabUtility.SaveAsPrefabAsset(g, Out + (id == "hero" ? "Hero" : id) + ".prefab"); UnityEngine.Object.DestroyImmediate(g); return p;
+        }
+        // The rich one for the title screen: six meshes, one shader in six modes.
+        static GameObject MenuHero()
+        {
+            const string dir = "Assets/Art/Hero/"; var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(dir + "hero_menu.fbx"); if (!fbx) return null; Texture2D T(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>(dir + n + ".png");
+            Material M(string n, float mode, string tex, bool maps = false, Action<Material> more = null) => Mat("Menu" + n, "Night/HeroMenu", m => { m.enableInstancing = false; m.SetFloat("_Mode", mode); if (tex != null) m.SetTexture("_BaseMap", T(tex)); if (maps) { m.SetTexture("_NormalMap", T(tex + "_n")); m.SetTexture("_MaskMap", T(tex + "_m")); } more?.Invoke(m); });
+            var mats = new Dictionary<string, Material> { ["Cloth"] = M("Cloth", 0, "hero_cloth", true), ["Skin"] = M("Skin", 1, "hero_skin", true), ["Hair"] = M("Hair", 2, "hero_hair", false, m => { m.SetFloat("_Cull", 0); m.SetFloat("_A2C", 1); m.renderQueue = 2450; }), ["Eyes"] = M("Eyes", 3, "hero_eye"), ["Ink"] = M("Ink", 4, null, false, m => { m.SetFloat("_Cull", 0); m.SetColor("_Tint", Pal.Hex("#241a1c")); }), ["Lens"] = M("Lens", 5, null, false, m => { m.SetFloat("_ZW", 0); m.SetFloat("_Src", 1); m.SetFloat("_Dst", 10); m.renderQueue = 3000; }) };
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); int tris = 0; foreach (var r in g.GetComponentsInChildren<SkinnedMeshRenderer>()) { r.sharedMaterial = mats[r.name]; r.shadowCastingMode = r.name == "Lens" || r.name == "Ink" ? ShadowCastingMode.Off : ShadowCastingMode.On; r.receiveShadows = false; tris += r.sharedMesh.triangles.Length / 3; }
+            var an = g.GetComponentInChildren<Animation>(); if (!an) an = g.AddComponent<Animation>(); foreach (var c in AssetDatabase.LoadAllAssetsAtPath(dir + "hero_menu.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__"))) an.AddClip(c, c.name); Debug.Log("NIGHT menu heroine tris " + tris); var p = PrefabUtility.SaveAsPrefabAsset(g, Out + "MenuHero.prefab"); UnityEngine.Object.DestroyImmediate(g); return p;
         }
         static List<AnimationClip> Clips(string id) => AssetDatabase.LoadAllAssetsAtPath($"Assets/Art/Characters/{id}.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).ToList();
 
