@@ -8,14 +8,15 @@ class Hero:
     def __init__(s, L=1, game=False):
         """game: the scabbard hangs on her left hip and the left hand is free."""
         s.B = B = Body(L); J = B.J; s.game = game; s.hold = {}; s.FM = {}
-        for S in 'LR': M, *_ = finger_pose(J, S, LOOSE if game and S == 'L' else GRIP, 0. if game and S == 'L' else -1.); s.FM.update(M); s.hold[S] = grip_axes(J, S, M)
+        for S in 'LR': M, *_ = finger_pose(J, S, GRIP if S == 'R' else LOOSE if game else HELD, 0. if game and S == 'L' else -1.); s.FM.update(M); s.hold[S] = grip_axes(J, S, 20 if S == 'R' else 8)
         hd = lambda n, q, kind='cloth': sew(B, Part(n, q[0] + UP, q[1], kind=kind), 'Head')
         t, v = top(B), vest(B); tr = trousers(B); be = belt(tr, t); s.skin = [bare(B)]; s.cloth = [t, v, collar(B), tr] + [gloves(B, S) for S in 'LR'] + [sew(B, p, 'Foot_' + S) for S in 'LR' for p in shoe(S)] + [sew(B, be)]
         s.cloth += [sew(B, p, 'Hips') for p in buckle(be)] + [sew(B, p, 'Chest') for p in pendant(B)] + [hd('frame', glasses()[0])]; W = s.cloth[-5:-1]
+        c, ax, k = s.hold['L']; s.hold['S'] = (c, -ax, k)      # the mouth is on the thumb side
         if game: s.hold['S'] = (V(.160, -.030, 1.055), unit(V(.20, .86, -.46)), unit(V(.10, -.45, -.88)))
-        for pre, S, D in (('k_', 'R', katana()), ('s_', 'L', scabbard())):
-            for n, (v_, f) in D.items(): s.cloth.append(sew(B, Part(pre + n, seat(v_, *s.hold['S' if game and S == 'L' else S]), f, v_), 'Hips' if game and S == 'L' else 'Hand_' + S))
-        s.cloth.append(sew(B, s.ribbon(s.hold['S' if game else 'L']), 'Hips' if game else 'Hand_L')); s.lens = [hd('lens', glasses()[1])]
+        for pre, S, D in (('k_', 'R', katana()), ('s_', 'L', scabbard(grip=.10 if game else .086))):
+            for n, (v_, f) in D.items(): s.cloth.append(sew(B, Part(pre + n, seat(v_, *s.hold['S' if S == 'L' else S]), f, v_), 'Hips' if game and S == 'L' else 'Hand_' + S))
+        s.cloth.append(sew(B, s.ribbon(s.hold['S']), 'Hips' if game else 'Hand_L')); s.lens = [hd('lens', glasses()[1])]
         T = tree(s.skin[0].v - UP, s.skin[0].f); rnd = np.random.RandomState(4); s.ink = []; s.eyes = []; s.T = T
         for g, S in ((1, 'L'), (-1, 'R')):
             li, la = lashes(T, g, rnd); s.ink += [hd('liner' + S, li), hd('lash' + S, la), hd('brow' + S, brow(T, g, rnd))]; v_, f, uv, th, a = eyeball(g); p = hd('eye' + S, (v_, f), 'eye'); p.uv = uv; p.t = th; p.a = a; s.eyes.append(p)
