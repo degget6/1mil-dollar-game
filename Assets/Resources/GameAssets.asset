@@ -235,21 +235,21 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: 60d40f4003f684e6ebab5d53a5824110, type: 2}
       mat: {fileID: 2100000, guid: 8105b9d2dbef94c199b2f61140181858, type: 2}
       clips:
-      - name: Death
+      - name: Move
         start: 0
+        frames: 23
+        length: 1.2
+        loop: 1
+      - name: Death
+        start: 23
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 16
+        start: 39
         frames: 14
         length: 0.70000005
         loop: 0
-      - name: Move
-        start: 30
-        frames: 23
-        length: 1.2
-        loop: 1
       height: 1.8593554
     - id: robot_runner
       mesh: {fileID: 4300000, guid: 8178cced26c0c4665a0899cb04eb0821, type: 2}
@@ -275,21 +275,21 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: f68e7e24833a04147b6f893b7de3a04a, type: 2}
       mat: {fileID: 2100000, guid: 2ece6863468664b84bb60ed4b091be4c, type: 2}
       clips:
-      - name: Death
+      - name: Move
         start: 0
+        frames: 25
+        length: 1.3000001
+        loop: 1
+      - name: Death
+        start: 25
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 16
+        start: 41
         frames: 14
         length: 0.70000005
         loop: 0
-      - name: Move
-        start: 30
-        frames: 25
-        length: 1.3000001
-        loop: 1
       height: 2.4149027
     - id: robot_spitter
       mesh: {fileID: 4300000, guid: 9d1ff58f2030040f2b5bb2b0177adac3, type: 2}

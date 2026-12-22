@@ -20,7 +20,7 @@ half4 F(I i) : SV_Target
             alb = asph;
             if (type == 5) { float worn = smoothstep(0.30, 0.48, brF * 0.6 + mid * 0.4 + 0.06); alb = lerp(asph, base * (0.8 + 0.35 * brF), worn * 0.92); wet *= 0.5; }
         }
-        else if (type == 1 || type == 6)
+        else if (type == 1 || type == 6 || type == 10) // 10: cobbles after rain
         {
             float2 sz = type == 1 ? float2(1.2, 0.8) : float2(0.42, 0.3);
             float2 q = w / sz; q.x += 0.5 * fmod(abs(floor(q.y)), 2);
@@ -30,7 +30,7 @@ half4 F(I i) : SV_Target
             alb *= (0.78 + 0.3 * br + 0.14 * brF) * lerp(1, 0.82 + 0.36 * hh, det);
             alb *= lerp(float3(0.95, 0.98, 1.06), float3(1.05, 1, 0.95), mid);
             alb *= 1 - 0.42 * gap * det;
-            wet = 0.6 * smoothstep(0.69, 0.78, NNoise(w * 0.24 + 57) * 0.75 + mid * 0.25);
+            wet = type == 10 ? 0.35 + 0.6 * smoothstep(0.40, 0.62, NNoise(w * 0.24 + 57) * 0.75 + mid * 0.25 + (hh - 0.5) * 0.12) : 0.6 * smoothstep(0.69, 0.78, NNoise(w * 0.24 + 57) * 0.75 + mid * 0.25);
         }
         else if (type == 2)
         {   // square: fan paving round the monument with two rings of light stone
@@ -65,6 +65,7 @@ half4 F(I i) : SV_Target
         float3 r = reflect(-v, normalize(float3(rip.x, 1, rip.y)));
         float2 away = normalize(-toCam.xz + 1e-4) ;
         float3 ref = lerp(float3(0.075, 0.075, 0.11), float3(0.02, 0.03, 0.075), saturate(r.y * 2.2));
+        if (type == 10) ref = lerp(float3(0.035, 0.085, 0.085), float3(0.01, 0.035, 0.045), saturate(r.y * 2.2));
         if (type == 8) ref = lerp(float3(0.07, 0.12, 0.26), float3(0.012, 0.075, 0.17), saturate(r.y * 1.6)) + float3(0.10, 0.15, 0.22) * smoothstep(0.66, 0.74, NNoise(w * float2(0.9, 4.6) + _Time.y * 0.15));
         float2 md = normalize(_MoonDir.xz); float ang = dot(normalize(r.xz), md);
         float ragged = (NNoise(float2(w.x * 2.2, w.y * 5.5)) - 0.5) * 0.012;

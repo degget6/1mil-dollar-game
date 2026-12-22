@@ -135,7 +135,7 @@ namespace Night.City
             {   // tiles with the canal cut out
                 var tiles = new List<Rect> { new Rect(Geo.Corner.x + x * Geo.Chunk, Geo.Corner.y + z * Geo.Chunk, Geo.Chunk, Geo.Chunk) };
                 foreach (var h in holes) { var cut = new List<Rect>(); foreach (var t in tiles) { if (!t.Overlaps(h)) { cut.Add(t); continue; } float z0 = Mathf.Max(t.yMin, h.yMin), z1 = Mathf.Min(t.yMax, h.yMax); cut.Add(Rect.MinMaxRect(t.xMin, t.yMin, t.xMax, z0)); cut.Add(Rect.MinMaxRect(t.xMin, z1, t.xMax, t.yMax)); cut.Add(Rect.MinMaxRect(t.xMin, z0, h.xMin, z1)); cut.Add(Rect.MinMaxRect(h.xMax, z0, t.xMax, z1)); } tiles = cut.FindAll(q => q.width > 0.01f && q.height > 0.01f); }
-                foreach (var t in tiles) Poly(RectP(t.xMin, t.yMin, t.xMax, t.yMax), 0, Asphalt, 0);
+                foreach (var t in tiles) Poly(RectP(t.xMin, t.yMin, t.xMax, t.yMax), 0, level.ground, level.groundType);
             }
             foreach (var q in raises)
             {

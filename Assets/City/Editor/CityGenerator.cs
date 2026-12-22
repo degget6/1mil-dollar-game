@@ -21,8 +21,9 @@ namespace Night.City
             public Action build; public Func<Vector2, Zone> zone; public Func<Vector2, (string[] walls, int min, int max, float residential)> district;
             public Action doorFrame; public Action<int> doorLeaf; public string doorLight, doorLight2; // the door to the next level, see Door()
             public Action<Dictionary<Mat, Material>> materials; public Action<CityLight> mood; // optional: own shaders, own sky, fog and light
+            public Color ground = Asphalt; public float groundType; // street surface
         }
-        static Level[] Levels => new[] { NightLevel, null, CyberLevel };
+        static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel };
         static Level level;
         public static string Suffix(int id) => id == 1 ? "" : id.ToString();
         public static string PrefabPath(int id) => $"{Dir_}/City{Suffix(id)}.prefab";

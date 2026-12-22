@@ -8,6 +8,9 @@ Shader "Night/Sky"
         _Hor("Horizon glow", Color) = (0.80,0.42,0.40,1)
         _MoonCol("Moon", Color) = (1,0.914,0.722,1)
         _MoonRadius("Moon radius, degrees", Float) = 8.5
+        _Halo("Moon halo", Vector) = (0.62,0.36,0.30,0)
+        _CloudA("Cloud, dark", Vector) = (0.20,0.085,0.20,0)
+        _CloudB("Cloud, lit", Vector) = (0.62,0.30,0.27,0)
     }
     SubShader
     {
@@ -21,7 +24,7 @@ Shader "Night/Sky"
             #include "Assets/Shaders/NightToon.hlsl"
             float3 _MoonDir;
             CBUFFER_START(UnityPerMaterial)
-                float4 _Top, _Mid, _Hor, _MoonCol; float _MoonRadius;
+                float4 _Top, _Mid, _Hor, _MoonCol, _Halo, _CloudA, _CloudB; float _MoonRadius;
             CBUFFER_END
             struct I { float4 pos : SV_POSITION; float3 d : TEXCOORD0; };
             I V(float4 p : POSITION) { I o; o.pos = TransformObjectToHClip(p.xyz); o.d = p.xyz; return o; }
@@ -61,7 +64,7 @@ Shader "Night/Sky"
                 float3 md = normalize(_MoonDir), mr = normalize(cross(float3(0, 1, 0), md)), mu = cross(md, mr);
                 float ca = dot(d, md); float2 m = float2(dot(d, mr), dot(d, mu)) / max(ca, 0.05) / tan(radians(_MoonRadius)); float r = ca > 0 ? length(m) : 99;
                 float halo = exp(-max(r - 1, 0) * 1.5) * 0.42 + 0.16 * smoothstep(2.6 + wob * 3, 2.35 + wob * 3, r) + 0.12 * smoothstep(1.65 + wob * 3, 1.5 + wob * 3, r);
-                c += halo * float3(0.62, 0.36, 0.30) * (0.85 + wob);
+                c += halo * _Halo.rgb * (0.85 + wob);
                 float aa = fwidth(r) + 0.004;
                 float disc = smoothstep(1 + aa, 1 - aa, r + (NNoise(float2(atan2(m.y, m.x) * 9, 1)) - 0.5) * 0.012);
                 float mb = BrushUV(m * 2.2);
@@ -84,7 +87,7 @@ Shader "Night/Sky"
                     float e = smoothstep(len, len * 0.55, abs(q.x)) * smoothstep(0.045, 0, abs(q.y) - th * (1 - 0.5 * abs(q.x) / len) + (NNoise(float2(q.x * 5, q.y * 40 + s)) - 0.5) * 0.06);
                     cl = max(cl, e * (0.62 + 0.2 * (s % 2)));
                 }
-                float3 cc = lerp(float3(0.20, 0.085, 0.20), float3(0.62, 0.30, 0.27), smoothstep(0.8, -0.3, r - 0.6) * 0.6 + 0.2);
+                float3 cc = lerp(_CloudA.rgb, _CloudB.rgb, smoothstep(0.8, -0.3, r - 0.6) * 0.6 + 0.2);
                 c = lerp(c, cc, cl * smoothstep(3, 2, r));
                 c = lerp(c, hor * 0.55, smoothstep(0.02, -0.25, el));
                 return half4(c, 1);
