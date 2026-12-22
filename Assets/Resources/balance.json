@@ -4,7 +4,7 @@
             "sprintMul":1.32, "sprintCost":20, "rerolls":2,
             "jumpHeight":1.75, "jumpTime":0.7, "jumpCost":16, "jumpBuffer":0.12, "jumpClear":0.8, "chargeClear":2.2, "landPause":0.12, "airTurn":45 },
   "sword": { "damage":15, "cooldown":0.82, "range":2.7, "arc":150, "knock":3.2, "thirdMul":1.5, "hitDelay":0.10 },
-  "run": { "xpBase":1.5, "xpPow":2.0, "xpMul":1, "hpPow":2.3, "hpPerMin":0.15, "dmgPerMin":0.075, "dmgPow":1.6, "speedPerMin":0.045, "dmgPerLevel":0.02, "maxAlive":800, "hordeMax":1000, "wakeR":8, "hpDouble":7, "dmgDouble":22, "speedLate":0.8, "relief":0.76, "lootDanger":1.2, "lootStage":1, "hordeEvery":125, "championEvery":85, "bossHpPow":0.55,
+  "run": { "xpBase":1.5, "xpPow":2.0, "xpMul":1, "hpPow":2.3, "hpPerMin":0.15, "dmgPerMin":0.075, "dmgPow":1.6, "speedPerMin":0.045, "dmgPerLevel":0.02, "maxAlive":800, "hordeMax":1000, "wakeR":8, "hpDouble":7, "dmgDouble":22, "speedLate":0.8, "relief":0.73, "lootDanger":1.2, "lootStage":1, "hordeEvery":125, "championEvery":85, "bossHpPow":0.55,
            "hordeTime":14, "hordeCrowd":1.3, "carryCrowd":1.35, "carryRate":2, "championHp":4, "championSpeed":1.1, "championDmg":1.1, "championXp":25,
            "questFirst":45, "questPause":130, "questTime":75, "healChance":0.012, "healLuck":2.5, "healEarly":1.5, "healAmount":20, "foodPerMin":3.5, "leechMax":2, "magnetChance":0.004 },
   "waves": [
