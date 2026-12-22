@@ -25,7 +25,7 @@ def clean_tri(f, pid, rounds=8):
     return pid
 def low_hair():
     """Solid locks without transparent ends: a clean silhouette for the ink line."""
-    v, f, uv, r = locks(seg=7, ac=2, layers=((.0000, 26, .0185), (.0024, 22, .0175), (.0046, 18, .0150)), fly=0); q = shell(8, 24); return join((v + UP, f, uv, r), (q[0] + UP, q[1], np.c_[q[2][:, 0] * 0 + .5, q[2][:, 1]], np.zeros(len(q[0]))))
+    v, f, uv, r = locks(seg=7, ac=2, layers=((.0000, 26, .0185), (.0024, 22, .0175), (.0046, 18, .0150)), fly=0); q = shell(8, 24); return join((big(v + UP), f, uv, r), (big(q[0] + UP), q[1], np.c_[q[2][:, 0] * 0 + .5, q[2][:, 1]], np.zeros(len(q[0]))))
 def split(p, m, name):
     """Takes the faces m out of a rich part as a part of its own (hands are baked apart, fingers lie too close to each other)."""
     r = []
@@ -35,7 +35,7 @@ DEEP = {'skin': .009, 'vest': .009, 'trousers': .009, 'top': .006, 'collar': .00
 def hair_tex():
     """Black locks of different lightness with a jagged ring of light: from the far camera this is what makes it hair and not a helmet."""
     L = strands_tex(256, 512, 34, 5)[..., 0]; x, y = np.linspace(0, 1, 256)[None], np.linspace(0, 1, 512)[:, None]; r = np.random.default_rng(4); cut = r.uniform(-.055, .055, 22)[(x * 22).astype(int) % 22]; band = ss(.27, .31, y + cut) * ss(.50, .40, y + cut * 1.6) + .45 * ss(.74, .80, y + cut) * ss(.93, .86, y - cut)
-    t = np.clip((L - .30) * .8 + band * (.30 + .9 * L), 0, 1)[..., None]; save(np.dstack([mix(hexc('#15131d'), hexc('#66739f'), t), .20 + .15 * L]), f'{GAME}/hero_locks.png')
+    t = np.clip((L - .30) * .8 + band * (.30 + .9 * L), 0, 1)[..., None]; save(np.dstack([mix(hexc('#121118'), hexc('#474f6c'), t), .20 + .15 * L]), f'{GAME}/hero_locks.png')
 class Low:
     def __init__(s):
         H = s.H = Hero(1, True); layout(H); k = H.skin[0]; c = k.b[k.f].mean(1); s.hi = split(k, (np.abs(c[:, 0]) > .28) & (c[:, 2] < .90), 'hands') + H.cloth + H.eyes + [p for p in H.ink if p.name.startswith('liner')]; P = []
@@ -74,10 +74,11 @@ if __name__ == '__main__':
     for p in G.parts:
         if p.name == 'k_blade': p.v = p.v + normals(p.v, p.f) * .005      # from the far camera the ink line would eat a true blade
     from moves import MOVES, RIBG
-    N = G.H.B.N + list(RIBG); full = lambda p: np.c_[p.W, np.zeros((len(p.v), 2))]; W = []
+    N = G.H.B.N + list(RIBG); full = lambda p: np.c_[p.W, np.zeros((len(p.v), len(RIBG)))]; W = []; sc = N.index('Scabbard')
     for p in G.parts:
         w = full(p)
-        if p.name == 'ribbon': t = 1.001 - p.v[:, 2]; w[:] = 0; a, b = ss(.0, .05, t), ss(.09, .16, t); w[:, N.index('Hips')] = 1 - a; w[:, -2] = a * (1 - b); w[:, -1] = a * b
+        if p.name[:2] == 's_': w[:] = 0; w[:, sc] = 1
+        if p.name == 'ribbon': t = 1.026 - p.v[:, 2]; w[:] = 0; a, b = ss(.0, .05, t), ss(.09, .16, t); w[:, sc] = 1 - a; w[:, -2] = a * (1 - b); w[:, -1] = a * b
         W.append(w)
     clear(); rig = make_rig(G.H.B.J, G.H.hold, RIBG); body = bind(mesh_of('Body', G.parts), np.concatenate(W), N, rig); hair = bind(mesh_of('Hair', [G.hair]), full(G.hair), N, rig); O = [body, hair]
     for n, d, f, l in MOVES: rig.clip(n, d, f, l)
