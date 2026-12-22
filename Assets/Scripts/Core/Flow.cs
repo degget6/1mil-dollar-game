@@ -9,7 +9,7 @@ namespace Night
         const int Reach = 80; // metres around the hero
         readonly CityMap map; public CityMap Map => map;
         public readonly int W, H;
-        public readonly bool[] Walk;
+        public readonly bool[] Walk, Main; // Main: walkable and joined to the start, so the crowd can come there too
         public readonly int[] Dist;     // 5 per straight metre, 7 per diagonal
         public readonly int[] Visited; public int VisitedCount;
         readonly byte[] links; readonly int[] step = new int[8]; // open neighbours of a cell, one bit each, and where they are
@@ -30,6 +30,17 @@ namespace Night
                     if (k > 3 && (!Walk[cj * W + i] || !Walk[j * W + ci])) continue; // no cutting corners
                     links[c] |= (byte)(1 << k);
                 }
+            Main = new bool[W * H]; int at = NearestWalk(m.Spawn), h0 = 0, t0 = 0; if (at >= 0) { Main[at] = true; queue[t0++] = at; }
+            while (h0 < t0) { int c = queue[h0++]; for (int k = 0; k < 8; k++) if ((links[c] >> k & 1) != 0 && !Main[c + step[k]]) { Main[c + step[k]] = true; queue[t0++] = c + step[k]; } }
+        }
+        // A jump may end here: nothing under the body, and it is not a closed yard where nobody could follow.
+        public bool Lands(Vector2 p, float r)
+        {
+            Vector2 q = p; if (map.Resolve(ref q, r)) return false; int c = CellOf(p), ci = c % W, cj = c / W;
+            for (int j = Mathf.Max(0, cj - 1); j <= Mathf.Min(H - 1, cj + 1); j++)
+                for (int i = Mathf.Max(0, ci - 1); i <= Mathf.Min(W - 1, ci + 1); i++)
+                    if (Main[j * W + i]) { Vector2 o = Center(j * W + i) - p; float d = o.magnitude; if (map.Ray(p, o.normalized, d, CityMap.Blocked) >= d) return true; }
+            return false;
         }
 
         public Vector2 Center(int c) => new Vector2(map.Origin.x + c % W + 0.5f, map.Origin.y + c / W + 0.5f);

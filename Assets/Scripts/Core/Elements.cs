@@ -6,14 +6,14 @@ namespace Night
 {
     public struct Fire { public Vector2 Pos; public float R, T, Max; }
 
-    // Three elements of the sword (lightning, fire, moon), their mixes, coins and the shops that sell them.
+    // Four elements of the sword (lightning, fire, moon, wind), their mixes, coins and the shops that sell them.
     // Nodes are data in balance.json; what a node does is looked up here by its id.
     public partial class Sim
     {
         public const int Lightning = 1, Flame = 2, Moon = 3, Wind = 4, Mix = 5;
         public int Coins, Bought, ShopIndex = -1, ShopVisits, CoinsEarned; bool shopArmed = true;
         public readonly List<Fire> Fires = new List<Fire>();
-        public float SlowT, StormT, SkyT = 6, NovaT = 3, EclipseT = 8, EclipseOn, ShieldT, TimeCool, RodT; public bool Shield, PhoenixUsed; public Vector2 ShadowPos; public float ShadowT = -1, ShadowYaw; float shadowDmg, burnClock, fireClock; int burning; bool inChain;
+        public float SlowT, StormT, SkyT = 6, NovaT = 3, EclipseT = 8, EclipseOn, ShieldT, TimeCool, RodT, StormEyeT, HurricaneT = 7; public bool Shield, PhoenixUsed, EyeOn; float hurlT = -1; Vector2 hurlAt; public Vector2 ShadowPos; public float ShadowT = -1, ShadowYaw; float shadowDmg, burnClock, fireClock; int burning; bool inChain;
         public readonly int[] Owned = new int[6];
         // The look of the blade follows the element with the most nodes, 0 = plain steel.
         public int Element { get { int b = 0; for (int i = 1; i < Mix; i++) if (Owned[i] > (b == 0 ? 0 : Owned[b])) b = i; return b; } }
@@ -57,7 +57,50 @@ namespace Night
                 ref Enemy e = ref E[i]; if (e.Type == 4) continue; Vector2 o = to - e.Pos; float d = o.magnitude; e.Push = o / Mathf.Max(d, 0.1f) * Mathf.Min(d * 4.5f, 17) / (e.Champion || e.Type == 2 ? 1.8f : 1);
                 Damage(i, ElementDmg * B.magic.clash, default, false); if (Has("m8") && e.Firm <= 0) { StunIt(i, 1.1f); if (!e.Champion) e.Lift = 1.1f; }
             }
-            if (Has("x3")) for (int k = 0; k < 3; k++) { int c = Nearest(to, r * 0.7f, -1); if (c >= 0) Chain(c, 3, ElementDmg * 0.9f, E[c].Pos + Dir(k * 120) * 0.5f, true); }
+            if (Has("x3")) Whirl(to, default, 1.7f, 2.3f, ElementDmg * 0.55f);
+        }
+        // Wind: a tornado carries whoever it touches around itself and cuts again and again. The moon and the wind leave one standing still.
+        void Whirl(Vector2 at, Vector2 v, float life, float r, float dmg)
+        {
+            int n = 0, old = -1; for (int i = Shots.Count - 1; i >= 0; i--) if (Shots[i].Kind == Shot.Tornado) { n++; old = i; }
+            if (n >= 3) Shots.RemoveAt(old); Shoot(Shot.Tornado, at, v, life, r * this[Stat.Area], dmg); Emit(Ev.Tornado, at);
+        }
+        void Blow(int i, Vector2 push) { ref Enemy e = ref E[i]; if (e.Type == 4) return; e.Push = push / (e.Champion || e.Type == 2 ? 2.2f : 1); if (Has("w3")) e.Blown = 0.6f; if (e.Type < 2 && !e.Champion) e.Atk = 0; }
+        void Gust(Vector2 fwd)
+        {
+            float len = 7 * this[Stat.Area]; Emit(Ev.Gust, Pos, YawOf(fwd), 0, new Vector2(len, 0)); int bolts = 0;
+            foreach (int i in Around(Pos, len))
+            {
+                Vector2 o = E[i].Pos - Pos; float d = o.magnitude; if (d > 1.2f && Vector2.Dot(o / d, fwd) < 0.64f) continue;
+                Damage(i, ElementDmg * B.magic.gust, default, false); Blow(i, (fwd * 2 + o.normalized).normalized * (17 - d)); if (Has("x4") && bolts < 4 && E[i].Hp > 0) { bolts++; Chain(i, 2, ElementDmg * 0.8f, E[i].Pos, false); }
+            }
+            if (Has("w7")) for (int k = Shots.Count - 1; k >= 0; k--)
+            {
+                var q = Shots[k]; if (q.Kind == Shot.Ring ? (q.Pos - Pos).sqrMagnitude > 30 : q.Kind != Shot.Spit || (q.To - Pos).sqrMagnitude > 12) continue;
+                Shots.RemoveAt(k); if (q.Kind == Shot.Spit) Warns.RemoveAll(w => w.Kind == 0 && w.Pos == q.To);
+            }
+        }
+        void Crash(int i, int with) // a blown zombie meets a wall or another one
+        {
+            E[i].Blown = 0; float d = ElementDmg * B.magic.crash; Damage(i, d, default, false); StunIt(i, 0.5f); if (with >= 0) { E[with].Blown = 0; Damage(with, d, default, false); }
+        }
+        void LandBlast(float fall)
+        {
+            float r = 3.1f * this[Stat.Area]; foreach (int i in Around(Pos, r)) { Damage(i, ElementDmg * 0.09f * Mathf.Min(fall, 14), default, false); Blow(i, (E[i].Pos - Pos).normalized * 11); }
+        }
+        void Winds(float dt)
+        {
+            if (Has("w9") && (StormEyeT -= dt) <= 0)
+            {   // the eye of the storm: opens when she is surrounded, closes when nobody is left around
+                int n = Find(Pos, 3.2f); EyeOn = n >= (EyeOn ? 3 : 6); StormEyeT = EyeOn ? 1.1f : 0.2f;
+                if (EyeOn) { Emit(Ev.WindBlade, Pos, 4.6f, 1); foreach (int i in Around(Pos, 4.6f)) { Damage(i, ElementDmg * 0.35f, default, false); Blow(i, (E[i].Pos - Pos).normalized * 8); } }
+            }
+            if (Has("w11") && (HurricaneT -= dt) <= 0)
+            {
+                if (Find(Pos, 11) < 6) HurricaneT = 0.5f;
+                else { HurricaneT = 20; hurlT = 1.2f; hurlAt = Pos; Emit(Ev.Hurricane, Pos, 13); foreach (int i in Around(Pos, 13)) { StunIt(i, 1.4f); if (E[i].Type != 4) E[i].Lift = 1.2f; Vector2 o = E[i].Pos - Pos; E[i].Push = new Vector2(o.y, -o.x).normalized * 9; } }
+            }
+            if (hurlT > 0 && (hurlT -= dt) <= 0) foreach (int i in Around(hurlAt, 14)) Damage(i, ElementDmg * 4.2f, default, false);
         }
         void FireBurst(Vector2 at, float r, float dmg, float knock)
         {
@@ -71,6 +114,8 @@ namespace Night
             if (Has("l1") && swings % 3 == 0) for (int k = 0; k < struck.Count && k < B.magic.forks; k++) { Vector2 at = E[struck[k].Item1].Pos; int c = Nearest(at, 4, -1); if (c >= 0) Chain(c, 3, ElementDmg * B.magic.chain, k == 0 ? Pos : at, false); } // a bolt out of every zombie the blade has just touched
             if (Has("l9") && swings % 7 == 0) { Shoot(Shot.Ball, Pos + fwd, fwd * 4.5f, 3.2f, 0.9f, ElementDmg * 0.7f); Emit(Ev.BallOut, Pos); }
             if (Has("f6") && swings % 4 == 0) { Shoot(Shot.FireWave, Pos + fwd, fwd * 14, 0.9f, 1.5f * this[Stat.Area], ElementDmg * 1.3f); Emit(Ev.FireWave, Pos, SwingYaw); }
+            if (Has("w1") && swings % 3 == 0) Gust(fwd);
+            if (Has("w5") && swings % 7 == 0) Whirl(Pos + fwd * 1.5f, fwd * 5, 3.4f, 1.8f, ElementDmg * 0.75f);
             if (Has("m1") && swings % 3 == 0) Pull(Pos + fwd * 2.2f, 5.5f * r);
             if (Has("m3") && swings % 4 == 0)
             {
@@ -131,7 +176,7 @@ namespace Night
             burnClock += dt; bool tick = burnClock >= 0.5f; if (tick) burnClock = 0;
             for (int i = 0; i < EN; i++)
             {
-                ref Enemy e = ref E[i]; e.Stun -= dt; e.Firm -= dt; e.Lift = Mathf.Max(0, e.Lift - dt); if (e.Burn <= 0) continue; burning++; e.Burn -= dt;
+                ref Enemy e = ref E[i]; e.Stun -= dt; e.Firm -= dt; e.Blown -= dt; e.Lift = Mathf.Max(0, e.Lift - dt); if (e.Burn <= 0) continue; burning++; e.Burn -= dt;
                 if (tick) Damage(i, ElementDmg * B.magic.burn * (Has("f2") ? 1.5f : 1) * (e.Type == 4 ? 1 : 1 + 0.004f * e.MaxHp / Mathf.Max(1, HpMul)), default, false, false);
             }
             fireClock += dt; bool ftick = fireClock >= 0.25f; if (ftick) fireClock = 0;
@@ -145,6 +190,7 @@ namespace Night
                 if (Find(Pos, 14) < 6) SkyT = 0.5f;
                 else { SkyT = 18; Emit(Ev.Sky, Pos, 14); foreach (int i in Around(Pos, 14)) { Emit(Ev.Bolt, E[i].Pos, 1, 0, E[i].Pos); Damage(i, ElementDmg * 3.2f, default, false); StunIt(i, 1.6f); if (Has("x1")) Ignite(i); } }
             }
+            Winds(dt);
             // moon
             if (Has("m9") && !Shield && (ShieldT -= dt) <= 0) { Shield = true; Emit(Ev.ShieldOn, Pos); }
             if (Has("m11") && (EclipseT -= dt) <= 0) { if (Find(Pos, 10) < 6) EclipseT = 0.5f; else { EclipseT = 24; EclipseOn = 4.5f; Emit(Ev.Eclipse, Pos); } }
@@ -166,7 +212,7 @@ namespace Night
         {
             int near = -1; for (int i = 0; i < Map.Shops.Count; i++) if ((Map.Shops[i].Pos - Pos).sqrMagnitude < (shopArmed ? 4 : 30)) near = i;
             if (near < 0) { shopArmed = true; return; }
-            if (!shopArmed || DashT > 0) return; shopArmed = false; ShopIndex = near; ShopVisits++; Phase = Phase.Shop; Emit(Ev.ShopIn, Pos, 0, near);
+            if (!shopArmed || DashT > 0 || !Grounded) return; shopArmed = false; ShopIndex = near; ShopVisits++; Phase = Phase.Shop; Emit(Ev.ShopIn, Pos, 0, near);
         }
         public bool Buy(string id)
         {

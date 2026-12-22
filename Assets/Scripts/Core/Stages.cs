@@ -20,7 +20,7 @@ namespace Night
             hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh]; Array.Fill(head, -1);
             Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Fires.Clear(); fallen.Clear();
             BossIndex = -1; BossCame = BossDead = DoorOpen = false; hordeN = champN = 0; HordeT = spawnAcc = flowT = endlessT = 0; flowAt = new Vector2(1e6f, 0);
-            QuestStage = 0; QuestT = B.run.questFirst; ShopIndex = -1; shopArmed = true; ShadowT = -1; SlowT = EclipseOn = DashT = 0; hitT = -1; Pos = m.Spawn; Vel = default;
+            QuestStage = 0; QuestT = B.run.questFirst; ShopIndex = -1; shopArmed = true; ShadowT = -1; SlowT = EclipseOn = DashT = 0; hitT = -1; Pos = ground = m.Spawn; Vel = default; Air = AirV = LandT = jumpT = 0; hover = EyeOn = false; hurlT = -1;
         }
         // The view calls this when the next city is loaded.
         public void NextStage(CityMap m, Flow flow = null)
@@ -37,7 +37,7 @@ namespace Night
         }
         void Door()
         {
-            if (!DoorOpen || Time < doorT || (Pos - DoorPos).sqrMagnitude > 5) return;
+            if (!DoorOpen || Time < doorT || !Grounded || (Pos - DoorPos).sqrMagnitude > 5) return;
             Emit(Ev.Travel, Pos); Phase = B.levels.Length > Stage + 1 ? Phase.Travel : Phase.Won;
         }
 
