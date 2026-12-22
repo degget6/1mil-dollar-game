@@ -55,7 +55,7 @@ namespace Night
 
     public struct Rng
     {
-        uint s;
+        public uint s; // open for the saved run
         public Rng(int seed) { s = (uint)seed * 2654435761u + 1013904223u; if (s == 0) s = 1; }
         public uint Next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; }
         public float F() => (Next() & 0xFFFFFF) / 16777216f;
