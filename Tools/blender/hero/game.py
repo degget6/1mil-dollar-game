@@ -58,7 +58,7 @@ class Low:
         g = {}
         for k, im in I.items(): x = np.empty(SIZE * SIZE * 4, 'f'); im.pixels.foreach_get(x); g[k] = x.reshape(SIZE, SIZE, 4)
         ao = np.clip(g['msk'][..., :1], 0, 1); c = np.clip(g['col'][..., :3], 0, 1); c = c * mix(hexc('#6a5a80'), np.ones(3), ao ** .8); metal = g['msk'][..., 2:3] * (np.abs(g['col'][..., :1] - g['col'][..., 2:3]) > .12); save(np.dstack([c, np.clip(g['msk'][..., 1], 0, 1)]), f'{GAME}/hero_col.png'); n = g['nrm'][..., :3]; n = np.where(g['nrm'][..., 3:] > .5, n, (.5, .5, 1.)); save(n, f'{GAME}/hero_col_n.png', False)
-        L = strands_tex(256, 512, 34, 5)[..., 0]; y = np.linspace(0, 1, 512)[:, None]; band = ga(y - .30 - .03 * np.sin(np.linspace(0, 25, 256))[None], .055) + .55 * ga(y - .70, .05); t = np.clip((L - .25) * .9 + band * (.35 + L), 0, 1)[..., None]; save(np.dstack([mix(hexc('#14121c'), hexc('#4c5a88'), t), .35 + .35 * L]), f'{GAME}/hero_locks.png')
+        L = strands_tex(256, 512, 34, 5)[..., 0]; y = np.linspace(0, 1, 512)[:, None]; band = ga(y - .30 - .03 * np.sin(np.linspace(0, 25, 256))[None], .055) + .55 * ga(y - .70, .05); t = np.clip((L - .25) * .9 + band * (.35 + L), 0, 1)[..., None]; save(np.dstack([mix(hexc('#14121c'), hexc('#4c5a88'), t), .20 + .15 * L]), f'{GAME}/hero_locks.png')
     def look(s):
         a = np.load(f'{WORK}/game_uv.npz')['uv']; o = 0
         for p in s.parts: p.auv = a[o:o + len(p.f)]; o += len(p.f)

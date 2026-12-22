@@ -35,7 +35,7 @@ Shader "Night/HeroToon"
             I V(A a) { I o; o.ws = TransformObjectToWorld(a.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.n = TransformObjectToWorldNormal(a.n); o.t = float4(TransformObjectToWorldDir(a.t.xyz), a.t.w * GetOddNegativeScale()); o.uv = a.uv; o.fog = ComputeFogFactor(o.pos.z); return o; }
             half4 F(I i, bool face : SV_IsFrontFace) : SV_Target
             {
-                float3 ng = normalize(i.n), tn = normalize(i.t.xyz), bn = cross(ng, tn) * i.t.w; float3 q = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv)); float3 n = normalize(tn * q.x + bn * q.y + ng * q.z); if (!face) n = -n;
+                float3 ng = normalize(i.n), tn = normalize(i.t.xyz), bn = cross(ng, tn) * i.t.w; float3 q = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv)); float3 n = normalize(lerp(ng, normalize(tn * q.x + bn * q.y + ng * q.z), 0.6)); if (!face) n = -n; // full relief breaks the rim into stripes
                 float4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); float3 v = normalize(GetCameraPositionWS() - i.ws);
                 float3 c = NightLit(tex.rgb, i.ws, n, v, TransformWorldToShadowCoord(i.ws), smoothstep(0.4, 0.75, tex.a), BrushUV(i.uv * 40), _Rim); c = lerp(c, _FlashColor.rgb * 1.6, _Flash); return half4(MixFog(c, i.fog), 1);
             }
