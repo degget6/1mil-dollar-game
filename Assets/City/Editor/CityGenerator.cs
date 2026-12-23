@@ -22,8 +22,9 @@ namespace Night.City
             public Action doorFrame; public Action<int> doorLeaf; public string doorLight, doorLight2; // the door to the next level, see Door()
             public Action<Dictionary<Mat, Material>> materials; public Action<CityLight> mood; // optional: own shaders, own sky, fog and light
             public Color ground = Asphalt; public float groundType; // street surface
+            public Vector2 sun = new(38, 180 + 28); public float outside = 18, arena; // way of the big light (pitch, yaw), height of what stands outside the grid for its shadow, free space round the place farthest from the spawn (the last boss)
         }
-        static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel };
+        static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel, null, MoonLevel }; // null = not there yet
         static Level level; static int levelId;
         public static string Suffix(int id) => id == 1 ? "" : id.ToString();
         public static string PrefabPath(int id) => $"{Dir_}/City{Suffix(id)}.prefab";
@@ -40,7 +41,7 @@ namespace Night.City
                 Vector2 lo = p[0], hi = p[0]; foreach (var q in p) { lo = Vector2.Min(lo, q); hi = Vector2.Max(hi, q); }
                 for (int j = 0; j < map.H; j++) for (int i = 0; i < map.W; i++) { var c = map.Origin + new Vector2(i + 0.5f, j + 0.5f) * CityMap.Cell; if (c.x > lo.x && c.x < hi.x && c.y > lo.y && c.y < hi.y && Inside(p, c)) h[j * map.W + i] = Mathf.Max(h[j * map.W + i], y); }
             }
-            public float At(Vector2 p) { int i = Mathf.FloorToInt((p.x - map.Origin.x) / CityMap.Cell), j = Mathf.FloorToInt((p.y - map.Origin.y) / CityMap.Cell); return i < 0 || j < 0 || i >= map.W || j >= map.H ? 18 : h[j * map.W + i]; }
+            public float At(Vector2 p) { int i = Mathf.FloorToInt((p.x - map.Origin.x) / CityMap.Cell), j = Mathf.FloorToInt((p.y - map.Origin.y) / CityMap.Cell); return i < 0 || j < 0 || i >= map.W || j >= map.H ? level.outside : h[j * map.W + i]; }
         }
 
         public static void GenerateBatch()
@@ -53,7 +54,7 @@ namespace Night.City
         public static void Generate() => Generate(1);
         public static void Generate(int id)
         {
-            level = Levels[id - 1]; levelId = id; string data = $"{Dir_}/CityData{Suffix(id)}"; int cells = Mathf.RoundToInt(level.size / CityMap.Cell); Geo.Corner = level.min - Vector2.one * 15; Geo.Count = Mathf.CeilToInt((level.size + 30) / Geo.Chunk);
+            level = Levels[id - 1]; if (level == null) { Debug.Log("NIGHT no level " + id); return; } levelId = id; string data = $"{Dir_}/CityData{Suffix(id)}"; int cells = Mathf.RoundToInt(level.size / CityMap.Cell); Geo.Corner = level.min - Vector2.one * 15; Geo.Count = Mathf.CeilToInt((level.size + 30) / Geo.Chunk);
             Directory.CreateDirectory(Dir_); Directory.CreateDirectory("Assets/Resources");
             void Fresh(bool without) { shopless = without; houses = new List<Geo>(); if (without) instead = new List<Geo>(); g = new Geo(); map = new CityMap(cells, cells, level.min) { Spawn = level.spawn }; keep = new bool[cells * cells]; heights = new HeightMap { h = new float[cells * cells] }; movers = new List<Mover>(); gate = null; lights = new List<Lamp>(); shopNext = roofSign = carMax = carCount = cyAd = 0; }
             var files = new Dictionary<string, (CityMeshes holder, Dictionary<string, UnityEngine.Object> pool)>();
@@ -70,7 +71,7 @@ namespace Night.City
             var atlas = Keep_(BakeGlyphs(), "Letters", Dir_ + "/CityLetters.asset");
 
             // twice: first without the shops, to know the ground, the light and the way through where they stand
-            var moonLight = Quaternion.Euler(38, 180 + 28, 0) * Vector3.forward; // light comes from the moon side, a little from the east
+            var moonLight = Quaternion.Euler(level.sun.x, level.sun.y, 0) * Vector3.forward; // by default light comes from the moon side, a little from the east
             Fresh(true); level.build(); CloseGaps(); var (bare, bareGeo, (bareLamp, bareShade)) = (map.Flags, g, Bake(-moonLight));
             Fresh(false); level.build(); foreach (var k in g.Bufs.Keys.Union(bareGeo.Bufs.Keys)) if (!g.Bufs.TryGetValue(k, out var x) || !bareGeo.Bufs.TryGetValue(k, out var y) || !x.v.SequenceEqual(y.v) || !x.c.SequenceEqual(y.c)) throw new Exception("something outside the shops hangs on them: " + k);
             int filled = CloseGaps(); PickPlaces(); for (int k = 0; k < bare.Length; k++) if (bare[k] != map.Flags[k]) map.Bare.Add((k, bare[k])); SelfCheck();
@@ -192,6 +193,7 @@ namespace Night.City
                 var wide = new bool[f.Length]; bool Fits(int k) => Clear(map.Origin + new Vector2(k % W + 0.5f, k / W + 0.5f) * CityMap.Cell, 1.5f); q.Enqueue(s); wide[s] = true; while (q.Count > 0) { int c = q.Dequeue(); foreach (int k in new[] { c + 1, c - 1, c + W, c - W }) if (!wide[k] && Fits(k)) { wide[k] = true; q.Enqueue(k); } }
                 foreach (var p in map.Shops) { if (!wide[Cell(p.Pos)]) throw new Exception("shop out of reach " + p.Pos); for (float x = -3.7f; x <= 3.8f; x += 0.5f) for (float z = 1.4f; z >= -6; z -= 0.5f) { var o = Off(p.Pos, p.Yaw, x, z); if (Is(o, 1)) throw new Exception("something stands in front of a shop at " + o); } }
                 if (gate != null) { var p = map.Door; if (!wide[Cell(p.Pos)]) throw new Exception("level door out of reach"); for (float x = -3; x <= 3; x += 0.5f) for (float z = 2; z >= -6; z -= 0.5f) { var o = Off(p.Pos, p.Yaw, x, z); if (Is(o, 1)) throw new Exception("something stands in front of the level door at " + o); } if (!Is(Off(p.Pos, p.Yaw, 0, 4), 1)) throw new Exception("the level door is not solid"); }
+                if (level.arena > 0) { var p = map.Places.OrderBy(q => (q - map.Spawn).sqrMagnitude).Last(); if (!Clear(p, level.arena)) throw new Exception("no room for the last boss at " + p); }
                 foreach (var p in map.Places) if (!wide[Cell(p)]) Debug.Log("NIGHT narrow way to place " + p);
             }
             var back = CityMap.Load(map.Save()); if (!back.Flags.SequenceEqual(f) || back.Places.Count != map.Places.Count || !back.Shops.SequenceEqual(map.Shops) || !back.Door.Equals(map.Door)) throw new Exception("citymap does not survive saving"); Debug.Log($"NIGHT grid: {n} walkable cells, all connected, edge closed, {map.Places.Count} places reachable");
