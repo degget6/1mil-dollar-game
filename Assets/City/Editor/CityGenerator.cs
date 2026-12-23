@@ -23,7 +23,7 @@ namespace Night.City
             public Action<Dictionary<Mat, Material>> materials; public Action<CityLight> mood; // optional: own shaders, own sky, fog and light
             public Color ground = Asphalt; public float groundType; // street surface
         }
-        static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel };
+        static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel, ParkLevel };
         static Level level; static int levelId;
         public static string Suffix(int id) => id == 1 ? "" : id.ToString();
         public static string PrefabPath(int id) => $"{Dir_}/City{Suffix(id)}.prefab";
