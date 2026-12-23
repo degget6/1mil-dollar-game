@@ -132,7 +132,9 @@ namespace Night
         {
             FrameTimingManager.CaptureFrameTimings(); float ms = real * 1000; if (FrameTimingManager.GetLatestTimings(1, ft) > 0 && QualitySettings.vSyncCount > 0) ms = Mathf.Max((float)ft[0].cpuMainThreadFrameTime, (float)(ft[0].cpuFrameTime - ft[0].cpuMainThreadPresentWaitTime));
             slow = Mathf.Lerp(slow, Mathf.Max(ms, QualitySettings.vSyncCount > 0 && real > .0195f ? real * 1000 : 0), .03f); if ((scaleAge += real) < 2) return;
-            if (slow > 17.5f && scale > .7f) { if (scale < 1 && slow > slowWas * .95f) { scale = 1; scaleAge = -60; slowWas = 0; SetScale(); return; } /* a softer picture won nothing (Low Power Mode holds the screen at 30): sharp again, next try in a minute */ slowWas = slow; scale -= .1f; } else if (slow < 11 && scale < 1) scale += .1f; else return; scaleAge = 0; SetScale();
+            if (slow > 17.5f && scale > .75f) { if (scale > .95f) slowWas = slow; scale -= .1f; } // slowWas: how slow the sharp picture was
+            else if (slow > 17.5f && slowWas > 0) { bool won = slow < slowWas * .95f; slowWas = 0; if (won) return; scale = 1; scaleAge = -60; SetScale(); return; } // judged once at the softest: it won nothing (Low Power Mode holds the screen at 30), so sharp again, next try in a minute
+            else if (slow < 11 && scale < 1) scale += .1f; else return; scaleAge = 0; SetScale();
         }
         void SetScale() { var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (rp) rp.renderScale = Mathf.Min(1, 1200f / Cam.pixelHeight) * scale; }
 
