@@ -9,6 +9,8 @@ def star(c, R, zone, out=(0, -1, 0), up=(0, 0, 1), r=.45, h=.25, n=5):
     p = Part(v, [(0, i + 1, (i + 1) % (2 * n) + 1) for i in range(2 * n)], zone, False)
     if vnormals(p.v, p.f).sum(0) @ o < 0: p.f = [f[::-1] for f in p.f]
     return p
+def repaint(p, fn):
+    old = p.color; p.color = lambda z, q, n, c: fn(z, q, n, old(z, q, n, c) if old else c); return p
 def dmap(R): return tuple(math.degrees(a) for a in Matrix(R).to_euler('XYZ'))
 
 def world(rig, pose, **at):
@@ -132,6 +134,45 @@ def park_boss():
     rig.clip('Summon', 1.2, Wh(keyed([(0, {**M, 'whip': hang, 'wside': no}), (.20, dict(hips=(0, -.06, -.26), Spine=(14, 0, 0), Chest=(14, 0, 0), Head=(10, 0, 0), Tail_L=(4, 0, 0), Tail_R=(4, 0, 0), **{q: v for q, v in world(rig, dict(hips=(0, -.06, -.26), Spine=(14, 0, 0), Chest=(14, 0, 0)), hand_L=(.42, -.80, 2.1), blade_L=(-.3, -.1, 1), hand_R=(-.42, -.80, 2.1), blade_R=(.3, -.3, .8)).items() if q[:5] in ('hand_', 'blade')})), (.46, dict(SM, Tail_L=(14, -52, -14), Tail_R=(14, 52, 14), whip=(176, 170, 120, 60, 20, 0), wside=(-1, -1.6, -2, -1.4, -.6, .3))), (.60, dict(Tail_L=(10, -40, -10), Tail_R=(10, 40, 10), whip=(150, 120, 80, 40, 10, -10), wside=(-1.2, -1.8, -1.6, -.8, -.2, .5))), (.76, dict(SM, Tail_L=(12, -46, -12), Tail_R=(12, 46, 12))), (1, {**M, 'whip': hang, 'wside': no})])), False)
     rig.clip('Death', .8, Wh(die({**M, 'whip': hang, 'wside': no, 'floor': .05}, J, 1, .42, dict(floor=.215, hand_L=(1.20, -.10, 2.7), pole_L=(1, .1, -.5), blade_L=(.8, -.1, .5), knuck_L=(0, 0, 0), hand_R=(-1.15, -.12, 2.3), pole_R=(-1, .1, .4), blade_R=(-.8, -.1, .5), knuck_R=(0, 0, 0), whip=(-20, 10, 40, 60, 80, 90), wside=(-1, -1, -1, -.8, -.5, .2), Tail_L=(-27, -24, 0), Tail_R=(-27, 24, 0)), dict(Tail_L=(14, -72, 0), Tail_R=(14, 72, 0)))), False); return rig, [body], 4.2, (0, -.1, 3.45)
 
+# ================================================================ spitter: cotton candy, still warm
+def park_spitter():
+    PAL = {**BASE, 'shirt': ('#5fa8a0', MATTE), 'pants': ('#4a3a58', MATTE), 'str1': ('#d9698f', MATTE), 'str2': ('#efe2d2', MATTE), 'glow': ('#ff7ac8', GLOW), 'floss': ('#ff9fd0', MATTE), 'floss2': ('#9fd8e8', MATTE), 'syrup': ('#e0568f', GLOSS), 'paper': ('#f2e8d6', MATTE), 'tin': ('#b9c0d4', GLOSS), 'tin2': ('#c23a55', GLOSS), 'tie': ('#c23a55', MATTE)}
+    J = joints((.105, .01, .74), (.115, -.02, .42), (.118, .03, .09), (.13, -.14, .03), (.175, .03, 1.215), (.330, .06, 1.03), (.470, .0, .86), (0, .01, .80), (0, .01, .92), (0, .015, 1.06), (0, .010, 1.30), (0, -.015, 1.37), (0, 0, 1.62), hand=.16)
+    J['Blob'] = (tuple(to_hand(J, 'R', tilt(Part([(.078, .40, .034)], [], 'x')), 1.12).v[0]), tuple(to_hand(J, 'R', tilt(Part([(.078, .48, .034)], [], 'x')), 1.12).v[0]), 'Hand_R')
+    rig, parts, add = zkit(J, 520); BW = body_w(J, .06, .03)
+    T = Torso([(.70, .245, .200, .215, .01, 2.1), (.82, .262, .225, .210, .01, 2.05), (.95, .235, .205, .180, .01, 2.1), (1.08, .195, .165, .145, .012, 2.2), (1.18, .178, .125, .125, .018, 2.2), (1.24, .150, .090, .105, .020, 2.2), (1.285, .085, .070, .075, .014, 2), (1.40, .066, .064, .066, 0, 2)])   # sagging like sugar in the rain
+    ztorso(add, J, T, [.72, .82, .94, 1.06, 1.16, 1.23, 1.28, 1.32, 1.40], 11, lambda j, i: 'skin' if j >= 7 else 'str2' if j == 6 else 'shirt', .0, 3, warp=.2); sweet = [parts[-1]]
+    zlegs(add, J, [(.86, .20, .155, .165, .01, 2.2), (.68, .205, .13, .16, .01, 2.2)], (.092, .070, .072, .070), .68, 'pants', K=4, rows=(.2, .55, .85, 1.0, 1.35, 1.95))
+    a = np.radians(np.linspace(-100, 100, 10)); ab = [[(math.sin(q) * w, -math.cos(q) * d + .012 * math.sin(q * 6 + z * 9) * (z < .8), z + (.035 * math.sin(i * 2.6) if z < .45 else 0)) for i, q in enumerate(a)] for z, w, d in ((.40, .285, .260), (.62, .280, .245), (.84, .274, .232), (1.00, .232, .200))]
+    bib = [[V(*on(T, math.radians(x) % tau, z, .016)) for x in np.linspace(-w, w, 7)] for z, w in ((1.00, 56), (1.10, 50), (1.20, 42))]; st = lambda j, i: 'str1' if i % 2 else 'str2'
+    add(sheet3(ab, st, .012), lap(J, 1.0, .70, BW)); add(sheet3(bib, st, .012, both=False), BW)
+    for s in (1, -1): ribbon(add, [on(T, s * .62 % tau, 1.19, .016), (s * .105, -.045, 1.285), (s * .10, .10, 1.265), (s * .05, .165, 1.10), (0, .195, 1.00)], (1, 0, 0), (.016,) * 5, 'str1', BW, .010); add(shell((0, .205, .99), (s * .11, .235, 1.00), [(0, .012, .012), (.6, .040, .014), (1, .034, .012)], 'str2', 5, 2.4, (0, 0, 1)), 'Hips')
+    for S_ in 'LR': zarm(add, J, S_, (.060, .062, .052, .052, .046, .040, .034), lambda j, i: 'str2' if j == 4 else 'shirt' if j < 4 else 'skin', tt=(-.05, .15, .5, .85, 1.02, 1.14, 1.5, 1.95)); sweet.append(parts[-1]); zshoe(add, J, S_, 1.05, big=1.15); i0 = len(parts); zhand(add, J, S_, 1.15, 1.0, pose='grip' if S_ == 'R' else 'relax', n=5, fn=3, curl=.5); sweet += parts[i0:]
+    # tray on a strap: a tin drum with the whole evening's stock inside
+    c = V(0, -.375, .985); add(rev([(.13, -.13), (.205, -.10), (.215, .02), (.240, .035), (.240, .055), (.19, .05)], lambda j, i: 'tin' if j in (0, 2, 3, 4) else 'tin2' if i % 2 else 'paper', 10).move(c), 'Chest')
+    for s in (1, -1): ribbon(add, [c + V(s * .215, .03, .03), (s * .215, -.13, 1.17), (s * .140, .01, 1.268), (s * .11, .13, 1.20)], (.3, -.3, 0), (.014,) * 4, 'leather', rigid('Chest'), .010)
+    def fluff(z, p, n, col): k = p[:, 2]; g = np.clip(.5 + .42 * n[:, 2] - .16 * n[:, 1] + .18 * np.sin(p[:, 0] * 40) * np.sin(k * 37 + p[:, 1] * 30), 0, 1)[:, None]; return mix(hexc('#c23a98'), hexc('#ffb6e2'), g) if z == 'glow' else mix(col * .82, col * 1.05, g)
+    for x, y, z, r in ((0, .0, .115, .165), (.115, .01, .085, .110), (-.120, .02, .080, .105), (.045, -.085, .075, .115), (-.030, .02, .200, .105)): add(ball(c + V(x, y, z), (r, r * .95, r * .88), 'glow', 7, 5, R3(20 * x * 9, 0, 300 * x)), 'Chest').paint(fluff); parts[-1].keep = True
+    # two more on a rack behind the shoulders
+    [add(rod((s * .02, .185, 1.00), (s * .24, .20, 1.40), .013, 'tin', 4), 'Chest') for s in (1, -1)]; add(box((0, .180, 1.06), (.15, .035, .11), 'leather'), 'Chest')
+    for s, zz in ((1, 'floss2'), (-1, 'floss')): add(limb([(s * .235, .20, 1.33, .008, .008), (s * .245, .20, 1.50, .040, .040)], 5, 'paper', (1, 0, 0)), 'Chest'); [add(ball((s * (.245 + dx), .20 + dy, z), (r, r, r * 1.05), zz, 7, 4, R3(0, 0, 25 * s)), 'Chest').paint(fluff) for dx, dy, z, r in ((0, 0, 1.585, .105), (.02, .01, 1.70, .070))]
+    # the next portion, on a paper cone
+    c0 = V(.078, 0, .034); inhand(add, J, 'R', 1.12, [shell(c0 + V(0, -.09, 0), c0 + V(0, .30, 0), [(0, .006, .006), (1, .050, .050)], 'paper', 6, 2)]); parts[-1].ao = .3; [add(to_hand(J, 'R', tilt(ball(c0 + V(x, y, z), r, 'glow', 7, 5)), 1.12), 'Blob').paint(fluff) for x, y, z, r in ((0, .385, 0, .120), (.050, .470, .02, .075))]
+    i0 = len(parts); FB, at = zhead(add, (0, -.040, 1.335), .275, .98, jaw=.10, cols=(0, 14, 30, 52, 88, 135, 180), eyes=(.078, .095), smile=1.6, nose=.12); HW = rigid('Head'); b = V(0, -.040, 1.335); H = .275; sweet.append(parts[i0])
+    def sugar(z, p, n, col):   # skin glazed pink where the syrup ran
+        if z != 'skin': return col
+        k = sstep(.15, .75, np.sin(p[:, 0] * 37 + 2 * np.sin(p[:, 2] * 21)) * .6 + .55 * n[:, 2] + .45); return mix(col, hexc('#ee86ae'), (.80 * k)[:, None])
+    for p in sweet: repaint(p, sugar)
+    for x, u, l, r in ((-.035, .05, .045, .016), (.07, .06, .070, .018), (-.29, .40, .060, .015)): m = at(x, max(u, .07)); add(limb([(m[0], m[1] + .004, m[2] + .02, r * .5, r * .5), (m[0], m[1] - .008, m[2] - l * .55, r * .75, r * .75), (m[0], m[1] - .010, m[2] - l, r * 1.1, r * 1.1)], 5, 'syrup', (1, 0, 0), (0, .8)), HW)   # drips
+    q = np.linspace(0, tau, 10, endpoint=False); hz = lambda w, d, u, k=0: [(math.sin(t) * w * H, b[1] + .01 - math.cos(t) * d * H, b[2] + (u + k * abs(math.cos(t)) ** 2) * H) for t in q]; cap = grid(np.array([hz(.36, .43, .70), hz(.39, .47, .70), hz(.39, .47, .90, .06), hz(.20, .43, 1.02, .14), hz(.03, .40, 1.03, .15)]), lambda j, i: 'str1' if j == 1 else 'paper'); e = b + V(0, 0, .8 * H); cap.v = (cap.v - e) @ R3(-4, 6, 0).T + e; add(cap, HW)   # folded paper cap
+    body = finish_mesh(parts, PAL, rig, False, ao=.45, seed=2)
+    def move(t):
+        y = C(t); return dict(hips=V(.055 * S(t + .02), 0, -.045 + .020 * C(2 * t - .1)), Hips=(-4, 8 * S(t), -8 * y), Spine=(-3, -5 * S(t), 5 * y), Chest=(2, -5 * S(t), 6 * y), Neck=(8, 0, 0), Head=(4, 10 * S(t - .1), 5), foot_L=foot(t, .72, 1, 1.0, .02, 18), foot_R=foot(t + .5, .72, 1, .8, -.02, -22),
+            hand_L=(.300, -.330, .985 + .008 * S(2 * t)), pole_L=(1, .6, -.3), blade_L=(-.3, -.9, .5), hand_R=(-.40, -.24 - .03 * y, 1.20 + .02 * S(2 * t)), pole_R=(-1, .5, -.4), blade_R=(-.28, -.12, 1))
+    M = flat(move(0)); rig.clip('Move', 1.1, move, True)
+    rig.clip('Attack', .7, keyed([(0, M), (.30, dict(hips=(0, .07, -.05), Hips=(-6, 0, -10), Spine=(-9, 0, -8), Chest=(-10, 0, -16), Neck=(4, 0, 10), Head=(2, 0, 16), foot_L=(.03, -.12, 0, 0, 16), foot_R=(-.03, .12, 0, 0, -20), hand_R=(-.38, .10, 1.50), pole_R=(-1, .1, -.4), blade_R=(-.15, .55, .85))), (.50, dict(hips=(0, -.10, -.06), Hips=(8, 0, 8), Spine=(10, 0, 8), Chest=(10, 0, 14), Neck=(-6, 0, -8), Head=(-8, 0, -12), hand_R=(-.26, -.42, 1.46), blade_R=(0, -.75, .75), scale_Blob=1)), (.54, dict(scale_Blob=0)), (.64, dict(hand_R=(-.24, -.42, 1.34), blade_R=(0, -1, .15))), (.76, dict(scale_Blob=0)), (.97, dict(scale_Blob=1)), (1, M)]), False)
+    rig.clip('Death', .8, die(M, J, 1, .24, dict(hand_L=(.52, -.06, 1.26), pole_L=(1, .1, -.5), blade_L=(.8, 0, .4), hand_R=(-.54, .02, 1.14), pole_R=(-1, .1, .4), blade_R=(-.9, -.1, .4))), False); return rig, [body], 1.80, (0, 0, 1.52)
+
 # ================================================================ runner: a wooden soldier from the shooting gallery
 def park_doll():
     PAL = {**BASE, 'oak': ('#dba66a', MATTE), 'oak2': ('#a8713f', MATTE), 'coat': ('#2f5fa8', GLOSS), 'coat2': ('#234680', MATTE), 'white': ('#efe6d2', MATTE), 'red': ('#cf3a38', MATTE), 'boot': ('#2a2432', GLOSS), 'glow': ('#e09a34', GLOW), 'hole': ('#3a2620', MATTE), 'chip': ('#f0cf9a', MATTE), 'hair': ('#3a2620', MATTE), 'plume': ('#e8483f', MATTE)}
@@ -192,8 +233,6 @@ def upright(rig, fn, **hang):
     def g(t):
         P = fn(t); _, D, _ = rig.solve(P); return {**P, **{b: dmap(D[p].T @ R3(*P['sway_' + b])) for b, p in hang.items()}}
     return g
-def repaint(p, fn):
-    old = p.color; p.color = lambda z, q, n, c: fn(z, q, n, old(z, q, n, c) if old else c); return p
 def park_balloon():
     PAL = {**BASE, 'a': ('#ef8a2c', GLOSS), 'b': ('#1f9a9c', GLOSS), 'a2': ('#c4601f', GLOSS), 'b2': ('#17757c', GLOSS), 'glove': ('#f2ead8', MATTE), 'ruff': ('#f4ecd8', MATTE), 'nose': ('#e0303a', GLOSS), 'curl': ('#c9356b', MATTE), 'hat': ('#4a2f6a', MATTE), 'yel': ('#ffd23f', MATTE), 'shoe2': ('#c2303c', GLOSS), 'string': ('#d8cdb8', MATTE), 'dark': ('#2a1a30', MATTE), 'b_r': ('#e2404a', GLOSS), 'b_y': ('#ffcf3a', GLOSS), 'b_v': ('#8a55c8', GLOSS), 'b_g': ('#58b85c', GLOSS), 'b_p': ('#f27fb0', GLOSS)}
     J = joints((.135, 0, .60), (.150, -.03, .35), (.150, .03, .09), (.16, -.14, .03), (.270, .02, 1.150), (.435, .05, 1.02), (.575, -.02, .90), (0, 0, .68), (0, 0, .82), (0, 0, .98), (0, .0, 1.23), (0, -.01, 1.30), (0, 0, 1.56), hand=.17, extra={'Belly': ((0, -.06, .80), (0, -.40, .80), 'Spine')})
