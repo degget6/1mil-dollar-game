@@ -176,7 +176,7 @@ namespace Night.EditorTools
                     ref var e = ref s.E[s.BossIndex]; e.Hp = e.MaxHp * (k < 7500 ? 1 : .4f); if (k % 200 == 0) { var p = e.Pos + (Vector2)(Quaternion.Euler(0, 0, k) * Vector2.up) * (k % 400 == 0 ? 4 : 11); map.Resolve(ref p, b.hero.radius); s.Pos = p; }
                     s.Tick(.02f, default); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); if (s.BossIndex < 0) break; int now = s.E[s.BossIndex].Mode; if (mode == 0 && now > 0) { blows++; used.Add(now); if (now == last) twice++; last = now; } mode = now;
                 }
-                Need(blows > 30 && twice == 0 && (b.levels[city].boss != null && b.levels[city].boss.rides > 0 ? new[] { 1, 4, 5, 6 } : new[] { 1, 2, 6, 7 }).All(used.Contains), $"boss {city + 1}: {blows} blows of kinds {string.Join(" ", used)}, the same twice in a row {twice}");
+                Need(blows > 30 && twice == 0 && (b.levels[city].boss != null && b.levels[city].boss.rides > 0 ? new[] { 1, 4, 5, 6, 7 } : new[] { 1, 2, 6, 7 }).All(used.Contains), $"boss {city + 1}: {blows} blows of kinds {string.Join(" ", used)}, the same twice in a row {twice}");
             }
         }
         // What cards of build 3.2 promise: the drone learns rockets and parcels, the blade has an end, a free dash is free.

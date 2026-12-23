@@ -341,7 +341,7 @@ namespace Night
         // What he does next: 1 slam or whip, 2 charge, 4 calls people, 5 rides or stones from the sky, 6 throws something heavy, 7 turns around with both arms.
         static int NextBlow(Balance.Boss b, float dist, bool sees, int roll)
         {
-            if (b.rides > 0) return dist < b.whip && roll < 4 ? 1 : roll < 6 && sees && b.throws > 0 ? 6 : roll < 9 ? 5 : 4;
+            if (b.rides > 0) return dist < b.sweepR + 0.5f && roll < 3 ? 7 : dist < b.whip && roll < 5 ? 1 : roll < 7 && sees && b.throws > 0 ? 6 : roll < 9 ? 5 : 4;
             if (dist < 6.5f) return roll < 3 ? 1 : roll < 6 && b.sweepR > 0 ? 7 : roll < 7 && b.throws > 0 ? 6 : roll < 9 && sees ? 2 : b.rocks > 0 ? 5 : 4;
             return !sees ? b.rocks > 0 && roll < 6 ? 5 : 4 : roll < 4 && b.throws > 0 ? 6 : roll < 7 ? 2 : b.rocks > 0 && roll < 9 ? 5 : 4;
         }

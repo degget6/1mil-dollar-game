@@ -299,21 +299,21 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: f68e7e24833a04147b6f893b7de3a04a, type: 2}
       mat: {fileID: 2100000, guid: 2ece6863468664b84bb60ed4b091be4c, type: 2}
       clips:
-      - name: Death
+      - name: Move
         start: 0
+        frames: 25
+        length: 1.3000001
+        loop: 1
+      - name: Death
+        start: 25
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 16
+        start: 41
         frames: 14
         length: 0.70000005
         loop: 0
-      - name: Move
-        start: 30
-        frames: 25
-        length: 1.3000001
-        loop: 1
       height: 2.4149027
     - id: robot_spitter
       mesh: {fileID: 4300000, guid: 9d1ff58f2030040f2b5bb2b0177adac3, type: 2}
@@ -339,37 +339,37 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: 6b7e7d5422a874cb6bffb2d998206e3e, type: 2}
       mat: {fileID: 2100000, guid: 2a632b116f3fd449cbd7510a0ec3c690, type: 2}
       clips:
-      - name: Throw
-        start: 0
-        frames: 23
-        length: 1.2
-        loop: 0
-      - name: Sweep
-        start: 23
-        frames: 25
-        length: 1.3000001
-        loop: 0
-      - name: Move
-        start: 48
-        frames: 30
-        length: 1.6000001
-        loop: 1
-      - name: Death
-        start: 78
-        frames: 16
-        length: 0.8000001
-        loop: 0
       - name: Charge
-        start: 94
+        start: 0
         frames: 12
         length: 0.6
         loop: 1
       - name: Attack
-        start: 106
+        start: 12
         frames: 27
         length: 1.4000001
         loop: 0
-      height: 5.162281
+      - name: Throw
+        start: 39
+        frames: 23
+        length: 1.2
+        loop: 0
+      - name: Sweep
+        start: 62
+        frames: 25
+        length: 1.3000001
+        loop: 0
+      - name: Move
+        start: 87
+        frames: 30
+        length: 1.6000001
+        loop: 1
+      - name: Death
+        start: 117
+        frames: 16
+        length: 0.8000001
+        loop: 0
+      height: 4.0018673
   - kinds:
     - id: park_walker
       mesh: {fileID: 4300000, guid: 465a533fa7bf84ba0942d001e74247e8, type: 2}
@@ -395,21 +395,21 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: 40816519f60ad4cc4bcdd83e1febd8f5, type: 2}
       mat: {fileID: 2100000, guid: 714424f8d5dc7431dbc7159c192aaf3f, type: 2}
       clips:
-      - name: Move
-        start: 0
-        frames: 10
-        length: 0.5
-        loop: 1
       - name: Death
-        start: 10
+        start: 0
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 26
+        start: 16
         frames: 14
         length: 0.70000005
         loop: 0
+      - name: Move
+        start: 30
+        frames: 10
+        length: 0.5
+        loop: 1
       height: 1.4491198
     - id: park_brute
       mesh: {fileID: 4300000, guid: 99f5073b5efbb4da091c06b3c9a47c61, type: 2}
@@ -435,21 +435,21 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: 40520430da7a04b9388183759fa4d873, type: 2}
       mat: {fileID: 2100000, guid: df5d6a3f12ba441639d5cdf1b8c2ea84, type: 2}
       clips:
-      - name: Move
-        start: 0
-        frames: 21
-        length: 1.1
-        loop: 1
       - name: Death
-        start: 21
+        start: 0
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 37
+        start: 16
         frames: 14
         length: 0.70000005
         loop: 0
+      - name: Move
+        start: 30
+        frames: 21
+        length: 1.1
+        loop: 1
       height: 1.8889722
     - id: park_boss
       mesh: {fileID: 4300000, guid: 0edd4d7eb69ab46fcbf213163afbafbe, type: 2}
@@ -515,31 +515,56 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: 11b14c77fbada483db0f57bcc9bbac26, type: 2}
       mat: {fileID: 2100000, guid: 1eeff525bb7b04db584c4f3d9b7dd6f3, type: 2}
       clips:
-      - name: Death
-        start: 0
-        frames: 16
-        length: 0.8000001
-        loop: 0
-      - name: Attack
-        start: 16
-        frames: 14
-        length: 0.70000005
-        loop: 0
       - name: Move
-        start: 30
+        start: 0
         frames: 21
         length: 1.1
         loop: 1
       - name: Hold
-        start: 51
+        start: 21
         frames: 16
         length: 0.8000001
         loop: 1
+      - name: Death
+        start: 37
+        frames: 16
+        length: 0.8000001
+        loop: 0
+      - name: Attack
+        start: 53
+        frames: 14
+        length: 0.70000005
+        loop: 0
       height: 1.7171662
     - id: park_doll
       mesh: {fileID: 4300000, guid: 059d8a4e44dcf418f9fd27ba4fc1e761, type: 2}
       mat: {fileID: 2100000, guid: 5ff457b1e33824abca02173b06d25ff0, type: 2}
       clips:
+      - name: Move
+        start: 0
+        frames: 10
+        length: 0.5
+        loop: 1
+      - name: Freeze
+        start: 10
+        frames: 19
+        length: 1
+        loop: 1
+      - name: Death
+        start: 29
+        frames: 16
+        length: 0.8000001
+        loop: 0
+      - name: Attack
+        start: 45
+        frames: 14
+        length: 0.70000005
+        loop: 0
+      height: 1.5631891
+    - id: park_balloon
+      mesh: {fileID: 4300000, guid: 24196dca5d877461ca44b0848d058d9a, type: 2}
+      mat: {fileID: 2100000, guid: 418818c8a1e0b4e2a9ec2665c28fa8f9, type: 2}
+      clips:
       - name: Death
         start: 0
         frames: 16
@@ -547,80 +572,55 @@ MonoBehaviour:
         loop: 0
       - name: Attack
         start: 16
-        frames: 14
-        length: 0.70000005
-        loop: 0
-      - name: Move
-        start: 30
-        frames: 10
-        length: 0.5
-        loop: 1
-      - name: Freeze
-        start: 40
-        frames: 19
-        length: 1
-        loop: 1
-      height: 1.5631891
-    - id: park_balloon
-      mesh: {fileID: 4300000, guid: 24196dca5d877461ca44b0848d058d9a, type: 2}
-      mat: {fileID: 2100000, guid: 418818c8a1e0b4e2a9ec2665c28fa8f9, type: 2}
-      clips:
-      - name: Move
-        start: 0
-        frames: 19
-        length: 1
-        loop: 1
-      - name: Death
-        start: 19
-        frames: 16
-        length: 0.8000001
-        loop: 0
-      - name: Attack
-        start: 35
         frames: 37
         length: 2
         loop: 0
+      - name: Move
+        start: 53
+        frames: 19
+        length: 1
+        loop: 1
       height: 2.5955749
   - kinds:
     - id: moon_walker
       mesh: {fileID: 4300000, guid: 4d25ad633467943f4b628d55a19b945b, type: 2}
       mat: {fileID: 2100000, guid: 49125375269f84b2da6fbe5d1f8560b4, type: 2}
       clips:
-      - name: Move
-        start: 0
-        frames: 25
-        length: 1.3000001
-        loop: 1
       - name: Death
-        start: 25
+        start: 0
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 41
+        start: 16
         frames: 14
         length: 0.70000005
         loop: 0
+      - name: Move
+        start: 30
+        frames: 25
+        length: 1.3000001
+        loop: 1
       height: 1.9064896
     - id: moon_runner
       mesh: {fileID: 4300000, guid: 101a4bfd2ed2d4c73bcb65fe67de0304, type: 2}
       mat: {fileID: 2100000, guid: eb91bedeb43e04de2aa7170f09834899, type: 2}
       clips:
-      - name: Move
-        start: 0
-        frames: 10
-        length: 0.5
-        loop: 1
       - name: Death
-        start: 10
+        start: 0
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 26
+        start: 16
         frames: 14
         length: 0.70000005
         loop: 0
+      - name: Move
+        start: 30
+        frames: 10
+        length: 0.5
+        loop: 1
       height: 1.4857829
     - id: moon_brute
       mesh: {fileID: 4300000, guid: 1930108d90cc245858c99dfd2ba835a4, type: 2}
@@ -666,61 +666,61 @@ MonoBehaviour:
       mesh: {fileID: 4300000, guid: 44373238481624de5801e77db74ab83e, type: 2}
       mat: {fileID: 2100000, guid: 7660ab5bbf43c41ab89d8223b156f95a, type: 2}
       clips:
-      - name: Charge
-        start: 0
-        frames: 12
-        length: 0.6
-        loop: 1
-      - name: Attack
-        start: 12
-        frames: 27
-        length: 1.4000001
-        loop: 0
-      - name: Throw
-        start: 39
-        frames: 23
-        length: 1.2
-        loop: 0
       - name: Sweep
-        start: 62
+        start: 0
         frames: 25
         length: 1.3000001
         loop: 0
       - name: Summon
-        start: 87
+        start: 25
         frames: 23
         length: 1.2
         loop: 0
       - name: Move
-        start: 110
+        start: 48
         frames: 30
         length: 1.6000001
         loop: 1
       - name: Death
-        start: 140
+        start: 78
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 3.8590744
+      - name: Charge
+        start: 94
+        frames: 12
+        length: 0.6
+        loop: 1
+      - name: Attack
+        start: 106
+        frames: 27
+        length: 1.4000001
+        loop: 0
+      - name: Throw
+        start: 133
+        frames: 23
+        length: 1.2
+        loop: 0
+      height: 4.644307
     - id: moon_leaper
       mesh: {fileID: 4300000, guid: 492138f43ce2a42abb2cb3e2c3b1e0c8, type: 2}
       mat: {fileID: 2100000, guid: efe77cd71e28c44d0967ef4d5ffb63eb, type: 2}
       clips:
-      - name: Death
+      - name: Move
         start: 0
+        frames: 18
+        length: 0.90000004
+        loop: 1
+      - name: Death
+        start: 18
         frames: 16
         length: 0.8000001
         loop: 0
       - name: Attack
-        start: 16
+        start: 34
         frames: 14
         length: 0.70000005
         loop: 0
-      - name: Move
-        start: 30
-        frames: 18
-        length: 0.90000004
-        loop: 1
       height: 1.733591
   toon: {fileID: 2100000, guid: e5f79d6f9d0c64ff1a81ca5e07e45043, type: 2}
   toonBold: {fileID: 2100000, guid: 522c8e723a16f4dcfb9c3a82ee105b31, type: 2}
