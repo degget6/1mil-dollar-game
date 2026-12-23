@@ -243,7 +243,7 @@ def moon_leaper():
 # ================================================================ boss: Місячний Король, crowned by the crescent he broke off the sky
 def crater(surf, p, r, out, rim='stone', floor='pit', n=8, up=0):
     """Low ringed crater sitting on surf where a ray from p along -out lands."""
-    o = V(*out) / np.linalg.norm(out); h = surf.ray_cast(Vector(V(*p) + o * 2), Vector(-o)); c, m = np.array(h[0]), norm(np.array(h[1]) + o * .4); x = norm(np.cross(m, (.2, .1, 1))); y = np.cross(m, x); q = np.linspace(0, tau, n, endpoint=False)
+    o = V(*out) / np.linalg.norm(out); h = surf.ray_cast(Vector(V(*p) + o * 2), Vector(-o)); nn = np.array(h[1]); c, m = np.array(h[0]), norm(nn * np.sign(nn @ o) + o * .4); x = norm(np.cross(m, (.2, .1, 1))); y = np.cross(m, x); q = np.linspace(0, tau, n, endpoint=False)
     P = np.array([[np.array(surf.find_nearest(Vector(c + (x * math.cos(a) + y * math.sin(a)) * r * k))[0]) + m * r * (e + up * (e > 0)) for a in q] for k, e in ((1.34, -.03), (1.04, .24), (.76, .10))]); g = grid(P, lambda j, i: rim if j == 0 else floor, caps=(False, True), closed=False)
     if vnormals(g.v, g.f).sum(0) @ m < 0: g.f = [f[::-1] for f in g.f]
     return g
@@ -273,13 +273,13 @@ def moon_boss():
         q = add(shell(e + d * .10, a - d * .02, [(0, .15, .16), (.10, .195, .205), (.75, .165, .175), (.80, .185, .195), (1, .15, .16)], lambda j, i: 'gold' if j == 3 else 'stone', 9, 2.4, (0, 1, 0)), L2); q.paint(ST); b = bvh(q); m = mix(e, a, .45); add(crater(b, m, .06, (g, -.6, .5)), L2).paint(ST); add(crack(b, [m + V(g * .1, -.3 + .0, 0) + d * t + V(0, 0, z) for t, z in ((-.18, .06), (-.08, -.02), (.02, .06), (.12, 0))], .020, 'cy', .012), L2); el = add(limb([(*(e + V(0, .08, 0)), .10, .10), (*(e + V(g * .02, .20, .06)), .075, .075), (*(e + V(g * .05, .36, .16)), .008, .008)], 6, 'silver', (1, 0, 0)), L2)
         zhand(add, J, S_, 2.6, 1.15, 'grip' if S_ == 'R' else 'relax', 7, 5, zone='ink2', curl=.8); PW = lambda p, U='UpperArm_' + S_: {U: .55, 'Chest': .45}
         c = s_ + V(g * .02, .0, .02); q = np.linspace(0, tau, 12, endpoint=False); Ry = R3(0, g * 24, 0); rows = [(.10, .30), (.24, .245), (.335, .12), (.36, -.03), (.375, -.13), (.30, -.10)]; P = np.array([[c + Ry @ V(math.sin(a) * r, -math.cos(a) * r * .95, z) for a in q] for r, z in rows]); dm = add(grid(P, lambda j, i: 'gold' if j >= 3 else 'stone'), PW); dm.paint(ST); b = bvh(dm)
-        for o, r in (((g * .7, -.8, .7), .095), ((g * 1, .45, .6), .11), ((g * .15, -.9, .9), .05), ((g * .2, .7, 1.1), .06)): o = norm(o); add(crater(b, c, r, o, up=.22), PW).paint(ST)
+        for o, r in (((g * .7, -.8, .7), .095), ((g * 1, .45, .6), .11), ((g * .15, -.9, .9), .05), ((g * .2, .7, 1.1), .06)): o = norm(o); add(crater(b, c, r, o, up=.10), PW).paint(ST)
         for t, w, l in ((-.55, .075, .40), (0, .10, .56), (.55, .075, .42)): z = c + Ry @ V(0, t * .36, .23 - .08 * abs(t)); dd = norm(V(g * .55, t * .5, 1)); add(shell(z, z + dd * l, [(0, w, w), (.6, w * .72, w * .72), (1, .006, .006)], 'cy' if t == 0 else 'silver', 5, 2), PW)   # shards driven into the pauldrons
     mirror2(side)
     # tabard, front only, with a gold hem; tassets over the hips
     LW = lap(J, 1.80, 1.30, rigid('Hips')); add(sheet3([[(x * w, -y - .03 * math.cos(x * 5), z + (.09 * abs(x) + (.05 if i % 2 else 0) if z < 1 else 0)) for i, x in enumerate(np.linspace(-1, 1, 7))] for z, w, y in ((1.90, .22, .335), (1.62, .24, .355), (1.25, .26, .37), (.95, .275, .375), (.84, .28, .375))], lambda j, i: 'gold' if j == 3 else 'cloth', .03), LW)
     v = []; cz = 1.38   # a crescent sewn on it
-    for u in np.linspace(0, 1, 7): a = math.radians(-60 - 240 * u); k = math.sin(math.pi * u) * .055; v += [(math.cos(a) * .125, -.425, cz + math.sin(a) * .125), (math.cos(a) * (.125 - k) + .0, -.425, cz + math.sin(a) * (.125 - k))]
+    for u in np.linspace(0, 1, 7): a = math.radians(-60 - 240 * u); k = math.sin(math.pi * u) * .055; v += [(math.cos(a) * .125, -.445, cz + math.sin(a) * .125), (math.cos(a) * (.125 - k) + .0, -.445, cz + math.sin(a) * (.125 - k))]
     add(flat_part(v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(6)], 'moon', (0, -1, 0)), LW)
     for s in (1, -1):
         for a0, a1, z in ((40, 84, 1.40), (88, 132, 1.46)): add(sheet3([[V(*T(math.radians(s * a) % tau, 1.84, o)) * V(1, 1, 0) + V(0, 0, zz - .06 * math.sin(math.pi * (a - a0) / (a1 - a0)) * (zz == z)) for a in np.linspace(a0, a1, 4)] for zz, o in ((1.90, .05), (1.70, .09), (z, .16))], lambda j, i: 'stone', .04, 'pit'), lambda p, U='UpperLeg_L' if s > 0 else 'UpperLeg_R': {'Hips': .6, U: .4}).paint(ST)
