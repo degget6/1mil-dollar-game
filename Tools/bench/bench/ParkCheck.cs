@@ -43,6 +43,7 @@ static class ParkCheck {
    Console.WriteLine($"strength on arrival when each place is left at danger 1: {heat:0.0}, damage x{mul:0.0}: "+string.Join(", ",all.Select(x=>$"{x.Item1} {x.Item2:0}"))); Need(all.Max(x=>x.Item2)<full,$"no single blow on arrival kills the weakest hero who gets here, {full:0} health with her armour"); }
   // a save in the park comes back
   { var s=new Sim(b,map,5,flow,3); var bot=new Bot(s,2,5); for(int k=0;k<900;k++){ s.S[(int)Stat.MaxHp]=1e6f; s.Hp=1e6f; s.Tick(.034f,bot.Step(.034f)); s.Events.Clear(); } while(s.Phase!=Phase.Running){ s.LeaveShop(); s.Pick(0); } var text=s.Save(); var z=new Sim(b,map,9,flow,3); z.Restore(SaveFile.Parse(text)); Need(z.Heat==s.Heat&&z.Level==s.Level&&z.EN>=s.EN*.8f,"a run in the park is saved and taken up again"); }
+  { var s=new Sim(Balance.Parse(json),maps[4],7,new Flow(maps[4]),4); s.BossDead=true; bool ok=true; foreach(float min in new[]{10f,45f,90f,300f}){ s.HuntT=min*60; ok&=float.IsFinite(s.HpMul)&&float.IsFinite(s.DmgMul)&&s.DmgMul>1; s.Hp=100; s.SafeT=0; s.HurtT=0; s.Hurt(10*s.DmgMul,s.Pos+Vector2.right,0); ok&=!float.IsNaN(s.Hp); if(min>40) ok&=s.Hp<=0; Console.WriteLine($"   hunt {min} min: hp x{s.HpMul:0.0e0} blow x{s.DmgMul:0.0e0}, left {s.Hp:0.0e0}"); } Need(ok,"however long the hunt, the numbers stay numbers and a blow still kills"); }
   Console.WriteLine("all park checks passed");
  }
 }

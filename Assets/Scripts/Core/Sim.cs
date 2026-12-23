@@ -79,7 +79,7 @@ namespace Night
             Rehash();
             MoveEnemies(dt);
             Rehash();
-            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); MothTick(dt); Boxes(dt); Happen(dt); ParkTick(dt); if (Hunting) HuntT += dt;
+            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); MothTick(dt); Boxes(dt); Happen(dt); ParkTick(dt); if (Hunting) { HuntT += dt; grip = 1 / (1 + B.hunt.grip * Chase(B.hunt.hpDouble)); }
             for (int i = Warns.Count - 1; i >= 0; i--) { var w = Warns[i]; w.T += dt; if (w.T >= w.Max || w.By > 0 && !Swinging(w.By)) Warns.RemoveAt(i); else Warns[i] = w; }
             for (int i = EN - 1; i >= 0; i--) if (E[i].Hp <= 0 && E[i].Mode >= 0) Kill(i);
             Rehash();
@@ -130,10 +130,11 @@ namespace Night
         void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
 
         // ---------- enemies ----------
-        public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Heat, B.run.hpPow) * Mathf.Pow(2, Heat / B.run.hpDouble + Late + Chase(B.hunt.hpDouble)); // the second part is what no build outgrows for ever
-        public float SpeedMul => 1 + B.run.speedPerMin * Mathf.Min(Heat, 16) + B.run.speedLate * Mathf.Clamp(Danger - 1, 0, 2); // past danger 1 running in circles stops helping
+        public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Heat, B.run.hpPow) * Twice(Heat / B.run.hpDouble + Late + Chase(B.hunt.hpDouble)); // the second part is what no build outgrows for ever
+        public float SpeedMul => 1 + B.run.speedPerMin * Mathf.Min(Heat, 16) + B.run.speedLate * Mathf.Clamp(Danger - 1, 0, 2) + (Hunting ? Mathf.Min(3, B.hunt.speed * HuntT / 60) : 0); // past danger 1 running in circles stops helping, and in the hunt nobody outruns them for ever
+        static float Twice(float times) => Mathf.Pow(2, Mathf.Min(80, times)); // after an hour of the hunt the numbers would run into infinity, and what comes out of infinity cannot be killed
         float Late => B.shops ? 0 : Mathf.Max(0, Heat - B.deck.lateFrom) / B.deck.lateDouble; // the last hour of a night: even the best build ends by the morning
-        public float DmgMul => (1 + Mathf.Pow(B.run.dmgPerMin * Heat, B.run.dmgPow)) * Mathf.Pow(2, Heat / B.run.dmgDouble + Late * 0.6f + Chase(B.hunt.dmgDouble)); // slow at first, steep at the end
+        public float DmgMul => (1 + Mathf.Pow(B.run.dmgPerMin * Heat, B.run.dmgPow)) * Twice(Heat / B.run.dmgDouble + Late * 0.6f + Chase(B.hunt.dmgDouble)); // slow at first, steep at the end
 
         void WaveNow(out float alive, out float rate, float[] mix)
         {
@@ -255,7 +256,7 @@ namespace Night
                             if (e.Blown > 0 && e.Push.sqrMagnitude > 20) Crash(i, o);
                         }
                 e.Vel = Vector2.MoveTowards(e.Vel, want * sp, sp * (e.Mode == 2 ? 60 : 6) * edt * late); e.Push = Vector2.MoveTowards(e.Push, default, (e.Push.magnitude * 5 + 4) * dt / Mathf.Sqrt(Hang));
-                Vector2 from = e.Pos; e.Pos += e.Vel * edt + (e.Push + Vector2.ClampMagnitude(sep, 1.2f) * 4.5f) * dt;
+                Vector2 from = e.Pos; e.Pos += e.Vel * edt + (e.Push * grip + Vector2.ClampMagnitude(sep, 1.2f) * 4.5f) * dt;
                 float room = e.Radius + B.hero.radius; Vector2 off = e.Pos - Pos; // never stand inside the hero
                 if (off.sqrMagnitude < room * room && DashT <= 0 && !High) e.Pos = Pos + (off.sqrMagnitude > 1e-4f ? off.normalized : Vector2.up) * room;
                 Vector2 go = e.Pos - from; e.Pos = from; if (Map.Move(ref e.Pos, go, Mathf.Min(e.Radius, 0.45f)) && e.Blown > 0 && e.Push.sqrMagnitude > 20) Crash(i, -1); body[i].X = e.Pos.x; body[i].Y = e.Pos.y;
@@ -273,7 +274,7 @@ namespace Night
         void MoveBoss(int i, float dt, Vector2 dir, float dist)
         {
             if (E[i].Mode < 0) { E[i].Yaw = YawOf(Map.Spawn - E[i].Pos); E[i].Anim += dt * 0.25f; E[i].Vel = E[i].Push = default; return; } // asleep with his back to the door
-            ref Enemy e = ref E[i]; var d = Foes[4]; var b = Chief; float rage = 1 + (Time - wokeAt) / 60 * b.ragePerMin; BossHp = e.Hp; BossMax = e.MaxHp; BossIndex = i;
+            ref Enemy e = ref E[i]; var d = Foes[4]; var b = Chief; float rage = 1 + (Time - wokeAt) / 60 * b.ragePerMin; BossHp = e.Hp; BossMax = e.MaxHp; BossIndex = i; skinHit = Mathf.Max(0, skinHit - B.run.bossSkin * e.MaxHp * dt);
             bool angry = e.Hp < e.MaxHp * 0.5f; float rate = (angry ? 1.3f : 1) * rage; e.ModeT += dt * rate; e.Push = default; Vector2 v = default; float dmg = d.dmg * DmgMul * rage; if (angry && !dimmed && b.dark > 0) { dimmed = true; DarkT = b.dark; Emit(Ev.LightsOut, e.Pos, b.dark); }
             switch (e.Mode)
             {
@@ -332,9 +333,12 @@ namespace Night
             ref Enemy e = ref E[i]; if (e.Hp <= 0 || Shielded(i, sword)) return;
             bool big = e.Type == 2 || e.Type == 4 || e.Champion, crit = false; float extra = 1; if (canCrit) { float odds = this[Stat.Crit] + W(w, WS.Crit); crit = Rng.F() < odds; if (crit) extra = this[Stat.CritDmg] + W(w, WS.CritDmg) + (B.shops ? 0 : Mathf.Max(0, odds - 1)); if (crit && nChip > 0 && Rng.F() < 0.2f * nChip) extra *= 2; } dmg *= ItemMul(e); if (e.Stun > 0) dmg *= 1 + this[Stat.Sting]; // a chance over 100% goes into the strength
             dmg *= (this[Stat.Damage] + (B.shops ? B.run.dmgPerLevel * (Level - 1) : 0)) * Rng.Range(0.9f, 1.1f) * (big ? this[Stat.BigDmg] : 1) * extra;
-            dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; DamageBy[w] += dmg; e.Flash = 1; e.Push += push / Foe(e).heavy;
+            if (e.Type == 4 && !B.shops) dmg = Skin(dmg, e.MaxHp); dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; DamageBy[w] += dmg; e.Flash = 1; e.Push += push / Foe(e).heavy;
             Emit(crit ? Ev.Crit : Ev.Hit, e.Pos, dmg, e.Type, push);
         }
+        float skinHit, grip = 1; // grip: how far pushes and stuns still work, fades in the hunt, or a quick blade would hold any crowd off for ever
+        // A boss cannot lose more than a share of his health in a second: even the wildest build has to fight him for a while.
+        float Skin(float dmg, float max) { float room = Mathf.Max(0, B.run.bossSkin * max - skinHit), took = Mathf.Min(dmg, room); skinHit += took; return took + (dmg - took) * 0.01f / (1 + dmg / max); }
         int Share(float v) { int w = (int)v; return w + (Rng.F() < v - w ? 1 : 0); } // whole things, right on average
         void Kill(int i)
         {

@@ -26,7 +26,7 @@ namespace Night
             ref Enemy e = ref E[i]; if (e.Hp <= 0 || !Has("f1")) return; if (e.Burn <= 0) Emit(Ev.Ignite, e.Pos);
             e.Burn = Mathf.Max(e.Burn, (Has("f2") ? B.magic.burnTime * (1.5f + 0.2f * Rank("f2")) : B.magic.burnTime) * this[Stat.Time]);
         }
-        void StunIt(int i, float t) { ref Enemy e = ref E[i]; if (e.Firm > 0) return; if (e.Type == 4) t *= 0.15f; else if (e.Champion) t *= 0.4f; e.Stun = t; e.Firm = t + B.magic.firm; if (e.Type == 4) return; e.Atk = 0; if (e.Role == Charger && e.Mode == 2) { e.Mode = 3; e.ModeT = 0; } } // without the pause a quick sword keeps the whole crowd asleep for ever
+        void StunIt(int i, float t) { ref Enemy e = ref E[i]; if (e.Firm > 0) return; if (e.Type == 4) t *= 0.15f; else if (e.Champion) t *= 0.4f; t *= grip; if (grip < 0.25f) return; /* deep in the hunt they shake it off */ e.Stun = t; e.Firm = t + B.magic.firm; if (e.Type == 4) return; e.Atk = 0; if (e.Role == Charger && e.Mode == 2) { e.Mode = 3; e.ModeT = 0; } } // without the pause a quick sword keeps the whole crowd asleep for ever
         void Chain(int cur, int jumps, float dmg, Vector2 from, bool stun, int w = Lightning)
         {
             if (inChain) return; inChain = true; bool sky = false; int guard = nextId++; Vector2 last = from; jumps += More(Lightning); if (Has("l2")) jumps += 1 + Rank("l2"); if (Has("x1")) dmg *= More("x1", 0.2f); float nap = B.magic.stun * More("l3", 0.25f); int sip = 1 + 3 * Rank("l7");

@@ -14,7 +14,7 @@ namespace Night
         [Serializable] public class Run
         {
             public float xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, hordeCrowd, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, foodPerMin, leechMax, magnetChance, carryCrowd, carryRate;
-            public float wakeR, lootDanger, lootStage, hordeEvery, championEvery, bossHpPow, hpDouble, dmgDouble, speedLate; public int maxAlive, hordeMax, championXp;
+            public float wakeR, lootDanger, lootStage, hordeEvery, championEvery, bossHpPow, bossSkin, hpDouble, dmgDouble, speedLate; public int maxAlive, hordeMax, championXp;
         }
         [Serializable] public class Wave { public float at, alive, rate; public float[] mix, roles; }
         [Serializable] public class Roles { public float chargerHp, bearerHp, guard, rushWarn, rushSpeed, rushLength, rushDmg, rushTired, ambush, lunge; }
@@ -39,7 +39,7 @@ namespace Night
         [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, waveTo, horde, champion, sticky, leap, hang; public Enemy[] enemies, extra; public Boss boss; } // extra: enemies of their own kind, each with its role (Sim.Stilt and on); sticky: seconds in the candy; leap, hang: a jump is so many times higher and longer here, 0 = as everywhere
         [Serializable] public class Park { public int walls; public float wallWarn, wallTime, wallPause, wallHalf, stickSlow; }
         // After the last boss: kills are counted, and strength doubles faster and faster, so every night ends. The numbers are minutes.
-        [Serializable] public class Hunt { public float hpDouble, dmgDouble, pow; }
+        [Serializable] public class Hunt { public float hpDouble, dmgDouble, pow, grip, speed; }
 
         [Serializable] public class Happenings { public float first, everyMin, everyMax, darkTime, darkXp, trainTime, trainSpeed, trainDrop, goldTime, goldSpeed; }
 
