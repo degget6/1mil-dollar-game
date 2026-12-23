@@ -27,14 +27,14 @@ namespace Night.City
 
         static void MoonCity()
         {
-            raises.Clear(); blocks.Clear(); openCorners.Clear(); holes.Clear(); moTracks = 0;
+            raises.Clear(); blocks.Clear(); openCorners.Clear(); holes.Clear(); moTracks = 0; moWay.Clear();
             Up(Oval(V2(0, 3), 42, 42, 72), C("#4b5573")); Up(RectP(60, -92, 100, -58), C("#4b5573")); Up(Oval(V2(-78, -76), 15, 15, 48), C("#56617f")); Up(Oval(V2(-86, 68), 13, 13, 40), C("#4b5573"));
             for (int j = 0; j < map.H; j++) for (int i = 0; i < map.W; i++)
             {
                 var c = map.Origin + new Vector2(i + 0.5f, j + 0.5f) * CityMap.Cell; float over = c.magnitude - MoEdge(Yaw(c)); if (over < 0) continue;
                 map.Flags[j * map.W + i] = CityMap.Blocked | CityMap.Tall; heights.h[j * map.W + i] = Mathf.Min(9, over * 0.9f);
             }
-            GroundMeshes(); MoWall(); Keep(level.spawn, V2(12, 16)); Keep(MoArena, V2(44, 44)); Keep(MoArena, V2(44, 44), 45);
+            GroundMeshes(); MoWall(); Keep(level.spawn, V2(12, 16)); Keep(MoArena, V2(34, 34)); Keep(MoArena, V2(34, 34), 45);
             MoTracks(); MoPlaces();
         }
 
@@ -70,27 +70,27 @@ namespace Night.City
             }
         }
 
-        static int moTracks;
+        static int moTracks; static readonly List<(Vector2 p, float yaw)> moWay = new(); // places for lamps along the tracks
         // Rover road: two ruts in the dust along a smooth curve; stays free of things.
         static void MoTrack(params Vector2[] p)
         {
             float y = 0.010f + moTracks++ % 12 * 0.0022f; var q = new List<Vector2>(); int n = p.Length; bool loop = p[0] == p[n - 1];
             Vector2 P(int i) => loop ? p[(i + n - 1) % (n - 1)] : p[Mathf.Clamp(i, 0, n - 1)];
             for (int i = 0; i + 1 < n; i++) for (int k = 0; k < 8; k++) { float t = k / 8f, t2 = t * t, t3 = t2 * t; Vector2 a = P(i - 1), b = P(i), d = P(i + 1), e = P(i + 2); q.Add(0.5f * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t2 + (3 * b - a - 3 * d + e) * t3)); } q.Add(p[n - 1]);
-            Vector2 Side(int i) { var d = (q[i < q.Count - 1 ? i + 1 : loop ? 1 : i] - q[i > 0 ? i - 1 : loop ? q.Count - 2 : 0]).normalized; return new Vector2(d.y, -d.x) * 1.9f; }
+            Vector2 Side(int i) { var d = (q[i < q.Count - 1 ? i + 1 : loop ? 1 : i] - q[i > 0 ? i - 1 : loop ? q.Count - 2 : 0]).normalized; return new Vector2(d.y, -d.x) * 1.9f; } float lamp = 8;
             for (int i = 0; i + 1 < q.Count; i++)
             {
                 Vector2 a = q[i], b = q[i + 1], s = Side(i), e = Side(i + 1); int tr = Mathf.Max(1, Mathf.RoundToInt((b - a).magnitude / 0.42f)); if (IsUp(a) && IsUp(b)) continue; g.World(Mat.Ground, V3((a.x + b.x) / 2, 0, (a.y + b.y) / 2));
                 int v = g.V(V3(a.x - s.x, y, a.y - s.y), Vector3.up, Dust, new Vector4(13, -1, 0)); g.V(V3(b.x - e.x, y, b.y - e.y), Vector3.up, Dust, new Vector4(13, -1, tr)); g.V(V3(b.x + e.x, y, b.y + e.y), Vector3.up, Dust, new Vector4(13, 1, tr)); g.V(V3(a.x + s.x, y, a.y + s.y), Vector3.up, Dust, new Vector4(13, 1, 0)); g.T(v, v + 1, v + 2); g.T(v, v + 2, v + 3);
-                Keep((a + b) / 2, V2(5.5f, (b - a).magnitude + 1), Yaw(b - a));
+                Keep((a + b) / 2, V2(5.5f, (b - a).magnitude + 1), Yaw(b - a)); if ((lamp += (b - a).magnitude) > 19) { lamp = 0; moWay.Add(((a + b) / 2, Yaw(b - a))); }
             }
         }
         static void MoTracks()
         {
             var ring = new List<Vector2>(); for (int k = 0; k <= 16; k++) ring.Add(V2(0, 3) + Dir(k % 16 * 22.5f) * 49); MoTrack(ring.ToArray());
-            MoTrack(V2(0, -104), V2(1, -84), V2(-1, -64), V2(0, -46)); MoTrack(V2(0, 52), V2(2, 62), V2(0, 74));
+            MoTrack(V2(0, -104), V2(1, -84), V2(-1, -64), V2(0, -46)); MoTrack(V2(0, 52), V2(1, 59), V2(0, 66));
             MoTrack(V2(-4, -98), V2(-26, -90), V2(-46, -82), V2(-63, -78)); MoTrack(V2(4, -98), V2(24, -92), V2(42, -84), V2(60, -78)); MoTrack(V2(-94, -78), V2(-108, -60), V2(-112, -38), V2(-104, -22)); MoTrack(V2(-49, 3), V2(-62, 6), V2(-76, 8), V2(-88, 18), V2(-94, 36), V2(-90, 54));
-            MoTrack(V2(100, -70), V2(112, -54), V2(112, -36), V2(108, -20)); MoTrack(V2(49, 3), V2(62, 6), V2(76, 10), V2(86, 22), V2(88, 40)); MoTrack(V2(-73, 72), V2(-56, 74), V2(-38, 66), V2(-20, 62), V2(0, 66)); MoTrack(V2(70, 66), V2(52, 64), V2(34, 58), V2(16, 62), V2(0, 68));
+            MoTrack(V2(100, -70), V2(112, -54), V2(112, -36), V2(108, -20)); MoTrack(V2(49, 3), V2(62, 6), V2(76, 10), V2(86, 22), V2(88, 40)); MoTrack(V2(-73, 72), V2(-56, 74), V2(-38, 66), V2(-20, 60), V2(-2, 62)); MoTrack(V2(70, 66), V2(52, 64), V2(34, 58), V2(16, 60), V2(2, 62));
         }
 
         public static readonly (string, float, float, float, float)[] MoonSpots = {
