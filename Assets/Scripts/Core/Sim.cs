@@ -297,9 +297,9 @@ namespace Night
                     v = (e.Sees ? dir : Flow.Dir(e.Pos)) * d.speed * rate; e.Yaw = Mathf.MoveTowardsAngle(e.Yaw, YawOf(v.sqrMagnitude > .1f ? v : dir), 200 * dt);
                     if (e.ModeT > b.pause)
                     {
-                        e.ModeT = 0; e.Struck = false; int pick = Rng.Int(10);
-                        // Never the same twice in a row, so every meeting with him looks different.
-                        int next = NextBlow(b, dist, e.Sees, pick); if (next == lastBlow) next = NextBlow(b, dist, e.Sees, Rng.Int(10)); lastBlow = next; e.Mode = next; e.Aim = dir;
+                        // Never the same twice in a row, so every meeting with him looks different. With nothing else to do he walks on.
+                        int pick = Rng.Int(10), next = NextBlow(b, dist, e.Sees, pick); for (int k = 1; k < 10 && next == lastBlow; k++) next = NextBlow(b, dist, e.Sees, (pick + k) % 10); if (next == lastBlow) break;
+                        e.ModeT = 0; e.Struck = false; lastBlow = next; e.Mode = next; e.Aim = dir;
                         if (next == 1 && b.rides > 0) Warns.Add(new Warn { Pos = e.Pos, Dir = dir, R = WhipR, Max = d.attack * 0.6f / rate, Kind = 1, Len = b.whip });
                         else if (next == 1) { Vector2 at = e.Pos + dir * 2.6f; Warns.Add(new Warn { Pos = at, R = b.slamRadius, Max = d.attack * 0.6f / rate }); Emit(Ev.SlamWarn, at); }
                         else if (next == 2) { Warns.Add(new Warn { Pos = e.Pos, Dir = dir, R = e.Radius * 1.1f, Max = b.chargeWarn / rate, Kind = 1 }); Emit(Ev.ChargeWarn, e.Pos, 0, 0, dir); }
@@ -329,7 +329,7 @@ namespace Night
                     }
                     if (e.ModeT > 1.3f) { e.Mode = 0; e.ModeT = 0; }
                     break;
-                case 6: e.Yaw = Mathf.MoveTowardsAngle(e.Yaw, YawOf(dir), 160 * dt); if (!e.Struck && e.ModeT > ThrowLen * ThrowAt) { e.Struck = true; Hurl(e.Pos, b.throws + (angry ? 2 : 0), dmg * b.throwDmg); } if (e.ModeT > ThrowLen) { e.Mode = 0; e.ModeT = 0; } break;
+                case 6: e.Yaw = Mathf.MoveTowardsAngle(e.Yaw, YawOf(dir), 160 * dt); if (!e.Struck && e.ModeT > ThrowLen * ThrowAt) { e.Struck = true; Hurl(e.Pos + Dir(e.Yaw) * 1.4f - Dir(e.Yaw + 90) * 0.2f, b.throws + (angry ? 2 : 0), dmg * b.throwDmg); } if (e.ModeT > ThrowLen) { e.Mode = 0; e.ModeT = 0; } break;
                 case 7: if (!e.Struck && e.ModeT > SweepLen * SweepAt) { e.Struck = true; Emit(Ev.Sweep, e.Pos, b.sweepR); if (dist < b.sweepR) Hurt(dmg * b.sweepDmg, e.Pos, 4); if (angry && b.ringCount > 0) RingOfRubble(e.Pos, dmg * 0.25f); } if (e.ModeT > SweepLen) { e.Mode = 0; e.ModeT = 0; } break;
                 case 5: if (!e.Struck && e.ModeT > 0.5f) { e.Struck = true; if (b.rocks > 0) Rocks(b.rocks + (angry ? 2 : 0), dmg); else Rides(b.rides + (angry ? 1 : 0), dmg); } if (e.ModeT > 1.4f) { e.Mode = 0; e.ModeT = 0; } break;
             }
@@ -346,6 +346,7 @@ namespace Night
             return !sees ? b.rocks > 0 && roll < 6 ? 5 : 4 : roll < 4 && b.throws > 0 ? 6 : roll < 7 ? 2 : b.rocks > 0 && roll < 9 ? 5 : 4;
         }
         // The first flies where she will be if she just keeps running, the others beside her: a turn or a dash saves.
+        // from: where his hand is when the arm swings.
         void Hurl(Vector2 from, int n, float dmg)
         {
             for (int k = 0; k < n; k++)

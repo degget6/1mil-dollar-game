@@ -7,8 +7,8 @@ namespace Night
     public partial class FxView
     {
         struct Pass { public Vector2 Pos, Dir; public float R, T; public int Kind; } // what goes on after the blow: 0 the coaster leaves, 1 the carousel lifts off, 2 nothing left but dust
-        readonly List<Pass> passes = new List<Pass>(); Batch pane, car, wagon, wheel, stone, wingL, wingR; float trailT; const float Rush = .28f; // the coaster needs so long for half of its line
-        void MakePark() { var a = GameAssets.I; pane = new Batch(Shapes.Pane(), a.toonGlow); car = new Batch(Shapes.Loco(), a.toonGlow, null, null, true); wagon = new Batch(Shapes.Wagon(), a.toonGlow, null, null, true); wheel = new Batch(Shapes.Carousel(), a.toonGlow, null, null, true); wingL = new Batch(Shapes.MothWing(true), a.toonGlow); wingR = new Batch(Shapes.MothWing(false), a.toonGlow); stone = new Batch(Shapes.Rock("#aeb0bc", 1), a.toon, null, null, true); }
+        readonly List<Pass> passes = new List<Pass>(); Batch pane, car, wagon, wheel, stone, juggle, wingL, wingR; float trailT; const float Rush = .28f; // the coaster needs so long for half of its line
+        void MakePark() { var a = GameAssets.I; pane = new Batch(Shapes.Pane(), a.toonGlow); car = new Batch(Shapes.Loco(), a.toonGlow, null, null, true); wagon = new Batch(Shapes.Wagon(), a.toonGlow, null, null, true); wheel = new Batch(Shapes.Carousel(), a.toonGlow, null, null, true); wingL = new Batch(Shapes.MothWing(true), a.toonGlow); wingR = new Batch(Shapes.MothWing(false), a.toonGlow); stone = new Batch(Shapes.Rock("#aeb0bc", 1), a.toon, null, null, true); juggle = new Batch(Shapes.Ball("#ff8cc8", "#ff2f7a"), a.toonGlow, null, null, true); }
         void ParkEvent(Event e, Vector3 at, float calm)
         {
             switch (e.Kind)
@@ -69,9 +69,9 @@ namespace Night
         // What the boss threw: a scooter in the city, cobblestones in the old town, plasma in the city of robots, a juggler's ball in the park, a rock on the Moon.
         void Thrown(in Projectile q, float tm)
         {
-            float k = Mathf.Clamp01(q.T / (q.T + Mathf.Max(0, q.Life))); Vector3 p = Vector3.Lerp(W(q.To, 3.4f), W(q.Pos, .3f), k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 3.2f; var turn = Quaternion.Euler(tm * 420 + q.Id * 40, q.Id * 67, tm * 150);
-            if (s.Stage == 0) scooter.Add(Matrix4x4.TRS(p, turn, Vector3.one * q.Radius * .62f)); else if (s.Stage == 2 || s.Stage == 3) ball.Add(Matrix4x4.TRS(p, turn, Vector3.one * q.Radius * .5f)); else rock.Add(Matrix4x4.TRS(p, turn, Vector3.one * q.Radius * .7f));
-            b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * q.Radius * 1.5f), Glow(s.Stage == 2 ? Pal.Bolt : s.Stage == 3 ? Pal.Pink : Pal.Danger, .5f));
+            float k = Mathf.Clamp01(q.T / (q.T + Mathf.Max(0, q.Life))); Vector3 p = Vector3.Lerp(W(q.To, 3.2f), W(q.Pos, .3f), k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 3.2f; var turn = Quaternion.Euler(tm * 420 + q.Id * 40, q.Id * 67, tm * 150); float size = q.Radius * Mathf.Lerp(.35f, 1, k * 4); // small in his hand, whole a moment later
+            if (s.Stage == 0) scooter.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .62f)); else if (s.Stage == 2) ball.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .5f)); else if (s.Stage == 3) juggle.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .5f)); else stone.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .7f));
+            b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * size * 1.5f), Glow(s.Stage == 2 ? Pal.Bolt : s.Stage == 3 ? Pal.Pink : Pal.Danger, .5f));
         }
         void Ride(Vector2 pos, Vector2 dir, float r, float at, int kind, float tm)
         {
@@ -84,6 +84,6 @@ namespace Night
             else if (kind == 1) { float up = at < 0 ? -at * 11 : at * at * 30; if (up < 14) wheel.Add(Matrix4x4.TRS(W(pos, .1f + up), Quaternion.Euler(0, tm * 260, 0), Vector3.one * r)); }
             else if (at < 0) { Vector3 p = W(pos, .3f - at * 26) + new Vector3(at * 7, 0, at * 3); stone.Add(Matrix4x4.TRS(p, Quaternion.Euler(tm * 190, tm * 130, 0), Vector3.one * r * .62f)); if (at > -.8f) b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * r * 1.5f), Glow(Pal.Fire, .5f)); }
         }
-        void FlushPark() { wingL.Flush(); wingR.Flush(); pane.Flush(); car.Flush(); wagon.Flush(); wheel.Flush(); stone.Flush(); }
+        void FlushPark() { wingL.Flush(); wingR.Flush(); pane.Flush(); car.Flush(); wagon.Flush(); wheel.Flush(); stone.Flush(); juggle.Flush(); }
     }
 }

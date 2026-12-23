@@ -27,7 +27,7 @@ namespace Night.EditorTools
                 bool sells = b.shops; b.shops = true; s.Phase = Phase.Shop; s.ShopIndex = 0; Need(!s.Buy("l1"), "no coins, no purchase"); s.Pay(99999); Need(!s.Buy("l11") && !s.Buy("x4"), "nodes go in order"); int guard = 0; bool any = true; s.Coins = int.MaxValue / 2; while (any && guard++ < 99) { any = false; foreach (var n in b.nodes) if (n.branch > 0 && s.Buy(n.id)) any = true; } Need(s.Nodes.Count == b.nodes.Length && b.nodes.Length == 51 && b.nodes.All(n => n.branch == 0 || s.Rank(n.id) == s.MaxRank(n)), "all 50 sword nodes can be bought in one shop, up to the last rank"); Need(b.nodes.All(n => n.ranks == 1 || !string.IsNullOrEmpty(n.up)), "every next rank is explained");
                 { var c = b.nodes[0]; int p1 = s.Price(c); s.Coins = p1; float blade = s[Stat.SwordDmg]; Need(s.CanAfford() && s.Buy("core") && s.Price(c) > p1 && s[Stat.SwordDmg] > blade && s.CanTake(c) && s.Rank("core") == 2, "the blade can be sharpened for ever, dearer every time"); } s.LeaveShop(); b.shops = sells;
                 Need(b.skills.All(k => k.radius.Length == k.damage.Length && k.count.Length == k.damage.Length && k.cooldown.Length == k.damage.Length), "every helper has all its levels"); Need(b.rewards.All(k => k.city == 0 || Resources.Load<Sprite>("UI/" + k.icon)), "new rewards have pictures");
-                if (!b.shops) Deck(b, map, flow); Stars(b, map, flow); Jumps(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Events(b, map, flow); Saves(b, map, flow);
+                if (!b.shops) Deck(b, map, flow); Stars(b, map, flow); Jumps(b, map, flow); Bosses(b, map, flow); Grown(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Events(b, map, flow); Saves(b, map, flow);
                 // cards apply, win, lose, dash costs stamina, i-frames
                 s.Phase = Phase.Running; s.LevelPoints = 1; s.Tick(.02f, default); Need(s.Phase == Phase.Cards && s.Cards.Count == 3, "level gives three cards"); s.Pick(0); Need(s.Phase == Phase.Running, "picking a card resumes the run");
                 float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); Need(s.Stamina < st, "dash costs stamina"); float hp = s.Hp; s.Hurt(10, default); Need(s.Hp == hp, "no damage during the dash");
@@ -80,7 +80,7 @@ namespace Night.EditorTools
             string With(string key, string v) => System.Text.RegularExpressions.Regex.Replace(good, "(?m)^" + key + "=.*$", key + "=" + v); Need(Fits(good) && !Fits(With("Hp", "NaN")) && !Fits(With("Hp", "abc")) && !Fits(With("stage", "2")) && !Fits(With("cards", "1 99 0 0")) && !Fits(With("Pos", "9999 9999")) && !Fits(With("nodes", "")), "a save with broken numbers is refused");
             File.WriteAllText(path, "\0\0\0"); Need(SaveFile.Read(path) == null, "a broken file is no save"); SaveFile.Write(path, good); SaveFile.Write(path, good + "x=1\n", true); Need(SaveFile.Read(path)["x"] == "1" && Directory.GetFiles(dir).Length == 1, "the last of two writes stays, nothing is left aside"); SaveFile.Delete(path); Need(SaveFile.Read(path) == null, "no file, no save"); var w = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 100; i++) a.Save(); Debug.Log($"NIGHT one save takes {w.Elapsed.TotalMilliseconds / 100:0.00} ms of the frame, {good.Length} letters"); Directory.Delete(dir, true);
         }
-        // The deck: an element is within reach from the first level, no card is dead or doubled, slots hold, bans last, a run of build 2 goes on with the same strength.
+        // The deck: an element is within reach from the first level, no card is dead or doubled, slots hold, bans last, a run of an older build is refused.
         static void Deck(Balance b, CityMap map, Flow flow)
         {
             var met = new System.Collections.Generic.HashSet<string>(); bool spark = true, dead = false, twins = false, felt = true, slots = true; int cards = 0;
@@ -104,8 +104,8 @@ namespace Night.EditorTools
             var q = new Sim(b, map, 4, flow) { LevelPoints = 1, SafeT = 9 }; q.Tick(.001f, default); var gone = q.Cards.Find(c => c.Index > 0); int bans = q.Bans; Need(q.Ban(q.Cards.IndexOf(gone)) && q.Bans == bans - 1 && q.Cards.Count == 3, "a banned card is replaced"); bool back = false; for (int n = 0; n < 400; n++) { q.LevelPoints = 1; while (q.Phase == Phase.Cards) { back |= q.Cards.Exists(c => c.Kind == gone.Kind && c.Index == gone.Index); q.Phase = Phase.Running; } q.SafeT = 9; q.Tick(.001f, default); } Need(!back, "and never comes back"); int coins = q.Coins, skips = q.Skips; Need(q.Skip() && q.Skips == skips - 1 && q.Coins > coins, "a skipped level pays a few coins");
             var m = new Sim(b, map, 1, flow); foreach (var id in new[] { "l1", "l3", "f1" }) m.Give(id); bool before = m.Has("x1"); m.Give("f3"); Need(!before && m.Has("x1"), "lightning and fire wake their mix");
             foreach (var w in b.weapons) { var s = new Sim(b, map, 5, flow); int i = Array.IndexOf(b.weapons, w); s.GiveArm(w.id, 9); Need2(s.Arm[i] == (i == 0 ? 10 : 9) && w.ups.All(u => s.W(i, u.W) >= new Sim(b, map, 5, flow).W(i, u.W)), "levels of " + w.id); } Need(true, "every weapon grows");
-// A real save of build 2, made with its own code: level 44, 10 sword nodes, 2 delivery rewards.
-            var d2 = SaveFile.Parse(System.IO.File.ReadAllText("Tools/bench/fixtures/build2.save.txt")); var now = new Sim(b, map, 3, flow); now.Restore(d2); Need(now.Level == 44 && now.Has("l3") && now.Has("w1") && now.Arm[Sim.Lightning] > 0 && now.Arm[Sim.Moon] > 0 && now.Has("r_turbo") && now.Items.Sum() >= 2 && now.W(0, WS.Dmg) > b.sword.damage * 1.5f && now.Skips == b.deck.skips, "a run of build 2 goes on with what she had");
+            // A real save of build 2: helpers have moved since, so it is refused and not read wrong.
+            Need(SaveFile.Parse(File.ReadAllText("Tools/bench/fixtures/build2.save.txt")) == null, "a run of an older build is refused");
             // Things: every one can be found, stacks and does not break the run; every new helper hurts someone.
             foreach (var r in b.rewards) { var s = new Sim(b, map, 6, flow); int slots0 = s.WeaponSlots; s.GiveReward(r.id); s.GiveReward(r.id); Need2(s.Items[Array.IndexOf(b.rewards, r)] == 2 && (r.id != "r_pocket" || s.WeaponSlots == slots0 + 2), "stack of " + r.id); for (int k = 0; k < 200; k++) { s.God = true; s.Tick(.05f, default); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); } } Need(true, "every thing stacks and lives");
             {   // The witch of the moths: they hurt by themselves, her cards come only to her and take no slot, her flutter is safe and puts the crowd to sleep.
@@ -164,6 +164,34 @@ namespace Night.EditorTools
                 }
             }
             Need(bad == 0 && yard == 0 && over > 500, $"4000 random jumps and dashes: in walls {bad}, in closed yards {yard}, moments over low things {over}");
+        }
+        // A long fight, near and far by turns: the boss uses all he has and never the same blow twice in a row.
+        static void Bosses(Balance b, CityMap map, Flow flow)
+        {
+            for (int city = 0; city < b.levels.Length; city++)
+            {
+                var s = new Sim(b, map, 50 + city, flow, city) { God = true }; s.Pos = s.DoorPos; s.Tick(.02f, default); Need2(s.BossIndex >= 0, "the boss wakes"); var used = new System.Collections.Generic.SortedSet<int>(); int last = 0, mode = 0, blows = 0, twice = 0;
+                for (int k = 0; k < 15000 && s.BossIndex >= 0; k++)
+                {
+                    ref var e = ref s.E[s.BossIndex]; e.Hp = e.MaxHp * (k < 7500 ? 1 : .4f); if (k % 200 == 0) { var p = e.Pos + (Vector2)(Quaternion.Euler(0, 0, k) * Vector2.up) * (k % 400 == 0 ? 4 : 11); map.Resolve(ref p, b.hero.radius); s.Pos = p; }
+                    s.Tick(.02f, default); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); if (s.BossIndex < 0) break; int now = s.E[s.BossIndex].Mode; if (mode == 0 && now > 0) { blows++; used.Add(now); if (now == last) twice++; last = now; } mode = now;
+                }
+                Need(blows > 30 && twice == 0 && (b.levels[city].boss != null && b.levels[city].boss.rides > 0 ? new[] { 1, 4, 5, 6 } : new[] { 1, 2, 6, 7 }).All(used.Contains), $"boss {city + 1}: {blows} blows of kinds {string.Join(" ", used)}, the same twice in a row {twice}");
+            }
+        }
+        // What cards of build 3.2 promise: the drone learns rockets and parcels, the blade has an end, a free dash is free.
+        static void Grown(Balance b, CityMap map, Flow flow)
+        {
+            (int rockets, int row) Drone(int lv)
+            {
+                var s = Empty(new Sim(b, map, 7, flow) { God = true }); s.GiveArm("drone", lv); int rockets = 0, row = 0; var seen = new System.Collections.Generic.HashSet<int>();
+                for (int k = 0; k < 600; k++) { if (k % 40 == 0) for (int n = 0; n < 6; n++) { s.Add(0, s.Pos + new Vector2(Mathf.Sin(n), Mathf.Cos(n)) * 6, false); s.E[s.EN - 1].Hp = s.E[s.EN - 1].MaxHp = 5000; } s.Tick(.02f, default); foreach (var q in s.Shots) if (q.Kind == Shot.Rocket && seen.Add(q.Id)) rockets++; if (s.Events.Exists(e => e.Kind == Ev.Raid)) row = Mathf.Max(row, s.Parcels.Count(p => p.By > 0)); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); }
+                return (rockets, row);
+            }
+            var d3 = Drone(b.drone.rocketLevel - 1); var d4 = Drone(b.drone.rocketLevel); var d7 = Drone(b.drone.raidLevel - 1); var d8 = Drone(b.drone.raidLevel);
+            Need(b.drone.rocketLevel == 4 && b.drone.raidLevel == 8 && d3.rockets == 0 && d4.rockets > 0 && d7.row == 0 && d8.row == b.drone.raidCount, $"the drone: rockets {d3.rockets} on level 3, {d4.rockets} on level 4, a row of {d7.row} parcels on level 7, {d8.row} on level 8");
+            float far = 0; foreach (var blade in b.blades) { var s = new Sim(b, map, 3, flow); s.Outfit(blade.id); s.GiveArm("sword", 50); s.Fury = 1; foreach (float x in new[] { 1, 2, 5, 50 }) { s.S[(int)Stat.Range] = s.S[(int)Stat.Area] = x; far = Mathf.Max(far, s.Range); } } Need(far > b.sword.reachSoft && far <= b.sword.reachMost, $"the blade ends at {far:0.00} m of {b.sword.reachMost}");
+            { var s = Empty(new Sim(b, map, 4, flow) { God = true }); s.GiveArm("b_dash"); void Rest(float t) { for (; t > 0; t -= .02f) { s.EN = 0; s.Tick(.02f, default); while (s.Phase == Phase.Cards) s.Pick(0); } } Rest(b.sword.dashRest + 1); int had = s.Charges; float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true }); bool free = s.DashT > 0 && s.Stamina >= st && s.Charges == had - 1; Rest(.6f); st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true }); Need(had == 1 && free && s.Stamina < st, "the first dash of the card is free, the next one costs stamina"); }
         }
         // Shield bearers and chargers: what the picture promises is what the rules do.
         static void Crowd(Balance b, CityMap map, Flow flow)
