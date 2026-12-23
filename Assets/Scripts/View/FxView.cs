@@ -175,7 +175,7 @@ namespace Night
                     case Ev.Coin: AudioHub.Play("coin", .4f, 1, .03f, .05f); Burst(add, W(s.Pos, 1), 2, Pal.Yellow, 2.5f, .1f, .3f); break;
                     case Ev.Disco: { Vector3 from = e.V > 0 ? at : ballPos; fx.Add(new T { Mode = M.Beam, Pos = from, To = W(e.B, 1), Size = .2f, Life = .22f, P1 = 0, P3 = 2, Col = Color.HSVToRGB(Mathf.Repeat(.86f + e.V * .07f, 1), .55f, 1) * 1.3f * calm }); Burst(add, W(e.B, 1), 3, Pal.Pink, 4, .13f, .3f); if (e.V == 0) AudioHub.Play("disco", .4f); break; }
                     case Ev.Siren: AudioHub.Play("siren", .55f); for (int k = 0; k < 2; k++) fx.Add(new T { Mode = M.Ring, Pos = W(s.Pos, .12f + k * .1f), Size = e.V * (1.1f + k * .25f), Life = .4f + k * .15f, Col = (k == 0 ? Pal.Danger : Pal.Blue) * 1.4f }); break;
-                    case Ev.Snack: AudioHub.Play("parcel_drop", .5f, 1.3f); Burst(add, at, 12, Pal.Good, 3, .13f, .5f, Vector3.up); break;
+                    case Ev.Snack: AudioHub.Play("parcel_drop", .5f, 1.3f); Burst(add, at, 12, Pal.Good, 3, .13f, .5f, Vector3.up); if (e.V > 0) { fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.25f, Life = .42f, Col = Pal.Warm * 1.2f * calm }); fx.Add(new T { Mode = M.Glow, Pos = at, Size = e.V * .5f, Life = .12f, Col = Pal.Yellow * calm }); Burst(solid, W(e.A, .1f), 10, Dust(.6f), 3, .7f, .5f); } break;
                     case Ev.Airmail: AudioHub.Play("airmail", .3f); break;
                     case Ev.Turbo: AudioHub.Play("turbo", .6f); Burst(add, at, 24, Pal.Yellow, 6, .14f, .5f, Vector3.up); break;
                     case Ev.Thermos: AudioHub.Play("thermos", .8f); Burst(add, W(s.Pos, .6f), 30, Pal.Good, 3, .18f, .9f, Vector3.up); Say?.Invoke("Термос рятує!", Pal.Good); break;

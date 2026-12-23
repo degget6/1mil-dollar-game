@@ -498,7 +498,7 @@ namespace Night
                 }
                 else if (skillT[s] <= 0 && d.id == "snack")
                 {
-                    skillT[s] = every; for (int k = 0; k < many; k++) { Vector2 at = Pos + Dir(Rng.F() * 360) * 3; Map.Resolve(ref at, 0.4f); if (!B.shops) foreach (int q in Around(at, Reach(s))) Damage(q, dmg, (E[q].Pos - at).normalized * 5, false, true, me); Gems.Add(new Gem { Pos = at, Kind = 1 }); Emit(Ev.Snack, at); }
+                    skillT[s] = every; for (int k = 0; k < many; k++) { Vector2 at = Pos + Dir(Rng.F() * 360) * 3; Map.Resolve(ref at, 0.4f); if (!B.shops) foreach (int q in Around(at, Reach(s))) Damage(q, dmg, (E[q].Pos - at).normalized * 5, false, true, me); Gems.Add(new Gem { Pos = at, Kind = 1 }); Emit(Ev.Snack, at, B.shops ? 0 : Reach(s)); }
                 }
             }
             NewHelpers(dt / haste);

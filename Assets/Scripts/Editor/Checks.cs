@@ -40,7 +40,7 @@ namespace Night.EditorTools
                 bool sells = b.shops; b.shops = true; s.Phase = Phase.Shop; s.ShopIndex = 0; Need(!s.Buy("l1"), "no coins, no purchase"); s.Pay(99999); Need(!s.Buy("l11") && !s.Buy("x4"), "nodes go in order"); int guard = 0; bool any = true; s.Coins = int.MaxValue / 2; while (any && guard++ < 99) { any = false; foreach (var n in b.nodes) if (n.branch > 0 && s.Buy(n.id)) any = true; } Need(s.Nodes.Count == b.nodes.Length && b.nodes.Length == 51 && b.nodes.All(n => n.branch == 0 || s.Rank(n.id) == s.MaxRank(n)), "all 50 sword nodes can be bought in one shop, up to the last rank"); Need(b.nodes.All(n => n.ranks == 1 || !string.IsNullOrEmpty(n.up)), "every next rank is explained");
                 { var c = b.nodes[0]; int p1 = s.Price(c); s.Coins = p1; float blade = s[Stat.SwordDmg]; Need(s.CanAfford() && s.Buy("core") && s.Price(c) > p1 && s[Stat.SwordDmg] > blade && s.CanTake(c) && s.Rank("core") == 2, "the blade can be sharpened for ever, dearer every time"); } s.LeaveShop(); b.shops = sells;
                 Need(b.skills.All(k => k.radius.Length == k.damage.Length && k.count.Length == k.damage.Length && k.cooldown.Length == k.damage.Length), "every helper has all its levels"); Need(b.rewards.All(k => k.city == 0 || Resources.Load<Sprite>("UI/" + k.icon)), "new rewards have pictures");
-                if (!b.shops) Deck(b, map, flow); Stars(b, map, flow); Jumps(b, map, flow); Bosses(b, map, flow); Grown(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Events(b, map, flow); Saves(b, map, flow);
+                if (!b.shops) Deck(b, map, flow); Stars(b, map, flow); Jumps(b, map, flow); Bosses(b, map, flow); Grown(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Guard(b, map, flow); Arrival(b, map, flow); Events(b, map, flow); Saves(b, map, flow);
                 // cards apply, win, lose, dash costs stamina, i-frames
                 s.Phase = Phase.Running; s.LevelPoints = 1; s.Tick(.02f, default); Need(s.Phase == Phase.Cards && s.Cards.Count == 3, "level gives three cards"); s.Pick(0); Need(s.Phase == Phase.Running, "picking a card resumes the run");
                 float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); Need(s.Stamina < st, "dash costs stamina"); float hp = s.Hp; s.Hurt(10, default); Need(s.Hp == hp, "no damage during the dash");
@@ -205,6 +205,31 @@ namespace Night.EditorTools
             Need(b.drone.rocketLevel == 4 && b.drone.raidLevel == 8 && d3.rockets == 0 && d4.rockets > 0 && d7.row == 0 && d8.row == b.drone.raidCount, $"the drone: rockets {d3.rockets} on level 3, {d4.rockets} on level 4, a row of {d7.row} parcels on level 7, {d8.row} on level 8");
             float far = 0; foreach (var blade in b.blades) { var s = new Sim(b, map, 3, flow); s.Outfit(blade.id); s.GiveArm("sword", 50); s.Fury = 1; foreach (float x in new[] { 1, 2, 5, 50 }) { s.S[(int)Stat.Range] = s.S[(int)Stat.Area] = x; far = Mathf.Max(far, s.Range); } } Need(far > b.sword.reachSoft && far <= b.sword.reachMost, $"the blade ends at {far:0.00} m of {b.sword.reachMost}");
             { var s = Empty(new Sim(b, map, 4, flow) { God = true }); s.GiveArm("b_dash"); void Rest(float t) { for (; t > 0; t -= .02f) { s.EN = 0; s.Tick(.02f, default); while (s.Phase == Phase.Cards) s.Pick(0); } } Rest(b.sword.dashRest + 1); int had = s.Charges; float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true }); bool free = s.DashT > 0 && s.Stamina >= st && s.Charges == had - 1; Rest(.6f); st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true }); Need(had == 1 && free && s.Stamina < st, "the first dash of the card is free, the next one costs stamina"); }
+        }
+        // The boss's guard: a weak build is felt in full, a storm of damage is damped, and he still falls.
+        static void Guard(Balance b, CityMap map, Flow flow)
+        {
+            // a blow every fifth of a second for ten seconds, each a share of his health; returns the share he lost and whether he fell
+            (float lost, float asked, bool fell) Beat(float perSecond, int seconds)
+            {
+                var s = new Sim(b, map, 41, flow) { God = true }; s.Pos = s.DoorPos; s.Tick(.02f, default); s.S[(int)Stat.Crit] = 0; int arm = Array.FindIndex(b.weapons, x => x.id == "scooter"); float max = s.E[s.BossIndex].MaxHp, asked = 0;
+                for (int k = 0; k < seconds * 50 && s.BossIndex >= 0; k++)
+                {
+                    var p = s.E[s.BossIndex].Pos + Vector2.up * 12; map.Resolve(ref p, b.hero.radius); s.Pos = p; // out of reach of her own blade
+                    if (k % 10 == 0) { s.Shoot(Shot.Scooter, s.E[s.BossIndex].Pos, default, .03f, 1, perSecond * max / 5, arm); asked += perSecond; }
+                    s.Tick(.02f, default); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0);
+                }
+                return (s.DamageBy[arm] / max, asked / 5, s.BossDead);
+            }
+            float free = b.run.bossGuard; var weak = Beat(free * .8f, 10); var storm = Beat(free * 20, 10); float hope = free * 16 + (storm.asked - free * 16) * b.run.bossSoft; // six seconds of guard are saved up, ten more come back
+            Need(free > 0 && Mathf.Abs(weak.lost / weak.asked - 1) < .05f, $"a weak build is felt by the boss in full: {weak.lost:P1} of {weak.asked:P1}"); Need(storm.lost < storm.asked * .5f && Mathf.Abs(storm.lost / hope - 1) < .1f, $"a storm of damage is damped by his guard: {storm.lost:P1} of {storm.asked:P1}"); Need(Beat(free * 20, 120).fell, "the boss under his guard still falls");
+        }
+        // A new city starts with a small crowd that grows to its usual size.
+        static void Arrival(Balance b, CityMap map, Flow flow)
+        {
+            // the clock is held, so the street fills up to what this moment wants
+            int Crowd(float time, float arrive) { float was = b.run.arrive; b.run.arrive = arrive; try { var s = Empty(new Sim(b, map, 43, flow, 1) { God = true }); for (int k = 0; k < 6000; k++) { s.Time = time; s.Tick(.02f, default); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); } return s.EN; } finally { b.run.arrive = was; } }
+            float ar = b.run.arrive; int first = Crowd(0, ar), half = Crowd(ar / 2, ar), full = Crowd(ar, ar), usual = Crowd(ar, 0); Need(first > 70 && first < 110 && half > first * 1.5f && half < full && Mathf.Abs(full - usual) <= usual * .05f, $"city 2 starts with {first} enemies, {half} after {ar / 2} s, {full} after {ar} s, without the soft start {usual}");
         }
         // Shield bearers and chargers: what the picture promises is what the rules do.
         static void Crowd(Balance b, CityMap map, Flow flow)
