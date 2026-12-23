@@ -27,7 +27,7 @@ namespace Night.City
 
         static Level CyberLevel => new Level
         {
-            min = V2(-150, -150), size = 300, spawn = V2(0, -20), build = CyberCity, zone = CyZone, district = p => (CyZone(p).walls, 3, 4, 0), minPlaces = 38,
+            min = V2(-150, -150), size = 300, spawn = V2(0, -20), build = CyberCity, zone = CyZone, doorFrame = CyDoorFrame, doorLeaf = CyDoorLeaf, doorLight = "#ffc04a", doorLight2 = "#ff3a4a", district = p => (CyZone(p).walls, 3, 4, 0), minPlaces = 38,
             places = new[] { V2(0, 27), V2(27, 0), V2(-27, 0), V2(47, 47), V2(-47, 47), V2(47, -47), V2(-47, -47), V2(-22, 82), V2(22, 82), V2(0, 106), V2(-45, 118), V2(45, 118), V2(0, -78), V2(0, -104), V2(-32, -100), V2(32, -100), V2(-78, 0), V2(-104, 20), V2(-104, -20), V2(-80, -46), V2(-122, -46), V2(78, 0), V2(80, 45), V2(122, 28), V2(100, -14), V2(100, -45),
                 V2(74, 74), V2(100, 74), V2(74, 100), V2(100, 104), V2(126, 104), V2(76, 128), V2(126, 129), V2(74, -74), V2(100, -76), V2(126, -74), V2(74, -98), V2(102, -100), V2(126, -100), V2(102, -128), V2(-74, -74), V2(-78, -92), V2(-100, -100), V2(-126, -102), V2(-76, -128), V2(-126, -128), V2(-100, 81), V2(-84, 118), V2(-100, 118), V2(138, 60), V2(-138, 60), V2(-138, -60), V2(138, -60), V2(-60, -138), V2(60, -138) },
             materials = m => { m[Mat.Facade] = Material_("City3 Facade", "Night/CyberFacade"); m[Mat.Ground] = Material_("City3 Ground", "Night/CyberGround"); m[Mat.Skyline] = Material_("City3 Skyline", "Night/CyberSkyline"); },
