@@ -6,24 +6,25 @@ namespace Night
     public partial class Sim
     {
         public float LandT; float jumpT, spanG, hoverT; int leaps; bool crossed, hover; Vector2 ground, glide; // ground: the last place she could stand on
-        public float JumpCost => B.hero.jumpCost * (Has("w10") ? 0.25f : 1);
-        public bool High => Air > B.hero.jumpClear; // low blows and low things pass under her feet
+        public float JumpCost => B.hero.jumpCost * (Has("w10") ? 0.25f : 1) * (Lv.leap > 0 ? 1.6f : 1);
+        float Leap => Lv.leap > 0 ? Lv.leap : 1; float Hang => Lv.hang > 0 ? Lv.hang : 1; // the moon: higher and longer
+        public float Clear => B.hero.jumpClear * (Lv.leap > 0 ? Lv.leap * 0.6f : 1); public bool High => Air > Clear; // low blows and low things pass under her feet
 
         void Jump(float dt, bool press)
         {
             var h = B.hero; LandT -= dt; if (press) jumpT = h.jumpBuffer; else if (LandT <= 0 && DashT <= 0) jumpT -= dt; // pressed a little too early still counts
-            spanG = 8 * h.jumpHeight / (h.jumpTime * h.jumpTime); bool first = Grounded;
+            float up = h.jumpHeight * Leap, time = h.jumpTime * Hang; spanG = 8 * up / (time * time); bool first = Grounded;
             if (jumpT > 0 && DashT <= 0 && LandT <= 0 && (first || leaps == 1 && Has("w4")))
             {
                 jumpT = 0; if (Stamina < JumpCost) { if (press) Emit(Ev.NoStamina, Pos); return; }
                 Stamina -= JumpCost; StaminaWait = Mathf.Max(StaminaWait, 0.35f); if (first) { leaps = 0; ground = Pos; crossed = hover = false; }
-                leaps++; AirV = 4 * h.jumpHeight / h.jumpTime * (first ? 1 : 0.85f); Emit(Ev.Jump, Pos, 0, first ? 0 : 1);
+                leaps++; AirV = 4 * up / time * (first ? 1 : 0.85f); Emit(Ev.Jump, Pos, 0, first ? 0 : 1);
             }
             if (Grounded || DashT > 0) { hover = false; return; } // a dash in the air flies level
             Air += AirV * dt - spanG * dt * dt / 2; AirV -= spanG * dt; hover = false;
             if (!Stands(Pos))
             {   // something is still under her: float over it to the nearest free place
-                float low = h.jumpClear * 0.8f; if (Air > low || AirV > 0) return; if (Air < low) Air = low; AirV = 0; hover = true; if ((hoverT += dt) > 2) Pos = ground; return;
+                float low = Clear * 0.8f; if (Air > low || AirV > 0) return; if (Air < low) Air = low; AirV = 0; hover = true; if ((hoverT += dt) > 2) Pos = ground; return;
             }
             hoverT = 0; if (Air > 0) return;
             float fall = -AirV; Air = AirV = 0; LandT = h.landPause; leaps = 0; bool blast = Has("w6"); if (blast) LandBlast(fall); Emit(Ev.Land, Pos, fall, blast ? 1 : 0);
@@ -38,7 +39,7 @@ namespace Night
             bool over = !Stands(Pos); if (hover) { if (glide == default) glide = Landing(); Vector2 to = glide - Pos; Vel = to.normalized * 7; d = Vector2.ClampMagnitude(to, 7 * dt); } else glide = default;
             Vector2 old = Pos; Map.Move(ref Pos, d, over ? slim : r, over || High && Ahead(d) ? CityMap.Tall : CityMap.Blocked);
             if (Stands(Pos)) { ground = Pos; return; }
-            crossed = true; if ((Pos - ground).sqrMagnitude > 49 || !Map.Line(Pos, ground, slim, CityMap.Tall)) { Pos = old; if (hover) glide = ground; else Vel = default; } // the way back must stay open
+            crossed = true; if ((Pos - ground).sqrMagnitude > 49 * Hang * Hang || !Map.Line(Pos, ground, slim, CityMap.Tall)) { Pos = old; if (hover) glide = ground; else Vel = default; } // the way back must stay open
         }
         // Low things are crossed only when there is a free place behind them within this leap: a wide canal is a wall.
         bool Ahead(Vector2 d)

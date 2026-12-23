@@ -19,7 +19,7 @@ namespace Night
         {
             Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; CameraRig.Sens = PlayerPrefs.GetFloat("sens", 1); CameraRig.Tremor = Mathf.Clamp(PlayerPrefs.GetInt("shake", 2), 0, 2); AudioHub.Boot();
             probe = Probe.Make(); Meta = Meta.Load(probe != null ? probe.MetaPath : Path.Combine(Application.persistentDataPath, "night.meta")); var bal = Balance.Load(); bool back = Revive(bal); int stage = back ? Sim.Stage : probe != null ? probe.Stage : 0; var map = LoadCity(stage, back ? Sim.Map : null);
-            Sim ??= new Sim(bal, map, probe != null ? probe.Seed : Environment.TickCount, null, stage); if (!Cam) Cam = Camera.main; Rig = new CameraRig(Cam, Sim); hero = new HeroView(Sim); crowd = new CrowdView(Sim); fx = new FxView(Sim, Rig, hero, crowd, transform); MapTexture = DrawMap(map);
+            if (Sim == null) { Sim = new Sim(bal, map, probe != null ? probe.Seed : Environment.TickCount, null, stage); Sim.Hero = probe?.Hero ?? Meta.HeroIn(bal); } if (!Cam) Cam = Camera.main; Rig = new CameraRig(Cam, Sim); hero = new HeroView(Sim); crowd = new CrowdView(Sim); fx = new FxView(Sim, Rig, hero, crowd, transform); MapTexture = DrawMap(map);
             if (!UnityEngine.EventSystems.EventSystem.current) new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
             keepers = new Keepers(Sim); lair = new Lair(Sim); Hud = new Hud(this, Cam); fx.Say = Hud.Say; fx.Entrance = () => { Rig.StartIntro(); Hud.Entrance(); }; Rig.Yaw = Sim.Yaw; State = St.Title; spawn = Sim.Pos; fx.Mix = id => { Meta.Found(id); }; if (back) { State = St.Play; Dress(); Arrive(); } else if (skipTitle || (probe != null && !probe.StayOnTitle)) Begin(); else AudioHub.Song("music_menu"); SetScale(); probe?.Start(this); probe?.Place(); if (again) StartCoroutine(Sweep()); again = true;
         }
@@ -31,10 +31,11 @@ namespace Night
             for (int i = 0; i < px.Length; i++) { byte f = m.Flags[i]; px[i] = (f & CityMap.Tall) != 0 ? wall : (f & CityMap.Blocked) != 0 ? low : (f & CityMap.Raised) != 0 ? walk : road; } t.SetPixels32(px); t.Apply(); return t;
         }
         public Meta Meta;
-        void Dress() { var p = Array.Find(Sim.B.prizes, x => x.id == Meta.Look); FxView.Paint = p == null ? Pal.Moon : Pal.Hex(p.color); hero.Hold(Sim.Kit.id); }
+        void Dress() { var p = Array.Find(Sim.B.prizes, x => x.id == Meta.Look); FxView.Paint = p == null ? Pal.Moon : Pal.Hex(p.color); hero.Wear(); hero.Hold(Sim.Kit.id); }
+        public void Choose(string id) { Meta.Choose(Array.Find(Sim.B.prizes, p => p.id == id)); if (State != St.Title) return; Sim.Hero = Meta.HeroIn(Sim.B); hero.Wear(); } // seen at once on the title
         public void Begin() { if (State != St.Title || Leaving) return; SaveFile.Delete(SavePath); if (!Sim.B.shops) Meta.Dress(Sim); probe?.Dress(Sim); Dress(); State = St.Play; Sim.Pos = spawn; Rig.Yaw = MoonYaw; Sim.Yaw = MoonYaw; Sim.Face = new Vector2(Mathf.Sin(MoonYaw * Mathf.Deg2Rad), Mathf.Cos(MoonYaw * Mathf.Deg2Rad)); Arrive(); }
-        static readonly string[] Songs = { "music_run", "music_old", "music_cyber" };
-        void Arrive() { AudioHub.Song(Sim.BossIndex >= 0 ? "music_boss" : Songs[Mathf.Min(Sim.Stage, 2)]); Hud.Say(Sim.Lv.name, Pal.Yellow); }
+        static readonly string[] Songs = { "music_run", "music_old", "music_cyber", "music_old", "music_cyber" };
+        void Arrive() { AudioHub.Song(Sim.BossIndex >= 0 ? "music_boss" : Songs[Mathf.Min(Sim.Stage, Songs.Length - 1)]); Hud.Say(Sim.Lv.name, Pal.Yellow); }
         // Cities are separate scenes laid over the main one. A level without its own city yet borrows the first.
         string city; Keepers keepers; LevelDoor door; Lair lair; public bool Traveling;
         CityMap LoadCity(int stage, CityMap map)
@@ -98,7 +99,7 @@ namespace Night
             string line = string.Format(inv, "{0:yyyy-MM-dd HH:mm} {1} stage={14} time={2:0}s level={3} kills={4} coins={15} bought={16} deliveries={5} hp={6:0} | hurt{7} last={8} | frame avg={9:0.0}ms worst={10:0}ms over50ms={11} {12}x{13} | total={17:0}s city={18} danger={19:0.00} ranks={20} afterboss={21} median={22:0.0}ms run={23} part={24}{25}\n", DateTime.Now, Sim.Phase, Sim.Total, Sim.Level, Sim.Kills, Sim.Deliveries, Sim.Hp, hurt, Sim.LastHurt < 0 ? "-" : HurtNames[Sim.LastHurt], played / ticks, worst, bumps, UnityEngine.Screen.width, UnityEngine.Screen.height, Sim.Stage + 1, Sim.CoinsEarned, Sim.Bought, Sim.Total, Sim.Stage + 1, MaxDanger, ranks, AfterBoss, mid * .5f, run, part, away ? " saved" : "");
             try { System.IO.File.AppendAllText(probe != null ? probe.Journal : JournalPath, line); } catch (Exception e) { Debug.LogWarning("run journal: " + e.Message); }
         }
-        internal static readonly string[] HurtNames = { "walker", "runner", "brute", "spitter", "slam", "spit", "ring", "charge" };
+        internal static readonly string[] HurtNames = { "walker", "runner", "brute", "spitter", "slam", "spit", "ring", "charge", "stilts", "mime", "doll", "balloon", "ride", "leaper" };
         void OnApplicationFocus(bool f) { if (!f) Away(); }
         void Away() { if (probe == null && State == St.Play && Sim.Phase == Phase.Running) Pause(true); }
 
@@ -107,13 +108,13 @@ namespace Night
             float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (Leaving) { leaveT -= real; if (leaveT <= 0) { skipTitle = leaveSkip; Time.timeScale = 1; SceneManager.LoadScene(0); return; } }
             if (probe != null && probe.Keys) probe.Press(real); Keys(); if (Rig.IntroT > 0 && Rig.IntroT < CameraRig.IntroLength - .4f && skip) Rig.IntroT = .001f; bool cine = Rig.IntroT > 0, run = State == St.Play && Sim.Phase == Phase.Running && !cine, over = Sim.Phase == Phase.Won || Sim.Phase == Phase.Lost; float speed = over ? (EndAge < 1.2f ? .35f : 1) : (fx.Frozen(real) ? .12f : 1) * (1 - .85f * ease); Time.timeScale = run || ((over || cine) && State == St.Play) || State == St.Title ? speed : 0; crowd.Entrance = cine ? Mathf.Max(.001f, Rig.IntroT / CameraRig.IntroLength) : 0; crowd.EntranceYaw = Rig.IntroYaw; float dt = real * Time.timeScale;
             if (!Application.isFocused) Away(); /* the window was left while the next city was loading */ ease = Mathf.MoveTowards(ease, 0, real / .9f); if (Sim.Phase == Phase.Travel && !Traveling) StartCoroutine(Travel());
-            if (!door && !Sim.LastStage) door = FindFirstObjectByType<LevelDoor>(); if (door) door.Opened = Sim.DoorOpen; if (Sim.BossDead && !calm) { calm = true; AudioHub.Song(Songs[Mathf.Min(Sim.Stage, 2)]); } else if (!Sim.BossDead) calm = false; MaxDanger = Mathf.Max(MaxDanger, Sim.Danger); if (endless < 0 && Sim.LastStage && Sim.BossDead) endless = Sim.Kills;
+            if (!door && !Sim.LastStage) door = FindFirstObjectByType<LevelDoor>(); if (door) door.Opened = Sim.DoorOpen; if (Sim.BossDead && !calm) { calm = true; AudioHub.Song(Songs[Mathf.Min(Sim.Stage, Songs.Length - 1)]); } else if (!Sim.BossDead) calm = false; MaxDanger = Mathf.Max(MaxDanger, Sim.Danger); if (endless < 0 && Sim.LastStage && Sim.BossDead) endless = Sim.Kills;
             keepers.Update(real); AudioHub.Duck = run || over ? 1 : .45f;
             if (run) { float ms = Time.unscaledDeltaTime * 1000; played += ms; ticks++; worst = Mathf.Max(worst, ms); if (ms > 50) bumps++; frames[Mathf.Min(200, Mathf.RoundToInt(ms * 2))]++; if ((saveT += real) > 20) Keep(); }
             if (run)
             {
                 if (probe != null && !probe.Keys) { probe.Drive(real, dt); }
-                else { var mv = Move(); int steps = Mathf.CeilToInt(dt / .034f); for (int i = 0; i < steps; i++) { Sim.Tick(dt / steps, new Input2 { Move = mv, Dash = dash && i == 0, Jump = jump && i == 0, Sprint = sprint }); } }
+                else { var mv = Move(); float ya = Rig.Yaw * Mathf.Deg2Rad; var look = new Vector2(Mathf.Sin(ya), Mathf.Cos(ya)); int steps = Mathf.CeilToInt(dt / .034f); for (int i = 0; i < steps; i++) { Sim.Tick(dt / steps, new Input2 { Move = mv, Dash = dash && i == 0, Jump = jump && i == 0, Sprint = sprint, Look = look }); } }
             }
             else if (probe != null && !probe.Keys) probe.Choices(real); ran = run;
             if (over) { if (EndAge == 0) { SaveFile.Delete(SavePath); AudioHub.Song("music_menu"); AudioHub.Play(Sim.Phase == Phase.Won ? "win" : "lose", .9f, 1, 0); } EndAge += real; }
@@ -121,7 +122,7 @@ namespace Night
             if (State == St.Title) { Sim.Yaw = MoonYaw + 182; Sim.Pos = MenuSpot; } else if (over && EndAge > .5f) Rig.Yaw += real * 14;
             bool free = State != St.Play || (Sim.Phase != Phase.Running && !(over && EndAge < 1.9f)); if (probe == null) { Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
         }
-        void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (State == St.Title) Rig.Portrait(Time.unscaledTime, MoonYaw); else Rig.Update(State == St.Play ? real : 0); menuHero.Update(State == St.Title, hero.Root, Cam, real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); if (State != St.Title) lair.Draw(Cam); Hud.Update(real); if (probe == null || !probe.Measuring) Resolution(Time.unscaledDeltaTime); probe?.Frame(this, crowd.Drawn); }
+        void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (State == St.Title) Rig.Portrait(Time.unscaledTime, MoonYaw); else Rig.Update(State == St.Play ? real : 0); menuHero.Update(State == St.Title && Sim.B.heroes[Sim.Hero].model == "hero", hero.Root, Cam, real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); if (State != St.Title) lair.Draw(Cam); Hud.Update(real); if (probe == null || !probe.Measuring) Resolution(Time.unscaledDeltaTime); probe?.Frame(this, crowd.Drawn); }
 
         // Keeps the picture smooth on a Retina screen: at most 1200 lines inside, fewer while frames are slow. The interface stays sharp.
         float slow, scaleAge, scale = 1; readonly FrameTiming[] ft = new FrameTiming[1];
@@ -163,16 +164,16 @@ namespace Night
         }
     }
 
-    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..2] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-element 0..4: what the bot builds first, 0 = sharpens the blade whenever it can] [-prefer id: card it always takes] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-jump: she jumps during the burst, twice] [-danger 0..1+: start at this danger] [-door m: stand still so far from the door, face to it] [-open: the boss is beaten already] [-leave d: the bot goes for the door at this danger] [-crowd n: keeps n alive around her and writes what the frame is spent on, use with -god; -nap: next to the sleeping boss] [-win: through three cities, dies and presses "Once more"; -laps n: so many times, -die s: instead of the cities, after s seconds; -stay d: until this danger in the second and third city] [-mem s: see MemProbe] [-resume: goes on with the run this folder has saved, with -title offers it in the menu]
+    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..4] [-hero n] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-element 0..4: what the bot builds first, 0 = sharpens the blade whenever it can] [-prefer id: card it always takes] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-jump: she jumps during the burst, twice] [-danger 0..1+: start at this danger] [-door m: stand still so far from the door, face to it] [-open: the boss is beaten already] [-leave d: the bot goes for the door at this danger] [-crowd n: keeps n alive around her and writes what the frame is spent on, use with -god; -nap: next to the sleeping boss] [-win: through all the cities, dies and presses "Once more"; -laps n: so many times, -die s: instead of the cities, after s seconds; -stay d: until this danger in the second and third city] [-mem s: see MemProbe] [-resume: goes on with the run this folder has saved, with -title offers it in the menu]
     // A bot plays, screenshots and frame times go to the folder. Never active in a normal launch.
     public class Probe
     {
         // Tests are always silent, from before the first scene. Only a normal launch has sound.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Mute() { if (Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), "-probe") >= 0) { AudioListener.volume = 0; AudioListener.pause = true; } }
-        public bool Keys => Array.IndexOf(Environment.GetCommandLineArgs(), "-keys") >= 0; public int Seed; public bool StayOnTitle; public bool Measuring => pc >= 0 || crowd > 0; bool win; int kl, stageSeen; float bossT; static int lap; static bool second => lap >= Mathf.Max(1, Num("-laps", 1)); string hitches = ""; readonly float[] left = new float[3]; string dir; int skill, shot; float every, speed, quit, from, next, wait, real; bool god; Bot bot; Game g; readonly List<float> frames = new List<float>(); readonly HashSet<string> seen = new HashSet<string>(); int peak; float quitReal = -1; string best = "";
+        public bool Keys => Array.IndexOf(Environment.GetCommandLineArgs(), "-keys") >= 0; public int Seed; public bool StayOnTitle; public bool Measuring => pc >= 0 || crowd > 0; bool win; int kl, stageSeen; float bossT; static int lap; static bool second => lap >= Mathf.Max(1, Num("-laps", 1)); string hitches = ""; readonly float[] left = new float[5]; string dir; int skill, shot; float every, speed, quit, from, next, wait, real; bool god; Bot bot; Game g; readonly List<float> frames = new List<float>(); readonly HashSet<string> seen = new HashSet<string>(); int peak; float quitReal = -1; string best = "";
         static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
         static float Num(string n, float d) => float.Parse(Arg(n, d.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.Globalization.CultureInfo.InvariantCulture);
-        public string Journal => Path.Combine(dir, "runs.txt"); public string Save => Path.Combine(dir, "night.save"); public string MetaPath => Path.Combine(dir, "night.meta"); public void Dress(Sim s) { string b = Arg("-blade", null); if (b != null) s.Outfit(b, 0, 0); s.Hero = (int)Num("-hero", 0); } static bool booted; public bool Resume; // the player's own run and journal are never touched by a test
+        public string Journal => Path.Combine(dir, "runs.txt"); public string Save => Path.Combine(dir, "night.save"); public string MetaPath => Path.Combine(dir, "night.meta"); public void Dress(Sim s) { string b = Arg("-blade", null); if (b != null) s.Outfit(b, 0, 0); s.SetHero(Hero); } public int Hero => (int)Num("-hero", 1); static bool booted; public bool Resume; // the player's own run and journal are never touched by a test
         public int Stage => lap > 0 ? 0 : (int)Num("-stage", 0);
         public static Probe Make()
         {
@@ -194,7 +195,7 @@ namespace Night
             if (force > 0 && !forced && this.real > 7) forced = g.Sim.StartHappening(force); int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { g.Sim.God = god; var press = bot.Step(speed * dt / n); press.Jump |= hop && i == 0; if (still) press = default; g.Sim.Tick(speed * dt / n, press); } hop = false;
             float die = Num("-die", 0); if (die > 0) { if (!second && this.real > die) { g.Sim.PhoenixUsed = true; g.Sim.Hp = -99; g.Sim.Tick(.001f, default); } }
             else if (win && !second)
-            {   // -win: through all three cities; the bot only has to land one hit on every boss, at the end she falls
+            {   // -win: through all the cities; the bot only has to land one hit on every boss, at the end she falls
                 var q = g.Sim; if (q.BossIndex >= 0) { if ((bossT += real) > 6) q.E[q.BossIndex].Hp = 1; } else bossT = 0; if (q.BossAsleep && q.Danger > (q.Stage > 0 ? Num("-stay", 0) : .45f) && q.Time > 6) q.Pos = q.DoorPos; if (q.LastStage && q.BossDead && (after += real) > 7) { q.PhoenixUsed = true; q.Hp = -99; } if (q.DoorOpen && (after += real) > 6) q.Pos = q.DoorPos; if (stageSeen != q.Stage) { stageSeen = q.Stage; next = this.real + 2; after = 0; } if (q.DoorOpen && seen.Add("door" + q.Stage)) next = this.real + 1.6f;
             }
             var f = force > Sim.Blackout && g.Sim.Happening == force ? (g.Sim.EvPos - g.Sim.Pos).normalized : g.Sim.Face; float want = Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg; g.Rig.Yaw = Mathf.LerpAngle(g.Rig.Yaw, want, 1 - Mathf.Exp(-1.1f * real));

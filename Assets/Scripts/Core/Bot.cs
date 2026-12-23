@@ -110,7 +110,7 @@ namespace Night
         }
 
         // Centre to centre distance at which this enemy can hurt.
-        float Reach(ref Enemy e) { var d = s.Foe(e); if (e.Role == Sim.Balloon) return d.area + 0.4f; return e.Type == 3 || e.Role == Sim.Stilt ? 0 : e.Type == 4 ? e.Radius + 0.9f : d.reach * e.Scale + e.Radius + s.B.hero.radius + 0.35f; }
+        float Reach(ref Enemy e) { var d = s.Foe(e); if (e.Role == Sim.Balloon) return d.area + 0.4f; return e.Type == 3 || e.Role == Sim.Stilt || e.Role == Sim.Leaper && e.Mode < 3 ? 0 : e.Type == 4 ? e.Radius + 0.9f : d.reach * e.Scale + e.Radius + s.B.hero.radius + 0.35f; }
 
         float Threat(Vector2 p, float ahead)
         {
@@ -158,7 +158,7 @@ namespace Night
         }
 
         // No single jump clears a bursting balloon or a carousel.
-        bool Burst(Warn w) { if (s.Lv.extra == null || s.Lv.extra.Length == 0) return false; for (int n = 0; n < nearN; n++) if (s.E[near[n]].Id == w.By) return s.E[near[n]].Role == Sim.Balloon; return s.Chief.rides > 0 && w.R == s.Chief.rideR; }
+        bool Burst(Warn w) { if (s.Lv.extra == null || s.Lv.extra.Length == 0) return false; for (int n = 0; n < nearN; n++) if (s.E[near[n]].Id == w.By) return s.E[near[n]].Role == Sim.Balloon; return s.Chief.rides + s.Chief.rocks > 0 && w.R == s.Chief.rideR; }
 
         void Choose()
         {

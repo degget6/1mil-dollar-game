@@ -9,25 +9,50 @@ namespace Night
     // The amusement park: four special clowns on top of the usual five bodies, and what the Director does. Other cities have no Lv.extra and never come here.
     public partial class Sim
     {
-        public const int Stilt = 4, Mime = 5, Doll = 6, Balloon = 7; // roles with their own row in Lv.extra, in this order
+        public const int Stilt = 4, Mime = 5, Doll = 6, Balloon = 7, Leaper = 9; // roles with their own row in Lv.extra
+        readonly int[] rowOf = new int[16]; // role -> row of Lv.extra
         public readonly List<Wall> Walls = new List<Wall>(); public Vector2 Look; // Look: where the player looks, for the dolls
         public float StickT, DarkT; bool dimmed; // seconds left in the candy, seconds left without light
         public float WallWarn => B.park.wallWarn; public float WallHalf => B.park.wallHalf;
         // The row of numbers of this very enemy. Type stays the body family, so old code and old pictures still have something to show.
-        public Balance.Enemy Foe(in Enemy e) => e.Role < Stilt ? Foes[e.Type] : Lv.extra[e.Role - Stilt];
-        public static int By(in Enemy e) => e.Role < Stilt ? e.Type : 4 + e.Role; // in HurtBy: 8 stilts, 9 mime, 10 doll, 11 balloon, 12 ride
+        public Balance.Enemy Foe(in Enemy e) => e.Role < Stilt ? Foes[e.Type] : Lv.extra[rowOf[e.Role]];
+        public int LookOf(in Enemy e) => e.Role < Stilt ? e.Type : 5 + rowOf[e.Role]; // which picture of the crowd of this city
+        public static int By(in Enemy e) => e.Role < Stilt ? e.Type : 4 + e.Role; // in HurtBy: 8 stilts, 9 mime, 10 doll, 11 balloon, 12 ride or falling rock, 13 leaper
         public static bool Marks(in Enemy e) => e.Type == 2 || e.Role == Stilt || e.Role == Balloon; // hits a marked spot, not the hero
         float Area(in Enemy e) { float a = Foe(e).area; return a > 0 ? a : BruteR * e.Scale; }
 
         bool Special(int i)
         {
             if (Lv.extra == null || Lv.extra.Length == 0) return false; float z = Rng.F();
-            for (int k = 0; k < Lv.extra.Length; k++) if (Danger >= Lv.extra[k].from) { if (z < Lv.extra[k].share) { SetRole(i, Stilt + k); return true; } z -= Lv.extra[k].share; }
+            for (int k = 0; k < Lv.extra.Length; k++) if (Danger >= Lv.extra[k].from) { if (z < Lv.extra[k].share) { SetRole(i, Lv.extra[k].role); return true; } z -= Lv.extra[k].share; }
             if (E[i].Type == 1 && Rng.F() < roles[0]) SetRole(i, Flanker); return true;
         }
 
         // A doll moves only behind her back. In the dark she sees them only close by.
         bool Watched(in Enemy e, Vector2 dir, float dist) => e.Sees && dist < (DarkT > 0 ? 7 : 24) && Vector2.Dot(-dir, Look) > 0.5f;
+
+        // The leaper of the moon: marks the place, flies there, stomps, then gets its breath back.
+        public const float LeapWarn = 0.45f, LeapTime = 0.85f, LeapTired = 1.1f;
+        public static float HopOf(in Enemy e) { if (e.Role != Leaper || e.Mode != 2) return 0; float x = Mathf.Clamp01(e.ModeT / LeapTime); return 4 * 3.5f * x * (1 - x); } // metres above the ground, only for the picture
+        bool Hop(ref Enemy e, float dt, Vector2 dir, float dist, ref Vector2 want, ref float speed)
+        {
+            if (e.Role != Leaper) return false; float r = Foe(e).area;
+            if (e.Mode == 0)
+            {
+                if (e.Cool > 0 || !e.Sees || dist < 3 || dist > 12) return false; int marks = 0; foreach (var w in Warns) if (w.By > 0) marks++; if (marks > 3) return false; // more circles than that cannot be read
+                Vector2 at = Pos + Vel * 0.5f; if (!Map.Free(at)) at = Pos; e.Mode = 1; e.ModeT = 0; e.Struck = false; e.Aim = at; Warns.Add(new Warn { Pos = at, R = r, Max = LeapWarn + LeapTime, By = e.Id });
+            }
+            if (e.Mode < 3 && e.ModeT > 0 && e.Atk <= 0) { e.Mode = 3; e.ModeT = 0; } // stunned in between: the leap is off
+            e.ModeT += dt; if (e.Mode < 3) e.Atk = Mathf.Min(0.3f, 0.001f + e.ModeT);
+            if (e.Mode == 1 && e.ModeT >= LeapWarn) { e.Mode = 2; e.ModeT = 0; Emit(Ev.Leap, e.Pos); }
+            else if (e.Mode == 2)
+            {
+                Vector2 to = e.Aim - e.Pos; float left = Mathf.Max(0.05f, LeapTime - e.ModeT); want = to.normalized; speed = Mathf.Min(18, to.magnitude / left); e.Vel = want * speed;
+                if (e.ModeT >= LeapTime) { e.Mode = 3; e.ModeT = 0; e.Atk = 0; e.Vel = want = default; Emit(Ev.Stomp, e.Pos, r); if ((Pos - e.Pos).magnitude < r + 0.15f) Hurt(Foe(e).dmg * Weak(e) * DmgMul, e.Pos, By(e)); }
+            }
+            else if (e.Mode == 3 && e.ModeT > LeapTired) { e.Mode = 0; e.ModeT = 0; e.Cool = Rng.Range(3, 5.5f); return false; }
+            return true;
+        }
 
         // Puts an unseen wall across her way and holds it. True while he only stands and holds.
         bool Pantomime(ref Enemy e, float dt, Vector2 dir, float dist)
@@ -78,11 +103,20 @@ namespace Night
                 Warns.Add(k % 2 == 0 ? new Warn { Pos = at - u * (RideLen / 2), Dir = u, R = r, Max = wait, Kind = 1, Len = RideLen } : new Warn { Pos = at, R = r, Max = wait });
             }
         }
+        // The Commander of the moon calls stones from the sky: one where she runs, the others around her.
+        void Rocks(int n, float dmg)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                float wait = Chief.rideWarn + k * 0.2f; Vector2 at = Pos + (k == 0 ? Vel * 0.5f : Dir(Rng.F() * 360) * Rng.Range(2, 8));
+                Shots.Add(new Projectile { Kind = Shot.Ride, Id = nextId++, Slot = 1, Pos = at, Life = wait, Radius = Chief.rideR, Damage = dmg * Chief.rideDmg }); Warns.Add(new Warn { Pos = at, R = Chief.rideR, Max = wait });
+            }
+        }
         public const float RideLen = 26;
         public static bool Under(in Projectile q, Vector2 p, float more) { Vector2 o = p - q.Pos; return q.Vel == default ? o.magnitude < q.Radius + more : Mathf.Abs(Vector2.Dot(o, q.Vel)) < RideLen / 2 && Mathf.Abs(o.x * q.Vel.y - o.y * q.Vel.x) < q.Radius + more; }
         void Ride(in Projectile q)
         {
-            Emit(Ev.Ride, q.Pos, q.Radius, q.Vel == default ? 1 : 0, q.Vel); if (!Under(q, Pos, 0.15f)) return;
+            Emit(Ev.Ride, q.Pos, q.Radius, q.Slot > 0 ? 2 : q.Vel == default ? 1 : 0, q.Vel); if (!Under(q, Pos, 0.15f)) return;
             float hp = Hp; Hurt(q.Damage, q.Pos, 12); if (Hp < hp && DashT <= 0) Vel = (q.Vel == default ? (Pos - q.Pos).normalized : q.Vel) * 16; // thrown aside
         }
     }

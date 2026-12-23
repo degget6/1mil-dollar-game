@@ -19,7 +19,7 @@ namespace Night
         // it depends on the time she stayed, never on her build, so a better build always holds longer.
         public float Heat => heat0 + Lv.climb * Danger * (1 + Lv.steep * Danger) / (1 + Lv.steep);
         public float Loot => 1 + B.run.lootDanger * Danger + B.run.lootStage * Stage; // coins and experience for one kill
-        public bool LastStage => Stage >= B.levels.Length - 1 && B.park.mode != 2;
+        public bool LastStage => Stage >= B.levels.Length - 1;
 
         void Enter(CityMap m, int stage, Flow flow)
         {

@@ -97,7 +97,7 @@ namespace Night
                 if (Stamina >= DashCost)
                 {
                     Stamina -= DashCost; StaminaWait = h.staminaDelay; DashT = h.dashTime; SafeT = h.dashSafe; DashDir = mv.sqrMagnitude > 0.01f ? mv.normalized : Face; AirV = 0; StickT = 0;
-                    if (Has("l8")) RushT = 1.3f + 0.7f * Rank("l8"); Emit(Ev.Dash, Pos, 0, 0, DashDir); ElementDashStart();
+                    if (Has("l8")) RushT = 1.3f + 0.7f * Rank("l8"); RushT = Mathf.Max(RushT, rushDash); Emit(Ev.Dash, Pos, 0, 0, DashDir); ElementDashStart();
                     int p = Skill("parcel");
                     if (SkillLv[p] > 0 && skillT[p] <= 0) { skillT[p] = Every(p); for (int k = 0; k < Many(p); k++) Parcels.Add(new Parcel { Pos = Pos + DashDir * (k * 2.2f), T = 0.55f + k * 0.12f }); Emit(Ev.ParcelDrop, Pos); }
                 }
@@ -138,7 +138,7 @@ namespace Night
         void WaveNow(out float alive, out float rate, float[] mix)
         {
             // One table of waves by danger; every city plays its own part of it.
-            float at = Lv.waveTo > 0 ? Mathf.Min(1, Lv.waveFrom + (Lv.waveTo - Lv.waveFrom) * Danger) : Mathf.Lerp(Lv.waveFrom, 1, Danger); /* waveTo: the row reached at danger 1, so a short stay does not mean a sudden crowd */ int k = 0; while (k < B.waves.Length - 2 && B.waves[k + 1].at <= at) k++;
+            float at = Lv.waveTo > 0 ? Mathf.Min(1, Lv.waveFrom + (Lv.waveTo - Lv.waveFrom) * Danger) : Mathf.Lerp(Lv.waveFrom, 1, Danger); if (Hunting) at = 1; /* waveTo: the row reached at danger 1, so a short stay does not mean a sudden crowd */ int k = 0; while (k < B.waves.Length - 2 && B.waves[k + 1].at <= at) k++;
             var a = B.waves[k]; var b = B.waves[k + 1]; float t = Mathf.Clamp01((at - a.at) / (b.at - a.at));
             float full = B.waves[B.waves.Length - 1].alive; alive = Mathf.Lerp(a.alive, b.alive, t); alive *= Mathf.Lerp(1, B.run.maxAlive / full, alive / full); /* another limit changes the peak, not the first minutes */ rate = Mathf.Lerp(a.rate, b.rate, t);
             for (int i = 0; i < mix.Length; i++) mix[i] = Mathf.Lerp(a.mix[i], b.mix[i], t); for (int i = 0; i < 3; i++) roles[i] = Mathf.Lerp(a.roles[i], b.roles[i], t);
@@ -222,7 +222,7 @@ namespace Night
                 if (e.Type == 4) { MoveBoss(i, edt, dir, dist); body[i].X = e.Pos.x; body[i].Y = e.Pos.y; continue; }
                 float reach = d.reach * (e.Type == 3 ? 1 : e.Scale) + e.Radius + B.hero.radius, sp = d.speed * SpeedMul * (e.Champion ? B.run.championSpeed : 1);
                 Vector2 want = default;
-                if (Rush(ref e, edt, dir, dist, ref want, ref sp) || Pantomime(ref e, edt, dir, dist)) { }
+                if (Rush(ref e, edt, dir, dist, ref want, ref sp) || Hop(ref e, edt, dir, dist, ref want, ref sp) || Pantomime(ref e, edt, dir, dist)) { }
                 else if (e.Atk > 0)
                 {
                     e.Atk += edt; bool marks = Marks(e); if (e.Type < 2 && !marks && !e.Struck) want = dir * (e.Type == 1 ? eager * 1.6f : eager); // steps into the blow
@@ -254,7 +254,7 @@ namespace Night
                             float m = Mathf.Sqrt(q); sep += (m > 0.001f ? df / m : Dir(e.Id * 77)) * ((rr - m) / rr) * (b.R > er * 1.3f ? 2 : 1);
                             if (e.Blown > 0 && e.Push.sqrMagnitude > 20) Crash(i, o);
                         }
-                e.Vel = Vector2.MoveTowards(e.Vel, want * sp, sp * (e.Mode == 2 ? 60 : 6) * edt * late); e.Push = Vector2.MoveTowards(e.Push, default, (e.Push.magnitude * 5 + 4) * dt);
+                e.Vel = Vector2.MoveTowards(e.Vel, want * sp, sp * (e.Mode == 2 ? 60 : 6) * edt * late); e.Push = Vector2.MoveTowards(e.Push, default, (e.Push.magnitude * 5 + 4) * dt / Mathf.Sqrt(Hang));
                 Vector2 from = e.Pos; e.Pos += e.Vel * edt + (e.Push + Vector2.ClampMagnitude(sep, 1.2f) * 4.5f) * dt;
                 float room = e.Radius + B.hero.radius; Vector2 off = e.Pos - Pos; // never stand inside the hero
                 if (off.sqrMagnitude < room * room && DashT <= 0 && !High) e.Pos = Pos + (off.sqrMagnitude > 1e-4f ? off.normalized : Vector2.up) * room;
@@ -289,7 +289,7 @@ namespace Night
                         }
                         if (dist < 6.5f && pick < 7) { e.Mode = 1; e.Aim = dir; Vector2 at = e.Pos + dir * 2.6f; Warns.Add(new Warn { Pos = at, R = b.slamRadius, Max = d.attack * 0.6f / rate }); Emit(Ev.SlamWarn, at); }
                         else if (e.Sees && pick < 7) { e.Mode = 2; e.Aim = dir; Warns.Add(new Warn { Pos = e.Pos, Dir = dir, R = e.Radius * 1.1f, Max = b.chargeWarn / rate, Kind = 1 }); Emit(Ev.ChargeWarn, e.Pos, 0, 0, dir); }
-                        else { e.Mode = 4; Emit(Ev.Roar, e.Pos); }
+                        else { e.Mode = b.rocks > 0 && pick < 9 ? 5 : 4; Emit(Ev.Roar, e.Pos, 0, e.Mode == 5 ? 1 : 0); }
                     }
                     break;
                 case 1:
@@ -314,7 +314,7 @@ namespace Night
                     }
                     if (e.ModeT > 1.3f) { e.Mode = 0; e.ModeT = 0; }
                     break;
-                case 5: if (!e.Struck && e.ModeT > 0.5f) { e.Struck = true; Rides(b.rides + (angry ? 1 : 0), dmg); } if (e.ModeT > 1.4f) { e.Mode = 0; e.ModeT = 0; } break;
+                case 5: if (!e.Struck && e.ModeT > 0.5f) { e.Struck = true; if (b.rocks > 0) Rocks(b.rocks + (angry ? 2 : 0), dmg); else Rides(b.rides + (angry ? 1 : 0), dmg); } if (e.ModeT > 1.4f) { e.Mode = 0; e.ModeT = 0; } break;
             }
             e.Vel = v; Vector2 before = e.Pos; bool wall = Map.Move(ref e.Pos, v * dt, 0.45f);
             if (e.Mode == 3 && wall && (e.Pos - before).magnitude < b.chargeSpeed * dt * 0.4f) { e.Mode = 0; e.ModeT = -0.8f; Emit(Ev.Slam, e.Pos, 2.5f); }

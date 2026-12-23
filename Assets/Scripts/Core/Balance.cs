@@ -34,6 +34,7 @@ namespace Night
         [Serializable] public class Blade { public string id; public float damage, cooldown, range, arc, knock, crit, block; } // times the sword; crit is added, block: part of a blow from the front that is stopped
         [Serializable] public class Prize { public string id, kind, name, text, icon, color; public int price; } // price 0: hers from the start, below 0: not for sale yet
         [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city, rarity, max; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
+        [Serializable] public class Heroine { public string id, model, name, text; public float hp, speed, staminaRegen, rush; public bool slow; } // shares of the usual numbers; rush: seconds of quick blows after a dash; slow: a dash through a blow slows time
         [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, waveTo, horde, champion, sticky, leap, hang; public Enemy[] enemies, extra; public Boss boss; } // extra: enemies of their own kind, each with its role (Sim.Stilt and on); sticky: seconds in the candy; leap, hang: a jump is so many times higher and longer here, 0 = as everywhere
         [Serializable] public class Park { public int walls; public float wallWarn, wallTime, wallPause, wallHalf, stickSlow; }
         // After the last boss: kills are counted, and strength doubles faster and faster, so every night ends. The numbers are minutes.
@@ -41,7 +42,7 @@ namespace Night
 
         [Serializable] public class Happenings { public float first, everyMin, everyMax, darkTime, darkXp, trainTime, trainSpeed, trainDrop, goldTime, goldSpeed; }
 
-        public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels; public Park park; public Hunt hunt;
+        public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels; public Park park; public Hunt hunt; public Heroine[] heroes;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
         // shops: true brings back the shops that sell the sword for coins; false: weapons and buffs in slots, all by level cards, see Arms.cs
         public Rarity[] rarities; public float skillChance; public Deck deck; public Reward[] items; public Blade[] blades; public Prize[] prizes; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;

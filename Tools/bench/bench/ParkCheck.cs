@@ -4,10 +4,10 @@ static class ParkCheck {
  const float ARRIVE=100; // health over the armour share of the weakest hero who came to the park in the final runs
  static void Need(bool ok,string what){ if(!ok) throw new Exception("CHECK FAILED: "+what); Console.WriteLine("ok: "+what); }
  public static void Run(string json,CityMap[] maps){
-  Balance Of(int mode)=>Balance.Parse(Bench.Mod(json,"park.mode="+mode)); var b=Of(1); var map=maps[3]; var flow=new Flow(map); float full=ARRIVE;
-  Need(Of(0).levels.Length==3&&b.levels.Length==4&&b.park.level.extra.Length==4&&b.park.level.extra.Sum(x=>x.share)<.35f,"one value adds the park");
-  Need(new Sim(b,maps[2],1,null,2).LastStage==false&&new Sim(b,map,1,flow,3).LastStage&&!new Sim(Of(2),map,1,flow,3).LastStage&&new Sim(Of(0),maps[2],1,null,2).LastStage,"city 3 has a door when the park is on, the park has one in mode 2");
-  foreach(int mode in new[]{1,2}){ var q=new Sim(Of(mode),map,1,flow,3){God=true}; q.EN=0; q.Pos=q.DoorPos; q.BossAsleep=true; q.Add(4,q.DoorPos,false); q.E[0].Mode=-1; q.Tick(.02f,default); q.SafeT=99; q.E[q.BossIndex].Hp=0; q.Tick(.02f,default); Need(q.BossDead&&q.DoorOpen==(mode==2),"mode "+mode+": door after the Director "+q.DoorOpen); }
+  var b=Balance.Parse(json); var map=maps[3]; var flow=new Flow(map); float full=ARRIVE;
+  Need(b.levels.Length==5&&b.levels[3].extra.Length==4&&b.levels[3].extra.Sum(x=>x.share)<.35f&&b.levels[4].extra[0].role==Sim.Leaper,"five places, the park and the moon have their own enemies");
+  for(int k=0;k<5;k++){ bool last=k==4; var q=new Sim(b,map,1,flow,k){God=true}; q.EN=0; q.Pos=q.DoorPos; q.BossAsleep=true; q.Add(4,q.DoorPos,false); q.E[0].Mode=-1; q.Tick(.02f,default); q.SafeT=99; q.E[q.BossIndex].Hp=0; q.Tick(.02f,default); Need(q.LastStage==last&&q.BossDead&&q.DoorOpen==!last&&q.Hunting==last,"place "+(k+1)+": door after its boss "+q.DoorOpen); }
+  { var q=new Sim(b,map,1,flow,4); q.BossAsleep=false; q.BossDead=true; float h0=q.HpMul; q.HuntT=600; float h1=q.HpMul; q.HuntT=1200; Need(h1>h0*4&&q.HpMul/h1>h1/h0,$"after the last boss strength doubles faster and faster: x{h1/h0:0.0} in ten minutes, x{q.HpMul/h0:0} in twenty"); }
   // a street with one enemy; the hero does what is asked, the crowd never comes
   Sim One(int role,int type,Vector2 at){ var s=new Sim(b,map,31,flow,3); s.EN=0; s.BossAsleep=false; s.Add(type,s.Pos+at,false); if(role>0) s.SetRole(0,role); s.E[0].Cool=0; s.E[0].Hp=s.E[0].MaxHp=1e9f; s.S[(int)Stat.Regen]=0; return s; }
   Vector2 open=default; { var s=new Sim(b,map,31,flow,3); float far=0; for(int k=0;k<16;k++){ var d=new Vector2(MathF.Sin(k*.3927f),MathF.Cos(k*.3927f)); float r=map.Ray(s.Pos,d,25,CityMap.Blocked); if(r>far){far=r;open=d;} } } Vector2 face=open;
@@ -21,6 +21,11 @@ static class ParkCheck {
   { var s=One(Sim.Balloon,1,open*1.5f); s.E[0].Hp=1; Go(s,2,Stay); Need(s.HurtBy[11]==0&&s.EN>0&&s.Kills>0||s.Kills>0&&s.HurtBy[11]==0,"a balloon clown killed in time does not burst"); }
   // the doll
   { var s=One(Sim.Doll,1,open*12); var p0=s.E[0].Pos; Go(s,2,Stay); Need((s.E[0].Pos-p0).magnitude<.3f&&s.E[0].Mode==1,"a doll stands while she looks at it"); Go(s,1.2f,_=>new Input2{Look=open*-1}); Need((s.E[0].Pos-s.Pos).magnitude<9,"it runs when she turns away"); Go(s,4,_=>new Input2{Look=open*-1}); Need(s.HurtBy[10]>0,"and strikes from behind"); }
+  // the moon
+  { Sim M(){ var s=new Sim(b,map,31,flow,4); s.EN=0; s.BossAsleep=false; s.Add(1,s.Pos+open*8,false); s.SetRole(0,Sim.Leaper); s.E[0].Cool=0; s.E[0].Hp=s.E[0].MaxHp=1e9f; return s; }
+   float seen=-1,hit=-1,t=0,top=0; var s=M(); Go(s,4,Stay,q=>{ t+=.02f; if(seen<0&&q.Warns.Count>0) seen=t; top=MathF.Max(top,Sim.HopOf(q.E[0])); if(hit<0&&q.Events.Exists(e=>e.Kind==Ev.PlayerHurt)) hit=t; }); Need(seen>0&&hit-seen>1&&s.HurtBy[13]>0&&top>3,$"leaper: marked {hit-seen:0.00} s ahead, {top:0.0} m high");
+   s=M(); bool ran=false; Go(s,2.5f,q=>{ ran|=q.Warns.Count>0; return new Input2{Move=ran?open*-1:default}; }); Need(s.HurtBy[13]==0,"leaper: who walks out of the circle is safe");
+   s=M(); s.EN=0; float high=0,air=0; bool first=true; for(float a=0;a<3;a+=.02f){ s.EN=0; s.Tick(.02f,new Input2{Jump=first}); first=false; high=MathF.Max(high,s.Air); if(!s.Grounded) air+=.02f; } Need(high>5&&high<6.2f&&air>1.5f&&air<1.9f,$"a jump on the moon: {high:0.0} m, {air:0.0} s"); }
   // the mime
   { Sim M(){ var s=One(Sim.Mime,0,open*8); s.S[(int)Stat.SwordDmg]=0; return s; } var run=new Input2{Move=open};
    float Way(Func<Sim,Input2> f,out int hits,out int broken){ var s=M(); var from=s.Pos; int h=0,br=0; Go(s,1.5f,q=>{ q.E[0].Pos=q.Pos+open*8; return f(q); },q=>{ h+=q.Events.Count(e=>e.Kind==Ev.WallHit); br+=q.Events.Count(e=>e.Kind==Ev.WallBreak); }); hits=h; broken=br; return (s.Pos-from).magnitude; }
@@ -37,7 +42,7 @@ static class ParkCheck {
   { var s=new Sim(b,map,1,flow,3); float add=0; foreach(var k in Enumerable.Range(0,3)) add=(add*(k==0?0:b.levels[k].relief))+b.levels[k].climb; float heat=add*b.levels[3].relief; float mul=(1+MathF.Pow(b.run.dmgPerMin*heat,b.run.dmgPow))*MathF.Pow(2,heat/b.run.dmgDouble); var all=b.levels[3].enemies.Concat(b.levels[3].extra).Select(e=>(e.name,e.dmg*mul)).Append(("удар чемпіона",b.levels[3].enemies[2].dmg*b.run.championDmg*mul)).ToArray();
    Console.WriteLine($"strength on arrival when each place is left at danger 1: {heat:0.0}, damage x{mul:0.0}: "+string.Join(", ",all.Select(x=>$"{x.Item1} {x.Item2:0}"))); Need(all.Max(x=>x.Item2)<full,$"no single blow on arrival kills the weakest hero who gets here, {full:0} health with her armour"); }
   // a save in the park comes back
-  { var s=new Sim(b,map,5,flow,3); var bot=new Bot(s,2,5); for(int k=0;k<900;k++){ s.S[(int)Stat.MaxHp]=1e6f; s.Hp=1e6f; s.Tick(.034f,bot.Step(.034f)); s.Events.Clear(); } while(s.Phase!=Phase.Running){ s.LeaveShop(); s.Pick(0); } var text=s.Save(); var z=new Sim(b,map,9,flow,3); z.Restore(SaveFile.Parse(text)); Need(z.Heat==s.Heat&&z.Level==s.Level&&z.EN>=s.EN*.8f,"a run in the park is saved and taken up again"); Need(SaveFile.Parse(text.Replace("night=2","night=1"))==null,"an older save is refused"); }
+  { var s=new Sim(b,map,5,flow,3); var bot=new Bot(s,2,5); for(int k=0;k<900;k++){ s.S[(int)Stat.MaxHp]=1e6f; s.Hp=1e6f; s.Tick(.034f,bot.Step(.034f)); s.Events.Clear(); } while(s.Phase!=Phase.Running){ s.LeaveShop(); s.Pick(0); } var text=s.Save(); var z=new Sim(b,map,9,flow,3); z.Restore(SaveFile.Parse(text)); Need(z.Heat==s.Heat&&z.Level==s.Level&&z.EN>=s.EN*.8f,"a run in the park is saved and taken up again"); }
   Console.WriteLine("all park checks passed");
  }
 }

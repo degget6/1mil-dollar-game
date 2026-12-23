@@ -17,7 +17,7 @@ namespace Night.EditorTools
         public override uint GetVersion() => 7;
         void OnPreprocessModel()
         {
-            bool rich = assetPath.StartsWith("Assets/Art/Hero") || assetPath.EndsWith("/hero.fbx"); if (!rich && !assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.importNormals = ModelImporterNormals.Import; m.importTangents = rich ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None; m.optimizeMeshVertices = true;
+            bool rich = assetPath.StartsWith("Assets/Art/Hero") || assetPath.EndsWith("/hero.fbx") || assetPath.EndsWith("/heroine.fbx"); if (!rich && !assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.importNormals = ModelImporterNormals.Import; m.importTangents = rich ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None; m.optimizeMeshVertices = true;
         }
         void OnPostprocessModel(GameObject g)
         {
@@ -41,13 +41,15 @@ namespace Night.EditorTools
 
     public static class NightBuild
     {
-        const string Out = "Assets/Art/Baked/"; const string ScenePath = "Assets/Scenes/Main.unity"; public const string App = "Builds/NightDelivery.app";
+        const string Out = "Assets/Art/Baked/"; const string ScenePath = "Assets/Scenes/Main.unity"; const string Live = "Builds/NightDelivery.app"; static string App = Live; // the owner plays Live: tests never write there
 
         [MenuItem("Night/Build everything")] public static void All() { Settings(); Assets(); Scene(); }
         public static void Batch() => Guard(All);
         public static void BatchApp() => Guard(() => { All(); Player(); });
         // For tests: another bundle id, so settings, records and the journal of the owner stay untouched. Never ship this one.
-        public static void BatchTest() => Guard(() => { All(); Id("com.degget.nightdelivery.test"); try { Player(); } finally { Id("com.degget.nightdelivery"); } });
+        public static void BatchTest() => Guard(() => { All(); Id("com.degget.nightdelivery.test"); App = "Builds/test/NightDelivery.app"; try { Player(); } finally { Id("com.degget.nightdelivery"); } });
+        // A playable build for the owner, beside the one he plays now.
+        public static void BatchReady() => Guard(() => { All(); App = "Builds/build3_ready/NightDelivery.app"; Player(); });
         static void Id(string id) => PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, id);
         static void Guard(Action a) { try { a(); AssetDatabase.SaveAssets(); Debug.Log("NIGHT ok"); EditorApplication.Exit(0); } catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); } }
 
@@ -78,9 +80,12 @@ namespace Night.EditorTools
             a.toon = Mat("Toon", "Night/Toon", m => m.SetFloat("_OutlineWidth", 1.6f)); a.toonBold = Mat("ToonHero", "Night/Toon", m => { m.SetFloat("_OutlineWidth", 1.9f); m.SetFloat("_Rim", 1.9f); }); a.toonBold.renderQueue = 2450; a.seeThrough = Mat("SeeThrough", "Night/SeeThrough"); a.toonGlow = Mat("ToonGlow", "Night/Toon", m => { m.SetFloat("_OutlineWidth", 0); m.SetFloat("_Glow", 1.15f); m.SetFloat("_Cull", 0); }); a.partAdd = Mat("PartAdd", "Night/Particle", m => m.SetFloat("_Add", 1)); a.partSolid = Mat("PartSolid", "Night/Particle", m => m.SetFloat("_Add", 0));
             a.fx = Enumerable.Range(0, 6).Select(i => Mat("Fx" + i, "Night/Fx", m => { m.SetFloat("_Mode", i); m.SetFloat("_ZT", 4); m.renderQueue = i == 1 || i == 4 ? 3001 : 3005; })).Append(Mat("Ghost", "Night/Ghost")).Append(Mat("Fx7", "Night/Fx", m => { m.SetFloat("_Mode", 7); m.SetFloat("_ZT", 4); m.renderQueue = 3000; })).Append(Mat("Fx8", "Night/Fx", m => { m.SetFloat("_Mode", 8); m.SetFloat("_ZT", 4); m.renderQueue = 3004; })).ToArray();
             a.font = Font(); a.fontPlain = Save(new Material(a.font.material), Out + "NightFontPlain.mat"); a.fontPlain.DisableKeyword("OUTLINE_ON"); a.fontPlain.SetFloat("_OutlineWidth", 0); string[] ids = { "walker", "runner", "brute", "spitter", "boss" }, tint = { "#7fa06a", "#5f8fa0", "#a0654a", "#8f6aa0", "#523a5c" }; float[] scale = { 1, .95f, 1.45f, 1, 2.4f };
-            GameAssets.Set People(string pre) => new GameAssets.Set { kinds = ids.Select((id, i) => Bake(File.Exists($"Assets/Art/Characters/{pre}{id}.fbx") ? pre + id : id, tint[i], scale[i])).ToArray() }; a.crowds = new[] { People(""), People("old_"), People("robot_") }; a.keepers = new[] { "shop_grim", "shop_zhar", "shop_misyats" }.Select(x => Person(x, a.toonBold)).ToArray();
+            // Five bodies of a city, then its own extras in the order of Lv.extra. A model that is not there yet is played by a body from "from".
+            var baked = new Dictionary<string, GameAssets.Crowd>(); bool Has(string id) => File.Exists($"Assets/Art/Characters/{id}.fbx"); GameAssets.Crowd One(string id, int i) { if (!baked.TryGetValue(id, out var c)) baked[id] = c = Bake(id, tint[i], scale[i]); return c; }
+            GameAssets.Set People(string pre, string from = "", string more = "") => new GameAssets.Set { kinds = ids.Select((id, i) => One(Has(pre + id) ? pre + id : from + id, i)).Concat(more.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split(':')).Select(x => One(Has(pre + x[0]) ? pre + x[0] : from + ids[int.Parse(x[1])], int.Parse(x[1])))).ToArray() };
+            a.crowds = new[] { People(""), People("old_"), People("robot_"), People("park_", "", "stilt:0 mime:0 doll:1 balloon:1"), People("moon_", "robot_", "leaper:1") }; a.keepers = new[] { "shop_grim", "shop_zhar", "shop_misyats" }.Select(x => Person(x, a.toonBold)).ToArray();
             Material Ink(string n, string tex, bool relief) => Mat(n, "Night/HeroToon", m => { m.enableInstancing = false; m.renderQueue = 2450; m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex}.png")); if (relief) m.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex}_n.png")); });
-            a.hero = Person("hero", Ink("HeroBody", "hero_col", true), Ink("HeroHair", "hero_locks", false)); a.menuHero = MenuHero();
+            a.heroes = Balance.Parse(File.ReadAllText("Assets/Resources/balance.json")).heroes.Select(h => Person(h.model, Ink(h.model == "hero" ? "HeroBody" : h.model + "Body", h.model + "_col", true), Ink(h.model == "hero" ? "HeroHair" : h.model + "Hair", h.model + "_locks", false))).ToArray(); a.menuHero = MenuHero();
             EditorUtility.SetDirty(a); AssetDatabase.SaveAssets();
         }
         // Someone who moves by bones: the heroine and the shopkeepers.
@@ -114,7 +119,7 @@ namespace Night.EditorTools
                 var g = UnityEngine.Object.Instantiate(src); g.transform.position = Vector3.zero; g.transform.rotation = src.transform.rotation; var r = g.GetComponentInChildren<SkinnedMeshRenderer>(); var t = new Mesh(); var sm = r.sharedMesh; mesh = new Mesh { indexFormat = sm.vertexCount > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 foreach (var clip in Clips(id))
                 {
-                    bool loop = clip.name == "Move" || clip.name == "Charge"; int n = Mathf.Max(2, Mathf.CeilToInt(clip.length * 18) + 1); clips.Add(new CrowdClip { name = clip.name, start = pos.Count, frames = n, length = clip.length, loop = loop });
+                    bool loop = clip.name is "Move" or "Charge" or "Hold" or "Freeze"; int n = Mathf.Max(2, Mathf.CeilToInt(clip.length * 18) + 1); clips.Add(new CrowdClip { name = clip.name, start = pos.Count, frames = n, length = clip.length, loop = loop });
                     for (int f = 0; f < n; f++) { clip.SampleAnimation(g, Mathf.Min(clip.length, clip.length * f / (n - 1f))); r.BakeMesh(t, true); var m = r.transform.localToWorldMatrix; pos.Add(t.vertices.Select(m.MultiplyPoint3x4).ToArray()); nrm.Add(t.normals.Select(q => m.MultiplyVector(q).normalized).ToArray()); }
                 }
                 mesh.vertices = pos[0]; mesh.normals = nrm[0]; mesh.colors32 = sm.colors32; if (sm.colors32.Length == 0) throw new Exception(id + " has no vertex colours"); mesh.triangles = sm.triangles; UnityEngine.Object.DestroyImmediate(g);
@@ -150,7 +155,7 @@ namespace Night.EditorTools
         static void Scene()
         {
             var list = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(ScenePath, true) }; // every city is a scene of its own, the game lays one over the main scene
-            for (int i = 0; i < 3; i++) { var pre = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/City/Generated/City{(i == 0 ? "" : (i + 1).ToString())}.prefab"); if (!pre && i > 0) continue; var cs = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); if (pre) PrefabUtility.InstantiatePrefab(pre); else StandIn(); string cp = $"Assets/Scenes/City{i}.unity"; EditorSceneManager.SaveScene(cs, cp); list.Add(new EditorBuildSettingsScene(cp, true)); }
+            for (int i = 0; i < 5; i++) { var pre = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/City/Generated/City{(i == 0 ? "" : (i + 1).ToString())}.prefab"); if (!pre && i > 0) continue; var cs = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); if (pre) PrefabUtility.InstantiatePrefab(pre); else StandIn(); string cp = $"Assets/Scenes/City{i}.unity"; EditorSceneManager.SaveScene(cs, cp); list.Add(new EditorBuildSettingsScene(cp, true)); }
             var sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>(); cam.nearClipPlane = .12f; cam.farClipPlane = 700; cam.fieldOfView = 60; cam.allowHDR = true; cam.allowMSAA = true; cam.clearFlags = CameraClearFlags.Skybox; cam.backgroundColor = Pal.Violet; var ud = cam.GetUniversalAdditionalCameraData(); ud.renderPostProcessing = true; ud.renderShadows = true;
             string vp = Out + "Look.asset"; AssetDatabase.DeleteAsset(vp); var prof = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(prof, vp); T V<T>() where T : VolumeComponent { var c = prof.Add<T>(true); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, prof); return c; }
