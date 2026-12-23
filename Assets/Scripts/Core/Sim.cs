@@ -139,9 +139,11 @@ namespace Night
         public void Hurt(float dmg, Vector2 from, int by = -1) // by: enemy type, 5 spit, 6 ring, 7 charge, 8-13 the park and the moon, see By
         {
             if (SafeT > 0 && by >= 0) Dodged(); if (SafeT > 0 || HurtT > 0 || by >= 0 && Air > (by == 7 || by == 11 || by == 12 ? B.hero.chargeClear / B.hero.jumpClear : 1) * Clear) return; if (ElementGuard(from)) return; // blows land on the street, a jump clears them; a charging boss only from high up
-            if (by >= 0 && this[Stat.Evade] > 0 && Rng.F() < 1 - 1 / (1 + this[Stat.Evade])) { HurtT = B.hero.hurtPause; Emit(Ev.Evade, Pos); return; }
-            if (Kit.block > 0 && Vector2.Dot(from - Pos, Face) > 0) dmg *= 1 - Kit.block; dmg *= Balance.ArmorMul(this[Stat.Armor]); if (!B.shops) dmg = Softened(dmg); if (!God) Hp -= dmg; pain += dmg / this[Stat.MaxHp]; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } if (by == 5 && Lv.sticky > 0) StickT = Lv.sticky; HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
+            bool boss = by == 4 || by == 6 || by == 7 || by == 12; if (by >= 0 && this[Stat.Evade] > 0 && Rng.F() < Dodge * (boss ? 0.5f : 1)) { HurtT = B.hero.hurtPause; Emit(Ev.Evade, Pos); return; }
+            if (Kit.block > 0 && Vector2.Dot(from - Pos, Face) > 0) dmg *= 1 - Kit.block; dmg *= Balance.ArmorMul(this[Stat.Armor] * (boss && !B.shops ? 0.5f : 1)); if (!B.shops) dmg = Softened(dmg); if (!God) Hp -= dmg; pain += dmg / this[Stat.MaxHp]; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } if (by == 5 && Lv.sticky > 0) StickT = Lv.sticky; HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
         }
+        // The chance that a blow misses. The first cards give what they say, a pile of them never more than half; bosses halve it, and the armour as well, or she could stand still in front of them.
+        public float Dodge => B.shops ? 1 - 1 / (1 + this[Stat.Evade]) : 0.5f * this[Stat.Evade] / (0.5f + this[Stat.Evade]);
         void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
 
         // ---------- enemies ----------
@@ -371,7 +373,7 @@ namespace Night
             if (e.Type == 4 && !B.shops) dmg = Skin(dmg, e.MaxHp); dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; DamageBy[w] += dmg; e.Flash = 1; e.Push += push / Foe(e).heavy;
             Emit(crit ? Ev.Crit : Ev.Hit, e.Pos, dmg, e.Type, push);
         }
-        float skinHit, guardHit, grip = 1; // grip: how far pushes and stuns still work, fades in the hunt, or a quick blade would hold any crowd off for ever
+        float skinHit, guardHit, magnetAt, grip = 1; // grip: how far pushes and stuns still work, fades in the hunt, or a quick blade would hold any crowd off for ever
         // A boss cannot lose more than a share of his health in a second: even the wildest build has to fight him for a while.
         // Before that comes his guard: bossGuard of his health a second he feels in full, from all beyond it only bossSoft. A weak build notices nothing, a wild one still wins sooner, but not in half a minute.
         float Skin(float dmg, float max) { if (B.run.bossGuard > 0) { float free = Mathf.Min(dmg, Mathf.Max(0, B.run.bossGuard * 6 * max - guardHit)); guardHit += free; dmg = free + (dmg - free) * B.run.bossSoft; } float room = Mathf.Max(0, B.run.bossSkin * max - skinHit), took = Mathf.Min(dmg, room); skinHit += took; return took + (dmg - took) * 0.01f / (1 + dmg / max); }
@@ -385,11 +387,11 @@ namespace Night
             if (e.Type == 4) { BossIndex = -1; BossHp = 0; BossDead = true; DarkT = 0; Pay(B.magic.bossCoins); if (!B.shops) ChestPoints++; Emit(Ev.Win, Pos); if (!LastStage) OpenDoor(); else { HuntFrom = Kills; Emit(Ev.HuntOn, Pos); } return; }
             int xp = Share((e.Champion ? B.run.championXp : Foe(e).xp) * Loot * DarkLoot);
             if (Gems.Count < 350) Gems.Add(new Gem { Pos = e.Pos, Xp = xp });
-            else { int k = Rng.Int(Gems.Count); var g = Gems[k]; if (g.Kind == 0) { g.Xp += xp; Gems[k] = g; } }
+            else { int k = Rng.Int(Gems.Count); var g = Gems[k]; if (g.Kind == 0) { g.Xp += xp; Gems[k] = g; } else if (Gems.Count < 500) Gems.Add(new Gem { Pos = e.Pos, Xp = xp }); } // among food and coins the experience must not get lost
             DropCoins(e);
             float r = Rng.F(); if (Hp < this[Stat.MaxHp] * 0.35f) r /= B.run.healLuck; r /= (1 + this[Stat.Luck]) * (1 + B.run.healEarly * Mathf.Clamp01(1 - Total / 240)); // food turns up more often for the lucky, for a hero in trouble and in the first minutes
             if (e.Burn > 0 && Has("f10")) r /= 3; if (r < B.run.healChance) { if (foodBudget >= 1) { foodBudget--; Gems.Add(new Gem { Pos = e.Pos + Vector2.right * 0.6f, Kind = 1 }); } } // by a budget, like coins
-            else if (r < B.run.healChance + B.run.magnetChance) Gems.Add(new Gem { Pos = e.Pos + Vector2.right * 0.6f, Kind = 2 });
+            else if (r < B.run.healChance + B.run.magnetChance && Total >= magnetAt) { magnetAt = Total + B.run.magnetEvery; Gems.RemoveAll(g => g.Kind == 2); Gems.Add(new Gem { Pos = e.Pos + Vector2.right * 0.6f, Kind = 2 }); } // one at a time, the old one goes: by chance alone thousands of kills covered the street with them
         }
 
         // ---------- sword ----------

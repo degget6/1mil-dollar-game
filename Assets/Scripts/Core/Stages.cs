@@ -16,8 +16,9 @@ namespace Night
         public float Danger => Time / (60 * Lv.rise);
         public int DangerStep => Mathf.Clamp((int)(Danger * 5), 0, 5);
         // How strong the enemies are, in one measure for all cities. A new city starts at a share of what she has just fled:
-        // it depends on the time she stayed, never on her build, so a better build always holds longer.
-        public float Heat => Mathf.Max(0, heat0 + Push + Lv.climb * Danger * (1 + Lv.steep * Danger) / (1 + Lv.steep));
+        // it depends on the time she stayed and on her level (the crowd grows with her, or who rushes from boss to boss with a hundred cards meets nobody who can stand one blow), never on what she picked, so a better build always holds longer.
+        public float Heat => Mathf.Max(0, LevelHeat + heat0 + Push + Lv.climb * Danger * (1 + Lv.steep * Danger) / (1 + Lv.steep));
+        float LevelHeat => B.run.heatPerLevel * Mathf.Max(0, Level - B.run.heatFrom);
         // The night watches her: long minutes without a scratch and it grows faster, many blows in a row and it steps back a little. Push is in the same minutes of strength as Heat, pain is the share of full health lost in about a minute.
         public float Push; float pain;
         void Feel(float dt)
@@ -30,7 +31,7 @@ namespace Night
 
         void Enter(CityMap m, int stage, Flow flow)
         {
-            float heat = Lv != null ? Heat : stage * B.levels[0].climb; Lv = B.levels[stage]; heat0 = heat * Lv.relief; Push = 0; Map = m; Flow = flow ?? new Flow(m); Stage = stage; // relief: the share of the strength she fled that waits in the next city
+            float heat = Lv != null ? Heat : stage * B.levels[0].climb; Lv = B.levels[stage]; heat0 = Mathf.Max(0, heat - LevelHeat) * Lv.relief; Push = 0; Map = m; Flow = flow ?? new Flow(m); Stage = stage; // relief: the share of the strength she fled that waits in the next city
             Foes = Lv.enemies != null && Lv.enemies.Length == 5 ? Lv.enemies : B.enemies; Chief = Lv.boss != null && Lv.boss.slamRadius > 0 ? Lv.boss : B.boss; Array.Fill(rowOf, -1); if (Lv.extra != null) for (int i = 0; i < Lv.extra.Length; i++) rowOf[Lv.extra[i].role] = i;
             hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh]; Array.Fill(head, -1);
             Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Walls.Clear(); Fires.Clear(); fallen.Clear(); Lamps.Clear(); Puddles.Clear(); Moths.Clear(); Chests.Clear(); chestT = 8; raidAt = 0;
