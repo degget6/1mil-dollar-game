@@ -34,7 +34,9 @@ namespace Night
         [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city, rarity, max; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
         [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, horde, champion; public bool endless; public Enemy[] enemies; public Boss boss; }
 
-        public Magic magic; public Reward[] rewards; public Level[] levels;
+        [Serializable] public class Happenings { public float first, everyMin, everyMax, darkTime, darkXp, trainTime, trainSpeed, trainDrop, goldTime, goldSpeed; }
+
+        public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
         // shops: true brings back the shops that sell the sword for coins; false: weapons and buffs in slots, all by level cards, see Arms.cs
         public Rarity[] rarities; public float skillChance; public Deck deck; public Reward[] items; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;

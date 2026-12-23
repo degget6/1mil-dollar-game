@@ -53,6 +53,7 @@ namespace Night
             for (int k = 0; k < 2; k++) twister.Add(Matrix4x4.TRS(at, lean * Quaternion.Euler(0, -tm * (k == 0 ? 520 : 390) + seed * 50 + k * 100, 0), new Vector3(r, high, r) * (1 - .22f * k)), Glow(k == 0 ? Pal.Gale : Color.Lerp(Pal.Gale, Pal.Moon, .4f), power * (1.1f - .3f * k)), new Vector4(.2f, 5, seed + k * 3, 1));
             for (int k = 0; k < 3; k++) { Color c = Pal.Gale.linear * power * (.8f - .15f * k); c.a = .3f; float q = r * (.45f + .28f * k); b[7].Add(Matrix4x4.TRS(at + Vector3.up * (.1f + .12f * k), Quaternion.Euler(0, -tm * (430 - 70 * k) + k * 130, 0), new Vector3(-q, Mathf.Min(q, 1), q)), c, new Vector4(.5f, 300, k * 1.7f + seed, .55f)); }
         }
+        EventsView happen;
         float storm, stormR; Vector2 stormAt; // the hurricane keeps turning until everyone falls
         Vector3 W(Vector2 p, float y = 0) => new Vector3(p.x, s.Map.Height(p.x, p.y) + y, p.y);
         void Flash(Vector3 p, float r, Color c, float power, float life) { int i = fi = (fi + 1) % 4; fp[i] = new Vector4(p.x, p.y + 1, p.z, r); fc[i] = (Vector4)(c.linear * power / (1 + .1f * Mathf.Max(0, load - 4))); fl[i] = life; }
@@ -303,7 +304,7 @@ namespace Night
                 Color c = (Pal.Danger * 1.5f).linear; c.a = .35f; float k = w.T / w.Max;
                 if (w.Kind == 0) b[1].Add(Matrix4x4.TRS(W(w.Pos, .16f), Q, Vector3.one * w.R), c, new Vector4(k, 0, 0, 0)); else { if (w.Len > 0 && w.T < .06f) Snd("charge_warn", w.Pos, .7f, 1, .25f); float len = w.Len > 0 ? w.Len : s.Chief.chargeSpeed * s.Chief.chargeTime; b[4].Add(Matrix4x4.TRS(W(w.Pos, .17f), Quaternion.LookRotation(new Vector3(w.Dir.x, 0, w.Dir.y)), new Vector3(w.R, 1, len)), c, new Vector4(k, len, 0, 0)); }
             }
-            Magic(dt, tm, cam); Places(tm); New(dt, tm);
+            Magic(dt, tm, cam); Places(tm); New(dt, tm); (happen ??= new EventsView(s, hero)).Draw(dt, Say);
             if (storm > 0)
             {
                 storm -= dt; float k = Mathf.Clamp01((1.35f - storm) * 3) * Mathf.Clamp01(storm * 5); Vector3 c = W(stormAt, .2f); Funnel(c, stormR * .8f, 6, 2, tm * .6f, .09f * k); Funnel(c, stormR * .36f, 5, 5, tm * .8f, .11f * k);

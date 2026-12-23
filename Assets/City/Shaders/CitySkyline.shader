@@ -27,7 +27,7 @@ Shader "Night/Skyline"
                 float3 c = i.col * (0.85 + 0.3 * BrushUV(i.a.xy * 0.12 + i.a.z));
                 c = lerp(c, _Haze.rgb, i.a.w * saturate(1 - i.ws.y / 60));
                 c = lerp(c, lerp(float3(1, 0.55, 0.2), float3(1, 0.75, 0.45), NHash(id + 3)) * (0.75 - i.a.w * 0.5), win * 0.85);
-                return half4(c, 1);
+                return half4(Blackout(c, i.ws), 1);
             }
             ENDHLSL
         }

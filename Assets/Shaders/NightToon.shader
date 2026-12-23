@@ -46,7 +46,7 @@ Shader "Night/Toon"
                 float3 alb = SRGBToLin(i.col.rgb) * _BaseColor.rgb;
                 float glow = saturate(1 - i.col.a * 2.5), gloss = saturate(1 - abs(i.col.a - 0.5) * 4);
                 float3 c = NightLit(alb, i.ws, n, v, TransformWorldToShadowCoord(i.ws), gloss, BrushWS(i.ws * 1.3, n), _Rim);
-                c = lerp(c, alb * _Glow, glow);
+                c = lerp(Blackout(c, i.ws), alb * _Glow, glow);
                 c = lerp(c, _FlashColor.rgb * 1.6, _Flash);
                 return half4(MixFog(c, i.fog), 1);
             }

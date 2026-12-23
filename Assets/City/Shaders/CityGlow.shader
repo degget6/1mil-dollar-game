@@ -50,7 +50,7 @@ Shader "Night/CityGlow"
                 float3 cam = GetCameraPositionWS(), ab = _HeroPos.xyz + float3(0, 1.1, 0) - cam; float t = saturate(dot(i.ws - cam, ab) / max(dot(ab, ab), 0.01));
                 k *= smoothstep(1.2, 2.6 + 1.9 * smoothstep(0.95, 0.7, t) * smoothstep(3.8, 5.5, length(ab)), length(i.ws - cam)) * lerp(1, smoothstep(0.6, 1.8, length(i.ws - cam - ab * t)), smoothstep(0.95, 0.85, t)); // same rule as SeeThrough in CityLit.hlsl
                 c *= k;
-                c = MixFogColor(c, 0, i.fog);
+                c = Blackout(MixFogColor(c, 0, i.fog), i.ws);
                 return half4(c, 1);
             }
             ENDHLSL

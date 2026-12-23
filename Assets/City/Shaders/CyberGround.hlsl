@@ -57,5 +57,5 @@ half4 F(I i) : SV_Target
         ref += min(max(l - 0.5, 0) * 0.075 * streak, 0.30);
         c += ref * wet * lerp(0.30, 1, pow(1 - saturate(v.y), 2.2));
     }
-    return half4(MixFog(c, i.fog), 1);
+    return half4(Blackout(MixFog(c, i.fog), i.ws), 1);
 }
