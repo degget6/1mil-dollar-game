@@ -20,12 +20,12 @@ namespace Night.City
         {   // candy pole with a ball of light; the dead ones lean
             col ??= PkZone(p).lamp; if (!Free(p, V2(0.4f, 0.4f), yaw, 0.1f)) return; At(p, yaw); g.Lathe(new[] { V2(0.3f, 0), V2(0.3f, 0.22f), V2(0.16f, 0.4f) }, 6, PkInk); if (dead) g.Push(Vector3.zero, new Vector3(r.F(7, 15), 0, 0));
             for (int k = 0; k < 6; k++) g.Cyl(V3(0, 0.3f + k * 0.68f, 0), V3(0, 0.98f + k * 0.68f, 0), 0.085f, 5, k % 2 == 0 ? PkCloth : PkCream, false); g.Lathe(new[] { V2(0.1f, 4.35f), V2(0.24f, 4.5f), V2(0.2f, 4.58f) }, 7, PkInk); var c = dead ? C("#4a4a4c") : E(col); g.Ball(V3(0, 4.85f, 0), Vector3.one * 0.33f, c, c, 8, 5); g.Lathe(new[] { V2(0.2f, 5.12f), V2(0.05f, 5.3f), V2(0, 5.55f) }, 6, PkInk);
-            if (!dead) { g.Use(Mat.Glow).Halo(V3(0, 4.85f, 0), 1.9f, Hex(col, 1), 0.5f); g.Cone(V3(0, 4.7f, 0), V3(0, 0.1f, 0), 0.3f, 2.4f, Hex(col, 1), 0.05f); Light(p, col, 11.5f, 1.15f); } g.Use(Mat.Far).Bar(V3(0, 0, 0), V3(0, 4.6f, 0), 0.17f, Mul(PkCloth, 0.9f)); g.Box(V3(0, 4.85f, 0), Vector3.one * 0.5f, c, 0); if (dead) g.Pop(); Block1(p);
+            if (!dead) { g.Use(Mat.Glow).Halo(V3(0, 4.85f, 0), 1.9f, Hex(col, 1), 0.5f); g.Cone(V3(0, 4.7f, 0), V3(0, 0.1f, 0), 0.3f, 2.4f, Hex(col, 1), 0.05f); Light(p, col, 12.5f, 1.75f); } g.Use(Mat.Far).Bar(V3(0, 0, 0), V3(0, 4.6f, 0), 0.17f, Mul(PkCloth, 0.9f)); g.Box(V3(0, 4.85f, 0), Vector3.one * 0.5f, c, 0); if (dead) g.Pop(); Block1(p);
         }
         static void PkPole(Vector2 p, float h) { if (Is(p, 1)) return; At(p, 0); g.Lathe(new[] { V2(0.3f, 0), V2(0.12f, 0.5f), V2(0.08f, h), V2(0.2f, h + 0.1f), V2(0, h + 0.45f) }, 6, PkCloth); g.Use(Mat.Far).Bar(Vector3.zero, V3(0, h, 0), 0.16f, PkCloth); Block1(p); }
         static void PkString(Vector3 a, Vector3 b, float sag, Rnd r, float step = 1.25f)
         {   // a third of the bulbs is dead
-            g.World(Mat.Small, (a + b) / 2); int n = Mathf.Max(4, Mathf.RoundToInt((b - a).magnitude / step)); var prev = a; for (int i = 1; i <= n; i++) { float t = i / (float)n; var p = Vector3.Lerp(a, b, t) - Vector3.up * sag * 4 * t * (1 - t); g.Cyl(prev, p, 0.02f, 3, PkInk, false); prev = p; if (i == n) break; bool on = r.P(0.66f); string c = PkBulbs[i % 4 == 3 && r.P(0.7f) ? 0 : i % 4]; PkBulb(p - V3(0, 0.12f, 0), c, on, 0.085f, Mat.Small); if (on && i % 3 == 1) Light(V2(p.x, p.z), c, 6.5f, 0.32f); }
+            g.World(Mat.Small, (a + b) / 2); int n = Mathf.Max(4, Mathf.RoundToInt((b - a).magnitude / step)); var prev = a; for (int i = 1; i <= n; i++) { float t = i / (float)n; var p = Vector3.Lerp(a, b, t) - Vector3.up * sag * 4 * t * (1 - t); g.Cyl(prev, p, 0.02f, 3, PkInk, false); prev = p; if (i == n) break; bool on = r.P(0.66f); string c = PkBulbs[i % 4 == 3 && r.P(0.7f) ? 0 : i % 4]; PkBulb(p - V3(0, 0.12f, 0), c, on, 0.085f, Mat.Small); if (on && i % 3 == 1) Light(V2(p.x, p.z), c, 7, 0.5f); }
         }
         static void PkTorn(Vector3 a, Rnd r)
         {   // a string that came down from its pole
@@ -41,7 +41,7 @@ namespace Night.City
             int n = 9; for (int k = 0; k < n; k++) { if (bad && (k == 2 || k == 6)) continue; float x0 = -1.95f + k * 3.9f / n, x1 = x0 + 3.9f / n; Color q = k % 2 == 0 ? c : PkCream; foreach (float s in new[] { -1f, 1f }) { g.Panel(V3(x0, 2.62f, s * 1.75f), V3(x1, 2.62f, s * 1.75f), V3(x1, 3.45f, 0), V3(x0, 3.45f, 0), V3(0, 2, 0), q, Mul(q, 1.1f)); g.Panel(V3(x0, 2.62f, s * 1.75f), V3(x1, 2.62f, s * 1.75f), V3((x0 + x1) / 2 + 0.12f, 2.32f, s * 1.78f), V3((x0 + x1) / 2 - 0.12f, 2.32f, s * 1.78f), V3(0, 2.4f, 0), q, Mul(q, 0.8f)); } }
             foreach (float x in new[] { -1.95f, 1.95f }) g.Panel(V3(x, 2.62f, -1.75f), V3(x, 2.62f, 1.75f), V3(x, 3.45f, 0), V3(x, 3.45f, 0), V3(0, 2.9f, 0), d, d); g.Box(V3(0, 2.6f, 0), V3(3.7f, 0.05f, 3.3f), Mul(d, 0.6f), 2);
             if (word != "") { g.Push(V3(0, 3.65f, 1.0f), new Vector3(0, 0, bad ? -5 : 0)); g.Box(Vector3.zero, V3(3.7f, 0.62f, 0.12f), C("#1b1420"), 0); foreach (float y in new[] { -0.33f, 0.33f }) g.Box(V3(0, y, 0.02f), V3(3.8f, 0.07f, 0.16f), PkGold, 0); foreach (float x in new[] { -1.5f, 1.5f }) g.Bar(V3(x, -0.8f, -0.1f), V3(x, 0, -0.1f), 0.08f, PkInk); Text(word, V3(0, 0, 0.08f), Vector3.left, Mathf.Min(0.36f, 3.4f * 0.727f / TextWidth(word)), glow, bad ? 0.75f : 1.5f); g.Pop(); }
-            g.Use(Mat.Far).Box(V3(0, 1.3f, 0), V3(3.4f, 2.6f, 2.4f), c); g.Box(V3(0, 3.0f, 0), V3(3.9f, 0.6f, 2.4f), Mul(PkCream, 0.8f)); if (!bad) { g.Use(Mat.Glow).SoftQuad(V3(0, 1.9f, 1.3f), V3(2.1f, 0, 0), V3(0, 1.1f, 0), Hex(glow, 1), 0.11f); Light(Off(p, yaw, 0, 2.2f), glow, 8, 1.35f); } if (bad) g.Pop(); Block(p, V2(3.6f, 2.8f), yaw);
+            g.Use(Mat.Far).Box(V3(0, 1.3f, 0), V3(3.4f, 2.6f, 2.4f), c); g.Box(V3(0, 3.0f, 0), V3(3.9f, 0.6f, 2.4f), Mul(PkCream, 0.8f)); if (!bad) { g.Use(Mat.Glow).SoftQuad(V3(0, 1.9f, 1.3f), V3(2.1f, 0, 0), V3(0, 1.1f, 0), Hex(glow, 1), 0.11f); Light(Off(p, yaw, 0, 2.2f), glow, 8, 1.35f); } if (bad) g.Pop(); Block(p, V2(3.6f, 2.8f), yaw, true);
         }
 
         static void PkSignpost(Vector2 p, float yaw)
@@ -51,6 +51,22 @@ namespace Night.City
                 g.Use(Mat.Prop); float s = i % 2 == 0 ? 1 : -1, y = 3.5f - i * 0.52f; g.Push(V3(0, y, 0.12f), new Vector3(0, 0, i == 3 ? -28 : (i - 1) * 3)); g.Slab(new[] { V2(-0.8f * s, -0.2f), V2(0.85f * s, -0.2f), V2(1.15f * s, 0), V2(0.85f * s, 0.2f), V2(-0.8f * s, 0.2f) }, 0, 0.07f, C(c)); Text(w, V3(0.05f * s, 0, 0.05f), Vector3.left, 0.22f, "#ffe6b0", 1.2f); g.Pop(); i++;
             }
             Block1(p);
+        }
+
+        static void PkStriker(Vector2 p, float yaw, Rnd r)
+        {   // test of strength: hit the plate, ring the bell
+            if (!Free(p, V2(2, 2), yaw, 0.2f)) return; At(p, yaw, Mat.Solid); g.Soft(V3(0, 0.25f, 0), V3(2, 0.5f, 2), PkWood, 0.06f); g.Cyl(V3(0, 0.5f, 0.6f), V3(0, 0.65f, 0.6f), 0.35f, 10, PkCloth); g.Box(V3(0, 4.2f, -0.6f), V3(1.1f, 7.4f, 0.3f), PkCream); for (int k = 0; k < 9; k++) g.Box(V3(0, 1.2f + k * 0.75f, -0.43f), V3(0.8f, 0.36f, 0.06f), k * 5 % 9 < 4 ? E(k > 5 ? "#ff5a3a" : k > 2 ? "#ffc46a" : "#a6ff4a") : C("#3a3640"), 0);
+            foreach (float s in new[] { -1f, 1f }) g.Box(V3(s * 0.62f, 4.2f, -0.6f), V3(0.16f, 7.4f, 0.4f), PkCloth); g.Ball(V3(0, 8.3f, -0.5f), Vector3.one * 0.55f, PkGold, PkGold, 10, 6); PkBoard(V3(0, 9.4f, -0.5f), 3.8f, 0.9f, "БИЙ І ТІКАЙ", "#ffc46a", 1.7f, true); g.Bar(V3(1.3f, 0.12f, 0.2f), V3(1.7f, 0.12f, 1.8f), 0.09f, PkWood); g.Cyl(V3(1.35f, 0.25f, 1.9f), V3(2.05f, 0.25f, 1.7f), 0.25f, 8, PkCloth, true, true); Light(Off(p, yaw, 0, 2), "#ffb45c", 8, 1.2f); Block(p, V2(2, 2), yaw);
+        }
+        static void PkPopcorn(Vector2 p, float yaw, Rnd r)
+        {   // advert as big as a hut, tipped over
+            if (!Free(p, V2(4.6f, 3.4f), yaw, 0.2f)) return; At(p, yaw, Mat.Solid); g.Push(V3(-0.6f, 1.35f, 0), new Vector3(0, 0, -76)); for (int k = 0; k < 8; k++) foreach (float s in new[] { -1f, 1f }) { float a = -1 + k * 0.25f, b = a + 0.25f; Color q = k % 2 == 0 ? PkCloth : PkCream; g.Panel(V3(a, -1.7f, s), V3(b, -1.7f, s), V3(b * 1.35f, 1.7f, s * 1.35f), V3(a * 1.35f, 1.7f, s * 1.35f), Vector3.zero, q, q); g.Panel(V3(s, -1.7f, a), V3(s, -1.7f, b), V3(s * 1.35f, 1.7f, b * 1.35f), V3(s * 1.35f, 1.7f, a * 1.35f), Vector3.zero, q, q); } g.Box(V3(0, -1.7f, 0), V3(2, 0.06f, 2), PkCream, 0); g.Box(V3(0, 1.3f, 0), V3(2.4f, 0.1f, 2.4f), C("#a8803a"), 0); g.Pop();
+            for (int k = 0; k < 22; k++) { float d = r.F(0.2f, 3.4f), w = 1.1f + d * 0.35f; g.Ball(V3(1.0f + d, Mathf.Max(0.3f, 1.7f - d * 0.65f) * r.F(0.4f, 1), r.F(-w, w)), Vector3.one * r.F(0.32f, 0.5f), C(k % 4 == 0 ? "#d8a850" : "#e0d2a8"), C("#a88a50"), 6, 4); } Block(p, V2(3.8f, 2.6f), yaw); Block(Off(p, yaw, 2.4f, 0), V2(2, 3.4f), yaw); Light(Off(p, yaw, 1, 3), "#ffb45c", 9, 1.0f);
+        }
+        static void PkLolly(Vector2 p, float yaw, Rnd r)
+        {
+            if (!Free(p, V2(0.6f, 0.6f), 0, 0.3f)) return; At(p, yaw, Mat.Solid); float h = r.F(3.4f, 4.6f), R = r.F(1.0f, 1.3f); string[] c = { "#c0404a", "#d8c8a4", "#4a8a86", "#d8c8a4", "#c08a3a", "#d8c8a4" }; int o = r.I(0, 3) * 2; g.Push(Vector3.zero, new Vector3(0, 0, r.F(-9, 9))); g.Cyl(Vector3.zero, V3(0, h, 0), 0.1f, 6, PkCream, false); g.Push(V3(0, h + R * 0.8f, 0)); g.Cyl(V3(0, 0, -0.16f), V3(0, 0, 0.16f), R, 18, C(c[o]), true, true);
+            foreach (float s in new[] { -1f, 1f }) for (int k = 1; k < 5; k++) g.Disc(V3(0.05f * k, 0.04f * k, s * (0.165f + k * 0.012f)), V3(0, 0, s), R * (1 - k * 0.2f), 16, C(c[k % 2 == 0 ? o : o + 1])); g.Pop(); g.Pop(); Block1(p);
         }
 
         static bool PkTree(Vector2 p, float s, Rnd r)
@@ -68,7 +84,7 @@ namespace Night.City
         }
         static void PkDoorFrame()
         {
-            Color st = C("#3c4654"), dk = C("#232a38"), wh = C("#d4d2c4"); g.Use(Mat.Solid); foreach (float x in new[] { -4.4f, 4.4f }) g.Box(V3(x, 5.4f, -3), V3(1.4f, 10.8f, 6), Mul(st, 0.75f)); g.Box(V3(0, 10.4f, -3), V3(10, 1.8f, 6.4f), Mul(st, 0.75f)); g.Box(V3(0, 5, -6), V3(9, 10, 0.3f), Mul(dk, 0.5f));
+            Color st = C("#3c4654"), dk = C("#232a38"), wh = C("#d4d2c4"); g.Use(Mat.Solid); foreach (float x in new[] { -4.4f, 4.4f }) g.Box(V3(x, 5.4f, -3), V3(1.4f, 10.8f, 6), Mul(st, 0.75f)); g.Box(V3(0, 10.4f, -3), V3(10, 1.8f, 6.4f), Mul(st, 0.75f), 0); g.Box(V3(0, 5, -6), V3(9, 10, 0.3f), Mul(dk, 0.5f));
             foreach (float s in new[] { -1f, 1f })
             {
                 g.Soft(V3(s * 3.75f, 4.7f, 0.1f), V3(1.3f, 9.4f, 1.0f), st, 0.08f); for (int k = 0; k < 7; k++) g.Slab(new[] { V2(s * 3.75f - 0.55f, 0.8f + k * 1.1f), V2(s * 3.75f + 0.55f, 1.2f + k * 1.1f), V2(s * 3.75f + 0.55f, 1.6f + k * 1.1f), V2(s * 3.75f - 0.55f, 1.2f + k * 1.1f) }, 0.62f, 0.03f, k % 2 == 0 ? PkGold : PkInk);
