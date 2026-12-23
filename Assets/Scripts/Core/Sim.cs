@@ -154,7 +154,7 @@ namespace Night
         void WaveNow(out float alive, out float rate, float[] mix)
         {
             // One table of waves by danger; every city plays its own part of it.
-            float at = Lv.waveTo > 0 ? Mathf.Min(1, Lv.waveFrom + (Lv.waveTo - Lv.waveFrom) * Danger) : Mathf.Lerp(Lv.waveFrom, 1, Danger); if (Hunting) at = 1; /* waveTo: the row reached at danger 1, so a short stay does not mean a sudden crowd */ int k = 0; while (k < B.waves.Length - 2 && B.waves[k + 1].at <= at) k++;
+            float at = Lv.waveTo > 0 ? Mathf.Min(1, Lv.waveFrom + (Lv.waveTo - Lv.waveFrom) * Danger) : Mathf.Lerp(Lv.waveFrom, 1, Danger); if (Stage > 0 && B.run.arrive > 0) at = Mathf.Min(at, Mathf.Lerp(B.run.arriveFrom, at, Time / B.run.arrive)); /* a new city lets her look around first */ if (Hunting) at = 1; /* waveTo: the row reached at danger 1, so a short stay does not mean a sudden crowd */ int k = 0; while (k < B.waves.Length - 2 && B.waves[k + 1].at <= at) k++;
             var a = B.waves[k]; var b = B.waves[k + 1]; float t = Mathf.Clamp01((at - a.at) / (b.at - a.at));
             float full = B.waves[B.waves.Length - 1].alive; alive = Mathf.Lerp(a.alive, b.alive, t); alive *= Mathf.Lerp(1, B.run.maxAlive / full, alive / full); /* another limit changes the peak, not the first minutes */ rate = Mathf.Lerp(a.rate, b.rate, t);
             for (int i = 0; i < mix.Length; i++) mix[i] = Mathf.Lerp(a.mix[i], b.mix[i], t); for (int i = 0; i < 3; i++) roles[i] = Mathf.Lerp(a.roles[i], b.roles[i], t);
@@ -289,7 +289,7 @@ namespace Night
         void MoveBoss(int i, float dt, Vector2 dir, float dist)
         {
             if (E[i].Mode < 0) { E[i].Yaw = YawOf(Map.Spawn - E[i].Pos); E[i].Anim += dt * 0.25f; E[i].Vel = E[i].Push = default; return; } // asleep with his back to the door
-            ref Enemy e = ref E[i]; var d = Foes[4]; var b = Chief; float rage = 1 + (Time - wokeAt) / 60 * b.ragePerMin; BossHp = e.Hp; BossMax = e.MaxHp; BossIndex = i; skinHit = Mathf.Max(0, skinHit - B.run.bossSkin * e.MaxHp * dt);
+            ref Enemy e = ref E[i]; var d = Foes[4]; var b = Chief; float rage = 1 + (Time - wokeAt) / 60 * b.ragePerMin; BossHp = e.Hp; BossMax = e.MaxHp; BossIndex = i; skinHit = Mathf.Max(0, skinHit - B.run.bossSkin * e.MaxHp * dt); guardHit = Mathf.Max(0, guardHit - B.run.bossGuard * e.MaxHp * dt);
             bool angry = e.Hp < e.MaxHp * 0.5f; float rate = (angry ? 1.3f : 1) * rage; e.ModeT += dt * rate; e.Push = default; Vector2 v = default; float dmg = d.dmg * DmgMul * rage; if (angry && !dimmed && b.dark > 0) { dimmed = true; DarkT = b.dark; Emit(Ev.LightsOut, e.Pos, b.dark); }
             switch (e.Mode)
             {
@@ -371,9 +371,10 @@ namespace Night
             if (e.Type == 4 && !B.shops) dmg = Skin(dmg, e.MaxHp); dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; DamageBy[w] += dmg; e.Flash = 1; e.Push += push / Foe(e).heavy;
             Emit(crit ? Ev.Crit : Ev.Hit, e.Pos, dmg, e.Type, push);
         }
-        float skinHit, grip = 1; // grip: how far pushes and stuns still work, fades in the hunt, or a quick blade would hold any crowd off for ever
+        float skinHit, guardHit, grip = 1; // grip: how far pushes and stuns still work, fades in the hunt, or a quick blade would hold any crowd off for ever
         // A boss cannot lose more than a share of his health in a second: even the wildest build has to fight him for a while.
-        float Skin(float dmg, float max) { float room = Mathf.Max(0, B.run.bossSkin * max - skinHit), took = Mathf.Min(dmg, room); skinHit += took; return took + (dmg - took) * 0.01f / (1 + dmg / max); }
+        // Before that comes his guard: bossGuard of his health a second he feels in full, from all beyond it only bossSoft. A weak build notices nothing, a wild one still wins sooner, but not in half a minute.
+        float Skin(float dmg, float max) { if (B.run.bossGuard > 0) { float free = Mathf.Min(dmg, Mathf.Max(0, B.run.bossGuard * 6 * max - guardHit)); guardHit += free; dmg = free + (dmg - free) * B.run.bossSoft; } float room = Mathf.Max(0, B.run.bossSkin * max - skinHit), took = Mathf.Min(dmg, room); skinHit += took; return took + (dmg - took) * 0.01f / (1 + dmg / max); }
         int Share(float v) { int w = (int)v; return w + (Rng.F() < v - w ? 1 : 0); } // whole things, right on average
         void Kill(int i)
         {
