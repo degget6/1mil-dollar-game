@@ -132,6 +132,60 @@ def park_boss():
     rig.clip('Summon', 1.2, Wh(keyed([(0, {**M, 'whip': hang, 'wside': no}), (.20, dict(hips=(0, -.06, -.26), Spine=(14, 0, 0), Chest=(14, 0, 0), Head=(10, 0, 0), Tail_L=(4, 0, 0), Tail_R=(4, 0, 0), **{q: v for q, v in world(rig, dict(hips=(0, -.06, -.26), Spine=(14, 0, 0), Chest=(14, 0, 0)), hand_L=(.42, -.80, 2.1), blade_L=(-.3, -.1, 1), hand_R=(-.42, -.80, 2.1), blade_R=(.3, -.3, .8)).items() if q[:5] in ('hand_', 'blade')})), (.46, dict(SM, Tail_L=(14, -52, -14), Tail_R=(14, 52, 14), whip=(176, 170, 120, 60, 20, 0), wside=(-1, -1.6, -2, -1.4, -.6, .3))), (.60, dict(Tail_L=(10, -40, -10), Tail_R=(10, 40, 10), whip=(150, 120, 80, 40, 10, -10), wside=(-1.2, -1.8, -1.6, -.8, -.2, .5))), (.76, dict(SM, Tail_L=(12, -46, -12), Tail_R=(12, 46, 12))), (1, {**M, 'whip': hang, 'wside': no})])), False)
     rig.clip('Death', .8, Wh(die({**M, 'whip': hang, 'wside': no, 'floor': .05}, J, 1, .42, dict(floor=.215, hand_L=(1.20, -.10, 2.7), pole_L=(1, .1, -.5), blade_L=(.8, -.1, .5), knuck_L=(0, 0, 0), hand_R=(-1.15, -.12, 2.3), pole_R=(-1, .1, .4), blade_R=(-.8, -.1, .5), knuck_R=(0, 0, 0), whip=(-20, 10, 40, 60, 80, 90), wside=(-1, -1, -1, -.8, -.5, .2), Tail_L=(-27, -24, 0), Tail_R=(-27, 24, 0)), dict(Tail_L=(14, -72, 0), Tail_R=(14, 72, 0)))), False); return rig, [body], 4.2, (0, -.1, 3.45)
 
+# ================================================================ runner: a wooden soldier from the shooting gallery
+def park_doll():
+    PAL = {**BASE, 'oak': ('#dba66a', MATTE), 'oak2': ('#a8713f', MATTE), 'coat': ('#2f5fa8', GLOSS), 'coat2': ('#234680', MATTE), 'white': ('#efe6d2', MATTE), 'red': ('#cf3a38', MATTE), 'boot': ('#2a2432', GLOSS), 'glow': ('#e09a34', GLOW), 'hole': ('#3a2620', MATTE), 'chip': ('#f0cf9a', MATTE), 'hair': ('#3a2620', MATTE), 'plume': ('#e8483f', MATTE)}
+    J = joints((.088, 0, .73), (.092, -.015, .41), (.094, .02, .085), (.10, -.13, .03), (.205, .0, 1.105), (.315, .02, .915), (.405, -.02, .730), (0, 0, .78), (0, 0, .86), (0, 0, .94), (0, .0, 1.165), (0, .0, 1.20), (0, 0, 1.45), hand=.13, extra={'Key': ((0, .14, 1.03), (0, .24, 1.03), 'Chest'), 'Jaw': ((0, .0, 1.272), (0, -.10, 1.25), 'Head')})
+    rig, parts, add = zkit(J, 460)
+    def dent(c, o, r, b_, sd=0):   # a bullet hole: pale splinters round a dark hollow
+        o = norm(o); u = norm(np.cross(o, (.3, .2, 1))); w = np.cross(o, u); c = V(*c); rd = np.random.RandomState(sd)
+        for z, k, n, e in (('chip', 1.9, 6, .003), ('hole', 1, 5, .0055)):
+            p = Part([c + o * e + (u * math.cos(a) + w * math.sin(a)) * r * k * (rd.uniform(.65, 1.25) if z == 'chip' else 1) for a in np.linspace(0, tau, n, endpoint=False)], [tuple(range(n))], z, False)
+            if vnormals(p.v, p.f).sum(0) @ o < 0: p.f = [f[::-1] for f in p.f]
+            add(p, b_)
+    # body: two turned blocks on a ball
+    add(rev([(.06, .925), (.115, .94), (.145, 1.00), (.172, 1.08), (.165, 1.135), (.10, 1.172), (.05, 1.18)], lambda j, i: 'white' if j >= 5 else 'coat', 11), 'Chest'); parts[-1].v[:, 1] *= .80
+    add(ball((0, 0, .885), .078, 'oak', 9, 5), 'Spine'); add(rev([(.05, .705), (.115, .72), (.140, .78), (.135, .835), (.09, .86)], lambda j, i: 'red' if j == 2 else 'white', 9), 'Hips'); parts[-1].v[:, 1] *= .82
+    k = 12; q = np.linspace(0, tau, k, endpoint=False); c = V(0, -.135, 1.045); rr = [(.128, .035), (.128, -.002), (.098, -.008), (.066, -.013), (.034, -.017), (.002, -.019)]   # the target he was made for
+    p = grid(np.array([[c + V(math.sin(a) * r, y, -math.cos(a) * r) for a in q] for r, y in rr]), lambda j, i: ('oak2', 'red', 'white', 'red', 'white')[j], caps=(False, False), closed=False)
+    if vnormals(p.v, p.f)[-k:, 1].sum() > 0: p.f = [f[::-1] for f in p.f]
+    add(p, 'Chest'); [dent(c + V(x, -.014, z), (0, -1, 0), r, 'Chest', i) for i, (x, z, r) in enumerate(((.045, .040, .013), (-.060, -.030, .015), (.012, -.075, .011)))]; dent((.105, .075, 1.06), (.6, .8, .1), .016, 'Chest', 5); dent((-.07, .113, .985), (-.3, .9, 0), .014, 'Chest', 6)
+    def side(S_, s):
+        P = lambda b_, t=0: pt(J, b_ + S_, t); U, L_, H_ = 'UpperArm_' + S_, 'LowerArm_' + S_, 'Hand_' + S_
+        add(ball(P('UpperArm_'), .058, 'oak', 7, 4), U); add(rev([(.030, .050), (.078, .040), (.088, .012), (.080, .004)], 'gold', 7, P('UpperArm_')[:2]).move((s * .004, 0, 1.125)), U); add(shell(P('UpperArm_', .15), P('UpperArm_', .84), [(0, .030, .030), (.15, .047, .047), (.8, .040, .040), (1, .028, .028)], 'coat', 7, 2), U)
+        add(ball(P('LowerArm_'), .042, 'oak', 7, 4), L_); add(shell(P('LowerArm_', .15), P('LowerArm_', .88), [(0, .028, .028), (.12, .040, .040), (.62, .050, .050), (.63, .060, .060), (1, .062, .062)], lambda j, i: 'red' if j >= 2 else 'coat', 7, 2), L_)
+        add(ball(P('Hand_'), .032, 'oak', 6, 4), H_); a, e = P('Hand_'), P('Hand_', 1); d = norm(e - a); add(shell(a + d * .015, a + d * .125, [(0, .022, .020), (.35, .040, .026), (.8, .040, .024), (1, .022, .016)], 'white', 6, 2.6, (0, 1, 0)), H_); add(rod(a + d * .045 + V(0, -.02, 0), a + d * .085 + V(0, -.062, 0), .014, 'white', 4), H_); parts[-1].closed = False
+        U, L_, F_ = 'UpperLeg_' + S_, 'LowerLeg_' + S_, 'Foot_' + S_; add(ball(P('UpperLeg_'), .062, 'oak', 7, 4), U); add(shell(P('UpperLeg_', .14), P('UpperLeg_', .87), [(0, .035, .035), (.15, .060, .062), (.8, .048, .050), (1, .032, .032)], 'white', 7, 2), U); add(ball(P('LowerLeg_'), .048, 'oak', 7, 4), L_)
+        add(shell(P('LowerLeg_', .10), P('LowerLeg_', .97), [(0, .046, .046), (.10, .062, .062), (.18, .062, .062), (.24, .052, .054), (.8, .042, .046), (1, .040, .042)], lambda j, i: 'gold2' if j == 1 else 'boot', 7, 2), L_); zshoe(add, J, S_, .95, 'boot', 7, 1.2)
+    PAL['gold2'] = ('#b98a3a', MATTE); mirror2(side); dent(pt(J, 'UpperLeg_L', .5) + V(.03, -.050, 0), (.5, -.9, 0), .012, 'UpperLeg_L', 7); dent(pt(J, 'UpperArm_R', .5) + V(-.030, .030, 0), (-.7, .7, 0), .011, 'UpperArm_R', 8)
+    # head turned on a lathe, painted face, jaw of a nutcracker
+    HW = 'Head'; hd = rev([(.05, 1.19), (.105, 1.205), (.138, 1.25), (.152, 1.31), (.150, 1.37), (.138, 1.42), (.05, 1.44)], 'oak', 13, (0, .0)); hd.ao = .3; add(hd, HW); FB = bvh(hd); at = lambda x, z: V(x, float(FB.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))[0].y), z)
+    def cheeks(z, p, n, c): f = (p[:, 1] < 0); e = np.exp(-((np.abs(p[:, 0]) - .098) / .034) ** 2 - ((p[:, 2] - 1.300) / .034) ** 2) * f; return mix(mix(c, hexc('#f0c896'), .5), hexc('#d8323a'), np.clip(1.25 * e, 0, 1)[:, None])
+    hd.paint(cheeks)
+    for s in (1, -1):
+        e = at(s * .060, 1.352); o = norm(V(s * .35, -1, 0)); add(cyl(e - o * .02, e + o * .014, .036, 'glow', 7, .2), HW)   # button eyes, stitched on
+        x = norm(np.cross(o, (0, 0, 1)))
+        for a, z in ((-.011, -.011), (.011, .011), (.011, -.011), (-.011, .011)): m = e + o * .0155 + x * a + V(0, 0, z); add(poly(m, [(-.0055, -.0055), (.0055, -.0055), (.0055, .0055), (-.0055, .0055)], 'hole'), HW)
+        w = at(s * .060, 1.398); add(limb([(w[0] - s * .040, w[1] - .008, w[2] - .008, .010, .008), (w[0] + s * .030, w[1] + .004, w[2] + .012, .009, .008)], 4, 'hair', (0, 0, 1)), HW)
+        m = at(s * .010, 1.282); add(limb([(m[0], m[1] - .010, m[2], .016, .012), (m[0] + s * .046, m[1] - .008, m[2] - .008, .018, .012), (m[0] + s * .088, m[1] + .016, m[2] + .020, .004, .004)], 5, 'hair', (0, 0, 1), (.3, 0)), HW); add(shell((s * .148, .01, 1.27), (s * .142, .01, 1.42), [(0, .014, .030), (.5, .018, .036), (1, .012, .034)], 'hair', 5, 2, (1, 0, 0)), HW)
+    add(ball(at(0, 1.315) + V(0, -.012, 0), (.022, .026, .026), 'oak', 6, 4), HW); add(box((0, -.128, 1.262), (.095, .036, .020), 'white'), HW); add(box((0, -.125, 1.248), (.100, .030, .014), 'hole'), HW)
+    add(box((0, -.118, 1.218), (.104, .070, .052), 'oak', bevel=.010), 'Jaw'); add(box((0, -.140, 1.246), (.090, .022, .014), 'white'), 'Jaw')
+    add(rev([(.150, 1.405), (.158, 1.415), (.150, 1.440), (.146, 1.445), (.160, 1.565), (.166, 1.575), (.160, 1.595), (.02, 1.600)], lambda j, i: 'gold' if j in (1, 2, 4, 5) else 'boot', 10), HW); a = np.radians(np.linspace(-62, 62, 6)); add(sheet3([[(math.sin(q_) * r, -math.cos(q_) * r2, z) for q_ in a] for r, r2, z in ((.150, .150, 1.418), (.165, .215, 1.392))], 'boot', .010), HW)
+    add(star((0, -.156, 1.510), .056, 'gold'), HW); add(limb([(0, -.140, 1.575, .022, .020), (.004, -.150, 1.615, .036, .030), (.0, -.138, 1.650, .032, .026), (-.004, -.110, 1.670, .006, .006)], 6, 'plume', (1, 0, 0)), HW); dent(V(.108, .108, 1.50), (.7, .7, -.15), .016, HW, 9)
+    # the winding key
+    h = V(0, .14, 1.03); add(cyl(h - V(0, .04, 0), h + V(0, .13, 0), .016, 'gold', 6), 'Key'); add(cyl(h - V(0, .04, 0), h + V(0, .012, 0), .038, 'gold2', 8), 'Chest')
+    for s in (1, -1): add(tube([(s * (.080 + math.cos(q_) * .066), h[1] + .125, h[2] + math.sin(q_) * .076, .012, .018) for q_ in np.linspace(0, tau, 9)], 4, 9, 'gold', side=(0, 0, 1), round_=(0, 0)), 'Key')
+    body = finish_mesh(parts, PAL, rig, False, ao=.45, seed=2); RT = [(0, -.30, .02, -4), (.12, -.08, 0, 0), (.32, .34, .07, 45), (.45, .40, .20, 70), (.62, .06, .30, 40), (.80, -.38, .30, -10), (.92, -.44, .14, -16), (1, -.30, .02, -4)]
+    def jerk(t, n=5): u = t * n; return (math.floor(u) + float(sstep(0, .62, u - math.floor(u)))) / n
+    def move(t):   # moved by nobody's hand: pose, pose, pose
+        r, t = t, jerk(t); y = C(t); return dict(hips=V(0, -.03, -.045 - .045 * C(2 * t - .24)), Hips=(10, 4 * S(t), -12 * y), Spine=(4, 0, 8 * y), Chest=(4, 6 * S(t), 14 * y), Neck=(-6, 0, 0), Head=(-4, 20 * S(t - .15), 10 * S(2 * t)), foot_L=foot(t, .80, tab=RT, x=.0), foot_R=foot(t + .5, .80, tab=RT), hand_L=(.40 + .06 * y, -.16 + .26 * y, 1.16 - .24 * y), pole_L=(1, .5, -.3), Hand_L=(0, 0, 30 * S(t)), hand_R=(-.40 + .06 * y, -.16 - .26 * y, 1.16 + .24 * y), pole_R=(-1, .5, -.3), Hand_R=(0, 0, 30 * S(t)), Key=(0, 360 * r, 0), Jaw=(9 + 9 * C(2 * t), 0, 0))
+    M = flat(move(0)); rig.clip('Move', .5, move, True)
+    K = keyed([(0, M), (.26, dict(hips=(0, .04, -.03), Hips=(-6, 0, 0), Spine=(-6, 0, 0), Chest=(-10, 0, -8), Neck=(0, 0, 0), Head=(-6, 16, 0), foot_L=(0, -.12, 0, 0, 8), foot_R=(0, .14, 0, 0, -8), hand_L=(.24, -.02, 1.56), hand_R=(-.24, .02, 1.56), Hand_L=(0, 0, 0), Hand_R=(0, 0, 0), Jaw=(6, 0, 0), Key=(0, 90, 0))), (.36, dict(Head=(-8, -14, 0), Jaw=(34, 0, 0))), (.50, dict(hips=(0, -.16, -.08), Hips=(20, 0, 0), Spine=(12, 0, 0), Chest=(14, 0, 6), Neck=(-14, 0, 0), Head=(-22, -10, 0), foot_L=(0, -.32, 0, 0, 8), foot_R=(0, .26, .05, 40, -8), hand_L=(.12, -.42, .98), hand_R=(-.12, -.42, .94), Jaw=(0, 0, 0), Key=(0, 300, 0))), (.66, dict(Head=(-22, 12, 0), Key=(0, 330, 0))), (1, {**M, 'Key': (0, 360, 0)})]); rig.clip('Attack', .7, K, False)
+    def freeze(t):   # caught in the light: at attention, one hand to the shako
+        a, c = S(9 * t), S(7 * t + .2); return dict(hips=V(.002 * a, 0, -.004), Hips=(-1, 0, 0), Spine=(-1, .5 * c, 0), Chest=(-3, .6 * a, 0), Neck=(0, -6, 0), Head=(4 + .6 * c, -20 + 1.0 * a, -8), foot_L=(-.03, 0, 0, 0, 14), foot_R=(.03, 0, 0, 0, -14), hand_L=(.300 + .003 * a, .0, .725), pole_L=(1, .6, 0), Hand_L=(0, 0, 0), hand_R=(-.262, -.125 + .003 * c, 1.335 + .004 * a), pole_R=(-1, -.1, -.35), Hand_R=(0, 25, 0), Key=(0, 2.5 * a, 0), Jaw=(3 + 2 * c, 0, 0))
+    rig.clip('Freeze', 1.0, freeze, True)
+    rig.clip('Death', .8, die(M, J, 1, .15, dict(hand_L=(.60, -.04, 1.30), pole_L=(1, .1, -.5), hand_R=(-.58, .0, .92), pole_R=(-1, .1, .4), Jaw=(40, 0, 0), Key=(0, 40, 0), Neck=(-4, 0, 0), Head=(0, 0, 34)), dict(Jaw=(20, 0, 0))), False); return rig, [body], 1.68, (0, 0, 1.36)
+
 # ================================================================ bomber: the clown who is a balloon himself
 def upright(rig, fn, **hang):
     """Bones that keep their own angle to the world whatever the hand does. hang: bone = parent; channel sway_<bone> tilts it."""
