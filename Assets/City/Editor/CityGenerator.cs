@@ -24,7 +24,7 @@ namespace Night.City
             public Color ground = Asphalt; public float groundType; // street surface
             public Vector2 sun = new(38, 180 + 28); public float outside = 18, arena; // way of the big light (pitch, yaw), height of what stands outside the grid for its shadow, free space round the place farthest from the spawn (the last boss)
         }
-        static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel, null, MoonLevel }; // null = not there yet
+        static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel, ParkLevel, MoonLevel };
         static Level level; static int levelId;
         public static string Suffix(int id) => id == 1 ? "" : id.ToString();
         public static string PrefabPath(int id) => $"{Dir_}/City{Suffix(id)}.prefab";
@@ -54,7 +54,7 @@ namespace Night.City
         public static void Generate() => Generate(1);
         public static void Generate(int id)
         {
-            level = Levels[id - 1]; if (level == null) { Debug.Log("NIGHT no level " + id); return; } levelId = id; string data = $"{Dir_}/CityData{Suffix(id)}"; int cells = Mathf.RoundToInt(level.size / CityMap.Cell); Geo.Corner = level.min - Vector2.one * 15; Geo.Count = Mathf.CeilToInt((level.size + 30) / Geo.Chunk);
+            level = Levels[id - 1]; levelId = id; string data = $"{Dir_}/CityData{Suffix(id)}"; int cells = Mathf.RoundToInt(level.size / CityMap.Cell); Geo.Corner = level.min - Vector2.one * 15; Geo.Count = Mathf.CeilToInt((level.size + 30) / Geo.Chunk);
             Directory.CreateDirectory(Dir_); Directory.CreateDirectory("Assets/Resources");
             void Fresh(bool without) { shopless = without; houses = new List<Geo>(); if (without) instead = new List<Geo>(); g = new Geo(); map = new CityMap(cells, cells, level.min) { Spawn = level.spawn }; keep = new bool[cells * cells]; heights = new HeightMap { h = new float[cells * cells] }; movers = new List<Mover>(); gate = null; lights = new List<Lamp>(); shopNext = roofSign = carMax = carCount = cyAd = 0; }
             var files = new Dictionary<string, (CityMeshes holder, Dictionary<string, UnityEngine.Object> pool)>();

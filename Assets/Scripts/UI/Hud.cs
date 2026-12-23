@@ -78,7 +78,7 @@ namespace Night
         string Goal(Sim s)
         {
             float d = (s.Pos - s.DoorPos).magnitude; string boss = s.Foes[4].name; bool hot = s.DangerStep >= 5;
-            if (s.LastStage && s.BossDead) return "Місто твоє! Після боса: " + g.AfterBoss + ", рекорд: " + Mathf.Max(g.AfterBoss, PlayerPrefs.GetInt("bestafter", 0));
+            if (s.LastStage && s.BossDead) return "На рекорд! Після боса: " + g.AfterBoss + ", рекорд: " + Mathf.Max(g.AfterBoss, PlayerPrefs.GetInt("bestafter", 0));
             if (s.DoorOpen) return d < 4 && !doorLeft ? "Хочеш далі? Відійди від дверей і зайди знову" : hot ? "Час іти! Двері відчинені" : "Двері відчинені. Лутай далі або йди";
             if (d < 28) return boss + " спить. Ступиш у коло, прокинеться";
             if (hot) return s.LastStage ? "Далі буде тільки гірше. Час будити боса" : "Час іти! Розбуди боса біля дверей"; return s.DangerStep == 4 && !s.LastStage ? "Скоро час іти. Двері стереже " + boss : s.Lv.goal;
@@ -128,7 +128,7 @@ namespace Night
             var r = Screen("intro"); RectTransform Bar(float y) { var b = Ui.Box(r, "bar", new Vector2(.5f, y), Vector2.zero, new Vector2(4000, 120)); Ui.Img(b, null, Pal.Ink); return b; } bars1 = Bar(0); bars2 = Bar(1);
             nameBox = Ui.Box(r, "name", new Vector2(0, 0), new Vector2(110, 175), new Vector2(760, 190)); Ui.Img(Ui.Fill(nameBox, "line"), "brush_line", Pal.Hex("#14121f", .85f)); introName = Ui.Text(nameBox, "", 80, Pal.Danger, C, new Vector2(0, 26), new Vector2(740, 110), bold: true); introLine = Ui.Text(nameBox, "", 28, Pal.Cream, C, new Vector2(0, -48), new Vector2(700, 40));
         }
-        float introAt; TextMeshProUGUI introName, introLine; static readonly string[] BossLines = { "Він не хоче, щоб ніч закінчилась", "Твій час вийшов", "Тебе звільнено" }; public void Entrance() { introAt = Time.unscaledTime; introName.text = S.Foes[4].name; introName.fontSize = introName.text.Length > 12 ? 54 : 88; introLine.text = BossLines[Mathf.Min(S.Stage, 2)]; }
+        float introAt; TextMeshProUGUI introName, introLine; static readonly string[] BossLines = { "Він не хоче, щоб ніч закінчилась", "Твій час вийшов", "Тебе звільнено", "Вистава триватиме вічно", "Звідси ще ніхто не повертався" }; public void Entrance() { introAt = Time.unscaledTime; introName.text = S.Foes[4].name; introName.fontSize = introName.text.Length > 12 ? 54 : 88; introLine.text = BossLines[Mathf.Min(S.Stage, BossLines.Length - 1)]; }
         static readonly string[] Shakes = { "Вимкнено", "Слабке", "Увімкнено" }; readonly List<TextMeshProUGUI> shakeT = new List<TextMeshProUGUI>();
         void Settings(Transform p, float y)
         {
@@ -148,11 +148,18 @@ namespace Night
             Ui.Img(Ui.Box(r, "tagline", new Vector2(.29f, .475f), Vector2.zero, new Vector2(760, 64), C), "brush_line", Pal.Hex("#14121f", .8f)); Ui.Text(r, "Одна ніч. Один меч. Ціле місто зомбі.", 32, Pal.Cream, new Vector2(.29f, .475f), Vector2.zero, new Vector2(800, 44));
             bool saved = g.Saved != null; Vector2 At(float y, float low) => new Vector2(.29f, saved ? low : y); // a run put away: one more button, the rest moves down and gets a little smaller
             if (saved) { Ui.Button(r, "Продовжити ніч\n<size=23>" + g.SavedText + "</size>", At(0, .383f), Vector2.zero, new Vector2(540, 108), g.Continue, 38); Twice(r, "Почати ніч", At(0, .292f), 0, 70, g.Begin); } else Ui.Button(r, "Почати ніч", At(.375f, 0), Vector2.zero, new Vector2(420, 96), g.Begin, 40);
-            Ui.Button(r, "Налаштування", At(.285f, .224f), new Vector2(-158, 0), new Vector2(300, saved ? 62 : 68), () => setup.gameObject.SetActive(true), 26); Ui.Button(r, "Нагороди: " + g.Meta.Stars, At(.285f, .224f), new Vector2(158, 0), new Vector2(300, saved ? 62 : 68), ShowPrizes, 26); Ui.Button(r, "Вийти", At(.21f, .163f), Vector2.zero, new Vector2(240, saved ? 56 : 60), g.Quit, 26); float best = PlayerPrefs.GetFloat("best", 0);
+            Ui.Button(r, "Налаштування", At(.285f, .224f), new Vector2(-158, 0), new Vector2(300, saved ? 62 : 68), () => setup.gameObject.SetActive(true), 26); Ui.Button(r, "Нагороди: " + g.Meta.Stars, At(.285f, .224f), new Vector2(158, 0), new Vector2(300, saved ? 62 : 68), ShowPrizes, 26); HeroPick(r); Ui.Button(r, "Вийти", At(.21f, .163f), Vector2.zero, new Vector2(240, saved ? 56 : 60), g.Quit, 26); float best = PlayerPrefs.GetFloat("best", 0);
             if (best > 0) Ui.Text(r, "Найдовша ніч: " + Clock(best) + (PlayerPrefs.GetInt("wins", 0) > 0 ? "     Подолано босів: " + PlayerPrefs.GetInt("wins") : ""), 26, Pal.Moon, At(.15f, .112f), Vector2.zero, new Vector2(700, 36));
             Ui.Text(r, "WASD рух     Миша огляд     Пробіл стрибок     Shift ривок     1, 2, 3 вибір картки     Esc пауза", 24, Pal.Dim, B, new Vector2(0, 40), new Vector2(1400, 34));
             setup = Ui.Fill(r, "setup"); Dim(setup, .7f); var p = Ui.Box(setup, "panel", C, Vector2.zero, new Vector2(760, 670), C); Ui.Img(p, "panel", Color.white, true).raycastTarget = true; Ui.Text(p, "Налаштування", 50, Pal.Cream, C, new Vector2(0, 250), new Vector2(600, 70), bold: true); Settings(p, 145);
             Button tips = null; tips = Ui.Button(p, "Показати підказки знову", C, new Vector2(0, -138), new Vector2(460, 64), () => { hintsDone = 0; hintNow = -1; if (!g.Testing) PlayerPrefs.SetInt("hints2", 0); tips.interactable = false; tips.GetComponentInChildren<TextMeshProUGUI>().text = "Підказки ввімкнено"; }, 24); Ui.Button(p, "Готово", C, new Vector2(0, -230), new Vector2(320, 76), () => setup.gameObject.SetActive(false), 30); setup.gameObject.SetActive(false);
+        }
+        // Who plays: arrows turn her on the title, her talent is said below.
+        void HeroPick(RectTransform r)
+        {
+            var at = new Vector2(.74f, .13f); var name = Ui.Text(r, "", 34, Pal.Cream, at, new Vector2(0, 26), new Vector2(420, 44), bold: true); var line = Ui.Text(r, "", 22, Pal.Moon, at, new Vector2(0, -14), new Vector2(620, 32));
+            void Show() { var h = S.B.heroes[S.Hero]; name.text = h.name; line.text = h.text; } void Next(int by) { int n = S.B.heroes.Length; g.Choose(S.B.heroes[(S.Hero + by + n) % n].id); Show(); }
+            Ui.Button(r, "<", at, new Vector2(-250, 26), new Vector2(64, 58), () => Next(-1), 30); Ui.Button(r, ">", at, new Vector2(250, 26), new Vector2(64, 58), () => Next(1), 30); Show();
         }
         // ---------- what stays: stars buy looks, weapons and slots; below them the secret mixes, hidden until found ----------
         RectTransform prizes; public void ShowPrizes()
@@ -171,9 +178,9 @@ namespace Night
             {
                 foreach (var q in b.prizes) if (q.kind == kind)
                 {
-                    bool has = m.Has(q), on = has && (q.id == m.Look || q.id == m.Blade || kind == "slot"), can = q.price > 0 && m.Stars >= q.price; Color light = string.IsNullOrEmpty(q.color) ? new Color(1, 1, 1, .2f) : Pal.Hex(q.color, .8f);
+                    bool has = m.Has(q), on = has && (q.id == m.Look || q.id == m.Blade || q.id == m.Hero || kind == "slot"), can = q.price > 0 && m.Stars >= q.price; Color light = string.IsNullOrEmpty(q.color) ? new Color(1, 1, 1, .2f) : Pal.Hex(q.color, .8f);
                     var r = Tile(x, y, q.icon, light, q.name, q.text, q.price < 0 ? "Замкнено" : on ? kind == "slot" ? "Твій" : "Обрано" : has ? "Обрати" : can ? "Відкрити: " + q.price : "Зірок: " + q.price, on ? Pal.Ink : has || can ? Pal.Good : Pal.Dim, on); x += 222; var one = q;
-                    var u = r.gameObject.AddComponent<Button>(); u.transition = Selectable.Transition.None; u.onClick.AddListener(() => { bool had = m.Has(one); if (had) m.Choose(one); bool ok = had || m.Buy(one); AudioHub.Play(ok ? had ? "ui_click" : "rare_card" : "ui_back", .7f); if (ok) ShowPrizes(); }); r.gameObject.AddComponent<Hover>().Init(1.03f);
+                    var u = r.gameObject.AddComponent<Button>(); u.transition = Selectable.Transition.None; u.onClick.AddListener(() => { bool had = m.Has(one); if (had) g.Choose(one.id); bool ok = had || m.Buy(one); AudioHub.Play(ok ? had ? "ui_click" : "rare_card" : "ui_back", .7f); if (ok) ShowPrizes(); }); r.gameObject.AddComponent<Hover>().Init(1.03f);
                 }
             }
             Head("Колір меча", 40, -108); Goods("look", 40, -142); Head("Зброя в руках", 944, -108); Goods("blade", 944, -142); Head("Слоти", 40, -372); Goods("slot", 40, -406); Head("Героїні", 502, -372); Goods("hero", 502, -406);
@@ -247,7 +254,7 @@ namespace Night
         void ShowEnd()
         {
             bool won = S.LastStage && S.BossDead; int step = Mathf.Clamp((int)(g.MaxDanger * 5), 0, 5), after = g.AfterBoss, row = 0; endTitle.text = won ? "Легендарна зміна!" : "Зміну закінчено"; endTitle.color = won ? Pal.Yellow : Pal.Danger;
-            endText.text = won ? "Три міста позаду, усі боси переможені" : S.BossIndex >= 0 ? S.Foes[4].name + ": цього разу сильніший" : S.Lv.name + ": цього разу вороги сильніші"; foreach (Transform t in endRows) UnityEngine.Object.Destroy(t.gameObject);
+            endText.text = won ? "Уся ніч позаду, усі боси переможені" : S.BossIndex >= 0 ? S.Foes[4].name + ": цього разу сильніший" : S.Lv.name + ": цього разу вороги сильніші"; foreach (Transform t in endRows) UnityEngine.Object.Destroy(t.gameObject);
             // One line: this run and the best one before it. True when the old best is beaten.
             bool Row(string label, string value, float v = 0, float old = -1, string best = "")
             {

@@ -24,14 +24,17 @@ namespace Night
         void Enter(CityMap m, int stage, Flow flow)
         {
             float heat = Lv != null ? Heat : stage * B.levels[0].climb; Lv = B.levels[stage]; heat0 = heat * Lv.relief; Map = m; Flow = flow ?? new Flow(m); Stage = stage; // relief: the share of the strength she fled that waits in the next city
-            Foes = Lv.enemies != null && Lv.enemies.Length == 5 ? Lv.enemies : B.enemies; Chief = Lv.boss != null && Lv.boss.slamRadius > 0 ? Lv.boss : B.boss;
+            Foes = Lv.enemies != null && Lv.enemies.Length == 5 ? Lv.enemies : B.enemies; Chief = Lv.boss != null && Lv.boss.slamRadius > 0 ? Lv.boss : B.boss; Array.Fill(rowOf, -1); if (Lv.extra != null) for (int i = 0; i < Lv.extra.Length; i++) rowOf[Lv.extra[i].role] = i;
             hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh]; Array.Fill(head, -1);
-            Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Fires.Clear(); fallen.Clear(); Lamps.Clear(); Puddles.Clear(); Birds.Clear(); Chests.Clear(); chestT = 8;
+            Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Walls.Clear(); Fires.Clear(); fallen.Clear(); Lamps.Clear(); Puddles.Clear(); Birds.Clear(); Chests.Clear(); chestT = 8;
             BossIndex = -1; BossHp = 0; BossDead = DoorOpen = doorArmed = false; hordeAt = Lv.horde; champAt = Lv.champion; champN = 0; HordeT = spawnAcc = flowT = 0; flowAt = new Vector2(1e6f, 0);
-            QuestStage = Happening = 0; QuestT = B.run.questFirst; ShopIndex = -1; shopArmed = true; ShadowT = -1; SlowT = EclipseOn = DashT = 0; hitT = -1; Pos = ground = m.Spawn; Vel = default; Air = AirV = LandT = jumpT = 0; hover = EyeOn = false; hurlT = -1;
-            DoorPos = m.DoorPos; if (LastStage) foreach (var p in m.Places) if ((p - Pos).sqrMagnitude > (DoorPos - Pos).sqrMagnitude) DoorPos = p;
+            QuestStage = Happening = 0; QuestT = B.run.questFirst; ShopIndex = -1; shopArmed = true; ShadowT = -1; dimmed = false; StickT = DarkT = SlowT = EclipseOn = DashT = 0; hitT = -1; Pos = ground = m.Spawn; Vel = default; Air = AirV = LandT = jumpT = 0; hover = EyeOn = false; hurlT = -1;
+            DoorPos = m.DoorPos; if (LastStage || m.Door.Pos == default) foreach (var p in m.Places) if ((p - Pos).sqrMagnitude > (DoorPos - Pos).sqrMagnitude) DoorPos = p;
             Add(4, DoorPos, false); E[0].Mode = -1; E[0].Hp = 0; BossMax = E[0].MaxHp; BossAsleep = true; // no health while he sleeps: every search and every blow passes him by
         }
+        // The last city after its last boss: kills count, and the crowd grows without a limit until she falls.
+        public bool Hunting => LastStage && BossDead; public float HuntT; public int HuntFrom; public int HuntKills => Hunting ? Kills - HuntFrom : 0;
+        float Chase(float minutes) => Hunting ? Mathf.Pow(HuntT / 60 / minutes, B.hunt.pow) : 0; // how many times doubled
         // Only her own steps into the circle wake him, never time.
         void Wake()
         {

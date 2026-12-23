@@ -31,7 +31,7 @@ namespace Night
                 was = s.Happening;
             }
             caught = s.GoldCaught;
-            dark = Mathf.MoveTowards(dark, s.Happening == Sim.Blackout ? Mathf.Clamp01(s.HappeningT) : 0, dt * 1.6f); Shader.SetGlobalFloat("_Blackout", dark * .9f);
+            dark = Mathf.MoveTowards(dark, s.DarkT > 0 ? Mathf.Clamp01(s.DarkT) : s.Happening == Sim.Blackout ? Mathf.Clamp01(s.HappeningT) : 0, dt * 1.6f); Shader.SetGlobalFloat("_Blackout", dark * .9f);
             if (dark > 0) { Vector3 h = hero.Root.position; ring.Add(Matrix4x4.TRS(h + Vector3.up * .05f, Quaternion.identity, Vector3.one * 5), Light(Pal.Warm, .12f * dark), new Vector4(0, 0, 0, 0)); glow.Add(Matrix4x4.TRS(h + Vector3.up, Quaternion.identity, Vector3.one * 4), Light(Pal.Warm, .14f * dark)); }
             float tm = Time.time; age += dt;
             if (s.Happening == Sim.Train)

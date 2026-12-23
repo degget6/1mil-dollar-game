@@ -11,7 +11,7 @@ namespace Night
         // Call it after the camera has moved. on = the title is on screen, body = the heroine of the game, she hides while the big one is here.
         public void Update(bool on, Transform body, Camera cam, float dt)
         {
-            if (!GameAssets.I.menuHero) return; if (on != shown || (on && small == null)) Show(on, body); if (!on) return;
+            if (!GameAssets.I.menuHero) return; if (small != null && small.Length > 0 && !small[0]) small = null; /* another heroine was put on */ if (on != shown || (on && small == null)) Show(on, body); if (!on) return;
             g.transform.SetPositionAndRotation(body.position, body.rotation); Lamps(body.rotation); cam.transform.position = body.position + Vector3.up * .785f + cam.transform.rotation * new Vector3(-.5f * Dist * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) * cam.aspect, 0, -Dist); if (dt <= 0) return; // from head to shoes, in the middle of the right half on any screen, above the line with the keys
             // eyes: small jumps, then rest; the head follows a little; now and then a quick blink
             if ((lookIn -= dt) < 0) { lookIn = Random.Range(.9f, 3.2f); want = Random.value < .55f ? Vector2.zero : new Vector2(Random.Range(-9f, 9f), Random.Range(-3f, 4f)); } look = Vector2.Lerp(look, want, 1 - Mathf.Exp(-28 * dt));

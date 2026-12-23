@@ -5,15 +5,17 @@ namespace Night
 {
     public class HeroView
     {
-        readonly Sim s; readonly Transform root; readonly Animation anim; readonly Renderer[] rends; readonly MaterialPropertyBlock block = new MaterialPropertyBlock(); readonly SkinnedMeshRenderer[] skins;
+        readonly Sim s; Transform root; Animation anim; Renderer[] rends; readonly MaterialPropertyBlock block = new MaterialPropertyBlock(); SkinnedMeshRenderer[] skins;
         readonly List<(Mesh m, Matrix4x4 t, float life)> ghosts = new List<(Mesh, Matrix4x4, float)>(); readonly Stack<Mesh> spare = new Stack<Mesh>(); float ghostT, lean, dieT, hurt; bool ended; string current; int slash;
         Vector3 size; float street, spring, springV, spinT, tilt, landT, high, facing; // the jump: her size at rest, the smoothed street under her, a spring that stretches and squashes her
-        public Transform Root => root; public Vector3 Ground => new Vector3(root.position.x, street, root.position.z); Transform hand; Vector3 tip, guard; // the blade, for its element
+        public Transform Root => root; public Vector3 Ground => new Vector3(root.position.x, street, root.position.z); float brake; Transform hand; Vector3 tip, guard; // the blade, for its element
         public bool HasBlade => hand; public Vector3 Tip => hand.TransformPoint(tip); public Vector3 Guard => hand.TransformPoint(guard);
-        public HeroView(Sim sim)
+        public HeroView(Sim sim) { s = sim; Wear(); }
+        // Puts the chosen heroine on the stage: any model with the bones Spine, Hand_R, Hand_L and the clips Idle, Run, Dash, Slash1.. fits.
+        int worn = -1; public void Wear()
         {
-            s = sim; var a = GameAssets.I;
-            if (a.hero) { root = Object.Instantiate(a.hero).transform; anim = root.GetComponentInChildren<Animation>(); }
+            if (worn == s.Hero) return; worn = s.Hero; var a = GameAssets.I; if (root) { foreach (var g in ghosts) spare.Push(g.m); ghosts.Clear(); Object.Destroy(root.gameObject); } extra = null; hand = null; current = null; anim = null; cut = null;
+            if (a.heroes[worn]) { root = Object.Instantiate(a.heroes[worn]).transform; anim = root.GetComponentInChildren<Animation>(); }
             else { var g = new GameObject("Hero"); g.AddComponent<MeshFilter>().sharedMesh = Shapes.Capsule("#f0b01e", "#ffffff"); g.AddComponent<MeshRenderer>().sharedMaterial = a.toonBold; root = g.transform; }
             root.name = "Hero"; rends = root.GetComponentsInChildren<Renderer>(); skins = root.GetComponentsInChildren<SkinnedMeshRenderer>();
             foreach (var k in skins) { k.updateWhenOffscreen = true; k.quality = SkinQuality.Bone4; k.forceMatrixRecalculationPerRender = Application.isBatchMode; } // test pictures are drawn before Unity poses the meshes: without this her sword is one picture late there
@@ -78,20 +80,30 @@ namespace Night
         {
             if (e.Kind == Ev.PlayerHurt) { hurt = 1; if (anim && anim["Hurt"]) anim.CrossFade("Hurt", .05f); }
             if (e.Kind == Ev.Shadow) Double(e.A, e.V);
-            if (e.Kind == Ev.Jump) { springV = 3.4f; if (e.N == 1) spinT = 1; if (anim && anim["Jump"]) { anim["Jump"].time = 0; current = null; Play("Jump", .03f); } }
+            if (e.Kind == Ev.Dash) { spring = -.07f; springV = 2; } if (e.Kind == Ev.Jump) { spring = -.13f; springV = 4.6f; /* sinks for a blink, then shoots up */ if (e.N == 1) spinT = 1; if (anim && anim["Jump"]) { anim["Jump"].time = 0; current = null; Play("Jump", .03f); } }
             if (e.Kind == Ev.Land) { spring = 0; springV = -Mathf.Clamp(e.V * .42f, 1.6f, 4.6f) - e.N; landT = .16f; }
             if (e.Kind != Ev.Swing || !anim) return;
-            string n = "Slash" + (e.N == 3 ? 3 : e.N + 1); var st = anim[n]; if (st == null) return;
-            float speed = Mathf.Max(1, s[Stat.AtkSpeed] * (s.RushT > 0 ? 1.7f : 1) * (s.TurboOn > 0 ? 2 : 1)); st.speed = speed * 1.15f; st.time = 0; anim.CrossFade(n, .05f, PlayMode.StopSameLayer);
+            string n = Choose(e.N); var st = anim[n]; if (st == null) return; cut = n;
+            float speed = Mathf.Max(1, s[Stat.AtkSpeed] * (s.RushT > 0 ? 1.7f : 1) * (s.TurboOn > 0 ? 2 : 1)); st.speed = speed * Mathf.Max(1.15f, st.length / (s.B.sword.cooldown * s.Kit.cooldown * 1.05f)); /* never longer than the pause to the next blow */ st.time = 0; anim.CrossFade(n, .05f, PlayMode.StopSameLayer);
         }
+        // Which cut the blow of the rules is played with: never the same twice in a row. The rules do not know about it.
+        static readonly string[][] Cuts = { new[] { "Slash1", "Slash4" }, new[] { "Slash2", "Slash5", "Slash4" }, new[] { "Slash3", "SlashSpin" }, new[] { "SlashSpin", "Slash3" } };
+        string cut; public string Cut => cut;
+        string Choose(int n)
+        {
+            if (!s.Grounded && anim["SlashAir"] && cut != "SlashAir") return "SlashAir"; var all = Cuts[n]; if (n == 3 && anim[all[0]]) return all[0]; int from = Random.Range(0, all.Length);
+            for (int i = 0; i < all.Length; i++) { string x = all[(from + i) % all.Length]; if (x != cut && anim[x]) return x; } return "Slash" + (n == 3 ? 3 : n + 1);
+        }
+        // The spinning cut holds the blade out, the turn itself is made here.
+        float Turn() { var st = anim ? anim["SlashSpin"] : null; return st == null || !anim.IsPlaying("SlashSpin") ? 0 : 360 * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.2f, .75f, st.normalizedTime)); }
         public void Update(float dt)
         {
             Vector3 p = new Vector3(s.Pos.x, 0, s.Pos.y); float h = s.Map.Height(p.x, p.z); if ((new Vector2(root.position.x, root.position.z) - s.Pos).sqrMagnitude > 25) street = h;
             street = Mathf.Lerp(street, h, 1 - Mathf.Exp(-18 * Time.unscaledDeltaTime)); high = s.Phase == Phase.Lost || s.Phase == Phase.Won ? Mathf.MoveTowards(high, 0, dt * 7) : s.Air; p.y = street + high; bool air = !s.Grounded; // kerbs are smoothed, the jump itself is not
             float turn = Mathf.DeltaAngle(facing, s.Yaw); facing = s.Yaw; lean = Mathf.Lerp(lean, Mathf.Clamp(-turn * .6f, -14, 14), 1 - Mathf.Exp(-10 * dt));
             for (float left = Mathf.Min(dt, .1f); left > 0; left -= .01f) { float k = Mathf.Min(left, .01f); springV += (-420 * spring - 24 * springV) * k; spring += springV * k; } spring = Mathf.Clamp(spring, -.2f, .16f); root.localScale = new Vector3(size.x * (1 - spring * .55f), size.y * (1 + spring), size.z * (1 - spring * .55f));
-            tilt = Mathf.Lerp(tilt, air && s.DashT <= 0 ? Mathf.Clamp(-s.AirV * .8f, -7, 8) * Mathf.Clamp01(s.Vel.magnitude / 5) : 0, 1 - Mathf.Exp(-14 * dt)); spinT = Mathf.MoveTowards(spinT, 0, dt / .34f); landT -= dt;
-            root.SetPositionAndRotation(p, Quaternion.Euler(tilt, s.Yaw + 360 * spinT * spinT, lean * Mathf.Clamp01(s.Vel.magnitude / 6)));
+            tilt = Mathf.Lerp(tilt, s.DashT > 0 ? 17 : brake > 0 ? -9 : air ? Mathf.Clamp(-s.AirV * .8f, -7, 8) * Mathf.Clamp01(s.Vel.magnitude / 5) : 0, 1 - Mathf.Exp(-14 * dt)); spinT = Mathf.MoveTowards(spinT, 0, dt / .34f); landT -= dt; if (s.DashT > 0) brake = .12f; else brake -= dt; // leans into the dash, then digs her heels in
+            root.SetPositionAndRotation(p, Quaternion.Euler(tilt, s.Yaw + 360 * spinT * spinT + Turn(), lean * Mathf.Clamp01(s.Vel.magnitude / 6)));
             if (s.Phase == Phase.Lost) Play("Death", .1f); else if (s.Phase == Phase.Won) Play("Victory", .25f);
             else if (s.DashT > 0) Play("Dash", .04f);
             else if (air) Fly();
