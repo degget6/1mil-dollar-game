@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Night
 {
     public enum Phase { Running, Cards, Shop, Travel, Won, Lost }
-    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, Pigeon, SawOut, Cat, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, Pigeon, SawOut, Cat, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust, Storm }
     public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N, K; } // K of Kill: which picture of the crowd, see Sim.LookOf
     public struct Input2 { public Vector2 Move; public bool Dash, Sprint, Jump; public Vector2 Look; } // Look: where the camera looks, zero = where she runs
 
@@ -79,7 +79,7 @@ namespace Night
             Rehash();
             MoveEnemies(dt);
             Rehash();
-            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); MothTick(dt); Boxes(dt); Happen(dt); ParkTick(dt); if (Hunting) { HuntT += dt; grip = 1 / (1 + B.hunt.grip * Chase(B.hunt.hpDouble)); }
+            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); MothTick(dt); Boxes(dt); Happen(dt); ParkTick(dt); if (Hunting) { HuntT += dt; grip = 1 / (1 + B.hunt.grip * Chase(B.hunt.hpDouble)); Choke(dt); }
             for (int i = Warns.Count - 1; i >= 0; i--) { var w = Warns[i]; w.T += dt; if (w.T >= w.Max || w.By > 0 && !Swinging(w.By)) Warns.RemoveAt(i); else Warns[i] = w; }
             for (int i = EN - 1; i >= 0; i--) if (E[i].Hp <= 0 && E[i].Mode >= 0) Kill(i);
             Rehash();
@@ -120,7 +120,7 @@ namespace Night
             Hp = Mathf.Min(this[Stat.MaxHp], Hp + this[Stat.Regen] * dt);
         }
 
-        public readonly float[] HurtBy = new float[14]; public int LastHurt = -1; public bool God; // for the run journal; God: tests see every blow, but health stays
+        public readonly float[] HurtBy = new float[15]; public int LastHurt = -1; public bool God; // for the run journal; God: tests see every blow, but health stays
         public void Hurt(float dmg, Vector2 from, int by = -1) // by: enemy type, 5 spit, 6 ring, 7 charge, 8-13 the park and the moon, see By
         {
             if (SafeT > 0 && by >= 0) Dodged(); if (SafeT > 0 || HurtT > 0 || by >= 0 && Air > (by == 7 || by == 11 || by == 12 ? B.hero.chargeClear / B.hero.jumpClear : 1) * Clear) return; if (ElementGuard(from)) return; // blows land on the street, a jump clears them; a charging boss only from high up
@@ -228,7 +228,7 @@ namespace Night
                 {
                     e.Atk += edt; bool marks = Marks(e); if (e.Type < 2 && !marks && !e.Struck) want = dir * (e.Type == 1 ? eager * 1.6f : eager); // steps into the blow
                     if (!e.Struck && e.Type < 2 && !marks && High && e.Atk >= d.attack * 0.5f && (e.Type == 1 || e.Champion)) e.Atk = d.attack * 0.5f - 0.12f; // quick ones keep the hand raised and wait for her to land
-                    if (!e.Struck && e.Atk >= d.attack * 0.5f)
+                    if (!e.Struck && e.Atk >= Blow(e, d))
                     {
                         e.Struck = true; float dmg = d.dmg * Weak(e) * DmgMul * (e.Champion ? B.run.championDmg : 1);
                         if (e.Type == 3)
@@ -242,7 +242,7 @@ namespace Night
                     }
                     if (e.Atk >= d.attack) { e.Atk = 0; e.Cool = marks ? 0.9f : e.Type == 3 ? Rng.Range(2.2f, 3.4f) : 0.35f; }
                 }
-                else if (dist < reach && e.Sees) { if (e.Cool <= 0) { e.Atk = 0.001f; e.Struck = false; if (Marks(e)) { e.Aim = e.Role == Stilt ? Pos + Vel * (Rng.F() < 0.5f ? 0 : d.attack * 0.4f) : e.Role == Balloon ? e.Pos : e.Pos + dir * (e.Radius + 0.95f); Warns.Add(new Warn { Pos = e.Aim, R = Area(e), Max = d.attack * 0.5f, By = e.Id }); } } if (e.Type == 3 && dist < 5) want = -dir * 0.7f; }
+                else if (dist < reach && e.Sees) { if (e.Cool <= 0) { e.Atk = 0.001f; e.Struck = false; if (Marks(e)) { e.Aim = e.Role == Stilt ? Pos + Vel * (Rng.F() < 0.5f ? 0 : d.attack * 0.4f) : e.Role == Balloon ? e.Pos : e.Pos + dir * (e.Radius + 0.95f); Warns.Add(new Warn { Pos = e.Aim, R = Area(e), Max = Blow(e, d), By = e.Id }); } } if (e.Type == 3 && dist < 5) want = -dir * 0.7f; }
                 else want = Approach(ref e, dir, dist, edt * late) * (e.Role == Flanker ? 1.1f : e.Guard > 0 ? 0.85f : 1);
                 // keep apart
                 Vector2 sep = default; int c = Hash(e.Pos), ci = c % hw, cj = c / hw, seen = 0; float ex = e.Pos.x, ey = e.Pos.y, er = e.Radius;

@@ -14,10 +14,10 @@ namespace Night.EditorTools
     // Import rules for our own generated art.
     public class NightImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 7;
+        public override uint GetVersion() => 8;
         void OnPreprocessModel()
         {
-            bool rich = assetPath.StartsWith("Assets/Art/Hero") || assetPath.EndsWith("/hero.fbx") || assetPath.EndsWith("/heroine.fbx"); if (!rich && !assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.importNormals = ModelImporterNormals.Import; m.importTangents = rich ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None; m.optimizeMeshVertices = true;
+            bool rich = assetPath.StartsWith("Assets/Art/Hero") || assetPath.EndsWith("/hero.fbx") || assetPath.EndsWith("/heroine.fbx") || assetPath.EndsWith("/nichnytsia.fbx"); if (!rich && !assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.removeConstantScaleCurves = false; /* a blob that stays at zero is still hidden */ m.importNormals = ModelImporterNormals.Import; m.importTangents = rich ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None; m.optimizeMeshVertices = true;
         }
         void OnPostprocessModel(GameObject g)
         {
@@ -84,7 +84,7 @@ namespace Night.EditorTools
             var baked = new Dictionary<string, GameAssets.Crowd>(); bool Has(string id) => File.Exists($"Assets/Art/Characters/{id}.fbx"); GameAssets.Crowd One(string id, int i) { if (!baked.TryGetValue(id, out var c)) baked[id] = c = Bake(id, tint[i], scale[i]); return c; }
             GameAssets.Set People(string pre, string from = "", string more = "") => new GameAssets.Set { kinds = ids.Select((id, i) => One(Has(pre + id) ? pre + id : from + id, i)).Concat(more.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split(':')).Select(x => One(Has(pre + x[0]) ? pre + x[0] : from + ids[int.Parse(x[1])], int.Parse(x[1])))).ToArray() };
             a.crowds = new[] { People(""), People("old_"), People("robot_"), People("park_", "", "stilt:0 mime:0 doll:1 balloon:1"), People("moon_", "robot_", "leaper:1") }; a.keepers = new[] { "shop_grim", "shop_zhar", "shop_misyats" }.Select(x => Person(x, a.toonBold)).ToArray();
-            Material Ink(string n, string tex, bool relief) => Mat(n, "Night/HeroToon", m => { m.enableInstancing = false; m.renderQueue = 2450; m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex}.png")); if (relief) m.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex}_n.png")); });
+            Material Ink(string n, string tex, bool relief) => Mat(n, "Night/HeroToon", m => { m.enableInstancing = false; m.renderQueue = 2450; m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex}.png")); if (relief) { m.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex}_n.png")); var lit = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex.Replace("_col", "_glow")}.png"); if (lit) m.SetTexture("_GlowMap", lit); } });
             a.heroes = Balance.Parse(File.ReadAllText("Assets/Resources/balance.json")).heroes.Select(h => Person(h.model, Ink(h.model == "hero" ? "HeroBody" : h.model + "Body", h.model + "_col", true), Ink(h.model == "hero" ? "HeroHair" : h.model + "Hair", h.model + "_locks", false))).ToArray(); a.menuHero = MenuHero();
             EditorUtility.SetDirty(a); AssetDatabase.SaveAssets();
         }

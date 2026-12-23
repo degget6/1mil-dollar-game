@@ -25,6 +25,7 @@ namespace Night
                 case Ev.Leap: Snd("jump_2", e.A, .4f, .7f); Skirt(W(e.A, .08f), 7, Pal.Hex("#b9bcc8", .5f), 2.4f, .4f, .5f); break;
                 case Ev.Stomp: Snd("land_heavy", e.A, .5f, 1.1f); Jolt(.2f, e.A); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.3f, Life = .35f, Col = Pal.Danger * 1.2f * calm }); Skirt(W(e.A, .1f), 12, Pal.Hex("#b9bcc8", .6f), 4, .6f, .6f); break;
                 case Ev.Dust: Burst(add, at, 9, Pal.Lunar, 4, .12f, .35f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .5f), Size = e.V, Life = .22f, Col = Pal.Violet * .7f * calm }); break;
+                case Ev.Storm: Say?.Invoke("Місячний пил стискає коло! Тримайся всередині", Pal.Danger); AudioHub.Play("sky", .9f, .7f); break;
                 case Ev.HuntOn: Say?.Invoke("Полювання на рекорд! Протримайся якомога довше", Pal.Yellow); AudioHub.Play("sky", .9f); break;
             }
         }
@@ -41,12 +42,26 @@ namespace Night
             for (int i = 0; i < s.Moths.Count; i++)
             {
                 var q = s.Moths[i]; Vector3 p = W(q.Pos, 1.3f + .22f * Mathf.Sin(tm * 3 + i * 2)) + Vector3.up * s.Air * (q.Left > 0 ? 0 : 1); var turn = Quaternion.Euler(q.Left > 0 ? 12 : 0, q.Vel.sqrMagnitude > .1f ? Mathf.Atan2(q.Vel.x, q.Vel.y) * Mathf.Rad2Deg : i * 70, 0); float flap = 48 * Mathf.Sin(tm * (q.Left > 0 ? 42 : 24) + i);
-                wingR.Add(Matrix4x4.TRS(p, turn * Quaternion.Euler(0, 0, flap), Vector3.one * 1.5f)); wingL.Add(Matrix4x4.TRS(p, turn * Quaternion.Euler(0, 0, 180 - flap), Vector3.one * 1.5f)); b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * .8f), Glow(Pal.Violet, q.Left > 0 ? .7f : .4f));
+                wingR.Add(Matrix4x4.TRS(p, turn * Quaternion.Euler(0, 0, flap), Vector3.one * 1.25f)); wingL.Add(Matrix4x4.TRS(p, turn * Quaternion.Euler(0, 0, 180 - flap), Vector3.one * 1.25f)); b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * .8f), Glow(Pal.Violet, q.Left > 0 ? .7f : .4f));
                 if (q.Left > 0 && Random.value < dt * 26) Burst(add, p, 1, Pal.Lunar * .8f, .4f, .09f, .5f);
             }
             if (s.Flutters && s.DashT > 0) { float r = s.DustR; for (int k = 0; k < 3; k++) if (Random.value < dt * 60) { Vector2 at = s.Pos + Random.insideUnitCircle * r; Burst(k == 0 ? add : solid, W(at, .2f + Random.value), 1, k == 0 ? Pal.Lunar : Pal.Hex("#9b86e8", .4f), .7f, k == 0 ? .1f : .55f, 1.1f); } b[1].Add(Matrix4x4.TRS(W(s.Pos, .12f), Q, Vector3.one * r), Glow(Pal.Violet, .8f), new Vector4(.9f, 0, 0, 0)); }
             if (s.StickT > 0 && Random.value < dt * 30) Burst(solid, W(s.Pos, .2f), 1, Pal.Hex("#ff9ad8", .8f), 1, .4f, .5f);
+            if (s.Flutters && s.Phase == Phase.Running && s.Vel.magnitude > 1 && Random.value < dt * 16) Burst(add, W(s.Pos - s.Face * .35f, s.Air + .5f + Random.value * .8f), 1, Pal.Lunar * .8f, .35f, .08f, .9f); // dust from her wings
+            DrawDust(dt);
             trailT -= dt; if ((!s.Grounded || s.DashT > 0) && trailT <= 0 && s.Phase == Phase.Running) { trailT = s.DashT > 0 ? .02f : .05f; if (s.DashT > 0 && s.Grounded) Burst(solid, W(s.Pos, .1f), 2, Pal.Hex("#8a84b8", .45f), 1.4f, .5f, .45f); else Burst(add, W(s.Pos, s.Air + .15f), 1, Pal.Element[s.Element] * .6f, .5f, .1f, .45f); }
+        }
+        // The wall of dust that ends the hunt: only the part of the circle near her.
+        void DrawDust(float dt)
+        {
+            float edge = s.DustEdge; if (edge > 1e8f) return; Color dust = Pal.Hex("#c8bfe0", .55f); if (s.InDust) for (int k = 0; k < 3; k++) if (Random.value < dt * 40) Burst(solid, W(s.Pos + Random.insideUnitCircle * 5, Random.value * 2.2f), 1, dust, 1, .9f, .8f);
+            Vector2 o = s.Pos - s.DoorPos; if (edge < 1 || Mathf.Abs(o.magnitude - edge) > 45) return; float at = Mathf.Atan2(o.x, o.y), step = 3 / Mathf.Max(edge, 3);
+            for (int k = -14; k <= 14; k++)
+            {
+                float a = at + k * step; if (Mathf.Abs(k * step) > Mathf.PI) continue; Vector2 d = new Vector2(Mathf.Sin(a), Mathf.Cos(a)), p = s.DoorPos + d * edge, side = new Vector2(d.y, -d.x);
+                b[4].Add(Matrix4x4.TRS(W(p - side * 1.6f, .14f), Quaternion.LookRotation(new Vector3(side.x, 0, side.y)), new Vector3(.45f, 1, 3.2f)), Glow(Pal.Danger, 1), new Vector4(1, 3.2f, 0, 0));
+                if (Random.value < dt * 9) Burst(solid, W(p + d * Random.value * 1.5f + side * Random.Range(-1.5f, 1.5f), Random.value * 3), 1, dust, .8f, 1.5f, 1.3f);
+            }
         }
         // at: seconds to (minus) or after the blow.
         void Ride(Vector2 pos, Vector2 dir, float r, float at, int kind, float tm)

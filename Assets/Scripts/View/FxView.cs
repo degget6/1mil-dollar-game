@@ -97,10 +97,10 @@ namespace Night
                 {
                     case Ev.Swing:
                     {
-                        int el = s.Element; Color c = el > 0 ? Pal.Element[el] * (e.N == 2 ? 1.25f : 1) : e.N == 2 && Paint == Pal.Moon ? Pal.Yellow : Paint * (e.N == 2 ? 1.25f : 1); combo = e.N; if (s.TurboOn > 0) c = Color.Lerp(c, Pal.Yellow, .5f); c *= Mathf.Clamp(3.2f / e.B.y, .4f, 1) * calm; // a long late-game sword must not paint the whole screen white
+                        int el = s.Element; Color c = el > 0 ? Pal.Element[el] * (e.N == 2 ? 1.25f : 1) : e.N == 2 && Paint == Pal.Moon ? Pal.Yellow : Paint * (e.N == 2 ? 1.25f : 1); combo = e.N; if (s.TurboOn > 0) c = Color.Lerp(c, Pal.Yellow, .5f); if (s.Flutters && el == 0) c = Pal.Lunar; c *= Mathf.Clamp(3.2f / e.B.y, .4f, 1) * calm; // a long late-game sword must not paint the whole screen white
                         ElementSwing(el, e);
                         // The light follows the cut she really makes: flat from the right or from the left, rising, overhead, a stab, a full turn. All show the same reach and width.
-                        string cut = hero.Cut; bool whole = cut == "SlashSpin" || e.N == 3, stab = cut == "Slash5", over = cut == "Slash3" || cut == "SlashAir", left = cut == "Slash2" || cut == "Slash4", rise = cut == "Slash2", big = e.N >= 2;
+                        string cut = hero.Cut; if (s.Flutters) { cut = ""; Vector3 way = Quaternion.Euler(0, e.V, 0) * Vector3.forward; Burst(add, W(s.Pos, 1.25f) + way * .6f, 9, c, 4, .13f, .4f, way, .2f); } /* a spell, not a blade: one crescent and a puff of dust */ bool whole = cut == "SlashSpin" || e.N == 3, stab = cut == "Slash5", over = cut == "Slash3" || cut == "SlashAir", left = cut == "Slash2" || cut == "Slash4", rise = cut == "Slash2", big = e.N >= 2;
                         fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * (rise ? 1.1f : over ? .55f : 1), Yaw = e.V, Spin = whole ? 200 : 0, Size = e.B.y * 1.08f, SizeZ = left ? 1 : -1, Roll = rise ? 24 : over || whole ? 0 : left ? -6 : 5, Life = big ? .3f : .22f, P1 = whole ? 360 : e.B.x + 15, P2 = Random.value * 9, P3 = e.N == 3 ? .74f : big ? .72f : (rise ? .5f : .42f) + (stab ? .3f : 0) + (el == Sim.Wind ? .18f : 0), Col = c * (big ? .7f : stab ? .55f : 1) });
                         if (over) fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * 1.1f, Yaw = e.V, Size = e.B.y * 1.05f, SizeZ = -1, Roll = 80, Life = .26f, P1 = 210, P2 = Random.value * 9, P3 = .5f, Col = c * (big ? 1.15f : .7f) });
                         if (stab) { Vector3 d = Quaternion.Euler(0, e.V, 0) * Vector3.forward; for (int k = -1; k < 2; k++) fx.Add(new T { Mode = M.Streak, Follow = true, Pos = Vector3.up * (1.05f + k * .1f) + d * e.B.y * .25f, Yaw = e.V + k * 7, Move = d * e.B.y * .55f, Size = k == 0 ? .2f : .09f, SizeZ = e.B.y * (k == 0 ? .9f : .6f), Life = .2f, P1 = 2, P2 = Random.value * 9, P3 = 1, Col = c * 1.3f }); }
@@ -204,7 +204,7 @@ namespace Night
                     case Ev.QuestStart: AudioHub.Play("quest_start", .7f); break;
                     case Ev.QuestPick: AudioHub.Play("pickup_big", .8f); Say?.Invoke("Піца гаряча! Усі біжать на запах", Pal.Danger); break;
                     case Ev.QuestDone: AudioHub.Play("quest_done", .9f); Burst(add, at, 40, Pal.Yellow, 7, .2f, 1, Vector3.up); Say?.Invoke("Доставлено! Обирай нагороду", Pal.Good); break;
-                    case Ev.Wall: case Ev.WallHit: case Ev.WallBreak: case Ev.Burst: case Ev.Whip: case Ev.Ride: case Ev.LightsOut: case Ev.Leap: case Ev.Stomp: case Ev.HuntOn: ParkEvent(e, at, calm); break;
+                    case Ev.Wall: case Ev.WallHit: case Ev.WallBreak: case Ev.Burst: case Ev.Whip: case Ev.Ride: case Ev.LightsOut: case Ev.Leap: case Ev.Stomp: case Ev.HuntOn: case Ev.Storm: ParkEvent(e, at, calm); break;
                     case Ev.QuestFail: AudioHub.Play("ui_back", .7f); Say?.Invoke("Замовлення скасовано", Pal.Dim); break;
                 }
             }

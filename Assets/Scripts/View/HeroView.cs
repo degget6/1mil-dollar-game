@@ -39,6 +39,7 @@ namespace Night
         // The sword is part of her mesh: its tip is the point of the right hand's bone that lies farthest from the hand.
         void FindBlade()
         {
+            if (s.Flutters) return; // the witch has empty hands
             float far = 0; foreach (var k in skins)
             {
                 int h = System.Array.FindIndex(k.bones, x => x && x.name == "Hand_R"); if (h < 0) continue; var v = k.sharedMesh.vertices; var w = k.sharedMesh.boneWeights; var bind = k.sharedMesh.bindposes[h];
@@ -85,7 +86,7 @@ namespace Night
             if (e.Kind == Ev.Land) { spring = 0; springV = -Mathf.Clamp(e.V * .42f, 1.6f, 4.6f) - e.N; landT = .16f; }
             if (e.Kind != Ev.Swing || !anim) return;
             string n = Choose(e.N); var st = anim[n]; if (st == null) return; cut = n;
-            float speed = Mathf.Max(1, s[Stat.AtkSpeed] * (s.RushT > 0 ? 1.7f : 1) * (s.TurboOn > 0 ? 2 : 1)); st.speed = speed * Mathf.Max(1.15f, st.length / (s.B.sword.cooldown * s.Kit.cooldown * 1.05f)); /* never longer than the pause to the next blow */ st.time = 0; anim.CrossFade(n, .05f, PlayMode.StopSameLayer);
+            float speed = Mathf.Max(1, s[Stat.AtkSpeed] * (s.RushT > 0 ? 1.7f : 1) * (s.TurboOn > 0 ? 2 : 1)); st.speed = speed * Mathf.Max(1.15f, st.length / (s.B.sword.cooldown * s.Kit.cooldown * 1.05f)); /* never longer than the pause to the next blow */ st.time = s.Flutters ? Mathf.Max(0, .4f * st.length - s.B.sword.hitDelay / Mathf.Max(1, speed) * st.speed) : 0; /* her casts let go at 40%: that is when the blow lands */ anim.CrossFade(n, .05f, PlayMode.StopSameLayer);
         }
         // Which cut the blow of the rules is played with: never the same twice in a row. The rules do not know about it.
         static readonly string[][] Cuts = { new[] { "Slash1", "Slash4" }, new[] { "Slash2", "Slash5", "Slash4" }, new[] { "Slash3", "SlashSpin" }, new[] { "SlashSpin", "Slash3" } };

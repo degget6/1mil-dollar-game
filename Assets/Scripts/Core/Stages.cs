@@ -35,6 +35,15 @@ namespace Night
         // The last city after its last boss: kills count, and the crowd grows without a limit until she falls.
         public bool Hunting => LastStage && BossDead; public float HuntT; public int HuntFrom; public int HuntKills => Hunting ? Kills - HuntFrom : 0;
         float Chase(float minutes) => Hunting ? Mathf.Pow(HuntT / 60 / minutes, B.hunt.pow) : 0; // how many times doubled
+        // The end of every hunt: a wall of moon dust closes around the place of the boss. It is no blow, so nothing dodges, blocks or softens it, and once the circle is shut it only gets thicker.
+        public float DustEdge => !Hunting || HuntT < B.hunt.ringFrom * 60 ? 1e9f : B.hunt.ringR * Mathf.Max(0, 1 - (HuntT / 60 - B.hunt.ringFrom) / B.hunt.ringTime);
+        public bool InDust => (Pos - DoorPos).magnitude > DustEdge; float chokeT; bool stormy;
+        void Choke(float dt)
+        {
+            if (!stormy && DustEdge < 1e8f) { stormy = true; Emit(Ev.Storm, DoorPos); }
+            if ((chokeT -= dt) > 0 || !InDust) return; chokeT = 0.5f; float dmg = this[Stat.MaxHp] * B.hunt.ringDmg * 0.5f * (1 + Mathf.Max(0, HuntT / 60 - B.hunt.ringFrom - B.hunt.ringTime));
+            if (!God) Hp -= dmg; HurtBy[14] += dmg; LastHurt = 14; Emit(Ev.PlayerHurt, Pos, dmg, 14, Pos);
+        }
         // Only her own steps into the circle wake him, never time.
         void Wake()
         {

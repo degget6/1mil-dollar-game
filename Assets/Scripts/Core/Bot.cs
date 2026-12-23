@@ -53,7 +53,7 @@ namespace Night
 
         Vector2 Goal(out float gw)
         {
-            Vector2 goal = default; gw = 0;
+            Vector2 goal = default; gw = 0; if (s.DustEdge < 1e8f && (s.Pos - s.DoorPos).magnitude > s.DustEdge - 6) { gw = 3; return WayTo(s.DoorPos); }
             if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.8f ? 0.8f : -0.3f; return goal.normalized; }
             walk = false; if (Going && !s.LastStage || s.LastStage && s.BossAsleep && s.Danger > ripe * 0.5f) { gw = 2.4f + Mathf.Min(4, going * 0.03f); walk = true; if (s.DoorOpen && !stepped) { Vector2 off = s.Pos - s.DoorPos; stepped = off.sqrMagnitude > 20; if (!stepped) return WayTo(s.Map.Spawn); } if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * 0.45f) return WayTo(s.DoorPos); } // to the sleeping boss, or out
             Shopping(); bool rich = goShop >= 0 && (s.B.shops || goShop < s.Chests.Count) && s.Hp > s[Stat.MaxHp] * 0.2f * skill; if (rich && s.QuestStage < 2) { gw = 0.9f; return WayTo(s.B.shops ? s.Map.Shops[goShop].Pos : s.Chests[goShop].Pos); }
@@ -150,7 +150,7 @@ namespace Night
                 if (e.Type == 4) { if (s.Chief.rides > 0) { float hit = d.attack * 0.6f - e.ModeT; if (e.Mode == 1 && !e.Struck && hit >= from && hit < to) { Vector2 q = s.Pos + vel * hit - e.Pos; float a = Vector2.Dot(q, e.Aim); if (a > 0 && a < s.Chief.whip && Mathf.Abs(q.x * e.Aim.y - q.y * e.Aim.x) < 1.2f) sum += d.dmg * s.DmgMul; } continue; } if (!low && e.Mode == 3 && !e.Struck) { float a = Vector2.Dot(o, e.Aim); if (a > 0 && a < s.Chief.chargeSpeed * to + 2 && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.9f) sum += d.dmg; } continue; }
                 if (e.Role == Sim.Charger && e.Mode == 2 && !e.Struck) { float a = Vector2.Dot(o, e.Aim), t = a / s.B.roles.rushSpeed; if (a > 0 && t >= from * 0.5f && t < to && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < e.Radius + 0.7f) sum += d.dmg * s.B.roles.rushDmg * s.DmgMul; continue; }
                 if (e.Role == Sim.Stilt || e.Role == Sim.Balloon) continue; /* their circles are counted below */ if ((e.Type != 2 && !e.Champion && !(low && skill > 0)) || e.Atk <= 0 || e.Struck) continue; // one small zombie in a crowd is not readable, raised hands of a whole ring are
-                float left = d.attack * 0.5f - e.Atk; if (left >= from && left < to && (s.Pos + vel * left - e.Pos).magnitude < Reach(ref e)) sum += d.dmg * s.DmgMul * (e.Type < 2 ? skill == 2 ? 0.2f : 0.5f : 1); // an expert saves his breath for real blows
+                float left = Sim.Blow(e, d) - e.Atk; if (left >= from && left < to && (s.Pos + vel * left - e.Pos).magnitude < Reach(ref e)) sum += d.dmg * s.DmgMul * (e.Type < 2 ? skill == 2 ? 0.2f : 0.5f : 1); // an expert saves his breath for real blows
             }
             foreach (var w in s.Warns) { float left = w.Max - w.T; if (w.Kind == 0 && !(low && Burst(w)) && left >= from && left < to && (s.Pos + vel * left - w.Pos).magnitude < w.R + 0.2f) sum += s.Foes[w.R > 2 ? 4 : 3].dmg * s.DmgMul; }
             foreach (var q in s.Shots) if (q.Kind == Shot.Ride) { if (!low && q.Vel != default && q.Life >= from && q.Life < to && Sim.Under(q, s.Pos + vel * q.Life, 0.2f)) sum += q.Damage; } else if (q.Kind == Shot.Ring) { Vector2 o = q.Pos - s.Pos; if (o.sqrMagnitude < 9 && (o + (q.Vel - vel) * (from + 0.15f)).magnitude < 0.9f) sum += q.Damage; }

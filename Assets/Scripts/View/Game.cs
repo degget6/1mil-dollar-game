@@ -99,7 +99,7 @@ namespace Night
             string line = string.Format(inv, "{0:yyyy-MM-dd HH:mm} {1} stage={14} time={2:0}s level={3} kills={4} coins={15} bought={16} deliveries={5} hp={6:0} | hurt{7} last={8} | frame avg={9:0.0}ms worst={10:0}ms over50ms={11} {12}x{13} | total={17:0}s city={18} danger={19:0.00} ranks={20} afterboss={21} median={22:0.0}ms run={23} part={24}{25}\n", DateTime.Now, Sim.Phase, Sim.Total, Sim.Level, Sim.Kills, Sim.Deliveries, Sim.Hp, hurt, Sim.LastHurt < 0 ? "-" : HurtNames[Sim.LastHurt], played / ticks, worst, bumps, UnityEngine.Screen.width, UnityEngine.Screen.height, Sim.Stage + 1, Sim.CoinsEarned, Sim.Bought, Sim.Total, Sim.Stage + 1, MaxDanger, ranks, AfterBoss, mid * .5f, run, part, away ? " saved" : "");
             try { System.IO.File.AppendAllText(probe != null ? probe.Journal : JournalPath, line); } catch (Exception e) { Debug.LogWarning("run journal: " + e.Message); }
         }
-        internal static readonly string[] HurtNames = { "walker", "runner", "brute", "spitter", "slam", "spit", "ring", "charge", "stilts", "mime", "doll", "balloon", "ride", "leaper" };
+        internal static readonly string[] HurtNames = { "walker", "runner", "brute", "spitter", "slam", "spit", "ring", "charge", "stilts", "mime", "doll", "balloon", "ride", "leaper", "dust" };
         void OnApplicationFocus(bool f) { if (!f) Away(); }
         void Away() { if (probe == null && State == St.Play && Sim.Phase == Phase.Running) Pause(true); }
 
@@ -122,7 +122,7 @@ namespace Night
             if (State == St.Title) { Sim.Yaw = MoonYaw + 182; Sim.Pos = MenuSpot; } else if (over && EndAge > .5f) Rig.Yaw += real * 14;
             bool free = State != St.Play || (Sim.Phase != Phase.Running && !(over && EndAge < 1.9f)); if (probe == null) { Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
         }
-        void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (State == St.Title) Rig.Portrait(Time.unscaledTime, MoonYaw); else Rig.Update(State == St.Play ? real : 0); menuHero.Update(State == St.Title && Sim.B.heroes[Sim.Hero].model == "hero", hero.Root, Cam, real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); if (State != St.Title) lair.Draw(Cam); Hud.Update(real); if (probe == null || !probe.Measuring) Resolution(Time.unscaledDeltaTime); probe?.Frame(this, crowd.Drawn); }
+        void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); if (State == St.Title) Rig.Portrait(Time.unscaledTime, MoonYaw); else Rig.Update(State == St.Play ? real : 0); probe?.Aim(Cam); menuHero.Update(State == St.Title && Sim.B.heroes[Sim.Hero].model == "hero", hero.Root, Cam, real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); if (State != St.Title) lair.Draw(Cam); Hud.Update(real); if (probe == null || !probe.Measuring) Resolution(Time.unscaledDeltaTime); probe?.Frame(this, crowd.Drawn); }
 
         // Keeps the picture smooth on a Retina screen: at most 1200 lines inside, fewer while frames are slow. The interface stays sharp.
         float slow, scaleAge, scale = 1; readonly FrameTiming[] ft = new FrameTiming[1];
@@ -164,7 +164,7 @@ namespace Night
         }
     }
 
-    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..4] [-hero n] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-element 0..4: what the bot builds first, 0 = sharpens the blade whenever it can] [-prefer id: card it always takes] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-jump: she jumps during the burst, twice] [-danger 0..1+: start at this danger] [-door m: stand still so far from the door, face to it] [-open: the boss is beaten already] [-leave d: the bot goes for the door at this danger] [-crowd n: keeps n alive around her and writes what the frame is spent on, use with -god; -nap: next to the sleeping boss] [-win: through all the cities, dies and presses "Once more"; -laps n: so many times, -die s: instead of the cities, after s seconds; -stay d: until this danger in the second and third city] [-mem s: see MemProbe] [-resume: goes on with the run this folder has saved, with -title offers it in the menu]
+    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..4] [-hero n] [-give id,id: sword nodes, r_ rewards or cards] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-element 0..4: what the bot builds first, 0 = sharpens the blade whenever it can] [-prefer id: card it always takes] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-jump: she jumps during the burst, twice] [-danger 0..1+: start at this danger] [-door m: stand still so far from the door, face to it] [-open: the boss is beaten already] [-leave d: the bot goes for the door at this danger] [-crowd n: keeps n alive around her and writes what the frame is spent on, use with -god; -nap: next to the sleeping boss] [-win: through all the cities, dies and presses "Once more"; -laps n: so many times, -die s: instead of the cities, after s seconds; -stay d: until this danger in the second and third city] [-mem s: see MemProbe] [-close m, -view deg, -at height: the lens near her] [-parade: all enemies of the city in a row, then each near; -cuts: her own blows instead] [-resume: goes on with the run this folder has saved, with -title offers it in the menu]
     // A bot plays, screenshots and frame times go to the folder. Never active in a normal launch.
     public class Probe
     {
@@ -192,6 +192,7 @@ namespace Night
         {
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-perf") >= 0 && Perf(real)) return;
             if (crowd > 0) { Swarm(dt); return; }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-parade") >= 0) { Parade(dt); return; }
             if (force > 0 && !forced && this.real > 7) forced = g.Sim.StartHappening(force); int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { g.Sim.God = god; var press = bot.Step(speed * dt / n); press.Jump |= hop && i == 0; if (still) press = default; g.Sim.Tick(speed * dt / n, press); } hop = false;
             float die = Num("-die", 0); if (die > 0) { if (!second && this.real > die) { g.Sim.PhoenixUsed = true; g.Sim.Hp = -99; g.Sim.Tick(.001f, default); } }
             else if (win && !second)
@@ -199,6 +200,29 @@ namespace Night
                 var q = g.Sim; if (q.BossIndex >= 0) { if ((bossT += real) > 6) q.E[q.BossIndex].Hp = 1; } else bossT = 0; if (q.BossAsleep && q.Danger > (q.Stage > 0 ? Num("-stay", 0) : .45f) && q.Time > 6) q.Pos = q.DoorPos; if (q.LastStage && q.BossDead && (after += real) > 7) { q.PhoenixUsed = true; q.Hp = -99; } if (q.DoorOpen && (after += real) > 6) q.Pos = q.DoorPos; if (stageSeen != q.Stage) { stageSeen = q.Stage; next = this.real + 2; after = 0; } if (q.DoorOpen && seen.Add("door" + q.Stage)) next = this.real + 1.6f;
             }
             var f = force > Sim.Blackout && g.Sim.Happening == force ? (g.Sim.EvPos - g.Sim.Pos).normalized : g.Sim.Face; float want = Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg; g.Rig.Yaw = Mathf.LerpAngle(g.Rig.Yaw, want, 1 - Mathf.Exp(-1.1f * real));
+        }
+        // -close d: the lens d metres from her, -view a: degrees from her face. For pictures only.
+        public void Aim(Camera cam)
+        {
+            var s = g.Sim; if (lens >= 0 && lens < s.EN) { var e = s.E[lens]; float tall = GameAssets.I.crowds[s.Stage].kinds[s.LookOf(e)].height; var m = new Vector3(e.Pos.x, s.Map.Height(e.Pos.x, e.Pos.y) + tall * .52f, e.Pos.y); cam.transform.position = m + Quaternion.Euler(0, e.Yaw + 25, 0) * new Vector3(0, tall * .15f, tall * 1.6f); cam.transform.rotation = Quaternion.LookRotation(m - cam.transform.position); cam.fieldOfView = 45; return; }
+            float d = Num("-close", 0); if (d <= 0) return; var c = new Vector3(s.Pos.x, s.Map.Height(s.Pos.x, s.Pos.y) + s.Air + Num("-at", 1), s.Pos.y); cam.transform.position = c + Quaternion.Euler(0, s.Yaw + Num("-view", 30), 0) * new Vector3(0, .3f + d * .08f, d); cam.transform.rotation = Quaternion.LookRotation(c - cam.transform.position); cam.fieldOfView = 45;
+        }
+        // -parade: everybody of this city stands in a row before her and plays walk, blow and tricks; a picture of each. The rules stand still.
+        int pose = -1, lens = -1, cuts; float poseT;
+        void Parade(float dt)
+        {
+            var s = g.Sim; int n = 4 + (s.Lv.extra?.Length ?? 0);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-cuts") >= 0)
+            {   // her blows one after another, three pictures of each, the last ones in the air
+                Time.captureDeltaTime = 1 / 30f; s.EN = 0; if (real < 4) return; int at = cuts++ % 24, k = cuts / 24; if (k > 11) { quitReal = real; return; } s.Air = k > 9 ? 1.2f : 0; if (at == 0) s.Events.Add(new Event { Kind = Ev.Swing, A = s.Pos, V = s.Yaw, N = k % 4, B = new Vector2(k % 4 == 3 ? 360 : 150, 2.7f) }); if (at == 3 || at == 5 || at == 8) Snap($"cut{k:00}_{at}"); return;
+            }
+            if (pose < 0) { s.EN = 0; Vector2 f = s.Face, r = new Vector2(f.y, -f.x); for (int i = 0; i <= n; i++) { bool boss = i == n; s.Add(i < 4 ? i : boss ? 4 : 0, s.Pos + f * (boss ? 7.5f : 4) + r * (boss ? 0 : (i - (n - 1) / 2f) * 1.75f), false); if (i > 3 && !boss) s.SetRole(s.EN - 1, s.Lv.extra[i - 4].role); s.E[s.EN - 1].Yaw = s.Yaw + 155; s.E[s.EN - 1].Scale = 1; } pose = 0; }
+            poseT += dt; for (int i = 0; i <= n; i++)
+            {
+                ref var e = ref s.E[i]; float a = s.Foe(e).attack; e.Anim += dt; e.Atk = 0; e.Mode = 0; float[] at = { 0, .3f, .5f, .75f, .97f };
+                if (pose < 5) { if (pose > 0) { if (e.Role == Sim.Leaper) { e.Mode = pose < 2 ? 1 : pose < 4 ? 2 : 3; e.ModeT = pose == 1 ? .4f : pose == 2 ? .3f : pose == 3 ? .6f : .2f; } else { e.Atk = a * at[pose]; if (e.Type == 4) { e.Mode = 1; e.ModeT = e.Atk; } } } } else if (pose == 5) { e.Mode = e.Type == 4 ? 3 : e.Role == Sim.Mime || e.Role == Sim.Doll ? 1 : 0; e.ModeT = .6f; } else if (pose == 6) { if (e.Type == 4) { e.Mode = 4; e.ModeT = .75f; } } else if (pose == 7 && e.Type == 4) e.Mode = -1;
+            }
+            if (poseT < .8f || real < 4) return; Snap(lens < 0 ? "pose" + pose : "near" + lens); poseT = 0; if (++pose <= 7) return; pose = 8; if (++lens > n) quitReal = real; else if (lens == n) for (int i = 0; i < n; i++) s.E[i].Pos -= s.Face * 30;
         }
         // -crowd: she runs in a wide ring and cuts, whoever falls is replaced at once by the mix of the tenth minute
         int crowd; float turn; double aliveSum, drawnSum, simMs, renderMs, waitMs; readonly List<float>[] part = { new List<float>(), new List<float>(), new List<float>(), new List<float>() }; Rng dice = new Rng(4);

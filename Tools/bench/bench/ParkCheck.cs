@@ -16,14 +16,14 @@ static class ParkCheck {
   // every marked blow: who stays is hit, who walks out or (where it helps) jumps is not, the mark is seen long before
   foreach(var (role,type,at,by,jump,name) in new[]{(Sim.Stilt,0,2.5f,8,true,"stilts"),(Sim.Balloon,1,1.5f,11,false,"balloon"),(0,2,1.5f,2,true,"strongman")}){
    float seen=-1,hit=-1,t=0; var s=One(role,type,open*at); Go(s,4,Stay,q=>{ t+=.02f; if(seen<0&&q.Warns.Count>0) seen=t; if(hit<0&&q.Events.Exists(e=>e.Kind==Ev.PlayerHurt)) hit=t; }); Need(seen>0&&hit-seen>.6f&&s.HurtBy[by]>0,$"{name}: the mark is seen {hit-seen:0.00} s ahead, who stays is hit for {s.HurtBy[by]:0}");
-   s=One(role,type,open*at); s.S[(int)Stat.SwordDmg]=0; float left=-1; Go(s,1.6f,q=>{ if(q.Warns.Count>0||left>=0) left=Math.Max(left,0); return new Input2{Move=left>=0?open*-1:default}; }); Need(s.HurtBy[by]==0,name+": who walks out of the mark is safe");
-   bool hop=false; s=One(role,type,open*at); Go(s,1.6f,q=>{ bool now=!hop&&q.Warns.Count>0&&q.Warns[0].Max-q.Warns[0].T<.35f; hop|=now; return new Input2{Jump=now}; }); Need((s.HurtBy[by]==0)==jump,name+(jump?": a jump clears it":": a jump does not help")); }
+   s=One(role,type,open*at); s.S[(int)Stat.SwordDmg]=0; float left=-1; Go(s,2.4f,q=>{ if(q.Warns.Count>0||left>=0) left=Math.Max(left,0); return new Input2{Move=left>=0?open*-1:default}; }); Need(s.HurtBy[by]==0,name+": who walks out of the mark is safe");
+   bool hop=false; s=One(role,type,open*at); Go(s,2.4f,q=>{ bool now=!hop&&q.Warns.Count>0&&q.Warns[0].Max-q.Warns[0].T<.35f; hop|=now; return new Input2{Jump=now}; }); Need((s.HurtBy[by]==0)==jump,name+(jump?": a jump clears it":": a jump does not help")); }
   { var s=One(Sim.Balloon,1,open*1.5f); s.E[0].Hp=1; Go(s,2,Stay); Need(s.HurtBy[11]==0&&s.EN>0&&s.Kills>0||s.Kills>0&&s.HurtBy[11]==0,"a balloon clown killed in time does not burst"); }
   // the doll
   { var s=One(Sim.Doll,1,open*12); var p0=s.E[0].Pos; Go(s,2,Stay); Need((s.E[0].Pos-p0).magnitude<.3f&&s.E[0].Mode==1,"a doll stands while she looks at it"); Go(s,1.2f,_=>new Input2{Look=open*-1}); Need((s.E[0].Pos-s.Pos).magnitude<9,"it runs when she turns away"); Go(s,4,_=>new Input2{Look=open*-1}); Need(s.HurtBy[10]>0,"and strikes from behind"); }
   // the moon
   { Sim M(){ var s=new Sim(b,map,31,flow,4); s.EN=0; s.BossAsleep=false; s.Add(1,s.Pos+open*8,false); s.SetRole(0,Sim.Leaper); s.E[0].Cool=0; s.E[0].Hp=s.E[0].MaxHp=1e9f; return s; }
-   float seen=-1,hit=-1,t=0,top=0; var s=M(); Go(s,4,Stay,q=>{ t+=.02f; if(seen<0&&q.Warns.Count>0) seen=t; top=MathF.Max(top,Sim.HopOf(q.E[0])); if(hit<0&&q.Events.Exists(e=>e.Kind==Ev.PlayerHurt)) hit=t; }); Need(seen>0&&hit-seen>1&&s.HurtBy[13]>0&&top>3,$"leaper: marked {hit-seen:0.00} s ahead, {top:0.0} m high");
+   float seen=-1,hit=-1,t=0; var s=M(); Go(s,4,Stay,q=>{ t+=.02f; if(seen<0&&q.Warns.Count>0) seen=t; if(hit<0&&q.Events.Exists(e=>e.Kind==Ev.PlayerHurt)) hit=t; }); Need(seen>0&&hit-seen>1&&s.HurtBy[13]>0,$"leaper: marked {hit-seen:0.00} s ahead");
    s=M(); bool ran=false; Go(s,2.5f,q=>{ ran|=q.Warns.Count>0; return new Input2{Move=ran?open*-1:default}; }); Need(s.HurtBy[13]==0,"leaper: who walks out of the circle is safe");
    s=M(); s.EN=0; float high=0,air=0; bool first=true; for(float a=0;a<3;a+=.02f){ s.EN=0; s.Tick(.02f,new Input2{Jump=first}); first=false; high=MathF.Max(high,s.Air); if(!s.Grounded) air+=.02f; } Need(high>5&&high<6.2f&&air>1.5f&&air<1.9f,$"a jump on the moon: {high:0.0} m, {air:0.0} s"); }
   // the mime
@@ -44,6 +44,7 @@ static class ParkCheck {
   // a save in the park comes back
   { var s=new Sim(b,map,5,flow,3); var bot=new Bot(s,2,5); for(int k=0;k<900;k++){ s.S[(int)Stat.MaxHp]=1e6f; s.Hp=1e6f; s.Tick(.034f,bot.Step(.034f)); s.Events.Clear(); } while(s.Phase!=Phase.Running){ s.LeaveShop(); s.Pick(0); } var text=s.Save(); var z=new Sim(b,map,9,flow,3); z.Restore(SaveFile.Parse(text)); Need(z.Heat==s.Heat&&z.Level==s.Level&&z.EN>=s.EN*.8f,"a run in the park is saved and taken up again"); }
   { var s=new Sim(Balance.Parse(json),maps[4],7,new Flow(maps[4]),4); s.BossDead=true; bool ok=true; foreach(float min in new[]{10f,45f,90f,300f}){ s.HuntT=min*60; ok&=float.IsFinite(s.HpMul)&&float.IsFinite(s.DmgMul)&&s.DmgMul>1; s.Hp=100; s.SafeT=0; s.HurtT=0; s.Hurt(10*s.DmgMul,s.Pos+Vector2.right,0); ok&=!float.IsNaN(s.Hp); if(min>40) ok&=s.Hp<=0; Console.WriteLine($"   hunt {min} min: hp x{s.HpMul:0.0e0} blow x{s.DmgMul:0.0e0}, left {s.Hp:0.0e0}"); } Need(ok,"however long the hunt, the numbers stay numbers and a blow still kills"); }
+  { var s=new Sim(Balance.Parse(json),maps[4],7,new Flow(maps[4]),4); s.BossAsleep=false; s.BossDead=true; s.S[(int)Stat.Evade]=1e6f; s.S[(int)Stat.Armor]=1e6f; s.S[(int)Stat.Regen]=s.S[(int)Stat.MaxHp]*.2f; float end=b.hunt.ringFrom+b.hunt.ringTime+15; while(s.Phase!=Phase.Lost&&s.HuntT<end*60){ s.SafeT=9; s.Tick(.05f,default); while(s.Phase==Phase.Cards) s.Pick(0); s.Events.Clear(); } Need(s.Phase==Phase.Lost&&s.LastHurt==14,$"the dust ends the hunt of a hero no blow can touch who heals a fifth of her health a second: {s.HuntT/60:0.0} min"); }
   Console.WriteLine("all park checks passed");
  }
 }

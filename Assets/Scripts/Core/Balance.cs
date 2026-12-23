@@ -39,7 +39,7 @@ namespace Night
         [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, waveTo, horde, champion, sticky, leap, hang; public Enemy[] enemies, extra; public Boss boss; } // extra: enemies of their own kind, each with its role (Sim.Stilt and on); sticky: seconds in the candy; leap, hang: a jump is so many times higher and longer here, 0 = as everywhere
         [Serializable] public class Park { public int walls; public float wallWarn, wallTime, wallPause, wallHalf, stickSlow; }
         // After the last boss: kills are counted, and strength doubles faster and faster, so every night ends. The numbers are minutes.
-        [Serializable] public class Hunt { public float hpDouble, dmgDouble, pow, grip, speed; }
+        [Serializable] public class Hunt { public float hpDouble, dmgDouble, pow, grip, speed, ringFrom, ringTime, ringR, ringDmg; } // ring: minutes, minutes, metres, share of full health per second
 
         [Serializable] public class Happenings { public float first, everyMin, everyMax, darkTime, darkXp, trainTime, trainSpeed, trainDrop, goldTime, goldSpeed; }
 

@@ -17,8 +17,9 @@ namespace Night
         // The row of numbers of this very enemy. Type stays the body family, so old code and old pictures still have something to show.
         public Balance.Enemy Foe(in Enemy e) => e.Role < Stilt ? Foes[e.Type] : Lv.extra[rowOf[e.Role]];
         public int LookOf(in Enemy e) => e.Role < Stilt ? e.Type : 5 + rowOf[e.Role]; // which picture of the crowd of this city
-        public static int By(in Enemy e) => e.Role < Stilt ? e.Type : 4 + e.Role; // in HurtBy: 8 stilts, 9 mime, 10 doll, 11 balloon, 12 ride or falling rock, 13 leaper
+        public static int By(in Enemy e) => e.Role < Stilt ? e.Type : 4 + e.Role; // in HurtBy: 8 stilts, 9 mime, 10 doll, 11 balloon, 12 ride or falling rock, 13 leaper, 14 the dust of the hunt
         public static bool Marks(in Enemy e) => e.Type == 2 || e.Role == Stilt || e.Role == Balloon; // hits a marked spot, not the hero
+        public static float Blow(in Enemy e, Balance.Enemy d) => d.attack * (e.Role == Balloon ? 0.98f : 0.5f); // when the blow lands; a balloon bursts at the very end of its swelling
         float Area(in Enemy e) { float a = Foe(e).area; return a > 0 ? a : BruteR * e.Scale; }
 
         bool Special(int i)
@@ -33,7 +34,8 @@ namespace Night
 
         // The leaper of the moon: marks the place, flies there, stomps, then gets its breath back.
         public const float LeapWarn = 0.45f, LeapTime = 0.85f, LeapTired = 1.1f;
-        public static float HopOf(in Enemy e) { if (e.Role != Leaper || e.Mode != 2) return 0; float x = Mathf.Clamp01(e.ModeT / LeapTime); return 4 * 3.5f * x * (1 - x); } // metres above the ground, only for the picture
+        // Where her clip is: crouches while the circle is marked, is in the air during the leap, lands with the stomp. The hop itself is in the clip.
+        public static float LeapPose(in Enemy e) => e.Mode == 1 ? 0.2f * Mathf.Clamp01(e.ModeT / LeapWarn) : e.Mode == 2 ? Mathf.Lerp(0.2f, 0.6f, e.ModeT / LeapTime) : Mathf.Lerp(0.6f, 1, e.ModeT / 0.5f);
         bool Hop(ref Enemy e, float dt, Vector2 dir, float dist, ref Vector2 want, ref float speed)
         {
             if (e.Role != Leaper) return false; float r = Foe(e).area;

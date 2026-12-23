@@ -157,8 +157,11 @@ namespace Night
         // One wing of a night moth, from the body to the right; the body belongs to the left half.
         public static Mesh MothWing(bool body)
         {
-            var b = new B(); Color w = K("#8f7be0", .2f), l = K("#e6dcff", 0), d = K("#3b2f66", 1); b.Box(new Vector3(.17f, 0, .07f), new Vector3(.32f, .02f, .24f), w); b.Box(new Vector3(.14f, 0, -.12f), new Vector3(.24f, .02f, .2f), w); b.Box(new Vector3(.22f, .012f, .08f), new Vector3(.1f, .02f, .1f), l); b.Box(new Vector3(.31f, 0, .13f), new Vector3(.08f, .022f, .13f), l);
-            if (body) { b.Box(Vector3.zero, new Vector3(.08f, .08f, .34f), d); foreach (int x in new[] { -1, 1 }) b.Box(new Vector3(x * .05f, .05f, .22f), new Vector3(.02f, .02f, .14f), l); } return b.Done();
+            var b = new B(); Color w = K("#8f7be0", .2f), l = K("#e6dcff", 0), d = K("#3b2f66", 1), g = K("#ffd98a", 0);
+            void Fan(Vector3 c, Color k, float y, params float[] xz) { Vector3 P(int i) => new Vector3(xz[i % xz.Length], y, xz[(i + 1) % xz.Length]); for (int i = 0; i < xz.Length; i += 2) { b.Tri(c + Vector3.up * y, P(i), P(i + 2), k); b.Tri(c - Vector3.up * y, P(i + 2) - Vector3.up * 2 * y, P(i) - Vector3.up * 2 * y, k); } } // both sides
+            Fan(new Vector3(.17f, 0, .1f), l, .004f, .02f, .06f, .2f, .27f, .4f, .33f, .37f, .14f, .27f, .01f, .03f, 0); Fan(new Vector3(.17f, 0, .1f), w, .008f, .03f, .06f, .2f, .24f, .35f, .28f, .32f, .13f, .25f, .03f, .04f, .01f); // front wing with a pale rim
+            Fan(new Vector3(.13f, 0, -.1f), l, .003f, .02f, .01f, .24f, 0, .29f, -.13f, .2f, -.26f, .09f, -.2f); Fan(new Vector3(.13f, 0, -.1f), w, .006f, .03f, 0, .21f, -.02f, .25f, -.13f, .18f, -.22f, .09f, -.17f); Fan(new Vector3(.22f, 0, .15f), g, .012f, .18f, .15f, .22f, .19f, .26f, .15f, .22f, .11f); // hind wing, the eye spot
+            if (body) { b.Box(Vector3.zero, new Vector3(.05f, .05f, .27f), d); foreach (int x in new[] { -1, 1 }) b.Box(new Vector3(x * .04f, .04f, .19f), new Vector3(.014f, .014f, .12f), l); } return b.Done();
         }
         // The wall of a mime: only its edge and two palms can be seen. One unit to each side, one unit high.
         public static Mesh Pane() { var b = new B(); Color c = K("#9db4ff", 0); foreach (int x in new[] { -1, 1 }) { b.Box(new Vector3(x, .5f, 0), new Vector3(.03f, 1, .04f), c); b.Box(new Vector3(x * .5f, .98f, 0), new Vector3(1, .02f, .04f), c); b.Box(new Vector3(x * .22f, .58f, 0), new Vector3(.1f, .06f, .05f), c); for (int k = 0; k < 4; k++) b.Box(new Vector3(x * .22f + (k - 1.5f) * .027f, .635f, 0), new Vector3(.018f, .05f, .05f), c); } return b.Done(); }

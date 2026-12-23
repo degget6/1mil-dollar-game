@@ -5,6 +5,7 @@ Shader "Night/HeroToon"
     {
         _BaseMap("Colour, gloss", 2D) = "white" {}
         [Normal] _NormalMap("Normal", 2D) = "bump" {}
+        [NoScaleOffset] _GlowMap("What shines by itself", 2D) = "black" {}
         _Rim("Rim", Range(0,2)) = 1.5
         _OutlineWidth("Outline px", Float) = 1.7
         _OutlineColor("Outline", Color) = (0.055,0.045,0.09,1)
@@ -13,7 +14,7 @@ Shader "Night/HeroToon"
     }
     HLSLINCLUDE
     #include "NightToon.hlsl"
-    TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
+    TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap); TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap); TEXTURE2D(_GlowMap);
     CBUFFER_START(UnityPerMaterial)
         float4 _OutlineColor, _FlashColor; float _Rim, _OutlineWidth, _Flash;
     CBUFFER_END
@@ -39,6 +40,7 @@ Shader "Night/HeroToon"
                 float4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); float3 v = normalize(GetCameraPositionWS() - i.ws);
                 float3 c = NightLit(tex.rgb, i.ws, n, v, TransformWorldToShadowCoord(i.ws), smoothstep(0.4, 0.75, tex.a) * 0.3, BrushUV(i.uv * 40), 0);
                 float rf = pow(1 - saturate(dot(ng, v)), 2) * (0.35 + 0.65 * saturate(dot(ng, _MainLightPosition.xyz) * 0.5 + 0.5)); c += _Rim * smoothstep(0.22, 0.62, rf) * _MainLightColor.rgb * 0.38 * lerp(0.3, 1, saturate(dot(tex.rgb, 1))) * lerp(1, tex.rgb, 0.6); // the rim ignores the folds, or they turn into white stripes; weak on black cloth
+                c += SAMPLE_TEXTURE2D(_GlowMap, sampler_BaseMap, i.uv).rgb * 1.5;
                 // the flash keeps the shading, or she turns into a red cut-out
                 c = lerp(c, _FlashColor.rgb * (0.4 + 1.6 * dot(c, 0.333)), saturate(_Flash * 1.6)); return half4(MixFog(c, i.fog), 1);
             }
