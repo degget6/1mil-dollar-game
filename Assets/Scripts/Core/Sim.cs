@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Night
 {
     public enum Phase { Running, Cards, Shop, Travel, Won, Lost }
-    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, Pigeon, SawOut, Cat, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, Pigeon, SawOut, Cat, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust }
     public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N, K; } // K of Kill: which picture of the crowd, see Sim.LookOf
     public struct Input2 { public Vector2 Move; public bool Dash, Sprint, Jump; public Vector2 Look; } // Look: where the camera looks, zero = where she runs
 
@@ -54,7 +54,7 @@ namespace Night
             var h = b.hero;
             S[(int)Stat.MaxHp] = h.hp; S[(int)Stat.Regen] = h.regen; S[(int)Stat.Armor] = h.armor; S[(int)Stat.Crit] = h.crit; S[(int)Stat.CritDmg] = h.critDmg;
             S[(int)Stat.Stamina] = h.stamina; S[(int)Stat.Arc] = b.sword.arc;
-            foreach (var one in new[] { Stat.CoinGain, Stat.Damage, Stat.AtkSpeed, Stat.Speed, Stat.Magnet, Stat.StaminaRegen, Stat.Area, Stat.XpGain, Stat.SwordDmg, Stat.Knock, Stat.BigDmg, Stat.Range, Stat.DashCost, Stat.SkillDmg, Stat.Time }) S[(int)one] = 1;
+            foreach (var one in new[] { Stat.CoinGain, Stat.Damage, Stat.AtkSpeed, Stat.Speed, Stat.Magnet, Stat.StaminaRegen, Stat.Area, Stat.XpGain, Stat.SwordDmg, Stat.Knock, Stat.BigDmg, Stat.Range, Stat.DashCost, Stat.SkillDmg, Stat.Time, Stat.MothDmg, Stat.MothRate, Stat.Dust }) S[(int)one] = 1;
             SkillLv = new int[b.skills.Length]; skillT = new float[b.skills.Length];
             Hp = h.hp; Stamina = h.stamina; Rerolls = h.rerolls; if (!b.shops) StartDeck(); Enter(m, stage, flow);
         }
@@ -79,7 +79,7 @@ namespace Night
             Rehash();
             MoveEnemies(dt);
             Rehash();
-            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); Boxes(dt); Happen(dt); ParkTick(dt); if (Hunting) HuntT += dt;
+            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); MothTick(dt); Boxes(dt); Happen(dt); ParkTick(dt); if (Hunting) HuntT += dt;
             for (int i = Warns.Count - 1; i >= 0; i--) { var w = Warns[i]; w.T += dt; if (w.T >= w.Max || w.By > 0 && !Swinging(w.By)) Warns.RemoveAt(i); else Warns[i] = w; }
             for (int i = EN - 1; i >= 0; i--) if (E[i].Hp <= 0 && E[i].Mode >= 0) Kill(i);
             Rehash();
@@ -96,7 +96,7 @@ namespace Night
             {
                 if (Stamina >= DashCost)
                 {
-                    Stamina -= DashCost; StaminaWait = h.staminaDelay; DashT = h.dashTime; SafeT = h.dashSafe; DashDir = mv.sqrMagnitude > 0.01f ? mv.normalized : Face; AirV = 0; StickT = 0;
+                    Stamina -= DashCost; StaminaWait = h.staminaDelay; DashT = h.dashTime; SafeT = h.dashSafe; if (Flutters) { DashT *= B.moth.time; SafeT = DashT + 0.1f; } DashDir = mv.sqrMagnitude > 0.01f ? mv.normalized : Face; AirV = 0; StickT = 0;
                     if (Has("l8")) RushT = 1.3f + 0.7f * Rank("l8"); RushT = Mathf.Max(RushT, rushDash); Emit(Ev.Dash, Pos, 0, 0, DashDir); ElementDashStart();
                     int p = Skill("parcel");
                     if (SkillLv[p] > 0 && skillT[p] <= 0) { skillT[p] = Every(p); for (int k = 0; k < Many(p); k++) Parcels.Add(new Parcel { Pos = Pos + DashDir * (k * 2.2f), T = 0.55f + k * 0.12f }); Emit(Ev.ParcelDrop, Pos); }
@@ -105,7 +105,7 @@ namespace Night
             }
             Jump(dt, input.Jump);
             float sp = h.speed * this[Stat.Speed] * (burning >= 5 && Has("f7") ? 1.2f : 1) * (LandT > 0 ? 0.6f : 1) * (StickT > 0 ? B.park.stickSlow : 1); Vector2 was = Pos;
-            if (DashT > 0) { DashT -= dt; Vel = DashDir * h.dashSpeed; }
+            if (DashT > 0) { DashT -= dt; Vel = DashDir * h.dashSpeed * (Flutters ? B.moth.dash : 1); }
             else
             {
                 bool sprint = input.Sprint && mv.sqrMagnitude > 0.1f && Stamina > 0;
@@ -114,7 +114,7 @@ namespace Night
             }
             if (StaminaWait <= 0) Stamina = Mathf.Min(this[Stat.Stamina], Stamina + h.staminaRegen * this[Stat.StaminaRegen] * dt);
             Stamina = Mathf.Max(0, Stamina);
-            Fly(Vel * dt, dt); if (Walls.Count > 0) Bump(was); if (DashT > 0) ElementDash(was);
+            Fly(Vel * dt, dt); if (Walls.Count > 0) Bump(was); if (DashT > 0) { ElementDash(was); if (Flutters) MothDust(); }
             if (Vel.sqrMagnitude > 0.5f) Face = Vel.normalized; Look = input.Look.sqrMagnitude > 0.01f ? input.Look.normalized : Face;
             Yaw = Mathf.MoveTowardsAngle(Yaw, YawOf(Face), 900 * dt);
             Hp = Mathf.Min(this[Stat.MaxHp], Hp + this[Stat.Regen] * dt);
@@ -330,7 +330,7 @@ namespace Night
         void Damage(int i, float dmg, Vector2 push, bool sword, bool canCrit = true, int w = 0) // w: the weapon it came from
         {
             ref Enemy e = ref E[i]; if (e.Hp <= 0 || Shielded(i, sword)) return;
-            bool big = e.Type == 2 || e.Type == 4 || e.Champion, crit = false; float extra = 1; if (canCrit) { float odds = this[Stat.Crit] + W(w, WS.Crit); crit = Rng.F() < odds; if (crit) extra = this[Stat.CritDmg] + W(w, WS.CritDmg) + (B.shops ? 0 : Mathf.Max(0, odds - 1)); if (crit && nChip > 0 && Rng.F() < 0.2f * nChip) extra *= 2; } dmg *= ItemMul(e); // a chance over 100% goes into the strength
+            bool big = e.Type == 2 || e.Type == 4 || e.Champion, crit = false; float extra = 1; if (canCrit) { float odds = this[Stat.Crit] + W(w, WS.Crit); crit = Rng.F() < odds; if (crit) extra = this[Stat.CritDmg] + W(w, WS.CritDmg) + (B.shops ? 0 : Mathf.Max(0, odds - 1)); if (crit && nChip > 0 && Rng.F() < 0.2f * nChip) extra *= 2; } dmg *= ItemMul(e); if (e.Stun > 0) dmg *= 1 + this[Stat.Sting]; // a chance over 100% goes into the strength
             dmg *= (this[Stat.Damage] + (B.shops ? B.run.dmgPerLevel * (Level - 1) : 0)) * Rng.Range(0.9f, 1.1f) * (big ? this[Stat.BigDmg] : 1) * extra;
             dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; DamageBy[w] += dmg; e.Flash = 1; e.Push += push / Foe(e).heavy;
             Emit(crit ? Ev.Crit : Ev.Hit, e.Pos, dmg, e.Type, push);
@@ -595,6 +595,6 @@ namespace Night
             var s = B.stats[c.Index]; return string.Format(s.text, Number(s.S, c.Value), Number(s.S2, s.add2 * B.rarities[c.Rarity].mul));
         }
         // Points for health, regeneration, armour and stamina, percent for everything else.
-        public static string Number(Stat s, float v) => s == Stat.MaxHp || s == Stat.Regen || s == Stat.Leech || s == Stat.Armor || s == Stat.Stamina || s == Stat.Extra ? (Mathf.Round(v * 100) / 100).ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("uk-UA")) : Mathf.RoundToInt(v * 100).ToString();
+        public static string Number(Stat s, float v) => s == Stat.MaxHp || s == Stat.Regen || s == Stat.Leech || s == Stat.Armor || s == Stat.Stamina || Whole(s) ? (Mathf.Round(v * 100) / 100).ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("uk-UA")) : Mathf.RoundToInt(v * 100).ToString();
     }
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Night
 {
-    public enum Stat { MaxHp, Regen, Armor, Damage, AtkSpeed, Crit, CritDmg, Speed, Magnet, Stamina, StaminaRegen, Area, XpGain, CoinGain, Leech, Luck, SwordDmg, Knock, BigDmg, Range, Arc, DashCost, SkillDmg, Time, Evade, Extra, Curse, Count } // new ones go to the end: runs are saved by place
+    public enum Stat { MaxHp, Regen, Armor, Damage, AtkSpeed, Crit, CritDmg, Speed, Magnet, Stamina, StaminaRegen, Area, XpGain, CoinGain, Leech, Luck, SwordDmg, Knock, BigDmg, Range, Arc, DashCost, SkillDmg, Time, Evade, Extra, Curse, Moths, MothDmg, MothRate, MothJump, MothBurst, Dust, Sting, Count } // new ones go to the end: runs are saved by place
     public enum WS { Dmg, Size, Count, Rate, Crit, CritDmg, Knock, Time, N } // what one weapon can have more of
 
     // All numbers live in Resources/balance.json. The game and the balance simulation read the same file.
@@ -29,12 +29,13 @@ namespace Night
         [Serializable] public class Deck { public int weaponSlots, buffSlots, chests, skips, bans, trick, maxLevel; public float lateFrom, lateDouble, chest, chestStep, same, fresh, spark, two, foeDmg, hpPerMin, hpPow, hpDouble, dmgPerMin, dmgPow, dmgDouble, xpMul; public Rarity[] rarities; }
         [Serializable] public class Up { public string stat, name; public float add; [NonSerialized] public WS W; }
         [Serializable] public class Weapon { public string id, name, text, icon; public float dmg; public int count; public Up[] ups; }
-        [Serializable] public class Buff { public string id, stat, name, text, icon; public float add; public int max; [NonSerialized] public Stat S; }
+        [Serializable] public class Buff { public string id, stat, name, text, icon, hero; /* hero: only she gets this card, and it takes no slot */ public float add; public int max; [NonSerialized] public Stat S; }
         [Serializable] public class Magic { public float burnTime, burn, stun, firm, chain, clash, gust, crash, coinChance, coinsPerMin, priceStep, rankStep, swordStep, coreStep; public int forks, championCoins, questCoins, bossCoins; }
         [Serializable] public class Blade { public string id; public float damage, cooldown, range, arc, knock, crit, block; } // times the sword; crit is added, block: part of a blow from the front that is stopped
         [Serializable] public class Prize { public string id, kind, name, text, icon, color; public int price; } // price 0: hers from the start, below 0: not for sale yet
         [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city, rarity, max; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
-        [Serializable] public class Heroine { public string id, model, name, text; public float hp, speed, staminaRegen, rush; public bool slow; } // shares of the usual numbers; rush: seconds of quick blows after a dash; slow: a dash through a blow slows time
+        [Serializable] public class Moth { public float dmg, speed, reach, rest, jump, burst, time, dash, dustR, sleep; } // dmg of one touch; reach: from her; rest: seconds between flights; jump: how far the next target may be; time, dash: how much longer and slower her Shift is; dustR, sleep: the dust
+        [Serializable] public class Heroine { public string id, model, name, text; public float hp, speed, staminaRegen, rush; public bool slow; public int moths; public string tint; } // shares of the usual numbers; rush: seconds of quick blows after a dash; slow: a dash through a blow slows time; moths: her own moths, and then Shift is a flutter that leaves sleep dust; tint: colour of a stand-in model
         [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, waveTo, horde, champion, sticky, leap, hang; public Enemy[] enemies, extra; public Boss boss; } // extra: enemies of their own kind, each with its role (Sim.Stilt and on); sticky: seconds in the candy; leap, hang: a jump is so many times higher and longer here, 0 = as everywhere
         [Serializable] public class Park { public int walls; public float wallWarn, wallTime, wallPause, wallHalf, stickSlow; }
         // After the last boss: kills are counted, and strength doubles faster and faster, so every night ends. The numbers are minutes.
@@ -42,7 +43,7 @@ namespace Night
 
         [Serializable] public class Happenings { public float first, everyMin, everyMax, darkTime, darkXp, trainTime, trainSpeed, trainDrop, goldTime, goldSpeed; }
 
-        public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels; public Park park; public Hunt hunt; public Heroine[] heroes;
+        public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels; public Park park; public Hunt hunt; public Moth moth; public Heroine[] heroes;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
         // shops: true brings back the shops that sell the sword for coins; false: weapons and buffs in slots, all by level cards, see Arms.cs
         public Rarity[] rarities; public float skillChance; public Deck deck; public Reward[] items; public Blade[] blades; public Prize[] prizes; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;

@@ -3,12 +3,12 @@ using UnityEngine;
 
 namespace Night
 {
-    // The park and the moon: walls of the mimes, rides and falling rocks, the whip, leaps, and the trail of her own jump.
+    // The park, the moon and the night moths: walls of the mimes, rides and falling rocks, the whip, leaps, and the trail of her own jump.
     public partial class FxView
     {
         struct Pass { public Vector2 Pos, Dir; public float R, T; public int Kind; } // what goes on after the blow: 0 the coaster leaves, 1 the carousel lifts off, 2 nothing left but dust
-        readonly List<Pass> passes = new List<Pass>(); Batch pane, car, wagon, wheel, stone; float trailT; const float Rush = .28f; // the coaster needs so long for half of its line
-        void MakePark() { var a = GameAssets.I; pane = new Batch(Shapes.Pane(), a.toonGlow); car = new Batch(Shapes.Loco(), a.toonGlow, null, null, true); wagon = new Batch(Shapes.Wagon(), a.toonGlow, null, null, true); wheel = new Batch(Shapes.Carousel(), a.toonGlow, null, null, true); stone = new Batch(Shapes.Rock("#aeb0bc", 1), a.toon, null, null, true); }
+        readonly List<Pass> passes = new List<Pass>(); Batch pane, car, wagon, wheel, stone, wingL, wingR; float trailT; const float Rush = .28f; // the coaster needs so long for half of its line
+        void MakePark() { var a = GameAssets.I; pane = new Batch(Shapes.Pane(), a.toonGlow); car = new Batch(Shapes.Loco(), a.toonGlow, null, null, true); wagon = new Batch(Shapes.Wagon(), a.toonGlow, null, null, true); wheel = new Batch(Shapes.Carousel(), a.toonGlow, null, null, true); wingL = new Batch(Shapes.MothWing(true), a.toonGlow); wingR = new Batch(Shapes.MothWing(false), a.toonGlow); stone = new Batch(Shapes.Rock("#aeb0bc", 1), a.toon, null, null, true); }
         void ParkEvent(Event e, Vector3 at, float calm)
         {
             switch (e.Kind)
@@ -24,6 +24,7 @@ namespace Night
                 case Ev.LightsOut: AudioHub.Play("shield_off", .9f, .6f); Say?.Invoke("Директор вимкнув світло!", Pal.Danger); break;
                 case Ev.Leap: Snd("jump_2", e.A, .4f, .7f); Skirt(W(e.A, .08f), 7, Pal.Hex("#b9bcc8", .5f), 2.4f, .4f, .5f); break;
                 case Ev.Stomp: Snd("land_heavy", e.A, .5f, 1.1f); Jolt(.2f, e.A); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.3f, Life = .35f, Col = Pal.Danger * 1.2f * calm }); Skirt(W(e.A, .1f), 12, Pal.Hex("#b9bcc8", .6f), 4, .6f, .6f); break;
+                case Ev.Dust: Burst(add, at, 9, Pal.Lunar, 4, .12f, .35f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .5f), Size = e.V, Life = .22f, Col = Pal.Violet * .7f * calm }); break;
                 case Ev.HuntOn: Say?.Invoke("Полювання на рекорд! Протримайся якомога довше", Pal.Yellow); AudioHub.Play("sky", .9f); break;
             }
         }
@@ -37,6 +38,13 @@ namespace Night
             }
             foreach (var q in s.Shots) if (q.Kind == Shot.Ride) Ride(q.Pos, q.Vel, q.Radius, -q.Life, q.Slot > 0 ? 2 : q.Vel == default ? 1 : 0, tm);
             for (int i = passes.Count - 1; i >= 0; i--) { var p = passes[i]; p.T += dt; if (p.T > .8f) { passes.RemoveAt(i); continue; } passes[i] = p; if (p.Kind < 2) Ride(p.Pos, p.Dir, p.R, p.T, p.Kind, tm); }
+            for (int i = 0; i < s.Moths.Count; i++)
+            {
+                var q = s.Moths[i]; Vector3 p = W(q.Pos, 1.3f + .22f * Mathf.Sin(tm * 3 + i * 2)) + Vector3.up * s.Air * (q.Left > 0 ? 0 : 1); var turn = Quaternion.Euler(q.Left > 0 ? 12 : 0, q.Vel.sqrMagnitude > .1f ? Mathf.Atan2(q.Vel.x, q.Vel.y) * Mathf.Rad2Deg : i * 70, 0); float flap = 48 * Mathf.Sin(tm * (q.Left > 0 ? 42 : 24) + i);
+                wingR.Add(Matrix4x4.TRS(p, turn * Quaternion.Euler(0, 0, flap), Vector3.one * 1.5f)); wingL.Add(Matrix4x4.TRS(p, turn * Quaternion.Euler(0, 0, 180 - flap), Vector3.one * 1.5f)); b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * .8f), Glow(Pal.Violet, q.Left > 0 ? .7f : .4f));
+                if (q.Left > 0 && Random.value < dt * 26) Burst(add, p, 1, Pal.Lunar * .8f, .4f, .09f, .5f);
+            }
+            if (s.Flutters && s.DashT > 0) { float r = s.DustR; for (int k = 0; k < 3; k++) if (Random.value < dt * 60) { Vector2 at = s.Pos + Random.insideUnitCircle * r; Burst(k == 0 ? add : solid, W(at, .2f + Random.value), 1, k == 0 ? Pal.Lunar : Pal.Hex("#9b86e8", .4f), .7f, k == 0 ? .1f : .55f, 1.1f); } b[1].Add(Matrix4x4.TRS(W(s.Pos, .12f), Q, Vector3.one * r), Glow(Pal.Violet, .8f), new Vector4(.9f, 0, 0, 0)); }
             if (s.StickT > 0 && Random.value < dt * 30) Burst(solid, W(s.Pos, .2f), 1, Pal.Hex("#ff9ad8", .8f), 1, .4f, .5f);
             trailT -= dt; if ((!s.Grounded || s.DashT > 0) && trailT <= 0 && s.Phase == Phase.Running) { trailT = s.DashT > 0 ? .02f : .05f; if (s.DashT > 0 && s.Grounded) Burst(solid, W(s.Pos, .1f), 2, Pal.Hex("#8a84b8", .45f), 1.4f, .5f, .45f); else Burst(add, W(s.Pos, s.Air + .15f), 1, Pal.Element[s.Element] * .6f, .5f, .1f, .45f); }
         }
@@ -52,6 +60,6 @@ namespace Night
             else if (kind == 1) { float up = at < 0 ? -at * 11 : at * at * 30; if (up < 14) wheel.Add(Matrix4x4.TRS(W(pos, .1f + up), Quaternion.Euler(0, tm * 260, 0), Vector3.one * r)); }
             else if (at < 0) { Vector3 p = W(pos, .3f - at * 26) + new Vector3(at * 7, 0, at * 3); stone.Add(Matrix4x4.TRS(p, Quaternion.Euler(tm * 190, tm * 130, 0), Vector3.one * r * .62f)); if (at > -.8f) b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * r * 1.5f), Glow(Pal.Fire, .5f)); }
         }
-        void FlushPark() { pane.Flush(); car.Flush(); wagon.Flush(); wheel.Flush(); stone.Flush(); }
+        void FlushPark() { wingL.Flush(); wingR.Flush(); pane.Flush(); car.Flush(); wagon.Flush(); wheel.Flush(); stone.Flush(); }
     }
 }

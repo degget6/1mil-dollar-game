@@ -69,7 +69,8 @@ namespace Night
                 Ui.Icon(box, "ring_white", BL, at, size, c); Ui.Round(box, icon, BL, at, size * .78f); Ui.Text(box, level.ToString(), size * .36f, Pal.Cream, BL, at + new Vector2(size * .32f, -size * .3f), new Vector2(size, size * .45f), bold: true);
             }
             int n = 0; for (int w = 0; w < S.B.weapons.Length; w++) if (S.Arm[w] > 0) Slot(n++, 1, S.B.weapons[w].icon, Tone(w), S.Arm[w]); while (n <= S.WeaponSlots) Slot(n++, 1, null, default, 0);
-            n = 0; for (int b = 0; b < S.B.buffs.Length; b++) if (S.BuffLv[b] > 0) Slot(n++, 0, S.B.buffs[b].icon, Pal.Good, S.BuffLv[b]); while (n < S.BuffSlots) Slot(n++, 0, null, default, 0);
+            n = 0; bool Hers(int b) => !string.IsNullOrEmpty(S.B.buffs[b].hero); for (int b = 0; b < S.B.buffs.Length; b++) if (S.BuffLv[b] > 0 && !Hers(b)) Slot(n++, 0, S.B.buffs[b].icon, Pal.Good, S.BuffLv[b]); while (n < S.BuffSlots) Slot(n++, 0, null, default, 0);
+            for (int b = 0; b < S.B.buffs.Length; b++) if (S.BuffLv[b] > 0 && Hers(b)) Slot(n++, 0, S.B.buffs[b].icon, Pal.Violet, S.BuffLv[b]); // her own cards take no slot
         }
         // Six names for how hot the city is, by Sim.DangerStep. The last one means it is time to go.
         static readonly Color[] Danger = { Pal.Good, Pal.Glow, Pal.Yellow, Pal.Fire, Pal.Danger, Pal.Pink };
@@ -238,7 +239,7 @@ namespace Night
             int n = 0; for (int i = 0; i < S.B.rewards.Length; i++) if (S.Items[i] > 0) { var rw = S.B.rewards[i]; var at = new Vector2(52 + n % 9 * 53, y - 34 - n / 9 * 53); n++; Ui.Icon(haveBig, "dot", TL, at, 50, Pal.Rarity[rw.rarity]); Ui.Icon(haveBig, string.IsNullOrEmpty(rw.icon) ? rw.id.Replace("r_", "reward_") : rw.icon, TL, at, 43); if (S.Items[i] > 1) Ui.Text(haveBig, "x" + S.Items[i], 18, Pal.Cream, TL, at + new Vector2(14, -16), new Vector2(40, 22), bold: true); }
             n = (n + 8) / 9 * 9; foreach (var d in S.B.nodes) if (d.branch > 0 && S.Has(d.id)) { var at = new Vector2(52 + n % 9 * 53, y - 34 - n / 9 * 53); n++; Ui.Icon(haveBig, "dot", TL, at, 50, Pal.Element[d.branch]); Ui.Round(haveBig, "node_" + d.id, TL, at, 43); }
         }
-        float Start(Stat s) => s == Stat.MaxHp ? S.B.hero.hp : s == Stat.Regen ? S.B.hero.regen : s == Stat.Crit ? S.B.hero.crit : s == Stat.CritDmg ? S.B.hero.critDmg : s == Stat.Armor || s == Stat.Evade || s == Stat.Extra || s == Stat.Leech || s == Stat.Luck || s == Stat.Curse ? 0 : 1;
+        float Start(Stat s) => s == Stat.MaxHp ? S.B.hero.hp : s == Stat.Regen ? S.B.hero.regen : s == Stat.Crit ? S.B.hero.crit : s == Stat.CritDmg ? S.B.hero.critDmg : s == Stat.Armor || s == Stat.Evade || s == Stat.Extra || s == Stat.Leech || s == Stat.Luck || s == Stat.Curse || s == Stat.Moths || s == Stat.MothJump || s == Stat.MothBurst || s == Stat.Sting ? 0 : 1;
         static readonly string[] Short = { "шкода", "розмір", "к-сть", "швидк.", "крит", "сила криту", "відкид.", "трив." }, Long = { "Шкода", "Розмір", "Кількість", "Швидкість", "Шанс криту", "Сила криту", "Відкидання", "Тривалість" };
         string Amount(int w, WS u, float plus) { float v = S.W(w, u) + plus * (w == 0 && u == WS.Dmg ? S.Kit.damage : 1); return u == WS.Dmg ? v.ToString("0.#", Uk) : u == WS.Count ? ((int)v).ToString() : Mathf.RoundToInt(((u == WS.Crit ? S[Stat.Crit] : u == WS.CritDmg ? S[Stat.CritDmg] : 0) + v) * 100) + "%"; }
         string Rise(Card c, int u) { if (u == 0) return ""; var up = S.B.weapons[c.Index].ups[u - 1]; return "\n" + (string.IsNullOrEmpty(up.name) ? Long[(int)up.W] : up.name) + " " + Amount(c.Index, up.W, 0) + " > <color=#8fe06a>" + Amount(c.Index, up.W, S.UpgradeOf(c, u)) + "</color>"; }

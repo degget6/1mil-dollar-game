@@ -15,6 +15,7 @@ MonoBehaviour:
   heroes:
   - {fileID: 5928161969184038389, guid: 033f4d387fd0848ce833d1701c994584, type: 3}
   - {fileID: 6579996077195270402, guid: 2d11a9fb2b0b74f4b8c6c2c480be0fc9, type: 3}
+  - {fileID: 6579996077195270402, guid: 2d11a9fb2b0b74f4b8c6c2c480be0fc9, type: 3}
   menuHero: {fileID: 2671046111449702835, guid: 4c57b68243f584c178cff5d42758c05e, type: 3}
   keepers:
   - {fileID: 1940230646563895989, guid: fbd956d108b5b4489944b947920273a5, type: 3}

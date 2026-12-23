@@ -25,6 +25,7 @@ namespace Night
                 var o = new GameObject("See through").AddComponent<SkinnedMeshRenderer>(); o.transform.SetParent(k.transform, false); o.sharedMesh = k.sharedMesh; o.bones = k.bones; o.rootBone = k.rootBone; o.updateWhenOffscreen = true;
                 var ms = new Material[k.sharedMesh.subMeshCount]; System.Array.Fill(ms, m); o.sharedMaterials = ms; o.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; o.receiveShadows = false;
             }
+            if (ColorUtility.TryParseHtmlString(s.B.heroes[worn].tint, out var tone)) foreach (var r in rends) { block.Clear(); block.SetColor("_BaseColor", tone); r.SetPropertyBlock(block); }
             size = root.localScale; FindBlade(); if (!anim) return;
             Transform spine = null; foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == "Spine") spine = t;
             foreach (AnimationState st in anim)

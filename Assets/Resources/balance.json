@@ -64,7 +64,7 @@
     { "id": "slot_buff", "kind": "slot", "name": "Четвертий баф", "text": "Ще один слот для бафа в кожному забігу", "icon": "icon_clover", "price": 150 },
     { "id": "coat", "kind": "hero", "name": "Опівніч", "text": "Ривок крізь удар сповільнює час", "icon": "icon_clock", "price": 0 },
     { "id": "mischief", "kind": "hero", "name": "Бешкетниця", "text": "Швидша, після ривка рубає частіше. Здоров'я менше", "icon": "icon_dash", "price": 0 },
-    { "id": "hero_2", "kind": "hero", "name": "Нічниця", "text": "Скоро", "icon": "icon_lock", "price": -1 }
+    { "id": "moth", "kind": "hero", "name": "Нічниця", "text": "Мотилі б'ють самі, Shift сипле сонний пилок", "icon": "icon_moon", "price": 0 }
   ],
   "buffs": [
     { "id": "b_hp", "stat": "MaxHp", "add": 22, "name": "Міцні нерви", "text": "+{0} здоров'я", "icon": "icon_heart" },
@@ -84,7 +84,14 @@
     { "id": "b_magnet", "stat": "Magnet", "add": 0.35, "max": 8, "name": "Магніт у кишені", "text": "+{0}% радіуса збирання", "icon": "icon_magnet" },
     { "id": "b_xp", "stat": "XpGain", "add": 0.08, "name": "Чайові", "text": "+{0}% досвіду", "icon": "icon_gem" },
     { "id": "b_curse", "stat": "Curse", "add": 0.06, "max": 10, "name": "Гучна музика", "text": "+{0}% зомбі, їхнього здоров'я і досвіду за них", "icon": "icon_siren" },
-    { "id": "b_time", "stat": "Time", "add": 0.12, "name": "Довга ніч", "text": "+{0}% тривалості: ліхтарі, сліди, вогонь, вихори", "icon": "icon_moon" }
+    { "id": "b_time", "stat": "Time", "add": 0.12, "name": "Довга ніч", "text": "+{0}% тривалості: ліхтарі, сліди, вогонь, вихори", "icon": "icon_moon" },
+    { "id": "m_more", "hero": "moth", "stat": "Moths", "add": 1, "max": 9, "name": "Ще один мотиль", "text": "+{0} мотиль у зграї", "icon": "icon_moon" },
+    { "id": "m_dmg", "hero": "moth", "stat": "MothDmg", "add": 0.3, "name": "Гострі крильця", "text": "+{0}% шкоди мотилів", "icon": "icon_blade" },
+    { "id": "m_rate", "hero": "moth", "stat": "MothRate", "add": 0.2, "max": 15, "name": "Невсипущі", "text": "Мотилі злітають на {0}% частіше", "icon": "icon_clock" },
+    { "id": "m_jump", "hero": "moth", "stat": "MothJump", "add": 1, "max": 6, "name": "Від вікна до вікна", "text": "Мотиль за один політ торкає на {0} ворога більше", "icon": "icon_twins" },
+    { "id": "m_burst", "hero": "moth", "stat": "MothBurst", "add": 0.25, "max": 12, "name": "Срібна луска", "text": "Дотик мотиля розсипається: {0}% його шкоди всім поруч", "icon": "icon_star" },
+    { "id": "m_dust", "hero": "moth", "stat": "Dust", "add": 0.18, "max": 10, "name": "Густий пилок", "text": "+{0}% ширини пилку й часу сну", "icon": "icon_lamp" },
+    { "id": "m_sting", "hero": "moth", "stat": "Sting", "add": 0.15, "max": 12, "name": "Гіркий сон", "text": "Сонні й приголомшені отримують на {0}% більше шкоди", "icon": "icon_eye" }
   ],
   "hero": { "hp":100, "regen":0.6, "armor":0, "speed":6.2, "crit":0.05, "critDmg":2.0, "magnet":2.6, "radius":0.4, "hurtPause":0.5,
             "stamina":100, "staminaRegen":24, "staminaDelay":0.7, "dashCost":34, "dashSpeed":21, "dashTime":0.22, "dashSafe":0.32,
@@ -211,9 +218,11 @@
       "boss":{"slamRadius":4.6,"chargeSpeed":16,"chargeTime":1.4,"chargeWarn":0.95,"summon":12,"ringCount":12,"ringSpeed":5.5,"pause":1.7,"ragePerMin":0.35,"crowd":0.4,"rocks":4,"rideWarn":1.3,"rideR":2.6,"rideDmg":0.9} }
   ],
   "park": {"walls":2,"wallWarn":0.6,"wallTime":3.5,"wallPause":5,"wallHalf":2,"stickSlow":0.55},
+  "moth": { "dmg": 9, "speed": 15, "reach": 11, "rest": 1.5, "jump": 6, "burst": 2.2, "time": 2, "dash": 0.62, "dustR": 2.1, "sleep": 1.6 },
   "heroes": [
     { "id": "mischief", "model": "hero", "name": "Бешкетниця", "text": "Швидша, після ривка рубає частіше. Здоров'я менше", "hp": 0.9, "speed": 1.06, "staminaRegen": 1.2, "rush": 0.8 },
-    { "id": "coat", "model": "heroine", "name": "Опівніч", "text": "Ривок крізь удар сповільнює час", "hp": 1, "speed": 1, "staminaRegen": 1, "rush": 0, "slow": true }
+    { "id": "coat", "model": "heroine", "name": "Опівніч", "text": "Ривок крізь удар сповільнює час", "hp": 1, "speed": 1, "staminaRegen": 1, "rush": 0, "slow": true },
+    { "id": "moth", "model": "heroine", "tint": "#b79dff", "name": "Нічниця", "text": "Мотилі б'ють самі. Shift: пурхає невразлива і сипле сонний пилок", "hp": 0.85, "speed": 1, "staminaRegen": 1, "rush": 0, "moths": 3 }
   ],
   "hunt": {"hpDouble":2.2,"dmgDouble":3.5,"pow":1.5},
   "nodes": [

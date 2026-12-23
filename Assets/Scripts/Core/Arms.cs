@@ -30,10 +30,10 @@ namespace Night
         int More(int e) => B.shops ? 0 : (int)(W(e, WS.Count) + this[Stat.Extra]); // bolts, sickles and the like on top of what a trick gives
 
         int Free(int[] lv, int from, int slots) { for (int i = from; i < lv.Length; i++) if (lv[i] > 0) slots--; return slots; }
-        public int FreeWeapons => Free(Arm, 1, WeaponSlots); public int FreeBuffs => Free(BuffLv, 0, BuffSlots);
+        public int FreeWeapons => Free(Arm, 1, WeaponSlots); public int FreeBuffs { get { int n = BuffSlots; for (int i = 0; i < B.buffs.Length; i++) if (BuffLv[i] > 0 && !Hers(B.buffs[i])) n--; return n; } }
         bool CanBuff(int i)
         {
-            var b = B.buffs[i]; if (banBuff[i] > 0 || b.max > 0 && BuffLv[i] >= b.max || BuffLv[i] == 0 && FreeBuffs <= 0) return false; if (b.S != Stat.Extra && b.S != Stat.Time) return true;
+            var b = B.buffs[i]; if (banBuff[i] > 0 || b.max > 0 && BuffLv[i] >= b.max || BuffLv[i] == 0 && FreeBuffs <= 0 && !Hers(b) || Hers(b) && b.hero != B.heroes[Hero].id) return false; if (b.S != Stat.Extra && b.S != Stat.Time) return true;
             for (int w = 1; w < B.weapons.Length; w++) if (Arm[w] > 0) foreach (var u in B.weapons[w].ups) if (u.W == (b.S == Stat.Extra ? WS.Count : WS.Time)) return true; return false; // one more of nothing is a dead card
         }
         bool CanArm(int w) => banArm[w] == 0 && Arm[w] < B.deck.maxLevel && (Arm[w] > 0 || FreeWeapons > 0);
@@ -50,7 +50,7 @@ namespace Night
                     float w = (weapon ? Arm[i] : BuffLv[i]) > 0 ? d.same : d.fresh * (weapon && i > 0 && i <= Wind ? d.spark : 1); sum += w; if (Rng.F() * sum < w) pick = i;
                 }
                 if (pick < 0) { spark = false; continue; } var card = new Card { Kind = weapon ? 4 : 5, Index = pick, Rarity = RollRarity(0) };
-                if (!weapon) card.Value = B.buffs[pick].add * (B.buffs[pick].S == Stat.Extra ? 1 : B.rarities[card.Rarity].mul); else if (Arm[pick] > 0) Upgrades(ref card); else card.Rarity = 0;
+                if (!weapon) card.Value = B.buffs[pick].add * (Whole(B.buffs[pick].S) ? 1 : B.rarities[card.Rarity].mul); else if (Arm[pick] > 0) Upgrades(ref card); else card.Rarity = 0;
                 Cards.Add(card); return true;
             }
             return false;

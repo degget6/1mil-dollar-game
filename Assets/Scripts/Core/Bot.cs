@@ -180,7 +180,7 @@ namespace Night
         float Deck(Card c)
         {
             float m = s.B.rarities[c.Rarity].mul; if (c.Kind == 4) return s.Arm[c.Index] == 0 ? c.Index == Branch ? 3 : 2.3f : (c.Index == Branch ? 1.7f : 1.45f) * m * (c.U2 > 0 ? 1.25f : 1) + (c.Trick > 0 ? 1 : 0);
-            switch (s.B.buffs[c.Index].id) { case "b_damage": case "b_tempo": return 1.8f * m; case "b_extra": return 2.2f; case "b_crit": case "b_area": return 1.6f * m; case "b_hp": case "b_armor": case "b_evade": return 1.5f * m; case "b_critd": return (s[Stat.Crit] > 0.3f ? 1.7f : 1) * m; case "b_xp": case "b_luck": return s.Total < 900 ? 1.5f * m : m; default: return 1.2f * m; }
+            switch (s.B.buffs[c.Index].id) { case "b_damage": case "b_tempo": return 1.8f * m; case "b_extra": return 2.2f; case "b_crit": case "b_area": return 1.6f * m; case "b_hp": case "b_armor": case "b_evade": return 1.5f * m; case "b_critd": return (s[Stat.Crit] > 0.3f ? 1.7f : 1) * m; case "b_xp": case "b_luck": return s.Total < 900 ? 1.5f * m : m; default: return (string.IsNullOrEmpty(s.B.buffs[c.Index].hero) ? 1.2f : 1.7f) * m; }
         }
         float Value(Card c)
         {

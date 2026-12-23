@@ -37,7 +37,7 @@ RenderSettings:
   m_ReflectionBounces: 1
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
-  m_Sun: {fileID: 1847634803}
+  m_Sun: {fileID: 216332491}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1001 &1847634802
+--- !u!1001 &216332490
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -176,13 +176,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 541e724911bc147029dcbd3830ae51da, type: 3}
---- !u!108 &1847634803 stripped
+--- !u!108 &216332491 stripped
 Light:
   m_CorrespondingSourceObject: {fileID: 7004953290002732845, guid: 541e724911bc147029dcbd3830ae51da, type: 3}
-  m_PrefabInstance: {fileID: 1847634802}
+  m_PrefabInstance: {fileID: 216332490}
   m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1847634802}
+  - {fileID: 216332490}
