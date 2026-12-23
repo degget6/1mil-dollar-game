@@ -209,7 +209,7 @@ namespace Night
         {
             if (e.Champion) { for (int k = 0; k < 5; k++) Gems.Add(new Gem { Pos = e.Pos + Dir(k * 72) * 0.9f, Kind = 3, Xp = Share(B.magic.championCoins * Loot / 5) }); return; }
             // The crowd grows a hundred times during the night, so coins come by a budget per minute, not by the number of the dead.
-            if (coinBudget >= 1 && Rng.F() < B.magic.coinChance * Foes[e.Type].coins) { coinBudget--; Gems.Add(new Gem { Pos = e.Pos - Vector2.right * 0.5f, Kind = 3, Xp = Share(Loot) }); }
+            if (coinBudget >= 1 && Rng.F() < B.magic.coinChance * Foe(e).coins) { coinBudget--; Gems.Add(new Gem { Pos = e.Pos - Vector2.right * 0.5f, Kind = 3, Xp = Share(Loot) }); }
         }
         float coinBudget = 3, foodBudget = 2, sweepAt;
         float payAcc; public void Pay(int c) { payAcc += c * this[Stat.CoinGain]; int w = (int)payAcc; payAcc -= w; Coins += w; CoinsEarned += w; }

@@ -18,8 +18,8 @@ namespace Night
         }
         [Serializable] public class Wave { public float at, alive, rate; public float[] mix, roles; }
         [Serializable] public class Roles { public float chargerHp, bearerHp, guard, rushWarn, rushSpeed, rushLength, rushDmg, rushTired, ambush, lunge; }
-        [Serializable] public class Enemy { public string id, name; public float hp, dmg, speed, radius, reach, attack, heavy, coins; public int xp; }
-        [Serializable] public class Boss { public float slamRadius, chargeSpeed, chargeTime, chargeWarn, ringSpeed, pause, ragePerMin, crowd; public int summon, ringCount; }
+        [Serializable] public class Enemy { public string id, name; public float hp, dmg, speed, radius, reach, attack, heavy, coins, area, share, from; public int xp, role; } // area: radius of its marked blow, 0 = by size; share of the crowd and the danger it comes at: only for Level.extra
+        [Serializable] public class Boss { public float slamRadius, chargeSpeed, chargeTime, chargeWarn, ringSpeed, pause, ragePerMin, crowd, whip, rideWarn, rideR, rideDmg, dark; public int summon, ringCount, rides, rocks; } // rides > 0: the Director, whip = its length, dark = seconds without light; rocks: so many stones fall from the sky onto marked circles (rideWarn, rideR, rideDmg)
         [Serializable] public class Rarity { public string name; public float weight, luck, mul; }
         [Serializable] public class StatCard { public string id, stat, stat2, name, text, icon; public float add, add2, max; [NonSerialized] public Stat S, S2; }
         [Serializable] public class Skill { public string id, name, icon, text; public float[] damage, radius, cooldown; public int[] count; }
@@ -34,11 +34,14 @@ namespace Night
         [Serializable] public class Blade { public string id; public float damage, cooldown, range, arc, knock, crit, block; } // times the sword; crit is added, block: part of a blow from the front that is stopped
         [Serializable] public class Prize { public string id, kind, name, text, icon, color; public int price; } // price 0: hers from the start, below 0: not for sale yet
         [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city, rarity, max; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
-        [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, horde, champion; public bool endless; public Enemy[] enemies; public Boss boss; }
+        [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, waveTo, horde, champion, sticky, leap, hang; public Enemy[] enemies, extra; public Boss boss; } // extra: enemies of their own kind, each with its role (Sim.Stilt and on); sticky: seconds in the candy; leap, hang: a jump is so many times higher and longer here, 0 = as everywhere
+        [Serializable] public class Park { public int walls; public float wallWarn, wallTime, wallPause, wallHalf, stickSlow; }
+        // After the last boss: kills are counted, and strength doubles faster and faster, so every night ends. The numbers are minutes.
+        [Serializable] public class Hunt { public float hpDouble, dmgDouble, pow; }
 
         [Serializable] public class Happenings { public float first, everyMin, everyMax, darkTime, darkXp, trainTime, trainSpeed, trainDrop, goldTime, goldSpeed; }
 
-        public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels;
+        public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels; public Park park; public Hunt hunt;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
         // shops: true brings back the shops that sell the sword for coins; false: weapons and buffs in slots, all by level cards, see Arms.cs
         public Rarity[] rarities; public float skillChance; public Deck deck; public Reward[] items; public Blade[] blades; public Prize[] prizes; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
@@ -55,7 +58,7 @@ namespace Night
                 if (!string.IsNullOrEmpty(n.stat2)) Enum.Parse(typeof(Stat), n.stat2);
                 foreach (var q in n.need) if (Array.FindIndex(b.nodes, m => m.id == q) < 0) throw new Exception("balance.json: node " + n.id + " needs unknown " + q);
             }
-            if (b.shops) return b; var r2 = b.run; var k = b.deck; r2.hpPerMin = k.hpPerMin; r2.hpPow = k.hpPow; r2.hpDouble = k.hpDouble; r2.dmgPerMin = k.dmgPerMin; r2.dmgPow = k.dmgPow; r2.dmgDouble = k.dmgDouble; r2.xpMul = k.xpMul; b.rarities = k.rarities; foreach (var e in b.enemies) e.dmg *= k.foeDmg; foreach (var l in b.levels) if (l.enemies != null) foreach (var e in l.enemies) e.dmg *= k.foeDmg;
+            if (b.shops) return b; var r2 = b.run; var k = b.deck; r2.hpPerMin = k.hpPerMin; r2.hpPow = k.hpPow; r2.hpDouble = k.hpDouble; r2.dmgPerMin = k.dmgPerMin; r2.dmgPow = k.dmgPow; r2.dmgDouble = k.dmgDouble; r2.xpMul = k.xpMul; b.rarities = k.rarities; foreach (var e in b.enemies) e.dmg *= k.foeDmg; foreach (var l in b.levels) { if (l.enemies != null) foreach (var e in l.enemies) e.dmg *= k.foeDmg; if (l.extra != null) foreach (var e in l.extra) e.dmg *= k.foeDmg; }
             for (int i = 0; i < b.weapons.Length; i++)
             {   // a helper keeps its name, picture and first level where it always was, an element its first node
                 var w = b.weapons[i]; if (i > Sim.Wind) { var s = b.skills[i - Sim.First]; if (s.id != w.id) throw new Exception("balance.json: weapon " + w.id + " stands where " + s.id + " should"); w.name = s.name; w.text = s.text; w.icon = "icon_" + s.icon; w.dmg = s.damage[0]; w.count = s.count[0]; }
