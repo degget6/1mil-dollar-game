@@ -24,7 +24,7 @@ clean(); bpy.ops.import_scene.fbx(filepath=HERO); src = next(o for o in D.object
 tipS = far(D.objects['Body'], 'Hand_R', S0['Hand_R'].translation); SRC = {}
 for a in list(D.actions):
     n = a.name.split('|')[-1]
-    if n in ('Idle', 'Run', 'Slash1'): continue
+    if n in ('Idle', 'Slash1'): continue
     f0, f1 = a.frame_range; SRC[n] = sample(src, a, f0, f1, round(f1 - f0))
 S0 = {k: v.copy() for k, v in S0.items()}
 
@@ -34,8 +34,15 @@ A = {n: sample(arm, D.actions[n], *D.actions[n].frame_range, round((D.actions[n]
 for a in list(D.actions): D.actions.remove(a)
 arm.animation_data_clear()
 for b in arm.pose.bones: b.matrix_basis = Matrix()
-KEEP = {'01': 1, '02': .62, '03': 1, '04': 1, '05': .72, '06': .55, '07': 1, '08': 1, '09': 1, '10': .42, '11': .32}   # share of triangles that stays
+KEEP = {'01': 1, '02': .45, '03': .75, '04': .38, '05': .5, '06': .38, '07': .7, '08': 1, '09': .75, '10': .25, '11': .22}   # share of triangles that stays
 def lin(c): return tuple(1.055 * x ** (1 / 2.4) - .055 if x > .0031308 else 12.92 * x for x in c[:3])
+def seams(o, d):
+    """Where two colours meet the points stay put, or the neckline of the top turns ragged."""
+    if o.name[:2] not in ('04',): return
+    P = o.data.polygons; near = {}
+    for p in P:
+        for v in p.vertices: near.setdefault(tuple(round(x, 4) for x in o.data.vertices[v].co), set()).add(p.material_index)
+    g = o.vertex_groups.new(name='seam'); g.add([v.index for v in o.data.vertices if len(near.get(tuple(round(x, 4) for x in v.co), ())) > 1], 1, 'REPLACE'); d.vertex_group = 'seam'; d.invert_vertex_group = True; d.vertex_group_factor = 1000
 SW = {}; ATLAS = 2048; FACE = 1472   # the painted face takes the big square, every flat colour a small one
 for o in meshes:
     me = o.data; bpy.context.view_layer.objects.active = o
@@ -45,9 +52,10 @@ for o in meshes:
         for x in bpy.context.view_layer.objects: x.select_set(x is o)
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
     w = o.modifiers.new('w', 'WELD'); w.merge_threshold = .00002
-    if KEEP[o.name[:2]] < 1: d = o.modifiers.new('d', 'DECIMATE'); d.ratio = KEEP[o.name[:2]]
+    if KEEP[o.name[:2]] < 1: d = o.modifiers.new('d', 'DECIMATE'); d.ratio = KEEP[o.name[:2]]; seams(o, d)
     for x in bpy.context.view_layer.objects: x.select_set(x is o)
     for m in [m.name for m in o.modifiers]: bpy.ops.object.modifier_apply(modifier=m)
+    if 'seam' in o.vertex_groups: o.vertex_groups.remove(o.vertex_groups['seam'])
     me = o.data; me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(48)); me.calc_loop_triangles(); print(o.name, 'triangles', len(me.loop_triangles))
     for p in me.polygons:
         m = me.materials[p.material_index]; pic = '02' == m.name[:2]
@@ -115,6 +123,23 @@ def low(P):
         n = 'Foot_' + s; M = P[n] @ T0[n].inverted(); z = min(z, min((M @ v).z for v in SOLE[s]))
     return z
 gi = {s: body.vertex_groups['Foot_' + s].index for s in 'LR'}; SOLE = {s: [v.co.copy() for v in body.data.vertices if v.co.z < .03 and any(g.group == gi[s] and g.weight > .6 for g in v.groups)] for s in 'LR'}; FLOOR = low(T0); print('sole', len(SOLE['L']), round(FLOOR, 4), 'legs', round(LEG, 3))
+def sweep(P):   # how fast the standing foot goes back under her, metres a second: this must be the speed of the run
+    v = []
+    for a, b in zip(P, P[1:]):
+        for s in 'LR':
+            q = [[(M['Foot_' + s] @ T0['Foot_' + s].inverted() @ x) for x in SOLE[s]] for M in (a, b)]; k = min(range(len(q[0])), key=lambda i: q[0][i].z)
+            if q[0][k].z < .02 and q[1][k].z < .03: v.append((q[1][k].y - q[0][k].y) * FPS)
+    return np.round(v, 1)
+# Her own run steps about 3 metres a second and the game moves her at 6.2: body, arms and sword stay hers, the legs take the longer stride of the coat heroine, in step with her own.
+legs = [retarget(p) for p in SRC['Run']]; n = len(legs) - 1; mine = warp(A['Run'], [(0, 0), (n / FPS, .8)], n / FPS); LOW = ['Hips'] + [b + s for b in ('UpperLeg_', 'LowerLeg_', 'Foot_') for s in 'LR']
+print('RUN own foot', sweep(mine).mean().round(1), 'm/s, longer stride', sweep(legs).mean().round(1))
+off = lambda k: sum(((legs[(i + k) % n][f].translation - legs[(i + k) % n]['Hips'].translation) - (mine[i][f].translation - mine[i]['Hips'].translation)).length for i in range(n) for f in ('Foot_L', 'Foot_R')); k = min(range(n), key=off); print('shift', k, 'of', n)
+def both(L, U):
+    out = {}
+    for b in bones:
+        m = b.name; out[m] = L[m] if m in LOW or m == 'Root' else Matrix.Translation(out[b.parent.name] @ (T0[b.parent.name].inverted() @ p0(T0, m))) @ rot(U[m]).to_4x4()
+    return out
+CLIPS['Run'] = [both(legs[(i + k) % n], mine[i]) for i in range(n + 1)]
 ACT = []; arm.animation_data_create()
 for n, L in CLIPS.items():
     z = [low(P) for P in L]; print(f'{n:10} {(len(L) - 1) / FPS:.2f} s  soles {min(z):+.3f} .. {max(z):+.3f}')
