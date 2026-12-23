@@ -7,7 +7,7 @@ namespace Night
     {
         readonly Sim s; Transform root; Animation anim; Renderer[] rends; readonly MaterialPropertyBlock block = new MaterialPropertyBlock(); SkinnedMeshRenderer[] skins;
         readonly List<(Mesh m, Matrix4x4 t, float life)> ghosts = new List<(Mesh, Matrix4x4, float)>(); readonly Stack<Mesh> spare = new Stack<Mesh>(); float ghostT, lean, dieT, hurt; bool ended; string current; int slash;
-        Vector3 size; float street, spring, springV, spinT, tilt, landT, high, facing; // the jump: her size at rest, the smoothed street under her, a spring that stretches and squashes her
+        Vector3 size; float street, spring, springV, spinT, tilt, landT, high, facing, rush; // the jump: her size at rest, the smoothed street under her, a spring that stretches and squashes her
         public Transform Root => root; public Vector3 Ground => new Vector3(root.position.x, street, root.position.z); float brake; Transform hand; Vector3 tip, guard; // the blade, for its element
         public bool HasBlade => hand; public Vector3 Tip => hand.TransformPoint(tip); public Vector3 Guard => hand.TransformPoint(guard);
         public HeroView(Sim sim) { s = sim; Wear(); }
@@ -82,8 +82,8 @@ namespace Night
         {
             if (e.Kind == Ev.PlayerHurt) { hurt = 1; if (anim && anim["Hurt"]) anim.CrossFade("Hurt", .05f); }
             if (e.Kind == Ev.Shadow) Double(e.A, e.V);
-            if (e.Kind == Ev.Dash) { spring = -.07f; springV = 2; } if (e.Kind == Ev.Jump) { spring = -.13f; springV = 4.6f; /* sinks for a blink, then shoots up */ if (e.N == 1) spinT = 1; if (anim && anim["Jump"]) { anim["Jump"].time = 0; current = null; Play("Jump", .03f); } }
-            if (e.Kind == Ev.Land) { spring = 0; springV = -Mathf.Clamp(e.V * .42f, 1.6f, 4.6f) - e.N; landT = .16f; }
+            if (e.Kind == Ev.Dash) { spring = -.09f; springV = 2.6f; } if (e.Kind == Ev.Jump) { spring = -.15f; springV = 5.6f; /* sinks for a blink, then shoots up */ if (e.N == 1) spinT = 1; if (anim && anim["Jump"]) { anim["Jump"].time = 0; current = null; Play("Jump", .03f); } }
+            if (e.Kind == Ev.Land) { spring = 0; springV = -Mathf.Clamp(e.V * .55f, 2.4f, 5.8f) - e.N; landT = .16f; }
             if (e.Kind != Ev.Swing || !anim) return;
             string n = Choose(e.N); var st = anim[n]; if (st == null) return; cut = n;
             float speed = Mathf.Max(1, s[Stat.AtkSpeed] * (s.RushT > 0 ? 1.7f : 1) * (s.TurboOn > 0 ? 2 : 1)); st.speed = speed * Mathf.Max(1.15f, st.length / (s.B.sword.cooldown * s.Kit.cooldown * 1.05f)); /* never longer than the pause to the next blow */ st.time = s.Flutters ? Mathf.Max(0, .4f * st.length - s.B.sword.hitDelay / Mathf.Max(1, speed) * st.speed) : 0; /* her casts let go at 40%: that is when the blow lands */ anim.CrossFade(n, .05f, PlayMode.StopSameLayer);
@@ -103,7 +103,7 @@ namespace Night
             Vector3 p = new Vector3(s.Pos.x, 0, s.Pos.y); float h = s.Map.Height(p.x, p.z); if ((new Vector2(root.position.x, root.position.z) - s.Pos).sqrMagnitude > 25) street = h;
             street = Mathf.Lerp(street, h, 1 - Mathf.Exp(-18 * Time.unscaledDeltaTime)); high = s.Phase == Phase.Lost || s.Phase == Phase.Won ? Mathf.MoveTowards(high, 0, dt * 7) : s.Air; p.y = street + high; bool air = !s.Grounded; // kerbs are smoothed, the jump itself is not
             float turn = Mathf.DeltaAngle(facing, s.Yaw); facing = s.Yaw; lean = Mathf.Lerp(lean, Mathf.Clamp(-turn * .6f, -14, 14), 1 - Mathf.Exp(-10 * dt));
-            for (float left = Mathf.Min(dt, .1f); left > 0; left -= .01f) { float k = Mathf.Min(left, .01f); springV += (-420 * spring - 24 * springV) * k; spring += springV * k; } spring = Mathf.Clamp(spring, -.2f, .16f); root.localScale = new Vector3(size.x * (1 - spring * .55f), size.y * (1 + spring), size.z * (1 - spring * .55f));
+            for (float left = Mathf.Min(dt, .1f); left > 0; left -= .01f) { float k = Mathf.Min(left, .01f); springV += (-420 * spring - 24 * springV) * k; spring += springV * k; } spring = Mathf.Clamp(spring, -.24f, .18f); rush = Mathf.Lerp(rush, s.DashT > 0 ? 1 : 0, 1 - Mathf.Exp(-22 * dt)); root.localScale = new Vector3(size.x * (1 - spring * .6f - .07f * rush), size.y * (1 + spring - .05f * rush), size.z * (1 - spring * .6f + .2f * rush)); // long and narrow in a dash
             tilt = Mathf.Lerp(tilt, s.DashT > 0 ? 17 : brake > 0 ? -9 : air ? Mathf.Clamp(-s.AirV * .8f, -7, 8) * Mathf.Clamp01(s.Vel.magnitude / 5) : 0, 1 - Mathf.Exp(-14 * dt)); spinT = Mathf.MoveTowards(spinT, 0, dt / .34f); landT -= dt; if (s.DashT > 0) brake = .12f; else brake -= dt; // leans into the dash, then digs her heels in
             root.SetPositionAndRotation(p, Quaternion.Euler(tilt, s.Yaw + 360 * spinT * spinT + Turn(), lean * Mathf.Clamp01(s.Vel.magnitude / 6)));
             if (s.Phase == Phase.Lost) Play("Death", .1f); else if (s.Phase == Phase.Won) Play("Victory", .25f);

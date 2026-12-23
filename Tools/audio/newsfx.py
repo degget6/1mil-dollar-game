@@ -1,4 +1,4 @@
-# Extra sounds built on synth.py. Run (group = sfx | wind | old | cyber | check):
+# Extra sounds built on synth.py. Run (group = sfx | wind | old | cyber | air | check):
 #   Blender -b -P newsfx.py -- <group>
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
@@ -10,7 +10,8 @@ synth.OUT = os.path.join(here, "out")
 LUFS.update(coin=-19.5, buy=-15.5, shop_in=-15.0, shop_out=-17.0, fire=-19.0, fire_burst=-14.0, pull=-16.0, shadow=-18.0,
     time_slow=-15.5, shield_on=-15.5, shield_off=-15.5, phoenix=-14.0, sky=-12.7, eclipse=-13.5, siren=-16.0, disco=-19.0,
     airmail=-17.0, turbo=-15.0, thermos=-17.0, door_open=-14.5, travel=-16.0, robot_death=-19.0, robot_talk=-19.5,
-    jump=-18.5, jump_double=-17.5, land=-18.5, land_heavy=-14.0, gust=-18.0, tornado=-16.5, hurricane=-13.7, guard_hit=-17.5, guard_break=-15.0, charge_warn=-15.5)
+    jump=-18.5, jump_double=-17.5, land=-18.5, land_heavy=-14.0, gust=-18.0, tornado=-16.5, hurricane=-13.7, guard_hit=-17.5, guard_break=-15.0, charge_warn=-15.5,
+    clown_laugh=-20.0, radio=-22.0, moonstep=-25.0)
 SOFT.update(gust=(5000, .35), guard_hit=(6000, .35), land=(4500, .3), jump=(5500, .3), tornado=(4500, .3))  # heard hundreds of times in a run
 
 def end(x, d, f=.08):  # cut to d seconds with a soft tail
@@ -300,6 +301,58 @@ def make_cyber():  # A minor synthwave, 40 bars
     out = s.drums + loop_verb(mixb, 1.6, .22) + loop_verb(s.drums, .4, .06) - s.drums
     master("music_cyber", sat(out * .8, 1.35), -19.7)
 
+# ---------- the park and the Moon: air, laughs, radio, steps in a suit ----------
+def make_air():
+    # clowns: "ha-ha" of short breaths, each lower or higher than the last one
+    laughs = [([330, 350, 320, 290, 250], .15, "a", 1.15), ([190, 185, 175, 160], .21, "o", .95), ([420, 470, 520, 560, 600, 540], .115, "e", 1.25), ([240, 300, 230, 280, 210], .17, "uh", 1.05)]
+    for i, (fs, step, v, size) in enumerate(laughs, 1):
+        parts = []
+        for k, f in enumerate(fs):
+            du = step * .78; y = voice(du, [f * 1.12, f, f * .82], vow(v, "a", size), .35, .02, .25, 1.6) * bump(du, .3, 1.6)
+            parts += [(y, k * step, 1 - .09 * k), (norm(nburst(.05, 900, 4500, .02)), k * step - .02 if k else 0, .1)]
+        sfx(f"clown_laugh_{i}", verb(mix(*parts), .3, .16, 3500))
+
+    # someone on the radio: a click, a voice without words through a small speaker, hiss, a click
+    def radio_voice(d, fs):
+        y = sat(filt(voice(d, fs, vow("o", "e"), .2, .05, .2, 2) * (.55 + .45 * np.sin(TAU * 5.3 * T(d)) ** 2), 500, 2400), 4)
+        return y * np.where(filt(rng.standard_normal(N(d)), None, 14) > -.02, 1, .25)
+    for i, (d, fs) in enumerate([(.8, [120, 135, 110, 95]), (.55, [150, 140, 170]), (1.0, [105, 125, 100, 118, 90])], 1):
+        hiss = filt(noise(d + .2), 900, 4200) * (.5 + .5 * (rng.random(N(d + .2)) < .02)); squelch = nburst(.07, 1200, 5000, .025)
+        sfx(f"radio_{i}", mix((norm(squelch), 0, .6), (norm(radio_voice(d, fs)), .06, .8), (norm(hiss), .03, .16), (norm(squelch[::-1]), d + .08, .5)))
+
+    for i, (a, b) in enumerate([(92, 44), (84, 40), (98, 47), (88, 42)], 1):  # no air: only what the boot tells the suit
+        sfx(f"moonstep_{i}", mix((thump(a, b, .2, .05), 0, 1), (norm(filt(noise(.12), 90, 420) * dec(.12, .035, .006)), .004, .45)))
+
+    d = 32.0; n = N(d); t = np.arange(n) / SR; cyc = lambda k, ph=0.0: np.sin(TAU * k * t / d + ph)
+    # park: wind in canvas, rides that creak, a broken carousel that drops notes, far laughs
+    buf = np.zeros((2, n)); ev = np.zeros((2, n))
+    for c in (0, 1):
+        buf[c] = cnoise(n, 40, 160) * (1 + .3 * cyc(3, c)) * .05 + cnoise(n, 260, 800) * (.5 + .5 * cyc(5, c * 1.4)) * .03 + cnoise(n, 900, 2200) * (.35 + .35 * cyc(7, 2 + c)) ** 2 * .03
+    def creak(du, f0, f1):  # stick and slip: a train of small knocks through a metal body
+        f = f0 + (f1 - f0) * bump(du, .5, 1); y = (np.diff(np.cumsum(f) / SR % 1, prepend=0) < -.5).astype(float)
+        return norm(sum(svf(y, np.full(len(y), m), 14) for m in (410, 930, 1480)) * bump(du, .45, .8))
+    for s, du, a, b, pan, g in [(1.0, 1.7, 24, 62, -.6, .05), (8.6, 1.2, 40, 75, .5, .04), (13.9, 2.1, 18, 48, -.3, .055), (21.2, 1.4, 30, 70, .7, .045), (27.4, 1.8, 22, 55, -.7, .05)]:
+        put(ev, filt(creak(du, a, b), 200, 2600), s, g, pan)
+    for s, m, bend in [(4.2, 79, .985), (4.75, 76, 1.01), (5.6, 72, .97), (16.4, 81, .98), (16.8, 77, 1.012), (17.9, 74, .96), (18.0, 73, .97), (25.1, 76, .975)]:  # chimes: single notes, out of tune, not a song
+        du = 1.6; f = hz(m) * np.linspace(1, bend, N(du)); put(ev, filt((osc(f) + .4 * osc(f * 2.76) + .2 * osc(f * 5.4)) * dec(du, .45, .003), 400, 3500), s, .032, .35)
+    for s, k, pan, g in [(10.9, 1, -.8, .03), (23.3, 3, .6, .024), (30.2, 2, -.4, .03)]:
+        put(ev, filt(synth.read(f"clown_laugh_{k}")[0], 250, 1700), s, g / .25, pan)
+    master("ambience_park", buf + loop_verb(ev, 2.6, 1.0, 2200), -29, -4)
+
+    # Moon: silence that hums, the pump of the suit, radio crackle, a far beacon
+    buf = np.zeros((2, n)); ev = np.zeros((2, n))
+    for c in (0, 1):
+        hum = sum(np.sin(TAU * round(f * d) / d * t + c * .8) * a for f, a in [(55, 1), (82.5, .5), (110.25, .35), (164, .12)]) * (1 + .3 * cyc(3, c) + .15 * cyc(7))
+        buf[c] = hum * .03 + cnoise(n, 25, 110) * .05 * (1 + .4 * cyc(2, 1 + c)) + cnoise(n, 1800, 5200) * .0016 * (1 + .6 * cyc(5, c))
+    for k in range(8):  # breathing apparatus, in and out
+        put(ev, filt(whoosh(1.5, 260, 620, 420, .8, .5, 1.6), 150, 900), k * 4, .045, 0); put(ev, filt(whoosh(1.7, 420, 300, 200, .8, .4, 1.6), 100, 650), k * 4 + 1.9, .04, 0)
+    crack = np.where(rng.random(n) < .00045, rng.uniform(-1, 1, n), 0) * (np.clip(cyc(6, 1) + cyc(11), 0, None))
+    for c, g in ((0, .3), (1, .22)): buf[c] += filt(crack, 1100, 4800, circular=True) * g
+    for s, k, pan in [(6.3, 1, -.6), (19.6, 3, .5), (28.1, 2, -.2)]:
+        put(ev, filt(synth.read(f"radio_{k}")[0], 500, 2600), s, .1, pan)
+    for s in (2.6, 13.3, 24.0): put(ev, sine(880, .12) * bump(.12, .5, 1), s, .009, .7)
+    master("ambience_moon", buf + loop_verb(ev, .5, .25, 1800), -30, -4)
+
 # ---------- check ----------
 def check():
     ref = os.path.join(here, "../ref")
@@ -308,7 +361,8 @@ def check():
         sky="explosion_1", eclipse="boss_slam", siren="boss_warn", disco="zap", airmail="wave_1", turbo="scooter",
         thermos="heal", door_open="quest_done", travel="wave_1", robot_death="zombie_death_1", robot_talk="zombie_groan_1",
         music_old="music_run", jump="dash_1", jump_double="dash_1", land="step_1", land_heavy="boss_slam", gust="dash_1", tornado="wave_1", hurricane="sky",
-        guard_hit="hit_1", guard_break="shield_off", charge_warn="boss_warn", music_cyber="music_run")
+        guard_hit="hit_1", guard_break="shield_off", charge_warn="boss_warn", music_cyber="music_run",
+        clown_laugh="zombie_groan_1", radio="robot_talk_1", moonstep="step_1", ambience_park="ambience_night", ambience_moon="ambience_night")
     r_ref = os.path.join(os.path.expanduser("~/Desktop/1mil dollar game/Assets/Resources/Audio"))
     bad = []
     print(f"{'name':15}{'sec':>7}{'peak':>6}{'tp':>6}{'lufs':>7}{'rms':>7}{'dc':>8}{'first':>6}{'last':>6}{'seam':>6}  sibling lufs/peak/rms")
@@ -319,11 +373,11 @@ def check():
         q = measure(os.path.join(r_ref, sib[k] + ".wav"))
         print(f"{n:15}{r['dur']:7.2f}{r['peak']:6.1f}{r['tp']:6.1f}{r['lufs']:7.1f}{r['peak'] - r['crest']:7.1f}{r['dc']:8.4f}"
               f"{r['first']:6.3f}{r['last']:6.3f}{r['seam']:6.2f}  {sib[k]} {q['lufs']:.1f}/{q['peak']:.1f}/{q['peak'] - q['crest']:.1f}")
-        if r["tp"] > -1 or r["clip"] or r["dc"] > .002 or r["seam"] > 1 or (not n.startswith("music") and max(r["first"], r["last"]) > .01):
+        if r["tp"] > -1 or r["clip"] or r["dc"] > .002 or r["seam"] > 1 or (not n.startswith(("music", "ambience")) and max(r["first"], r["last"]) > .01):
             bad.append(n)
         synth.spectrogram(n, os.path.join(here, "spec"))
     print(len(names), "files, failing", bad or "none")
 
 import re
-{"sfx": make, "wind": make_wind, "old": make_old, "cyber": make_cyber, "check": check}[sys.argv[-1]]()
+{"sfx": make, "wind": make_wind, "old": make_old, "cyber": make_cyber, "air": make_air, "check": check}[sys.argv[-1]]()
 print("done", sys.argv[-1])

@@ -111,7 +111,7 @@ namespace Night.City
         static void MoBossCrater()
         {
             var r = new Rnd(681); foreach (var (a, b) in new[] { (84f, 112f), (120, 150), (210, 240), (248, 276) }) MoBank(MoArena, 30.5f, a, b, 4.6f, 1.5f, r); foreach (var (a, h) in new[] { (30f, 6.5f), (60, 5), (300, 5), (330, 6.5f) }) MoCrystals(MoArena + Dir(a) * 26.5f, 2.6f, 8, h, "#ff4a4a", r);
-            foreach (float s in new[] { -1f, 1f }) { MoLamp(V2(s * 7, 72), s * -90, "#ff7a4a", 1.6f); MoLamp(V2(s * 24, 84), s * -120, "#ff7a4a", 1.6f); } MoSign(V2(11.5f, 68), 200, "НЕ БУДИТИ КОМАНДОРА", "#ff6a5a", 0.5f); MoSign(V2(-11.5f, 68), 160, "ТИХА ГОДИНА", "#ff6a5a", 0.5f); for (int k = 0; k < 14; k++) MoBeacon(MoArena + Dir(k * 360f / 14 + 13) * 21.5f, "#ff4a3a");
+            foreach (float s in new[] { -1f, 1f }) { MoLamp(V2(s * 7, 72), s * -90, "#ff7a4a", 1.6f); MoLamp(V2(s * 24, 84), s * -120, "#ff7a4a", 1.6f); } MoSign(V2(11.5f, 68), 200, "НЕ БУДИТИ КОРОЛЯ", "#ff6a5a", 0.5f); MoSign(V2(-11.5f, 68), 160, "ТИХА ГОДИНА", "#ff6a5a", 0.5f); for (int k = 0; k < 14; k++) MoBeacon(MoArena + Dir(k * 360f / 14 + 13) * 21.5f, "#ff4a3a");
         }
 
         static void MoOpen()

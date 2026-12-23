@@ -95,9 +95,10 @@ namespace Night
         bool bossLeft; static readonly System.Globalization.CultureInfo Uk = System.Globalization.CultureInfo.GetCultureInfo("uk-UA");
         // Labels at the edge of the screen never cover each other: a later one steps towards the middle.
         static readonly List<Vector2> placed = new List<Vector2>();
+        static float side = 1; // straight ahead is her face: the mark stands beside it and keeps its side until the target is clearly on the other one
         static Vector2 Edge(Vector2 dir)
         {
-            var p = new Vector2(dir.x * 640, Mathf.Clamp(dir.y * 350 - 20, -270, 220)); float to = p.x > 0 ? -1 : 1;
+            var p = new Vector2(dir.x * 640, Mathf.Clamp(dir.y * 350 - 20, -270, 220)); if (Mathf.Abs(p.x) > 120) side = Mathf.Sign(p.x); if (p.y > -150 && Mathf.Abs(p.x) < 300) p.x = 300 * side; float to = Mathf.Sign(p.x) * (Mathf.Abs(p.x) > 460 ? -1 : 1);
             for (int n = 0; n < 6; n++) { int hit = placed.FindIndex(q => Mathf.Abs(q.x - p.x) < 170 && Mathf.Abs(q.y - p.y) < 150); if (hit < 0) break; p.x = placed[hit].x + to * 171; } placed.Add(p); return p;
         }
         readonly List<Image> chestPins = new List<Image>(); readonly List<Image> shopPins = new List<Image>(); readonly List<Arrow> arrows = new List<Arrow>(); Arrow bossArrow; Image coinIcon; TextMeshProUGUI coins; int coinsShown = -1; float coinPop;
@@ -119,7 +120,7 @@ namespace Night
             var s = S; moved += Mathf.Min(1, (s.Pos - lastPos).magnitude); lastPos = s.Pos; turned += Mathf.Abs(Mathf.DeltaAngle(lastYaw, g.Rig.Yaw)); lastYaw = g.Rig.Yaw; if (s.DashT > 0) dashed = true; if (!s.Grounded) jumped = true; if (hintNow == 7 && (g.State == Game.St.Grid || g.State == Game.St.Paused)) hintT = 99;
             bool Due(int i) => i switch { 0 => true, 1 => true, 2 => s.EN > 0, 3 => s.Kills > 4, 4 => s.Gems.Count > 0, 5 => s.QuestStage > 0, 6 => s.Warns.Count > 0, 7 => s.Bought > 0, 8 => s.Coins > 0, 9 => s.B.shops && s.CanAfford(), 10 => s.BossIndex >= 0, 11 => s.DoorOpen, 13 => s.BossAsleep && !s.LastStage && (s.Pos - s.DoorPos).sqrMagnitude < 900, 14 => s.DangerStep > 0, _ => s.Kills > 9 };
             bool Did(int i) => i switch { 0 => moved > 6, 1 => turned > 70, 2 => s.Kills > 1, 3 => dashed, 4 => s.Level > 1, 5 => s.Deliveries > 0, 9 => s.ShopVisits > 0, 10 => s.BossDead, 11 => s.Stage > 0, 12 => jumped, 13 => !s.BossAsleep, _ => false };
-            if (hintNow < 0) { for (int i = 0; i < Tips.Length && hintNow < 0; i++) if ((hintsDone & 1 << i) == 0 && Due(i)) { hintNow = i; hintT = 0; hintKey.text = Tips[i].key; if (i == 2 && s.Flutters) hintKey.text = "Мотилі"; hint.text = i == 2 && s.Flutters ? "Б'ють самі. Підійди ближче до ворогів" : s.B.shops ? Tips[i].text : i == 7 ? "Показує все, що ти вже зібрала" : i == 8 ? "Відкривають скрині на вулицях" : i == 11 ? "За ними нове місто. Усе зібране лишиться з тобою" : Tips[i].text; if (i == 3) dashed = false; if (i == 12) jumped = false; } }
+            if (hintNow < 0) { for (int i = 0; i < Tips.Length && hintNow < 0; i++) if ((hintsDone & 1 << i) == 0 && Due(i)) { hintNow = i; hintT = 0; hintKey.text = Tips[i].key; if (i == 2 && s.Flutters) hintKey.text = "Мотилі"; hint.text = i == 2 && s.Flutters ? "Б'ють самі. Підійди ближче до ворогів" : i == 0 && s.Stage > 2 ? s.Stage == 3 ? "Біжи парком" : "Біжи по Місяцю" : s.B.shops ? Tips[i].text : i == 7 ? "Показує все, що ти вже зібрала" : i == 8 ? "Відкривають скрині" : i == 11 ? "За ними нове місто. Усе зібране лишиться з тобою" : Tips[i].text; if (i == 3) dashed = false; if (i == 12) jumped = false; } }
             else if ((hintT += dt) > (hintNow > 4 && hintNow < 9 || hintNow == 14 ? 6 : 12) || (hintT > 1.6f && Did(hintNow))) { hintsDone |= 1 << hintNow; hintNow = -1; if (!g.Testing) { PlayerPrefs.SetInt("hints2", hintsDone); PlayerPrefs.Save(); } }
             hintBox.gameObject.SetActive(hintNow >= 0); hintBox.localScale = Vector3.one * Mathf.Clamp01(hintT * 5 + .01f);
         }
@@ -146,7 +147,7 @@ namespace Night
         void BuildTitle()
         {
             var r = Screen("title"); var logo = Ui.Icon(r, "logo", new Vector2(.29f, .7f), Vector2.zero, 10); logo.rectTransform.sizeDelta = new Vector2(930, 410);
-            Ui.Img(Ui.Box(r, "tagline", new Vector2(.29f, .475f), Vector2.zero, new Vector2(760, 64), C), "brush_line", Pal.Hex("#14121f", .8f)); Ui.Text(r, "Одна ніч. Один меч. Ціле місто зомбі.", 32, Pal.Cream, new Vector2(.29f, .475f), Vector2.zero, new Vector2(800, 44));
+            Ui.Img(Ui.Box(r, "tagline", new Vector2(.29f, .475f), Vector2.zero, new Vector2(760, 64), C), "brush_line", Pal.Hex("#14121f", .8f)); tagline = Ui.Text(r, "", 32, Pal.Cream, new Vector2(.29f, .475f), Vector2.zero, new Vector2(800, 44));
             bool saved = g.Saved != null; Vector2 At(float y, float low) => new Vector2(.29f, saved ? low : y); // a run put away: one more button, the rest moves down and gets a little smaller
             if (saved) { Ui.Button(r, "Продовжити ніч\n<size=23>" + g.SavedText + "</size>", At(0, .383f), Vector2.zero, new Vector2(540, 108), g.Continue, 38); Twice(r, "Почати ніч", At(0, .292f), 0, 70, g.Begin); } else Ui.Button(r, "Почати ніч", At(.375f, 0), Vector2.zero, new Vector2(420, 96), g.Begin, 40);
             Ui.Button(r, "Налаштування", At(.285f, .224f), new Vector2(-158, 0), new Vector2(300, saved ? 62 : 68), () => setup.gameObject.SetActive(true), 26); Ui.Button(r, "Нагороди: " + g.Meta.Stars, At(.285f, .224f), new Vector2(158, 0), new Vector2(300, saved ? 62 : 68), ShowPrizes, 26); HeroPick(r); Ui.Button(r, "Вийти", At(.21f, .163f), Vector2.zero, new Vector2(240, saved ? 56 : 60), g.Quit, 26); float best = PlayerPrefs.GetFloat("best", 0);
@@ -156,10 +157,11 @@ namespace Night
             Button tips = null; tips = Ui.Button(p, "Показати підказки знову", C, new Vector2(0, -138), new Vector2(460, 64), () => { hintsDone = 0; hintNow = -1; if (!g.Testing) PlayerPrefs.SetInt("hints2", 0); tips.interactable = false; tips.GetComponentInChildren<TextMeshProUGUI>().text = "Підказки ввімкнено"; }, 24); Ui.Button(p, "Готово", C, new Vector2(0, -230), new Vector2(320, 76), () => setup.gameObject.SetActive(false), 30); setup.gameObject.SetActive(false);
         }
         // Who plays: arrows turn her on the title, her talent is said below.
+        TextMeshProUGUI tagline;
         void HeroPick(RectTransform r)
         {
-            var at = new Vector2(.74f, .13f); var name = Ui.Text(r, "", 34, Pal.Cream, at, new Vector2(0, 26), new Vector2(420, 44), bold: true); var line = Ui.Text(r, "", 22, Pal.Moon, at, new Vector2(0, -14), new Vector2(620, 32));
-            void Show() { var h = S.B.heroes[S.Hero]; name.text = h.name; line.text = h.text; } void Next(int by) { int n = S.B.heroes.Length; g.Choose(S.B.heroes[(S.Hero + by + n) % n].id); Show(); }
+            var at = new Vector2(.74f, .13f); Ui.Img(Ui.Box(r, "who", at, Vector2.zero, new Vector2(700, 104), C), "brush_line", Pal.Hex("#14121f", .8f)); var name = Ui.Text(r, "", 34, Pal.Cream, at, new Vector2(0, 26), new Vector2(420, 44), bold: true); var line = Ui.Text(r, "", 22, Pal.Moon, at, new Vector2(0, -14), new Vector2(620, 32));
+            void Show() { var h = S.B.heroes[S.Hero]; name.text = h.name; line.text = h.text; tagline.text = "Одна ніч. " + (h.moths > 0 ? "Рій мотилів" : "Один меч") + ". Ціле місто зомбі."; } void Next(int by) { int n = S.B.heroes.Length; g.Choose(S.B.heroes[(S.Hero + by + n) % n].id); Show(); }
             Ui.Button(r, "<", at, new Vector2(-250, 26), new Vector2(64, 58), () => Next(-1), 30); Ui.Button(r, ">", at, new Vector2(250, 26), new Vector2(64, 58), () => Next(1), 30); Show();
         }
         // ---------- what stays: stars buy looks, weapons and slots; below them the secret mixes, hidden until found ----------

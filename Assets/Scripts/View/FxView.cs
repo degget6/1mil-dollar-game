@@ -40,6 +40,17 @@ namespace Night
         {
             for (int i = 0; i < n; i++) { var v = Random.insideUnitSphere; v.y = Mathf.Abs(v.y) + up; p.Emit(new ParticleSystem.EmitParams { position = at + v * .15f, velocity = (v + dir) * speed * Random.Range(.5f, 1.2f), startColor = Color.Lerp(c, Color.white, Random.value * .25f), startSize = size * Random.Range(.6f, 1.3f), startLifetime = life * Random.Range(.6f, 1.2f), rotation = Random.value * 360 }, 1); }
         }
+        static readonly string[] DustHex = { "#8a84b8", "#8a84b8", "#8a84b8", "#b79a8c", "#c4c2d2" }; Color Dust(float a) => Pal.Hex(DustHex[Mathf.Min(s.Stage, DustHex.Length - 1)], a);
+        Color Hue => s.Flutters ? Pal.Lunar : s.Hero == 1 ? Pal.Moon : Pal.Xp; // the trail behind each heroine
+        // Dust along a dash, a puff where she stops, a thin tail under a jump.
+        float puffT; bool rushed; void Trail(float dt)
+        {
+            bool now = s.DashT > 0; Vector3 go = new Vector3(s.Vel.x, 0, s.Vel.y).normalized; puffT -= dt; if (s.Phase != Phase.Running) { rushed = false; return; }
+            if (now && s.Grounded && puffT <= 0) { puffT = .022f; Vector3 side = new Vector3(go.z, 0, -go.x) * Random.Range(-.3f, .3f); solid.Emit(new ParticleSystem.EmitParams { position = hero.Ground + side + Vector3.up * .12f, velocity = -go * 1.6f + side * 3 + Vector3.up * Random.Range(.5f, 1.3f), startColor = Dust(.55f), startSize = Random.Range(.35f, .6f), startLifetime = Random.Range(.35f, .55f), rotation = Random.value * 360 }, 1); Burst(add, hero.Ground + Vector3.up * Random.Range(.3f, 1.5f), 1, Hue, 1.2f, .11f, .35f); }
+            if (rushed && !now && s.Grounded) for (int i = 0; i < 9; i++) { var d = Quaternion.Euler(0, Random.Range(-50f, 50f), 0) * go; solid.Emit(new ParticleSystem.EmitParams { position = hero.Ground + d * .35f + Vector3.up * .08f, velocity = d * Random.Range(1.6f, 3.6f) + Vector3.up * .6f, startColor = Dust(.5f), startSize = Random.Range(.3f, .5f), startLifetime = Random.Range(.3f, .5f), rotation = Random.value * 360 }, 1); }
+            if (!s.Grounded && s.AirV > 2 && puffT <= 0) { puffT = .03f; Burst(add, hero.Root.position + Vector3.up * .15f, 1, Hue, .6f, .07f, .26f, Vector3.down, 0); solid.Emit(new ParticleSystem.EmitParams { position = hero.Root.position + Vector3.up * .05f, velocity = Vector3.down * .4f, startColor = Dust(.3f), startSize = .3f, startLifetime = .3f, rotation = Random.value * 360 }, 1); }
+            rushed = now;
+        }
         // Dust that runs away from her feet in a ring.
         void Skirt(Vector3 at, int n, Color c, float speed, float size, float life)
         {
@@ -117,18 +128,18 @@ namespace Night
                         blows.TryGetValue(e.A, out var blow); crowd.Died(e, blow); if (falls++ > 7 && e.N != 2 && e.B.y == 0) break; Burst(solid, at, load > 8 ? 2 : 4, Pal.Hex(SkinHex[Look], .7f), 1.6f, .45f, .45f); Burst(add, at, load > 8 ? 3 : 6, Goo[Look], 4, .1f, .35f, new Vector3(blow.x, 0, blow.y) * .12f); if (Random.value < .35f || e.N == 2) Snd((s.Stage == 2 ? "robot_death" : "zombie_death"), e.A, .5f, e.N == 2 ? .7f : 1, .09f);
                         if (e.N == 2 || e.N == 4 || e.B.y > 0) { Jolt(e.N == 4 ? .8f : .42f, e.A); Stop(.07f, e.A, e.N == 4 ? .55f : .65f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = 3, Life = .45f, Col = Pal.Warm }); } break;
                     case Ev.PlayerHurt: rig.Hit(.5f); Stop(.045f, s.Pos); AudioHub.Play("player_hurt", .9f); Burst(add, W(s.Pos, 1.2f), 10, Pal.Danger, 5, .18f, .35f); if (Numbers) Number(s.Pos, "-" + Mathf.CeilToInt(e.V), Pal.Danger, s.EN > 150 ? 3.6f : 6, s.EN > 150 ? 2.7f : 1.9f); break;
-                    case Ev.Dash: rig.Kick = 1; AudioHub.Play("dash", .8f); Burst(solid, W(s.Pos, .2f), 12, Pal.Hex("#8a84b8", .5f), 2.2f, .55f, .5f, -new Vector3(e.B.x, 0, e.B.y), .1f); fx.Add(new T { Mode = M.Ring, Pos = W(s.Pos, .08f), Size = 1.8f, Life = .3f, Col = Pal.Blue }); { var d = new Vector3(e.B.x, 0, e.B.y); var sd = new Vector3(e.B.y, 0, -e.B.x); for (int k = -1; k < 2; k++) { var from = W(s.Pos, 1.05f + k * .45f) + sd * k * .22f; fx.Add(new T { Mode = M.Beam, Pos = from + d * (s.B.hero.dashSpeed * s.B.hero.dashTime), To = from, Size = .13f, Life = .34f, P1 = 2, P2 = 1, P3 = 3, Col = Pal.Xp * .8f }); } } break;
+                    case Ev.Dash: rig.Kick = 1; AudioHub.Play("dash", .8f); Burst(solid, W(s.Pos, .2f), 12, Dust(.5f), 2.2f, .55f, .5f, -new Vector3(e.B.x, 0, e.B.y), .1f); fx.Add(new T { Mode = M.Ring, Pos = W(s.Pos, .08f), Size = 1.8f, Life = .3f, Col = Pal.Blue }); { var d = new Vector3(e.B.x, 0, e.B.y); var sd = new Vector3(e.B.y, 0, -e.B.x); for (int k = -1; k < 2; k++) { var from = W(s.Pos, 1.05f + k * .45f) + sd * k * .22f; fx.Add(new T { Mode = M.Beam, Pos = from + d * (s.B.hero.dashSpeed * s.B.hero.dashTime), To = from, Size = .13f, Life = .34f, P1 = 2, P2 = 1, P3 = 3, Col = Hue * .8f }); } } break;
                     case Ev.Jump:
                         if (e.N == 1) { Vector3 feet = W(e.A, s.Air); AudioHub.Play("jump_double", .6f); fx.Add(new T { Mode = M.Ring, Pos = feet, Size = 1.7f, Life = .32f, Col = Pal.Gale * 1.1f }); Skirt(feet, 12, Pal.Hex("#d9fff0", .55f), 3, .42f, .38f); for (int k = 0; k < 5; k++) fx.Add(new T { Mode = M.Streak, Pos = feet + new Vector3(Mathf.Sin(k * 1.26f), -.1f, Mathf.Cos(k * 1.26f)) * .35f, Yaw = k * 72 + 60, Roll = 35, Size = .06f, SizeZ = .8f, Move = Vector3.down * .5f, Life = .28f, P1 = 1, P2 = k, P3 = 1, Col = Pal.Gale }); }
-                        else { AudioHub.Play("jump", .5f, 1, .04f); Skirt(W(e.A, .08f), 14, Pal.Hex("#8a84b8", .55f), 3, .45f, .45f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .08f), Size = 1.15f, Life = .25f, Col = Pal.Moon * .5f }); } break;
+                        else { AudioHub.Play("jump", .5f, 1, .04f); Skirt(W(e.A, .08f), 14, Dust(.55f), 3, .45f, .45f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .08f), Size = 1.15f, Life = .25f, Col = Pal.Moon * .5f }); } break;
                     case Ev.Land:
-                        rig.Land(e.V + e.N * 5); Skirt(W(e.A, .08f), e.N == 1 ? 26 : 14, Pal.Hex("#8a84b8", e.N == 1 ? .65f : .5f), e.N == 1 ? 6.5f : 3.2f, e.N == 1 ? .7f : .45f, e.N == 1 ? .6f : .42f);
+                        rig.Land(e.V + e.N * 5); Skirt(W(e.A, .08f), e.N == 1 ? 26 : 14, Dust(e.N == 1 ? .65f : .5f), e.N == 1 ? 6.5f : 3.2f, e.N == 1 ? .7f : .45f, e.N == 1 ? .6f : .42f);
                         if (e.N == 0) { AudioHub.Play("land", .5f, 1, .05f); break; }
                         AudioHub.Play("land_heavy", .8f); rig.Hit(.34f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = 3.4f * s[Stat.Area], Life = .42f, Col = Pal.Gale * 1.2f * calm }); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = 2.2f * s[Stat.Area], Life = .3f, Col = Pal.Moon * .8f * calm }); Star(W(e.A, .35f), 12, 1.2f, 2.2f * s[Stat.Area], .7f * calm); break;
                     case Ev.Gust:
                     {
                         Snd("gust", e.A, .6f); float len = e.B.x; for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Arc, Pos = W(e.A, .55f + k * .45f), Yaw = e.V, Size = len * .34f, Grow = 1.9f, SizeZ = k == 1 ? -1 : 1, Roll = k * 6 - 6, Life = .42f, From = .42f, Age = -.16f * k, P1 = 118, P2 = Random.value * 9, P3 = .6f, Col = Pal.Gale * (.8f - .12f * k) * calm });
-                        int n = load > 9 ? 9 : 16; for (int k = 0; k < n; k++) { float a = e.V + Random.Range(-46f, 46f); var d = Quaternion.Euler(0, a, 0) * Vector3.forward; fx.Add(new T { Mode = M.Streak, Pos = W(e.A, Random.Range(.25f, 2)) + d * Random.Range(.6f, 2), Yaw = a, Move = d * len * Random.Range(.55f, .85f), Size = Random.Range(.05f, .1f), SizeZ = Random.Range(1.4f, 2.8f), Life = Random.Range(.3f, .45f), Age = -Random.value * .35f, P1 = 2, P2 = Random.value * 50, P3 = 1, Col = Color.Lerp(Pal.Gale, Color.white, Random.value * .35f) * .85f * calm }); if (k % 2 == 0) solid.Emit(new ParticleSystem.EmitParams { position = W(e.A, .15f) + d * Random.Range(1f, 3), velocity = d * Random.Range(6f, 11f) + Vector3.up * .6f, startColor = Pal.Hex("#8a84b8", .4f), startSize = Random.Range(.35f, .7f), startLifetime = Random.Range(.3f, .5f), rotation = Random.value * 360 }, 1); }
+                        int n = load > 9 ? 9 : 16; for (int k = 0; k < n; k++) { float a = e.V + Random.Range(-46f, 46f); var d = Quaternion.Euler(0, a, 0) * Vector3.forward; fx.Add(new T { Mode = M.Streak, Pos = W(e.A, Random.Range(.25f, 2)) + d * Random.Range(.6f, 2), Yaw = a, Move = d * len * Random.Range(.55f, .85f), Size = Random.Range(.05f, .1f), SizeZ = Random.Range(1.4f, 2.8f), Life = Random.Range(.3f, .45f), Age = -Random.value * .35f, P1 = 2, P2 = Random.value * 50, P3 = 1, Col = Color.Lerp(Pal.Gale, Color.white, Random.value * .35f) * .85f * calm }); if (k % 2 == 0) solid.Emit(new ParticleSystem.EmitParams { position = W(e.A, .15f) + d * Random.Range(1f, 3), velocity = d * Random.Range(6f, 11f) + Vector3.up * .6f, startColor = Dust(.4f), startSize = Random.Range(.35f, .7f), startLifetime = Random.Range(.3f, .5f), rotation = Random.value * 360 }, 1); }
                         break;
                     }
                     case Ev.WindBlade:
@@ -211,7 +222,7 @@ namespace Night
             if (struck)
             {   // an ordinary cut neither stops nor shakes anything
                 Vector2 f = s.Pos + new Vector2(Mathf.Sin(s.SwingYaw * Mathf.Deg2Rad), Mathf.Cos(s.SwingYaw * Mathf.Deg2Rad)) * 1.7f; bool third = combo >= 2; combo = -1;
-                if (chief || third) { Stop(chief ? .055f : .045f, f, chief ? .62f : .85f); rig.Hit(chief && third ? .38f : .3f); } if (third) Burst(solid, W(f, .1f), 7, Pal.Hex("#8a84b8", .5f), 3, .4f, .4f);
+                if (chief || third) { Stop(chief ? .055f : .045f, f, chief ? .62f : .85f); rig.Hit(chief && third ? .38f : .3f); } if (third) Burst(solid, W(f, .1f), 7, Dust(.5f), 3, .4f, .4f);
             }
             Land(calm);
             s.Events.Clear();
@@ -315,7 +326,7 @@ namespace Night
             if (storm > 0)
             {
                 storm -= dt; float k = Mathf.Clamp01((1.35f - storm) * 3) * Mathf.Clamp01(storm * 5); Vector3 c = W(stormAt, .2f); Funnel(c, stormR * .8f, 6, 2, tm * .6f, .09f * k); Funnel(c, stormR * .36f, 5, 5, tm * .8f, .11f * k);
-                for (int i = 0; i < 3; i++) if (Random.value < dt * 40) { float an = Random.value * 6.28f, far = stormR * Random.Range(.3f, .95f); var o = new Vector3(Mathf.Sin(an), 0, Mathf.Cos(an)); fx.Add(new T { Mode = M.Streak, Pos = c + o * far + Vector3.up * Random.Range(0, 3.5f), Yaw = an * Mathf.Rad2Deg + 95, Spin = 40, Move = new Vector3(o.z, .25f, -o.x) * 5, Size = .1f, SizeZ = Random.Range(2f, 3.6f), Life = .4f, P1 = 2, P2 = an * 9, P3 = 1, Col = Pal.Gale * .7f }); Skirt(c + o * far, 1, Pal.Hex("#8a84b8", .4f), 4, .9f, .6f); }
+                for (int i = 0; i < 3; i++) if (Random.value < dt * 40) { float an = Random.value * 6.28f, far = stormR * Random.Range(.3f, .95f); var o = new Vector3(Mathf.Sin(an), 0, Mathf.Cos(an)); fx.Add(new T { Mode = M.Streak, Pos = c + o * far + Vector3.up * Random.Range(0, 3.5f), Yaw = an * Mathf.Rad2Deg + 95, Spin = 40, Move = new Vector3(o.z, .25f, -o.x) * 5, Size = .1f, SizeZ = Random.Range(2f, 3.6f), Life = .4f, P1 = 2, P2 = an * 9, P3 = 1, Col = Pal.Gale * .7f }); Skirt(c + o * far, 1, Dust(.4f), 4, .9f, .6f); }
             }
             foreach (var g in s.Gems)
             {
@@ -340,7 +351,7 @@ namespace Night
                     case Shot.Tornado:
                     {
                         float k = Mathf.Min(1, q.T * 4, q.Life * 3), rr = q.Radius * k; p = W(q.Pos); Funnel(p + Vector3.up * .05f, rr * 1.05f, 3.6f, q.Id % 7, tm, .45f * k / (1 + .06f * Mathf.Max(0, load - 4))); b[2].Add(Matrix4x4.TRS(p + Vector3.up * .5f, Q, Vector3.one * rr), Glow(Pal.Gale, .16f * k));
-                        if (Random.value < dt * 22) { float an = Random.value * 6.28f; var o = new Vector3(Mathf.Sin(an), 0, Mathf.Cos(an)); solid.Emit(new ParticleSystem.EmitParams { position = p + o * rr * .7f + Vector3.up * .15f, velocity = new Vector3(-o.z, .5f, o.x) * 4 + new Vector3(q.Vel.x, 0, q.Vel.y), startColor = Pal.Hex("#8a84b8", .45f), startSize = .5f, startLifetime = .45f, rotation = an * 57 }, 1); }
+                        if (Random.value < dt * 22) { float an = Random.value * 6.28f; var o = new Vector3(Mathf.Sin(an), 0, Mathf.Cos(an)); solid.Emit(new ParticleSystem.EmitParams { position = p + o * rr * .7f + Vector3.up * .15f, velocity = new Vector3(-o.z, .5f, o.x) * 4 + new Vector3(q.Vel.x, 0, q.Vel.y), startColor = Dust(.45f), startSize = .5f, startLifetime = .45f, rotation = an * 57 }, 1); }
                         break;
                     }
                     case Shot.Saw: saw.Add(Matrix4x4.TRS(W(q.Pos, q.Radius * .8f), r * Quaternion.Euler(0, 90, 0) * Quaternion.Euler(0, 0, -tm * 900), Vector3.one * q.Radius * .85f)); if (Random.value < dt * 20) Burst(add, W(q.Pos, .1f), 1, Pal.Yellow, 3, .1f, .25f); break;
@@ -362,8 +373,8 @@ namespace Night
                 if (numSum[i] >= 0) { Vector2 off = cam.InverseTransformPoint(n.transform.position) - cam.InverseTransformPoint(hero.Root.position + Vector3.up); float clear = Mathf.InverseLerp(1, 2.4f, off.magnitude); n.alpha *= clear; n.transform.localScale *= Mathf.Lerp(.5f, s.EN > 150 ? .72f : 1, clear); } // damage never covers her, and in a crowd it is smaller
             }
             for (int i = 0; i < 4; i++) { fl[i] -= dt; if (fl[i] <= 0) fp[i].w = 0; else fc[i] *= Mathf.Exp(-6 * dt); } Shader.SetGlobalVectorArray("_FlashPos", fp); Shader.SetGlobalVectorArray("_FlashCol", fc); Shader.SetGlobalVector("_HeroPos", hero.Root.position);
-            stepT -= dt * s.Vel.magnitude / 6; if (stepT < 0 && s.DashT <= 0 && s.Grounded && s.Vel.magnitude > 1) { stepT = .3f; AudioHub.Play("step", .3f); Burst(solid, W(s.Pos, .05f), 2, Pal.Hex("#8a84b8", .25f), .8f, .3f, .35f); }
-            if (s.EN > 0 && Random.value < dt * .9f) { var e = s.E[Random.Range(0, s.EN)]; Snd((s.Stage == 2 ? "robot_talk" : "zombie_groan"), e.Pos, .55f, e.Type == 2 ? .7f : e.Type == 1 ? 1.25f : 1, .5f); }
+            Trail(dt); stepT -= dt * s.Vel.magnitude / 6; if (stepT < 0 && s.DashT <= 0 && s.Grounded && s.Vel.magnitude > 1) { stepT = .3f; AudioHub.Play(s.Stage == 4 ? "moonstep" : "step", .3f); Burst(solid, W(s.Pos, .05f), 2, Dust(.25f), .8f, .3f, .35f); }
+            if (s.EN > 0 && Random.value < dt * .9f) { var e = s.E[Random.Range(0, s.EN)]; Snd(s.Stage switch { 2 => "robot_talk", 3 => "clown_laugh", 4 => "radio", _ => "zombie_groan" }, e.Pos, .55f, e.Type == 2 ? .7f : e.Type == 1 ? 1.25f : 1, .5f); }
         }
         // Draw one speck of everything behind the opening fade, so the first real use does not wait for the graphics driver.
         void Warm(Transform cam)
