@@ -43,6 +43,22 @@ namespace Night
             }
             guard = tip * .16f;
         }
+        // What she holds: the katana of her model, two knives (the same blade cut short, a second one in the left hand) or an umbrella on the same grip.
+        GameObject extra;
+        public void Hold(string kind)
+        {
+            if (extra) Object.Destroy(extra); if (kind == "sword" || !hand) return; Vector3 axis = tip.normalized; float len = tip.magnitude, from = len * .2f, keep = kind == "twins" ? .5f : 0;
+            foreach (var k in skins)
+            {
+                int h = System.Array.FindIndex(k.bones, x => x == hand); if (h < 0) continue; var old = k.sharedMesh; var bind = old.bindposes[h]; var back = bind.inverse; var v = old.vertices; var w = old.boneWeights; bool any = false;
+                for (int i = 0; i < v.Length; i++) if (w[i].boneIndex0 == h && w[i].weight0 > .9f) { var q = bind.MultiplyPoint3x4(v[i]); float a = Vector3.Dot(q, axis); if (a <= from) continue; any = true; v[i] = back.MultiplyPoint3x4(keep > 0 ? q - axis * (a - from) * (1 - keep) : axis * from); }
+                if (!any) continue; var m = Object.Instantiate(old); m.vertices = v; k.sharedMesh = m; foreach (var o in k.GetComponentsInChildren<SkinnedMeshRenderer>()) o.sharedMesh = m;
+            }
+            var at = hand; if (kind == "twins") foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == "Hand_L") at = t;
+            extra = new GameObject("Held"); extra.AddComponent<MeshFilter>().sharedMesh = kind == "twins" ? Shapes.Knife() : Shapes.Umbrella(); extra.AddComponent<MeshRenderer>().sharedMaterial = GameAssets.I.toon; extra.transform.SetParent(at, false);
+            extra.transform.localPosition = kind == "twins" ? Vector3.zero : axis * from * .5f; extra.transform.localRotation = Quaternion.FromToRotation(Vector3.up, axis); float size = len * (kind == "twins" ? .6f : .95f); extra.transform.localScale = Vector3.one * size;
+            if (keep > 0) tip = axis * (from + (len - from) * keep);
+        }
         // Frozen poses use the same few meshes over and over: a long night has thousands of dashes.
         void Freeze(SkinnedMeshRenderer k, Matrix4x4 at, float life) { var m = spare.Count > 0 ? spare.Pop() : new Mesh(); k.BakeMesh(m, true); ghosts.Add((m, at, life)); }
         // Her moon double: one frozen pose that fades out.

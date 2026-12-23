@@ -22,6 +22,11 @@ namespace Night
         public static RectTransform Fill(Transform p, string name) { var r = Box(p, name, Vector2.zero, Vector2.zero, Vector2.zero); r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; return r; }
         public static Image Img(RectTransform r, string sprite, Color c, bool sliced = false) { var i = r.gameObject.AddComponent<Image>(); if (sprite != null) i.sprite = Spr(sprite); i.color = c; i.type = sliced ? Image.Type.Sliced : Image.Type.Simple; if (sliced) i.pixelsPerUnitMultiplier = 2; i.raycastTarget = false; return i; }
         public static Image Icon(Transform p, string sprite, Vector2 anchor, Vector2 pos, float size, Color? c = null) { var i = Img(Box(p, sprite, anchor, pos, Vector2.one * size, Vector2.one / 2), sprite, c ?? Color.white); i.preserveAspect = true; return i; }
+        // Skill pictures are square paintings, seen through a round hole.
+        public static Image Round(Transform p, string sprite, Vector2 anchor, Vector2 pos, float size, Color? c = null)
+        {
+            if (!sprite.StartsWith("node_") || sprite == "node_core") return Icon(p, sprite, anchor, pos, size, c); var d = Icon(p, "dot", anchor, pos, size); d.gameObject.AddComponent<Mask>().showMaskGraphic = false; return Icon(d.transform, sprite, Vector2.one / 2, Vector2.zero, size, c);
+        }
         public static TextMeshProUGUI Text(Transform p, string t, float size, Color c, Vector2 anchor, Vector2 pos, Vector2 box, TextAlignmentOptions al = TextAlignmentOptions.Center, bool bold = false, Vector2? pivot = null)
         {
             var x = Box(p, "text", anchor, pos, box, pivot ?? Vector2.one / 2).gameObject.AddComponent<TextMeshProUGUI>(); x.font = GameAssets.I.font; x.text = t; x.fontSize = size; x.color = c; x.alignment = al; x.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal; x.raycastTarget = false; x.textWrappingMode = TextWrappingModes.Normal; return x;

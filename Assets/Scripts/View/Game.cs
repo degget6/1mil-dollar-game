@@ -18,10 +18,10 @@ namespace Night
         void Awake()
         {
             Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; CameraRig.Sens = PlayerPrefs.GetFloat("sens", 1); CameraRig.Tremor = Mathf.Clamp(PlayerPrefs.GetInt("shake", 2), 0, 2); AudioHub.Boot();
-            probe = Probe.Make(); var bal = Balance.Load(); bool back = Revive(bal); int stage = back ? Sim.Stage : probe != null ? probe.Stage : 0; var map = LoadCity(stage, back ? Sim.Map : null);
+            probe = Probe.Make(); Meta = Meta.Load(probe != null ? probe.MetaPath : Path.Combine(Application.persistentDataPath, "night.meta")); var bal = Balance.Load(); bool back = Revive(bal); int stage = back ? Sim.Stage : probe != null ? probe.Stage : 0; var map = LoadCity(stage, back ? Sim.Map : null);
             Sim ??= new Sim(bal, map, probe != null ? probe.Seed : Environment.TickCount, null, stage); if (!Cam) Cam = Camera.main; Rig = new CameraRig(Cam, Sim); hero = new HeroView(Sim); crowd = new CrowdView(Sim); fx = new FxView(Sim, Rig, hero, crowd, transform); MapTexture = DrawMap(map);
             if (!UnityEngine.EventSystems.EventSystem.current) new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
-            keepers = new Keepers(Sim); lair = new Lair(Sim); Hud = new Hud(this, Cam); fx.Say = Hud.Say; fx.Entrance = () => { Rig.StartIntro(); Hud.Entrance(); }; Rig.Yaw = Sim.Yaw; State = St.Title; spawn = Sim.Pos; if (back) { State = St.Play; Arrive(); } else if (skipTitle || (probe != null && !probe.StayOnTitle)) Begin(); else AudioHub.Song("music_menu"); SetScale(); probe?.Start(this); probe?.Place(); if (again) StartCoroutine(Sweep()); again = true;
+            keepers = new Keepers(Sim); lair = new Lair(Sim); Hud = new Hud(this, Cam); fx.Say = Hud.Say; fx.Entrance = () => { Rig.StartIntro(); Hud.Entrance(); }; Rig.Yaw = Sim.Yaw; State = St.Title; spawn = Sim.Pos; fx.Mix = id => { Meta.Found(id); }; if (back) { State = St.Play; Dress(); Arrive(); } else if (skipTitle || (probe != null && !probe.StayOnTitle)) Begin(); else AudioHub.Song("music_menu"); SetScale(); probe?.Start(this); probe?.Place(); if (again) StartCoroutine(Sweep()); again = true;
         }
         // Unity cleans up while the finished run is still held by its scripts, so its meshes, materials, map and rules (about 20 MB) would stay until the next city. Once more a frame later, behind the opening fade.
         static bool again; System.Collections.IEnumerator Sweep() { yield return null; GC.Collect(); yield return Resources.UnloadUnusedAssets(); }
@@ -30,7 +30,9 @@ namespace Night
             var t = new Texture2D(m.W, m.H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; var px = new Color32[m.W * m.H]; Color32 road = Pal.Hex("#5a5488"), walk = Pal.Hex("#77709f"), wall = Pal.Hex("#241f3a"), low = Pal.Hex("#3d3560");
             for (int i = 0; i < px.Length; i++) { byte f = m.Flags[i]; px[i] = (f & CityMap.Tall) != 0 ? wall : (f & CityMap.Blocked) != 0 ? low : (f & CityMap.Raised) != 0 ? walk : road; } t.SetPixels32(px); t.Apply(); return t;
         }
-        public void Begin() { if (State != St.Title || Leaving) return; SaveFile.Delete(SavePath); State = St.Play; Sim.Pos = spawn; Rig.Yaw = MoonYaw; Sim.Yaw = MoonYaw; Sim.Face = new Vector2(Mathf.Sin(MoonYaw * Mathf.Deg2Rad), Mathf.Cos(MoonYaw * Mathf.Deg2Rad)); Arrive(); }
+        public Meta Meta;
+        void Dress() { var p = Array.Find(Sim.B.prizes, x => x.id == Meta.Look); FxView.Paint = p == null ? Pal.Moon : Pal.Hex(p.color); hero.Hold(Sim.Kit.id); }
+        public void Begin() { if (State != St.Title || Leaving) return; SaveFile.Delete(SavePath); if (!Sim.B.shops) Meta.Dress(Sim); probe?.Dress(Sim); Dress(); State = St.Play; Sim.Pos = spawn; Rig.Yaw = MoonYaw; Sim.Yaw = MoonYaw; Sim.Face = new Vector2(Mathf.Sin(MoonYaw * Mathf.Deg2Rad), Mathf.Cos(MoonYaw * Mathf.Deg2Rad)); Arrive(); }
         static readonly string[] Songs = { "music_run", "music_old", "music_cyber" };
         void Arrive() { AudioHub.Song(Sim.BossIndex >= 0 ? "music_boss" : Songs[Mathf.Min(Sim.Stage, 2)]); Hud.Say(Sim.Lv.name, Pal.Yellow); }
         // Cities are separate scenes laid over the main one. A level without its own city yet borrows the first.
@@ -170,7 +172,7 @@ namespace Night
         public bool Keys => Array.IndexOf(Environment.GetCommandLineArgs(), "-keys") >= 0; public int Seed; public bool StayOnTitle; public bool Measuring => pc >= 0 || crowd > 0; bool win; int kl, stageSeen; float bossT; static int lap; static bool second => lap >= Mathf.Max(1, Num("-laps", 1)); string hitches = ""; readonly float[] left = new float[3]; string dir; int skill, shot; float every, speed, quit, from, next, wait, real; bool god; Bot bot; Game g; readonly List<float> frames = new List<float>(); readonly HashSet<string> seen = new HashSet<string>(); int peak; float quitReal = -1; string best = "";
         static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
         static float Num(string n, float d) => float.Parse(Arg(n, d.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.Globalization.CultureInfo.InvariantCulture);
-        public string Journal => Path.Combine(dir, "runs.txt"); public string Save => Path.Combine(dir, "night.save"); static bool booted; public bool Resume; // the player's own run and journal are never touched by a test
+        public string Journal => Path.Combine(dir, "runs.txt"); public string Save => Path.Combine(dir, "night.save"); public string MetaPath => Path.Combine(dir, "night.meta"); public void Dress(Sim s) { string b = Arg("-blade", null); if (b != null) s.Outfit(b, 0, 0); s.Hero = (int)Num("-hero", 0); } static bool booted; public bool Resume; // the player's own run and journal are never touched by a test
         public int Stage => lap > 0 ? 0 : (int)Num("-stage", 0);
         public static Probe Make()
         {
@@ -270,9 +272,9 @@ namespace Night
                 case 23: K(); break;
                 case 24: Say("a card taken with Space does not make her jump", s.Phase == Phase.Running && peak1 == 0); while (s.Phase == Phase.Cards) s.Pick(0); for (int i = 0; i < s.EN; i++) s.E[i].Hp = -999; if (!s.B.shops) { foreach (var id in new[] { "fire", "fire", "orbit", "b_hp", "b_crit" }) s.GiveArm(id); s.LevelPoints = 1; kt = -1.2f; break; }
                     if (s.Map.Shops.Count == 0) { quitReal = real; break; } s.Coins = 500; s.Pos = s.Map.Shops[1].Pos; kt = -1.2f; break;
-                case 25 when !s.B.shops: Say("a new level gives cards, no shops on the map", s.Phase == Phase.Cards && s.Map.Shops.Count == 0); s.Cards[1] = new Card { Kind = 4, Index = Sim.Flame, Rarity = 1, U1 = 1, Trick = Array.FindIndex(s.B.nodes, n => n.id == "f3") }; g.Hud.Fresh(); Snap("cards"); K(Key.Digit2); break;
-                case 26 when !s.B.shops: Say("key 2 takes the fire card", s.Has("f3")); K(); while (s.Phase == Phase.Cards) s.Pick(0); break;
-                case 27 when !s.B.shops: Say("the run goes on", s.Phase == Phase.Running && g.State == Game.St.Play); if (s.EN < 5) for (int i = 0; i < 6; i++) s.Add(0, s.DoorPos + Vector2.up * i, false); s.Hp = 41; s.LevelPoints = 0; break;
+                case 25 when !s.B.shops: Say("a new level gives cards, no shops on the map", s.Phase == Phase.Cards && s.Map.Shops.Count == 0); kt = -.6f; s.Cards[1] = new Card { Kind = 4, Index = Sim.Flame, Rarity = 1, U1 = 1, Trick = Array.FindIndex(s.B.nodes, n => n.id == "f3") }; g.Hud.Fresh(); break;
+                case 26 when !s.B.shops: Snap("cards"); K(Key.Digit2); break;
+                case 27 when !s.B.shops: Say("key 2 takes the fire card", s.Has("f3")); K(); while (s.Phase == Phase.Cards) s.Pick(0); Say("the run goes on", s.Phase == Phase.Running && g.State == Game.St.Play); if (s.EN < 5) for (int i = 0; i < 6; i++) s.Add(0, s.DoorPos + Vector2.up * i, false); s.Hp = 41; s.LevelPoints = 0; break;
                 case 25: Say("walking up to the counter opens the shop", s.Phase == Phase.Shop && g.Hud.Open("shop")); Snap("shop"); g.Hud.BuyNode("f1"); break;
                 case 26: Say("a click buys fire and takes the coins", s.Has("f1") && s.Coins < 500); Snap("bought"); K(Key.Escape); break;
                 case 27: Say("Esc leaves the shop, not into pause", s.Phase == Phase.Running && g.State == Game.St.Play); K(); if (s.EN < 5) for (int i = 0; i < 6; i++) s.Add(0, s.DoorPos + Vector2.up * i, false); s.Hp = 41; s.LevelPoints = 0; break;
@@ -282,7 +284,10 @@ namespace Night
                 case 31: Say("a new night asks first, the run is still there", g.State == Game.St.Title && !g.Leaving && File.Exists(Save)); Snap("menu_sure"); K(Key.Enter); break;
                 case 32: K(); Say($"Enter goes on: {before}, now {Mark(s)}, {s.EN} around", g.State == Game.St.Play && Same(before, Mark(s)) && s.EN > 5); Snap("resumed"); break;
                 case 33: s.Hp = -99; kt = -2.4f; break;
-                case 34: Say("the end of the night takes the save away", s.Phase == Phase.Lost && g.Hud.Open("end") && !File.Exists(Save)); quitReal = real + .3f; break;
+                case 34: Say("the end of the night takes the save away", s.Phase == Phase.Lost && g.Hud.Open("end") && !File.Exists(Save)); Snap("end_stars"); int stars = g.Meta.Stars; Say("even a short night gives stars, they are kept", stars >= 10 && Meta.Load(MetaPath).Stars == stars); Press("Головне меню"); kt = -1.5f; break;
+                case 35: Say("the menu knows the stars", g.State == Game.St.Title && g.Meta.Stars >= 10); Press("Нагороди"); kt = -.5f; break;
+                case 36: Snap("prizes"); Say("the first look can be opened after the first night", g.Meta.Buy(Array.Find(s.B.prizes, p => p.id == "look_neon")) && Meta.Load(MetaPath).Look == "look_neon"); g.Hud.ShowPrizes(); kt = -.5f; break;
+                case 37: Snap("prizes_neon"); quitReal = real + .5f; break;
             }
         }
         // health, level, coins, kills, bought, city, minutes

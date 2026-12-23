@@ -17,7 +17,7 @@ namespace Night
         public float W(int w, WS s)
         {
             if (B.shops) return s == WS.Dmg ? B.sword.damage : s == WS.Crit || s == WS.CritDmg ? 0 : 1;
-            float add = arms[w * (int)WS.N + (int)s]; return s == WS.Dmg ? (w == 0 ? B.sword.damage : B.weapons[w].dmg) + add : s == WS.Count ? B.weapons[w].count + add : s == WS.Crit || s == WS.CritDmg ? add : 1 + add;
+            float add = arms[w * (int)WS.N + (int)s]; return s == WS.Dmg ? (w == 0 ? (B.sword.damage + add) * Kit.damage : B.weapons[w].dmg + add) : s == WS.Count ? B.weapons[w].count + add : s == WS.Crit || s == WS.CritDmg ? add + (w == 0 && s == WS.Crit ? Kit.crit : 0) : 1 + add;
         }
         // The same for the helpers, by their place in Balance.skills; with shops they grow by a table.
         float Hits(int s) => (B.shops ? B.skills[s].damage[Mathf.Max(0, SkillLv[s] - 1)] : W(First + s, WS.Dmg)) * this[Stat.SkillDmg];
@@ -25,7 +25,7 @@ namespace Night
         float Reach(int s) => (B.shops ? B.skills[s].radius[Mathf.Max(0, SkillLv[s] - 1)] : B.skills[s].radius[0] * W(First + s, WS.Size)) * this[Stat.Area];
         int Many(int s) => B.shops ? B.skills[s].count[SkillLv[s] - 1] : (int)W(First + s, WS.Count) + (int)this[Stat.Extra];
         // And for the elements.
-        float Power(int e) => (B.shops ? B.sword.damage * this[Stat.SwordDmg] : W(e, WS.Dmg)) * this[Stat.SkillDmg];
+        float Power(int e) => (B.shops ? B.sword.damage * this[Stat.SwordDmg] : W(e, WS.Dmg) * Kit.cooldown) * this[Stat.SkillDmg]; // elements work every few swings, so a quick blade makes each one weaker
         float Wide(int e) => this[Stat.Area] * W(e, WS.Size);
         int More(int e) => B.shops ? 0 : (int)(W(e, WS.Count) + this[Stat.Extra]); // bolts, sickles and the like on top of what a trick gives
 

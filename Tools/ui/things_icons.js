@@ -15,3 +15,9 @@ icon('icon_bell',L=>{P(L,ell(128,214,20),C.gold);P(L,'M128 26Q196 34 198 112Q200
 icon('icon_hello',L=>{P(L,'M74 236L66 150L38 116Q30 98 50 96L82 122L74 46Q80 26 98 42L112 104L114 30Q128 12 140 30L142 104L160 42Q180 30 184 52L172 120L188 96Q212 90 206 112L178 176L168 236Z',C.skin,{round:16});P(L,box(66,208,108,34,10),C.red)});
 icon('icon_chest',L=>{P(L,'M24 118L24 88Q28 40 78 38L178 38Q228 40 232 88L232 118Z',C.box,{round:20});P(L,box(24,112,208,110,12),C.box,{round:20});for(const x of[50,184])P(L,box(x,40,22,182,5),C.gold,{line:5});P(L,box(20,106,216,18,6),C.gold,{line:5});P(L,box(104,96,48,56,10),C.yel);dot(L,128,120,9);L.ctx.fillStyle=INK;L.ctx.fill(path('M123 122L133 122L137 142L119 142Z'))});
 })();
+(()=>{
+const P=(L,d,R,o={})=>part(L,d,R,{round:12,...o});
+const knife=(L,m)=>{P(L,'M-17 30L-17 -70L18 -124L18 30Z',C.steel,{m,round:9,ang:1.4});hl(L,[-6,20],[-6,-30],[8,-92],5,'#fff',1,m);P(L,box(-32,28,64,14,6),C.gold,{m,round:6});P(L,box(-14,40,28,66,9),C.wine,{m,round:9})};
+icon('icon_twins',L=>{knife(L,M(92,132,-28,.98));knife(L,M(164,132,28,.98))});
+icon('icon_umbrella',L=>{P(L,'M128 118L128 206Q128 236 100 234Q80 230 82 210',C.dark,{stroke:15,round:7});P(L,'M16 132Q26 28 128 26Q230 28 240 132Q212 108 184 132Q156 108 128 132Q100 108 72 132Q44 108 16 132Z',C.red,{round:24});P(L,'M92 32Q70 70 72 132Q100 108 128 132Q156 108 184 132Q186 70 164 32Q128 20 92 32Z',C.cream,{line:5});P(L,box(122,8,12,24,5),C.gold,{line:4})});
+})();

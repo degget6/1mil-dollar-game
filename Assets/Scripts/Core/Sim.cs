@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Night
 {
     public enum Phase { Running, Cards, Shop, Travel, Won, Lost }
-    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, Pigeon, SawOut, Cat, Spikes, Bell, ChestOpen, ChestDear }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, Pigeon, SawOut, Cat, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole }
     public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N; }
     public struct Input2 { public Vector2 Move; public bool Dash, Sprint, Jump; }
 
@@ -63,7 +63,7 @@ namespace Night
         public bool Has(string node) => Nodes.Contains(node);
         public float DashCost => B.hero.dashCost * this[Stat.DashCost];
         public float MagnetR => B.hero.magnet * this[Stat.Magnet];
-        public float Range => B.sword.range * this[Stat.Range] * Mathf.Sqrt(this[Stat.Area] * W(0, WS.Size));
+        public float Range => B.sword.range * Kit.range * this[Stat.Range] * Mathf.Sqrt(this[Stat.Area] * W(0, WS.Size));
         void Emit(Ev k, Vector2 a, float v = 0, int n = 0, Vector2 b = default) => Events.Add(new Event { Kind = k, A = a, B = b, V = v, N = n });
         static Vector2 Dir(float yaw) => new Vector2(Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad));
         static float YawOf(Vector2 d) => Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
@@ -123,16 +123,17 @@ namespace Night
         public readonly float[] HurtBy = new float[8]; public int LastHurt = -1; public bool God; // for the run journal; God: tests see every blow, but health stays
         public void Hurt(float dmg, Vector2 from, int by = -1) // by: enemy type, 5 spit, 6 ring, 7 charge
         {
-            if (SafeT > 0 || HurtT > 0 || by >= 0 && Air > (by == 7 ? B.hero.chargeClear : B.hero.jumpClear)) return; if (ElementGuard(from)) return; // blows land on the street, a jump clears them; a charging boss only from high up
+            if (SafeT > 0 && by >= 0) Dodged(); if (SafeT > 0 || HurtT > 0 || by >= 0 && Air > (by == 7 ? B.hero.chargeClear : B.hero.jumpClear)) return; if (ElementGuard(from)) return; // blows land on the street, a jump clears them; a charging boss only from high up
             if (by >= 0 && this[Stat.Evade] > 0 && Rng.F() < 1 - 1 / (1 + this[Stat.Evade])) { HurtT = B.hero.hurtPause; Emit(Ev.Evade, Pos); return; }
-            dmg *= Balance.ArmorMul(this[Stat.Armor]); if (!B.shops) dmg = Softened(dmg); if (!God) Hp -= dmg; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
+            if (Kit.block > 0 && Vector2.Dot(from - Pos, Face) > 0) dmg *= 1 - Kit.block; dmg *= Balance.ArmorMul(this[Stat.Armor]); if (!B.shops) dmg = Softened(dmg); if (!God) Hp -= dmg; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
         }
         void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
 
         // ---------- enemies ----------
-        public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Heat, B.run.hpPow) * Mathf.Pow(2, Heat / B.run.hpDouble); // the second part is what no build outgrows for ever
+        public float HpMul => Mathf.Pow(1 + B.run.hpPerMin * Heat, B.run.hpPow) * Mathf.Pow(2, Heat / B.run.hpDouble + Late); // the second part is what no build outgrows for ever
         public float SpeedMul => 1 + B.run.speedPerMin * Mathf.Min(Heat, 16) + B.run.speedLate * Mathf.Clamp(Danger - 1, 0, 2); // past danger 1 running in circles stops helping
-        public float DmgMul => (1 + Mathf.Pow(B.run.dmgPerMin * Heat, B.run.dmgPow)) * Mathf.Pow(2, Heat / B.run.dmgDouble); // slow at first, steep at the end
+        float Late => B.shops ? 0 : Mathf.Max(0, Heat - B.deck.lateFrom) / B.deck.lateDouble; // the last hour of a night: even the best build ends by the morning
+        public float DmgMul => (1 + Mathf.Pow(B.run.dmgPerMin * Heat, B.run.dmgPow)) * Mathf.Pow(2, Heat / B.run.dmgDouble + Late * 0.6f); // slow at first, steep at the end
 
         void WaveNow(out float alive, out float rate, float[] mix)
         {
@@ -357,8 +358,8 @@ namespace Night
             float speed = this[Stat.AtkSpeed] * W(0, WS.Rate) * Zeal * (RushT > 0 ? 1.7f : 1) * (TurboOn > 0 ? 2 : 1); swings++; Combo = (Combo + 1) % 3;
             hitWhirl = Has("w8") && swings % 5 == 0; hitMul = hitWhirl ? B.sword.thirdMul * More("w8", 0.25f) : Combo == 2 ? B.sword.thirdMul : 1;
             if (nCap > 0 && ranFar >= 12) { hitMul *= 1 + 1.5f * nCap; ranFar = 0; }
-            SwingT = B.sword.cooldown / speed; hitT = B.sword.hitDelay / Mathf.Max(1, speed); SwingYaw = YawOf(E[best].Pos - Pos);
-            SwingArc = hitWhirl ? 360 : Mathf.Min(360, this[Stat.Arc] + (Combo == 2 ? 30 : 0)); SwingRange = Range * (hitWhirl ? 1.1f + 0.1f * Rank("w8") : 1);
+            SwingT = B.sword.cooldown * Kit.cooldown / speed; hitT = B.sword.hitDelay / Mathf.Max(1, speed); SwingYaw = YawOf(E[best].Pos - Pos);
+            SwingArc = hitWhirl ? 360 : Mathf.Min(360, this[Stat.Arc] * Kit.arc + (Combo == 2 ? 30 : 0)); SwingRange = Range * (hitWhirl ? 1.1f + 0.1f * Rank("w8") : 1);
             Emit(Ev.Swing, Pos, SwingYaw, hitWhirl ? 3 : Combo, new Vector2(SwingArc, SwingRange));
         }
         void Strike()
@@ -367,7 +368,7 @@ namespace Night
             for (int k = 0; k < n; k++)
             {
                 Vector2 o = E[found[k]].Pos - Pos; float m = o.magnitude; Vector2 u = m > 0.01f ? o / m : fwd; float dot = Vector2.Dot(u, fwd), slack = E[found[k]].Radius / Mathf.Max(m, 0.5f);
-                if (SwingArc >= 359 || dot + slack >= cos) struck.Add((found[k], u * (B.sword.knock * this[Stat.Knock] * W(0, WS.Knock) * hitMul)));
+                if (SwingArc >= 359 || dot + slack >= cos) struck.Add((found[k], u * (B.sword.knock * Kit.knock * this[Stat.Knock] * W(0, WS.Knock) * hitMul)));
             }
             foreach (var (i, push) in struck) SwordHit(i, dmg, push);
             ElementStrike(fwd, dmg);
@@ -470,7 +471,7 @@ namespace Night
                         for (int q = 0; q < n && !dead; q++)
                         {
                             ulong bit = 1UL << p.Slot; if (p.Slot > 0) { if ((E[found[q]].HitBy & bit) != 0) continue; E[found[q]].HitBy |= bit; }
-                            if (p.Kind == Shot.Tornado) { int c = found[q]; Vector2 o = p.Pos - E[c].Pos; Damage(c, p.Damage, default, false, true, p.Arm); if (E[c].Type != 4) { E[c].Push = (new Vector2(-o.y, o.x).normalized * 6 + o * 2.5f + p.Vel) / (E[c].Champion || E[c].Type == 2 ? 2 : 1); StunIt(c, 0.9f); if (E[c].Stun > 0 && E[c].Type != 2 && !E[c].Champion) E[c].Lift = 0.45f; } continue; }
+                            if (p.Kind == Shot.Tornado) { int c = found[q]; Vector2 o = p.Pos - E[c].Pos; Damage(c, p.Damage, default, false, true, p.Arm); if (Has("x6")) Ignite(c); if (E[c].Type != 4) { E[c].Push = (new Vector2(-o.y, o.x).normalized * 6 + o * 2.5f + p.Vel) / (E[c].Champion || E[c].Type == 2 ? 2 : 1); StunIt(c, 0.9f); if (E[c].Stun > 0 && E[c].Type != 2 && !E[c].Champion) E[c].Lift = 0.45f; } continue; }
                             Vector2 push = p.Kind == Shot.Scooter ? ((E[found[q]].Pos - p.Pos).normalized + p.Vel.normalized) * 6 : p.Vel.normalized * 2.5f;
                             Damage(found[q], p.Damage, push, false, true, p.Arm); if (p.Kind == Shot.Bullet) dead = true; else if (p.Kind == Shot.FireWave || p.Kind == Shot.Moon && Has("x2")) Ignite(found[q]);
                         }

@@ -26,18 +26,20 @@ namespace Night
         [Serializable] public class Node { public string id, name, text, up, stat, stat2, special; public string[] need; public int branch, price, ranks; public float x, y, add, add2; public bool big; }
 
         // The deck without shops. slots: how many weapons besides the sword and how many buffs fit. same, fresh, spark: how often an owned thing, a new one and a new element come. trick: every so many levels an element learns a trick. The rest replaces the numbers of run and rarities.
-        [Serializable] public class Deck { public int weaponSlots, buffSlots, chests, skips, bans, trick, maxLevel; public float chest, chestStep, same, fresh, spark, two, foeDmg, hpPerMin, hpPow, hpDouble, dmgPerMin, dmgPow, dmgDouble, xpMul; public Rarity[] rarities; }
+        [Serializable] public class Deck { public int weaponSlots, buffSlots, chests, skips, bans, trick, maxLevel; public float lateFrom, lateDouble, chest, chestStep, same, fresh, spark, two, foeDmg, hpPerMin, hpPow, hpDouble, dmgPerMin, dmgPow, dmgDouble, xpMul; public Rarity[] rarities; }
         [Serializable] public class Up { public string stat, name; public float add; [NonSerialized] public WS W; }
         [Serializable] public class Weapon { public string id, name, text, icon; public float dmg; public int count; public Up[] ups; }
         [Serializable] public class Buff { public string id, stat, name, text, icon; public float add; public int max; [NonSerialized] public Stat S; }
         [Serializable] public class Magic { public float burnTime, burn, stun, firm, chain, clash, gust, crash, coinChance, coinsPerMin, priceStep, rankStep, swordStep, coreStep; public int forks, championCoins, questCoins, bossCoins; }
+        [Serializable] public class Blade { public string id; public float damage, cooldown, range, arc, knock, crit, block; } // times the sword; crit is added, block: part of a blow from the front that is stopped
+        [Serializable] public class Prize { public string id, kind, name, text, icon, color; public int price; } // price 0: hers from the start, below 0: not for sale yet
         [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city, rarity, max; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
         [Serializable] public class Level { public string id, name, goal; public float relief, rise, climb, steep, waveFrom, horde, champion; public bool endless; public Enemy[] enemies; public Boss boss; }
 
         public Magic magic; public Reward[] rewards; public Level[] levels;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
         // shops: true brings back the shops that sell the sword for coins; false: weapons and buffs in slots, all by level cards, see Arms.cs
-        public Rarity[] rarities; public float skillChance; public Deck deck; public Reward[] items; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
+        public Rarity[] rarities; public float skillChance; public Deck deck; public Reward[] items; public Blade[] blades; public Prize[] prizes; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
 
         public static Balance Parse(string json)
         {

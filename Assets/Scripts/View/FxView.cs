@@ -13,6 +13,7 @@ namespace Night
         readonly Sim s; readonly CameraRig rig; readonly HeroView hero; readonly CrowdView crowd; readonly Strokes fx = new Strokes(); readonly Batch[] b = new Batch[8]; readonly Batch ring, twister; readonly Dictionary<Vector2, Vector2> blows = new Dictionary<Vector2, Vector2>(); // last blow of this frame by place, a death happens on the same spot
         readonly Batch gem1, gem2, gem3, box, moon, bigMoon, rock, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball, lamp, bird, saw, cat, spike, chest; readonly Batch[] solids; readonly ParticleSystem add, solid; readonly TextMeshPro[] nums = new TextMeshPro[18]; readonly float[] numT = new float[18], numSum = new float[18]; readonly Vector3[] numV = new Vector3[18]; readonly Vector2[] numP = new Vector2[18]; int numI; float stopWait, load; int warm = 6;
         readonly Vector4[] fp = new Vector4[4], fc = new Vector4[4]; readonly float[] fl = new float[4]; int fi; float stepT, gemPitch, gemT, slow, stop, thud; Vector2 stopAt; Vector3 dronePos; int hitsThisFrame;
+        public static Color Paint = Pal.Moon; public System.Action<string> Mix; // the bought colour of a sword without elements; a secret mix is found
         public static bool Numbers = true; public System.Action<string, Color> Say; public System.Action Entrance; int combo;
 
         public FxView(Sim sim, CameraRig r, HeroView h, CrowdView c, Transform parent)
@@ -95,7 +96,7 @@ namespace Night
                 {
                     case Ev.Swing:
                     {
-                        int el = s.Element; Color c = el > 0 ? Pal.Element[el] * (e.N == 2 ? 1.25f : 1) : e.N == 2 ? Pal.Yellow : Pal.Moon; combo = e.N; if (s.TurboOn > 0) c = Color.Lerp(c, Pal.Yellow, .5f); c *= Mathf.Clamp(3.2f / e.B.y, .4f, 1) * calm; // a long late-game sword must not paint the whole screen white
+                        int el = s.Element; Color c = el > 0 ? Pal.Element[el] * (e.N == 2 ? 1.25f : 1) : e.N == 2 && Paint == Pal.Moon ? Pal.Yellow : Paint * (e.N == 2 ? 1.25f : 1); combo = e.N; if (s.TurboOn > 0) c = Color.Lerp(c, Pal.Yellow, .5f); c *= Mathf.Clamp(3.2f / e.B.y, .4f, 1) * calm; // a long late-game sword must not paint the whole screen white
                         ElementSwing(el, e);
                         // 1: flat cut from the right. 2: rising cut from the left. 3: overhead blow plus the wide sweep that shows its reach. 4: full circle
                         fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * (e.N == 1 ? 1.1f : e.N == 2 ? .55f : 1), Yaw = e.V, Size = e.B.y * 1.08f, SizeZ = e.N == 0 ? -1 : 1, Roll = e.N == 0 ? 5 : e.N == 1 ? 24 : 0, Life = e.N >= 2 ? .3f : .22f, P1 = e.B.x + 15, P2 = Random.value * 9, P3 = e.N == 3 ? .74f : e.N == 2 ? .72f : (e.N == 1 ? .5f : .42f) + (el == Sim.Wind ? .18f : 0), Col = c * (e.N >= 2 ? .7f : 1) });
@@ -181,6 +182,8 @@ namespace Night
                     case Ev.SawOut: Snd("orbit_hit_2", e.A, .5f, .7f); break;
                     case Ev.Spikes: Snd("guard_hit_2", e.A, .5f, 1.2f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .5f), Size = e.V, Life = .28f, Col = Pal.Moon * calm }); Star(W(e.A, .9f), 14, .5f, e.V * .8f, 1.1f * calm); break;
                     case Ev.Cat: if (e.N == 0) Snd("jump_2", e.A, .4f, 1.7f); cats.Add((W(e.A), W(e.B), -e.N * .09f)); Burst(add, W(e.B, 1), load > 8 ? 2 : 5, Pal.Lunar, 4, .12f, .3f); break;
+                    case Ev.MixFound: { var n = s.B.nodes[e.N]; Mix?.Invoke(n.id); Say?.Invoke("Таємна комбінація: " + n.name + "!", Pal.Yellow); AudioHub.Play("phoenix", .7f); AudioHub.Play("rare_card", .8f); Flash(at, 16, Pal.Yellow, 3, .8f); for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Ring, Pos = W(s.Pos, .1f + k * .5f), Size = 5 + 2 * k, Life = .6f + .15f * k, Col = Pal.Element[k == 0 ? 5 : s.B.nodes[e.N].id == "x1" ? k : 5] * 1.5f }); Burst(add, at, 40, Pal.Yellow, 8, .16f, .8f, Vector3.up); break; }
+                    case Ev.Hole: Snd("explosion_2", e.A, .6f, .7f); Snd("zap", e.A, .5f); Flash(at, 9, Pal.Lunar, 2, .3f); fx.Add(new T { Mode = M.Glow, Pos = at, Size = e.V * 1.1f, Life = .25f, Col = Pal.Lunar * 1.3f * calm }); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = e.V, Life = .35f, Col = Pal.Lunar * 1.5f * calm }); Star(at, 9, .3f, e.V, 1.2f * calm); break;
                     case Ev.Bell: AudioHub.Play("quest_done", .4f, 1.5f); for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f + .5f * k), Size = e.V * (1 - .16f * k), Life = .4f + .1f * k, Col = Pal.Yellow * 1.2f * calm }); break;
                     case Ev.ChestOpen: AudioHub.Play("buy", .8f); AudioHub.Play("rare_card", .5f); Burst(add, at, 40, Pal.Yellow, 6, .16f, .7f, Vector3.up); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = 3, Life = .5f, Col = Pal.Yellow * 1.4f }); break;
                     case Ev.ChestDear: AudioHub.Play("ui_back", .5f); Number(e.A, "Ще " + (int)e.V + " монет", Pal.Cream, 5); break;
@@ -238,6 +241,7 @@ namespace Night
                 b[2].Add(Matrix4x4.TRS(z, Q, Vector3.one * .3f), Glow(c, .6f)); if ((bladeT -= dt) < 0) { bladeT = el == Sim.Flame ? .035f : .07f; Vector3 p = Vector3.Lerp(a, z, Random.value); if (el == Sim.Flame) Burst(add, p, 1, c, .7f, .15f, .4f, Vector3.up); else Burst(add, p, 1, c, 1.2f, .08f, .3f); }
                 if (el == Sim.Wind) for (int k = 0; k < 3; k++) { var turn = Quaternion.LookRotation(d) * Quaternion.Euler(0, 0, tm * 520 + k * 120); b[6].Add(Matrix4x4.TRS(a + d * (.1f + .12f * k) + turn * Vector3.up * .05f, turn, new Vector3(.05f, .05f, d.magnitude * .85f)), Glow(c, .8f), new Vector4(0, 2, k * 5, 1)); } // air wound round the blade
             }
+            else if (alive && Paint != Pal.Moon && hero.HasBlade) { Vector3 a = hero.Guard, d = hero.Tip - a; b[3].Add(Matrix4x4.TRS(a, Quaternion.FromToRotation(Vector3.up, d), new Vector3(.1f, d.magnitude * 1.05f, .1f)), Glow(Paint, .9f), new Vector4(.25f, 0, 0, .001f)); }
             foreach (var f in s.Fires)
             {
                 Vector3 p = W(f.Pos); if (Vector3.Dot(p - cam.position, cam.forward) < 0) continue; float k = Mathf.Clamp01(f.T * 5) * Mathf.Clamp01((f.Max - f.T) * 2);

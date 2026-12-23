@@ -56,7 +56,15 @@ namespace Night
                 ref Enemy e = ref E[i]; if (e.Type == 4) continue; Vector2 o = to - e.Pos; float d = o.magnitude; e.Push = o / Mathf.Max(d, 0.1f) * Mathf.Min(d * 4.5f, 17) / (e.Champion || e.Type == 2 ? 1.8f : 1);
                 Damage(i, clash, default, false, true, Moon); if (Has("m8") && e.Firm <= 0) { StunIt(i, hang); if (!e.Champion) e.Lift = hang; }
             }
+            if (Has("x5") && holeT <= 0) { holeT = 0.55f; holeAt = to; }
             if (Has("x3")) Whirl(to, default, 1.7f, 2.3f, Power(Moon) * 0.55f * More("x3", 0.35f));
+        }
+        // Moon and lightning: a moment after the pull the whole heap bursts.
+        float holeT; Vector2 holeAt;
+        void Hole(float dt)
+        {
+            dodgeT -= dt; if (holeT <= 0 || (holeT -= dt) > 0) return; float r = 2.8f * Wide(Moon); Emit(Ev.Hole, holeAt, r);
+            foreach (int i in Around(holeAt, r)) { Damage(i, Power(Lightning) * 1.4f, default, false, true, Lightning); StunIt(i, 0.7f); }
         }
         // Wind: a tornado carries whoever it touches around itself and cuts again and again. The moon and the wind leave one standing still.
         void Whirl(Vector2 at, Vector2 v, float life, float r, float dmg)
@@ -71,7 +79,7 @@ namespace Night
             foreach (int i in Around(Pos, len))
             {
                 Vector2 o = E[i].Pos - Pos; float d = o.magnitude; if (d > 1.2f && Vector2.Dot(o / d, fwd) < 0.64f) continue; // who is too heavy to fly takes the whole blow
-                Damage(i, cut * (E[i].Type == 4 || E[i].Type == 2 || E[i].Champion ? Has("w3") ? 3.4f : 2.4f : 1), default, false, true, Wind); Blow(i, (fwd * 2 + o.normalized).normalized * ((17 - d) * W(Wind, WS.Knock))); if (Has("x4") && bolts < 4 && E[i].Hp > 0) { bolts++; Chain(i, 2, storm, E[i].Pos, false, Wind); }
+                Damage(i, cut * (E[i].Type == 4 || E[i].Type == 2 || E[i].Champion ? Has("w3") ? 3.4f : 2.4f : 1), default, false, true, Wind); if (Has("x6")) { if (E[i].Burn > 0) Damage(i, Power(Flame) * 1.5f, default, false, true, Flame); Ignite(i); } Blow(i, (fwd * 2 + o.normalized).normalized * ((17 - d) * W(Wind, WS.Knock))); if (Has("x4") && bolts < 4 && E[i].Hp > 0) { bolts++; Chain(i, 2, storm, E[i].Pos, false, Wind); }
             }
             if (Has("w7")) for (int k = Shots.Count - 1; k >= 0; k--)
             {
@@ -170,7 +178,7 @@ namespace Night
 
         void Elements(float dt)
         {
-            burstBudget = 3; foodBudget = Mathf.Min(foodBudget + B.run.foodPerMin * (Has("f10") ? 1.3f + 0.5f * Rank("f10") : 1) * (1 + this[Stat.Luck] * 0.5f) * dt / 60, 4); float drink = Mathf.Min(leechAcc, B.run.leechMax * dt); leechAcc -= drink; Heal(drink); coinBudget = Mathf.Min(coinBudget + B.magic.coinsPerMin * dt / 60, 8); SlowT -= dt; EclipseOn -= dt; TimeCool -= dt; RodT -= dt; ShadowT -= dt; burning = 0;
+            Hole(dt); burstBudget = 3; foodBudget = Mathf.Min(foodBudget + B.run.foodPerMin * (Has("f10") ? 1.3f + 0.5f * Rank("f10") : 1) * (1 + this[Stat.Luck] * 0.5f) * dt / 60, 4); float drink = Mathf.Min(leechAcc, B.run.leechMax * dt); leechAcc -= drink; Heal(drink); coinBudget = Mathf.Min(coinBudget + B.magic.coinsPerMin * dt / 60, 8); SlowT -= dt; EclipseOn -= dt; TimeCool -= dt; RodT -= dt; ShadowT -= dt; burning = 0;
             for (int i = 0, n = fallen.Count; i < n; i++) ElementKill(fallen[i]); fallen.Clear();
             // burning
             burnClock += dt * W(Flame, WS.Rate); bool tick = burnClock >= 0.5f; if (tick) burnClock = 0; float scorch = Power(Flame) * B.magic.burn * More("f1", 0.3f) * (Has("f2") ? 1.2f + 0.3f * Rank("f2") : 1);
@@ -225,7 +233,7 @@ namespace Night
             bool first = Nodes.Add(n.id); ranks[n.id] = Rank(n.id) + 1; if (first) Owned[n.branch]++; if (B.shops) Apply(Stat.SwordDmg, B.magic.swordStep + (n.branch > 0 ? 0 : B.magic.coreStep)); // every purchase also sharpens the blade
             if (n.id == "f11") PhoenixUsed = false; float part = first ? 1 : 0.5f; // the next ranks of a stat give half of the first
             if (!string.IsNullOrEmpty(n.stat)) Apply((Stat)Enum.Parse(typeof(Stat), n.stat), n.add * part); if (!string.IsNullOrEmpty(n.stat2)) Apply((Stat)Enum.Parse(typeof(Stat), n.stat2), n.add2 * part);
-            if (!B.shops) foreach (var m in B.nodes) if (m.branch == Mix && Rank(m.id) == 0 && CanTake(m)) { Own(m); Emit(Ev.Node, Pos, 0, Mix); } // two elements meet
+            if (!B.shops) foreach (var m in B.nodes) if (m.branch == Mix && Rank(m.id) == 0 && CanTake(m)) { Own(m); Emit(Ev.MixFound, Pos, 0, Array.IndexOf(B.nodes, m)); } // two elements meet
         }
         public void Give(string id) { var n = Array.Find(B.nodes, x => x.id == id); if (n != null && Rank(id) < MaxRank(n)) Own(n); } // tests
         // The keeper sweeps the crowd away from the door, so leaving is never a trap.
