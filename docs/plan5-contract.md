@@ -55,7 +55,7 @@ Rule: one clear idea each, no two do the same job. Numbers here are the first on
 | rare | `r_freeze` | Сумка-холодильник | Zombies near her are slower |
 | rare | `r_helpers` | Подвійний дзвінок | Helpers work 30% faster |
 | rare | `r_glass` | Скляна куля | +40% damage, minus 25 health |
-| rare | `r_apron` | Фартух пекаря | No blow takes more than a quarter of her health |
+| rare | `r_apron` | Фартух пекаря | The part of a blow above a quarter of her health is halved (a hard cap made her immortal in the last hour) |
 | rare | `r_giant` | Меч-велетень | The sword reaches 25% further |
 | rare | `r_hello` | Гарне знайомство | +60% damage to whoever is not hurt yet |
 | rare | `r_watch` | Годинник міщанина | Every second without a blow +1% speed of all weapons, up to +30% |

@@ -26,7 +26,7 @@ namespace Night
             return m * (1 + nBattery * Mathf.Min(0.5f, Kills / 200 * 0.01f)) * (e.Type == 2 || e.Type == 4 || e.Champion ? 1 + 0.6f * nCrown : 1);
         }
         public float Zeal => B.shops ? 1 : 1 + nWatch * Mathf.Min(0.3f, calm * 0.01f); // speed of all weapons for every second without a blow
-        float Softened(float dmg) { calm = 0; if (nApron > 0) dmg = Mathf.Min(dmg, this[Stat.MaxHp] * (nApron == 1 ? 0.25f : nApron == 2 ? 0.18f : 0.14f)); if (Arm[First + Spikes] > 0) Prick(4); return dmg; }
+        float Softened(float dmg) { calm = 0; float part = this[Stat.MaxHp] * 0.25f; if (nApron > 0 && dmg > part) dmg = part + (dmg - part) * Mathf.Pow(0.5f, nApron); if (Arm[First + Spikes] > 0) Prick(4); return dmg; }
 
         // ---------- the new helpers ----------
         const int Lamp_ = 7, Pigeon = 8, Wet = 9, Spikes = 10, Saw = 11, Cat = 12; // places in Balance.skills

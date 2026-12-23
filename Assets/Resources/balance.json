@@ -34,7 +34,7 @@
     { "id": "r_freeze", "rarity": 1, "name": "Сумка-холодильник", "text": "Зомбі поруч з тобою рухаються й б'ють повільніше", "max": 2 },
     { "id": "r_helpers", "rarity": 1, "name": "Подвійний дзвінок", "text": "Помічники працюють на 30% швидше" },
     { "id": "r_glass", "rarity": 1, "name": "Скляна куля", "text": "+40% шкоди всім, але мінус 25 здоров'я", "stat": "Damage", "add": 0.4, "stat2": "MaxHp", "add2": -25 },
-    { "id": "r_apron", "rarity": 1, "name": "Фартух пекаря", "text": "Жоден удар не забере більше чверті твого здоров'я", "icon": "icon_shield", "max": 3 },
+    { "id": "r_apron", "rarity": 1, "name": "Фартух пекаря", "text": "Сильні удари болять менше: усе понад чверть твого здоров'я ділиться навпіл", "icon": "icon_shield", "max": 3 },
     { "id": "r_giant", "rarity": 1, "name": "Меч-велетень", "text": "Меч на чверть довший", "stat": "Range", "add": 0.25, "max": 4 },
     { "id": "r_hello", "rarity": 1, "name": "Гарне знайомство", "text": "+60% шкоди тому, кого ще не зачепили", "icon": "icon_hello" },
     { "id": "r_watch", "rarity": 1, "name": "Годинник міщанина", "text": "Щосекунди без ударів по тобі вся зброя на 1% швидша, до +30%", "icon": "icon_clock" },
@@ -58,7 +58,7 @@
     { "id": "look_gold", "kind": "look", "name": "Золото", "text": "Меч мера", "icon": "icon_blade", "color": "#ffb52a", "price": 120 },
     { "id": "sword", "kind": "blade", "name": "Катана", "text": "Рівна в усьому", "icon": "icon_blade", "price": 0 },
     { "id": "twins", "kind": "blade", "name": "Два ножі", "text": "Дуже швидкі, часті крити, але б'ють зблизька і слабше", "icon": "icon_twins", "price": 20 },
-    { "id": "umbrella", "kind": "blade", "name": "Парасоля", "text": "Б'є колом і відкидає, спереду затримує третину шкоди. Повільна", "icon": "icon_umbrella", "price": 60 },
+    { "id": "umbrella", "kind": "blade", "name": "Парасоля", "text": "Повільна, б'є колом, спереду затримує третину шкоди", "icon": "icon_umbrella", "price": 60 },
     { "id": "slot_weapon", "kind": "slot", "name": "Четверта зброя", "text": "Ще один слот для зброї в кожному забігу", "icon": "icon_forge", "price": 150 },
     { "id": "slot_buff", "kind": "slot", "name": "Четвертий баф", "text": "Ще один слот для бафа в кожному забігу", "icon": "icon_clover", "price": 150 },
     { "id": "hero_2", "kind": "hero", "name": "Друга героїня", "text": "Скоро", "icon": "icon_lock", "price": -1 }
