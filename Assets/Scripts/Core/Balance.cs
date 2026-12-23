@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace Night
 {
-    public enum Stat { MaxHp, Regen, Armor, Damage, AtkSpeed, Crit, CritDmg, Speed, Magnet, Stamina, StaminaRegen, Area, XpGain, CoinGain, Leech, Luck, SwordDmg, Knock, BigDmg, Range, Arc, DashCost, SkillDmg, Time, Evade, Extra, Curse, Moths, MothDmg, MothRate, MothJump, MothBurst, Dust, Sting, Count } // new ones go to the end: runs are saved by place
+    public enum Stat { MaxHp, Regen, Armor, Damage, AtkSpeed, Crit, CritDmg, Speed, Magnet, Stamina, StaminaRegen, Area, XpGain, CoinGain, Leech, Luck, SwordDmg, Knock, BigDmg, Range, Arc, DashCost, SkillDmg, Time, Evade, Extra, Curse, Moths, MothDmg, MothRate, MothJump, MothBurst, Dust, Sting, Dashes, Count } // new ones go to the end: runs are saved by place
     public enum WS { Dmg, Size, Count, Rate, Crit, CritDmg, Knock, Time, N } // what one weapon can have more of
 
     // All numbers live in Resources/balance.json. The game and the balance simulation read the same file.
     [Serializable] public class Balance
     {
         [Serializable] public class Hero { public float hp, regen, armor, speed, crit, critDmg, magnet, radius, hurtPause, stamina, staminaRegen, staminaDelay, dashCost, dashSpeed, dashTime, dashSafe, sprintMul, sprintCost, jumpHeight, jumpTime, jumpCost, jumpBuffer, jumpClear, chargeClear, landPause, airTurn; public int rerolls; }
-        [Serializable] public class Sword { public float damage, cooldown, range, arc, knock, thirdMul, hitDelay; }
+        [Serializable] public class Sword { public float damage, cooldown, range, arc, knock, thirdMul, hitDelay, dash, dashMore, dashR, dashRest, fury, furyGain, furyFade, reachSoft, reachMost; } // dash: share of a blow that Shift deals to everyone on the way, dashMore: more of it for every extra dash, dashRest: seconds until one is back; fury: how much longer the blade gets in a row of kills
         [Serializable] public class Run
         {
             public float xpBase, xpPow, xpMul, hpPow, championDmg, hpPerMin, dmgPerMin, dmgPow, speedPerMin, dmgPerLevel, hordeTime, hordeCrowd, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, foodPerMin, leechMax, magnetChance, carryCrowd, carryRate;
@@ -19,7 +19,7 @@ namespace Night
         [Serializable] public class Wave { public float at, alive, rate; public float[] mix, roles; }
         [Serializable] public class Roles { public float chargerHp, bearerHp, guard, rushWarn, rushSpeed, rushLength, rushDmg, rushTired, ambush, lunge; }
         [Serializable] public class Enemy { public string id, name; public float hp, dmg, speed, radius, reach, attack, heavy, coins, area, share, from; public int xp, role; } // area: radius of its marked blow, 0 = by size; share of the crowd and the danger it comes at: only for Level.extra
-        [Serializable] public class Boss { public float slamRadius, chargeSpeed, chargeTime, chargeWarn, ringSpeed, pause, ragePerMin, crowd, whip, rideWarn, rideR, rideDmg, dark; public int summon, ringCount, rides, rocks; } // rides > 0: the Director, whip = its length, dark = seconds without light; rocks: so many stones fall from the sky onto marked circles (rideWarn, rideR, rideDmg)
+        [Serializable] public class Boss { public float slamRadius, chargeSpeed, chargeTime, chargeWarn, ringSpeed, pause, ragePerMin, crowd, whip, rideWarn, rideR, rideDmg, dark, throwR, throwDmg, sweepR, sweepDmg; public int summon, ringCount, rides, rocks, throws; } // rides > 0: the Director, whip = its length, dark = seconds without light; rocks: so many stones fall from the sky onto marked circles (rideWarn, rideR, rideDmg)
         [Serializable] public class Rarity { public string name; public float weight, luck, mul; }
         [Serializable] public class StatCard { public string id, stat, stat2, name, text, icon; public float add, add2, max; [NonSerialized] public Stat S, S2; }
         [Serializable] public class Skill { public string id, name, icon, text; public float[] damage, radius, cooldown; public int[] count; }
@@ -27,6 +27,7 @@ namespace Night
 
         // The deck without shops. slots: how many weapons besides the sword and how many buffs fit. same, fresh, spark: how often an owned thing, a new one and a new element come. trick: every so many levels an element learns a trick. The rest replaces the numbers of run and rarities.
         [Serializable] public class Feel { public float up, down, low, high, least, most, from; } // the night follows how hard it is for her, see Sim.Feel; up 0 = never
+        [Serializable] public class DroneKit { public int rocketLevel, rocketEach, raidLevel, raidCount; public float rocketR, rocketDmg, raidEvery, raidR, raidDmg; } // what the drone learns: from rocketLevel every rocketEach-th shot is a rocket, from raidLevel it drops a row of parcels on the thickest crowd
         [Serializable] public class Deck { public int weaponSlots, buffSlots, chests, skips, bans, trick, maxLevel; public float lateFrom, lateDouble, chest, chestStep, same, fresh, spark, two, foeDmg, hpPerMin, hpPow, hpDouble, dmgPerMin, dmgPow, dmgDouble, xpMul; public Rarity[] rarities; }
         [Serializable] public class Up { public string stat, name; public float add; [NonSerialized] public WS W; }
         [Serializable] public class Weapon { public string id, name, text, icon; public float dmg; public int count; public Up[] ups; }
@@ -47,7 +48,7 @@ namespace Night
         public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels; public Park park; public Hunt hunt; public Moth moth; public Heroine[] heroes;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
         // shops: true brings back the shops that sell the sword for coins; false: weapons and buffs in slots, all by level cards, see Arms.cs
-        public Rarity[] rarities; public float skillChance; public Deck deck; public Feel feel; public Reward[] items; public Blade[] blades; public Prize[] prizes; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
+        public Rarity[] rarities; public float skillChance; public Deck deck; public Feel feel; public DroneKit drone; public Reward[] items; public Blade[] blades; public Prize[] prizes; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
 
         public static Balance Parse(string json)
         {

@@ -309,6 +309,7 @@ def robot_boss():
         y = C(t); return dict(hips=V(0, -.18, -.34 - .08 * C(2 * t - .24)), Hips=(26, 3 * S(t), -9 * y), Spine=(14, 0, 5 * y), Chest=(10, 0, 9 * y), Neck=(-10, 0, -3 * y), Head=(-20, 3 * S(2 * t), -4 * y), foot_L=foot(t, 1.95, tab=CT, x=-.02, yaw=6), foot_R=foot(t + .5, 1.95, tab=CT, x=.02, yaw=-6),
             hand_L=h_(.74, .30 + .16 * y, 2.0), pole_L=(1, .6, .2), Hand_L=(-10, 0, 0), hand_R=h_(-.62, -.62 - .06 * y, 2.42), pole_R=(-1, .5, -.2), blade_R=(.06, -.70, .72), Tail=(58 + 10 * S(2 * t), 6 * S(t), 0))
     rig.clip('Charge', .6, charge, True)
+    blows(rig, M, 1.18, tail=lambda k: dict(Tail=(8 + 50 * k, 0, 0)))
     rig.clip('Death', .8, power_off(rig, die(M, J, 1, .62, dict(hand_L=h_(1.40, .02, 3.1), pole_L=(1, .1, -.5), hand_R=h_(-1.30, .02, 2.3), pole_R=(-1, .1, .4), blade_R=(-.75, -.12, .65), Tail=(-12, 0, 0)), dict(blade_R=(-.62, -.35, .70), hand_R=h_(-1.15, -.30, 2.45), Tail=(-42, 0, 0)))), False); return rig, [body], 4.95, (0, -.1, 4.42)
 
 BOTS = ['robot_walker', 'robot_runner', 'robot_brute', 'robot_spitter', 'robot_boss']
@@ -318,6 +319,6 @@ def game_view(name, rig, H, D=7):   # the game camera: behind and above, plus 15
 if __name__ == '__main__':
     for name in [a for a in sys.argv if a in BOTS] or BOTS:
         reset(); rig, obs, H, head = globals()[name]()
-        rig.ground(obs[0]); clips = [('Move', (0, .2, .4, .6, .8), 70), ('Move', (0, .2, .4, .6, .8), 20), ('Attack', FIVE, 60), ('Death', (.15, .4, .6, .8, 1), 60)] + ([('Charge', (0, .2, .4, .6, .8), 70)] if name == 'robot_boss' else [])
+        rig.ground(obs[0]); clips = [('Move', (0, .2, .4, .6, .8), 70), ('Move', (0, .2, .4, .6, .8), 20), ('Attack', FIVE, 60), ('Death', (.15, .4, .6, .8, 1), 60)] + ([('Charge', (0, .2, .4, .6, .8), 70), ('Throw', (.18, .4, .55, .68, .8), 60), ('Sweep', (.15, .3, .5, .65, .85), 25)] if name == 'robot_boss' else [])
         finish(name, rig, obs, H, head, clips)
         if '--nopic' not in sys.argv: game_view(name, rig, H)

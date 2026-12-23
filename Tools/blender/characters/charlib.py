@@ -383,6 +383,28 @@ def keyed(keys, periodic=False):
     tab = {c: [(t, *np.ravel(d.get(c, first[c]))) for t, d in full] for c in names}
     return lambda t: {c: interp(tab[c], t, periodic)[0] for c in names}
 
+def world(rig, pose, **at):
+    """Wishes in the world's axes -> channels in the chest's axes. at: hand_X = wrist point, blade_X / knuck_X / pole_X = directions."""
+    _, D, pos = rig.solve({**{k: v for k, v in pose.items() if k in ('hips', 'Hips', 'Spine', 'Chest')}, 'hips': V(*pose.get('hips', (0, 0, 0))), 'foot_L': (0,) * 5, 'foot_R': (0,) * 5}); c = D['Chest'].T
+    return {**pose, **{k: tuple(rig.b['Chest'][0] + c @ (V(*v) - pos['Chest'])) if k.startswith('hand') else tuple(c @ V(*v)) for k, v in at.items()}}
+
+def blows(rig, M, s=1.0, wrap=lambda f: f, hold=(-.6, -.2, .75), tail=lambda k: {}, start={}, end={}, left=None, **more):
+    """The two other attacks every boss has. Throw: the free left hand scoops something up, winds back and hurls it at .55 of the clip.
+    Sweep: he winds up, throws both arms wide and leans into a full turn; the game itself turns him between .38 and .74, the blow lands at .62.
+    s: size against the Mayor; hold: where the weapon points while he throws; tail(k): coat or cape at wind k = 0 .. 1; start, end, more: extra channels."""
+    v = lambda x, y, z: (x * s, y * s, z * s); W0 = {**M, **start}
+    def P(body, k, **at): return world(rig, {**body, **tail(k)}, **at)
+    if left: Q = P; P = lambda body, k, **at: Q(body, k, blade_L=left, **at)   # something in the left hand is kept off the ground
+    scoop = P(dict(hips=(0, -.10 * s, -.46 * s), Hips=(12, 0, 6), Spine=(16, 0, 6), Chest=(14, 0, 8), Neck=(-10, 0, 0), Head=(-12, 0, -6), foot_L=(.06, -.34, 0, 0, 12), foot_R=(-.06, .26, 0, 0, -14)), .1, hand_L=v(.62, -.95, 1.35), pole_L=(1, .4, .1), hand_R=v(-.95, .10, 1.95), pole_R=(-1, .6, 0), blade_R=hold)
+    back = P(dict(hips=(0, .20 * s, -.12 * s), Hips=(-6, 0, 16), Spine=(-8, 0, 12), Chest=(-12, 0, 18), Neck=(4, 0, -16), Head=(4, 0, -22), foot_L=(.06, -.40, 0, 0, 12), foot_R=(-.06, .30, 0, 0, -16)), .2, hand_L=v(.92, .52, 3.62), pole_L=(1, .5, -.5), hand_R=v(-.90, -.75, 2.45), pole_R=(-1, .5, -.2), blade_R=hold)
+    hurl = P(dict(hips=(0, -.24 * s, -.22 * s), Hips=(12, 0, -10), Spine=(14, 0, -10), Chest=(16, 0, -18), Neck=(-14, 0, 12), Head=(-14, 0, 18), foot_L=(.06, -.66, 0, 0, 10), foot_R=(-.06, .44, .07, 20, -14)), .7, hand_L=v(.22, -1.42, 3.05), pole_L=(1, .3, -.2), hand_R=v(-1.10, .30, 2.20), pole_R=(-1, .5, .2), blade_R=hold)
+    after = P(dict(hips=(0, -.24 * s, -.36 * s), Hips=(16, 0, -12), Spine=(18, 0, -10), Chest=(18, 0, -20), Neck=(-16, 0, 12), Head=(-16, 0, 18)), .4, hand_L=v(-.22, -1.18, 1.75), pole_L=(1, .2, .2), hand_R=v(-1.10, .30, 2.10), pole_R=(-1, .5, .2), blade_R=hold)
+    rig.clip('Throw', 1.2, wrap(keyed([(0, W0), (.18, scoop), (.40, back), (.47, dict(hips=(0, .16 * s, -.10 * s))), (.55, hurl), (.68, after), (.78, dict(hips=(0, -.22 * s, -.34 * s))), (1, {**M, **end})])), False)
+    if left: P = Q
+    wind = P(dict(hips=(0, .06 * s, -.40 * s), Hips=(8, 0, -14), Spine=(8, 0, -14), Chest=(6, 0, -22), Neck=(-6, 0, 16), Head=(-8, 0, 24), foot_L=(.14, -.22, 0, 0, 16), foot_R=(-.14, .18, 0, 0, -18)), .1, hand_R=v(-.98, .62, 2.25), pole_R=(-1, .5, -.2), blade_R=(-.55, .8, .2), hand_L=v(-.05, -1.05, 2.15), pole_L=(1, .1, -.3))
+    wide = P(dict(hips=(0, -.04 * s, -.34 * s), Hips=(8, 0, 10), Spine=(6, 0, 8), Chest=(6, 0, 12), Neck=(-6, 0, -6), Head=(-8, 0, -10), foot_L=(.20, -.24, 0, 0, 22), foot_R=(-.20, .20, 0, 0, -22)), 1, hand_R=v(-1.58, -.28, 2.42), pole_R=(-.2, .9, -.4), blade_R=(-.96, -.25, .08), hand_L=v(1.58, .10, 2.55), pole_L=(.2, .9, -.4))
+    rig.clip('Sweep', 1.3, wrap(keyed([(0, W0), (.30, wind), (.38, dict(hips=(0, .08 * s, -.44 * s))), (.48, wide), (.70, {**wide, **more}), (.80, dict(hips=(0, -.04 * s, -.28 * s), **tail(.3))), (1, {**M, **end})])), False)
+
 # ------------------------------------------------------------------ export
 def export(fname, rig, objs):
     rig.rest_pose(); sc = bpy.context.scene; sc.render.fps = FPS; sc.frame_set(0)

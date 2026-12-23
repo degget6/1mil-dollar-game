@@ -13,7 +13,7 @@ namespace Night
     // The crowd is not saved: it comes back at once in the same number, out of reach, and she has a moment of grace. Health, danger and the boss stay as they were.
     public partial class Sim
     {
-        public const int SaveVersion = 1; public const float Grace = 2.5f; // raise the version when balance.json reorders skills or stat cards: they are saved by place
+        public const int SaveVersion = 2; public const float Grace = 2.5f; // raise the version when balance.json reorders skills or stat cards: they are saved by place
         // What must not come back: the moment itself (a dash, a jump, a blow in the air), places in arrays, and the grid of the city.
         static readonly HashSet<string> Passing = new HashSet<string> { "SafeT", "DashT", "Look", "Vel", "Air", "AirV", "LandT", "jumpT", "spanG", "hoverT", "leaps", "crossed", "hover", "ground", "glide", "hitT", "hurlT", "ShadowT", "EN", "BossIndex", "ShopIndex", "DoorPos", "flowT", "flowAt", "God", "hw", "hh", "head", "next", "found", "rowOf", "mix", "roles", "inChain" };
         static readonly FieldInfo[] Kept = Array.FindAll(typeof(Sim).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic), f => !Passing.Contains(f.Name) && f.Name[0] != '<' && Array.IndexOf(new[] { typeof(int), typeof(float), typeof(bool), typeof(Vector2), typeof(int[]), typeof(float[]) }, f.FieldType) >= 0);

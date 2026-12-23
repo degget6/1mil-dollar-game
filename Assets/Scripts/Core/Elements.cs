@@ -140,7 +140,7 @@ namespace Night
         void SwordHit(int i, float dmg, Vector2 push)
         {
             bool eclipse = EclipseOn > 0 && E[i].Type < 4 && !E[i].Champion && E[i].Hp < E[i].MaxHp * 0.4f; if (eclipse) dmg = 1e6f;
-            Damage(i, dmg, push, true); Ignite(i);
+            Damage(i, dmg, push, true); if (E[i].Hp <= 0 && !B.shops) { Fury = Mathf.Min(1, Fury + B.sword.furyGain); furyWait = 1.2f; } Ignite(i);
         }
         void ElementDash(Vector2 from) // while the dash runs
         {

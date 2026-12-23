@@ -72,6 +72,8 @@ namespace Night
             if (c.U1 > 0) arms[w * (int)WS.N + (int)B.weapons[w].ups[c.U1 - 1].W] += UpgradeOf(c, c.U1); if (c.U2 > 0) arms[w * (int)WS.N + (int)B.weapons[w].ups[c.U2 - 1].W] += UpgradeOf(c, c.U2);
             if (w > 0 && w <= Wind && Arm[w] == 1) Own(Array.Find(B.nodes, n => n.id == "?lfmw"[w] + "1")); if (c.Trick > 0) Own(B.nodes[c.Trick]); if (w <= Wind) Emit(Ev.Node, Pos, 0, w);
         }
+        // The two great steps of the drone, said on its card on the level that brings them and once before.
+        public string DroneNews(int w) { var d = B.drone; if (d == null || w != First + 2) return ""; int l = Arm[w] + 1; return l == d.rocketLevel ? "Дрон отримує РАКЕТИ!" : l == d.raidLevel ? "Дрон скидає БОМБИ рядком!" : l < d.rocketLevel ? "Ракети з рівня " + d.rocketLevel : l < d.raidLevel ? "Бомби з рівня " + d.raidLevel : ""; }
         string ArmText(Card c) => c.Kind == 5 ? string.Format(B.buffs[c.Index].text, Number(B.buffs[c.Index].S, c.Value)) : c.Trick > 0 ? B.nodes[c.Trick].text : B.weapons[c.Index].text;
 
         // Nothing here is worth it: a few coins instead. Or never show this one again in this run.

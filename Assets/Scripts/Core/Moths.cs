@@ -12,7 +12,7 @@ namespace Night
         public const int MothArm = MaxArms - 1; // where their damage is counted
         public readonly List<Moth> Moths = new List<Moth>();
         public bool Flutters => B.heroes[Hero].moths > 0; public float DustR => B.moth.dustR * this[Stat.Dust];
-        static bool Whole(Stat s) => s == Stat.Extra || s == Stat.Moths || s == Stat.MothJump; // cards that add things, not shares
+        static bool Whole(Stat s) => s == Stat.Extra || s == Stat.Moths || s == Stat.MothJump || s == Stat.Dashes; // cards that add things, not shares
         bool Hers(Balance.Buff b) => !string.IsNullOrEmpty(b.hero);
         public Vector2 MothHome(int i) { float a = Total * 1.3f + i * 2.4f, r = 1.2f + 0.25f * (i % 3); return Pos + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r; }
 

@@ -263,11 +263,12 @@ def boss():
         y = C(t); return dict(hips=V(0, -.15, -.24 - .07 * C(2 * t - .24)), Hips=(26, 3 * S(t), -9 * y), Spine=(16, 0, 5 * y), Chest=(12, 0, 10 * y), Neck=(-8, 0, -3 * y), Head=(-14, 4 * S(2 * t), -4 * y), foot_L=foot(t, 1.65, tab=CT, x=-.02, yaw=6), foot_R=foot(t + .5, 1.65, tab=CT, x=.02, yaw=-6),
             hand_L=(.70, -.62 + .30 * y, 2.35), pole_L=(1, .5, 0), Hand_L=(-10, 0, 0), hand_R=(-1.0, .10 - .10 * y, 2.15), pole_R=(-1, .5, .3), blade_R=(-.25, .95, .12), Tail=(62 + 10 * S(2 * t), 6 * S(t), 0))
     rig.clip('Charge', .6, charge, True)
+    blows(rig, M, tail=lambda k: dict(Tail=(8 + 50 * k, 0, 0)))
     rig.clip('Death', .8, die(M, J, 1, .46, dict(hand_L=(1.45, .02, 3.1), pole_L=(1, .1, -.5), hand_R=(-1.32, .02, 2.3), pole_R=(-1, .1, .4), blade_R=(-.75, -.12, .65), Tail=(-12, 0, 0)), dict(blade_R=(-.62, -.35, .70), hand_R=(-1.15, -.30, 2.45), Tail=(-42, 0, 0))), False); return rig, [body], 4.2, (0, -.1, 3.45)
 
 FIVE = (0, .25, .5, .7, .95)
 if __name__ == '__main__':
   for name in [a for a in sys.argv if a in ('walker', 'runner', 'brute', 'spitter', 'boss')] or ['walker', 'runner', 'brute', 'spitter', 'boss']:
       reset(); rig, obs, H, head = globals()[name]()
-      rig.ground(obs[0]); clips = [('Move', (0, .2, .4, .6, .8), 70), ('Move', (0, .2, .4, .6, .8), 20), ('Attack', FIVE, 60), ('Death', (.15, .4, .6, .8, 1), 60)] + ([('Charge', (0, .2, .4, .6, .8), 70)] if name == 'boss' else [])
+      rig.ground(obs[0]); clips = [('Move', (0, .2, .4, .6, .8), 70), ('Move', (0, .2, .4, .6, .8), 20), ('Attack', FIVE, 60), ('Death', (.15, .4, .6, .8, 1), 60)] + ([('Charge', (0, .2, .4, .6, .8), 70), ('Throw', (.18, .4, .55, .68, .8), 60), ('Sweep', (.15, .3, .5, .65, .85), 25)] if name == 'boss' else [])
       finish(name, rig, obs, H, head, clips)

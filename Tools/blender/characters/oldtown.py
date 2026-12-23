@@ -242,12 +242,13 @@ def old_boss():
         y = C(t); return dict(hips=V(0, -.15, -.26 - .07 * C(2 * t - .24)), Hips=(24, 3 * S(t), -9 * y), Spine=(14, 0, 5 * y), Chest=(10, 0, 9 * y), Neck=(-10, 0, -3 * y), Head=(-18, 5 * S(2 * t), -4 * y), foot_L=foot(t, 1.70, tab=CT, x=-.02, yaw=6), foot_R=foot(t + .5, 1.70, tab=CT, x=.02, yaw=-6),
             hand_L=h_(.80, .20 + .20 * y, 2.1), pole_L=(1, .6, .2), Hand_L=(-10, 0, 0), hand_R=h_(-.66, -.60 - .06 * y, 2.42), pole_R=(-1, .5, -.2), blade_R=(.06, -.68, .72), Tail=(40 + 10 * S(2 * t), 6 * S(t), 0), scale_Cuckoo=1, **works(t))
     rig.clip('Charge', .6, charge, True)
+    blows(rig, {**M, 'scale_Cuckoo': (0,)}, 1.08, tail=lambda k: dict(Tail=(8 + 50 * k, 0, 0)), end={**E_, 'scale_Cuckoo': (0,)})
     rig.clip('Death', .8, die({**M, 'scale_Cuckoo': (0,)}, J, 1, .62, dict(hand_L=h_(1.40, -.10, 3.1), pole_L=(1, .1, -.5), hand_R=h_(-1.30, -.10, 2.3), pole_R=(-1, .1, .4), blade_R=(-.75, -.18, .65), Tail=(-8, 0, 0), scale_Cuckoo=1, GearA=(0, 40, 0), GearB=(0, -40, 0), GearC=(0, -40, 0), ClockM=(0, 60, 0), ClockH=(0, 60, 0)), dict(blade_R=(-.62, -.35, .70), hand_R=h_(-1.15, -.30, 2.45), Tail=(-30, 0, 0), scale_Cuckoo=0)), False); return rig, [body], 4.62, (0, -.1, 3.70)
 
 OLD = ['old_walker', 'old_runner', 'old_brute', 'old_spitter', 'old_boss']
 if __name__ == '__main__':
     for name in [a for a in sys.argv if a in OLD] or OLD:
         reset(); rig, obs, H, head = globals()[name]()
-        rig.ground(obs[0]); clips = [('Move', (0, .2, .4, .6, .8), 70), ('Move', (0, .2, .4, .6, .8), 20), ('Attack', FIVE, 60), ('Death', (.15, .4, .6, .8, 1), 60)] + ([('Charge', (0, .2, .4, .6, .8), 70)] if name == 'old_boss' else [])
+        rig.ground(obs[0]); clips = [('Move', (0, .2, .4, .6, .8), 70), ('Move', (0, .2, .4, .6, .8), 20), ('Attack', FIVE, 60), ('Death', (.15, .4, .6, .8, 1), 60)] + ([('Charge', (0, .2, .4, .6, .8), 70), ('Throw', (.18, .4, .55, .68, .8), 60), ('Sweep', (.15, .3, .5, .65, .85), 25)] if name == 'old_boss' else [])
         finish(name, rig, obs, H, head, clips)
         if '--nopic' not in sys.argv: game_view(name, rig, H)

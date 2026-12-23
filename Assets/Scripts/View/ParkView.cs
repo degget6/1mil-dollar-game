@@ -21,6 +21,8 @@ namespace Night
                 case Ev.Ride:
                     Snd("boss_slam", e.A, .8f, e.N == 2 ? .8f : 1.1f); Jolt(e.N == 2 ? .4f : .55f, e.A); passes.Add(new Pass { Pos = e.A, Dir = e.B, R = e.V, Kind = e.N }); if (e.N > 0) { fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.3f, Life = .45f, Col = Pal.Danger * 1.4f * calm }); Skirt(W(e.A, .1f), 18, Pal.Hex(e.N == 2 ? "#b9bcc8" : "#8a84b8", .6f), 5, .7f, .7f); }
                     break;
+                case Ev.Throw: Snd("swing_4", e.A, 1, .5f); Snd("boss_roar", e.A, .5f, 1.3f); break;
+                case Ev.Sweep: Snd("swing_3", e.A, 1, .45f); Jolt(.6f, e.A); for (int k = 0; k < 2; k++) fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .3f + k * .9f), Size = e.V * (1.35f - k * .15f), Life = .4f + k * .1f, Col = Pal.Danger * 1.5f * calm }); Skirt(W(e.A, .1f), 26, Pal.Hex("#5b4f78", .7f), 8, .9f, .7f); break;
                 case Ev.LightsOut: AudioHub.Play("shield_off", .9f, .6f); Say?.Invoke("Директор вимкнув світло!", Pal.Danger); break;
                 case Ev.Leap: Snd("jump_2", e.A, .4f, .7f); Skirt(W(e.A, .08f), 7, Pal.Hex("#b9bcc8", .5f), 2.4f, .4f, .5f); break;
                 case Ev.Stomp: Snd("land_heavy", e.A, .5f, 1.1f); Jolt(.2f, e.A); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = e.V * 1.3f, Life = .35f, Col = Pal.Danger * 1.2f * calm }); Skirt(W(e.A, .1f), 12, Pal.Hex("#b9bcc8", .6f), 4, .6f, .6f); break;
@@ -37,7 +39,7 @@ namespace Night
                 bool solidNow = w.T > s.WallWarn; float k = Mathf.Clamp01(w.T / s.WallWarn), near = Mathf.InverseLerp(9, 2, (w.Pos - s.Pos).magnitude); var turn = Quaternion.LookRotation(new Vector3(w.Dir.x, 0, w.Dir.y));
                 pane.Add(Matrix4x4.TRS(W(w.Pos), turn, new Vector3(s.WallHalf, 2.3f * k, 1))); b[4].Add(Matrix4x4.TRS(W(w.Pos, .12f) - turn * Vector3.right * s.WallHalf, turn * Quaternion.Euler(0, 90, 0), new Vector3(.25f, 1, s.WallHalf * 2)), Glow(Pal.Blue, solidNow ? .8f + near : .35f), new Vector4(1, s.WallHalf * 2, 0, 0));
             }
-            foreach (var q in s.Shots) if (q.Kind == Shot.Ride) Ride(q.Pos, q.Vel, q.Radius, -q.Life, q.Slot > 0 ? 2 : q.Vel == default ? 1 : 0, tm);
+            foreach (var q in s.Shots) if (q.Kind == Shot.Ride && q.Slot == 2) Thrown(q, tm); else if (q.Kind == Shot.Ride) Ride(q.Pos, q.Vel, q.Radius, -q.Life, q.Slot > 0 ? 2 : q.Vel == default ? 1 : 0, tm);
             for (int i = passes.Count - 1; i >= 0; i--) { var p = passes[i]; p.T += dt; if (p.T > .8f) { passes.RemoveAt(i); continue; } passes[i] = p; if (p.Kind < 2) Ride(p.Pos, p.Dir, p.R, p.T, p.Kind, tm); }
             for (int i = 0; i < s.Moths.Count; i++)
             {
@@ -64,6 +66,13 @@ namespace Night
             }
         }
         // at: seconds to (minus) or after the blow.
+        // What the boss threw: a scooter in the city, cobblestones in the old town, plasma in the city of robots, a juggler's ball in the park, a rock on the Moon.
+        void Thrown(in Projectile q, float tm)
+        {
+            float k = Mathf.Clamp01(q.T / (q.T + Mathf.Max(0, q.Life))); Vector3 p = Vector3.Lerp(W(q.To, 3.4f), W(q.Pos, .3f), k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 3.2f; var turn = Quaternion.Euler(tm * 420 + q.Id * 40, q.Id * 67, tm * 150);
+            if (s.Stage == 0) scooter.Add(Matrix4x4.TRS(p, turn, Vector3.one * q.Radius * .62f)); else if (s.Stage == 2 || s.Stage == 3) ball.Add(Matrix4x4.TRS(p, turn, Vector3.one * q.Radius * .5f)); else rock.Add(Matrix4x4.TRS(p, turn, Vector3.one * q.Radius * .7f));
+            b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * q.Radius * 1.5f), Glow(s.Stage == 2 ? Pal.Bolt : s.Stage == 3 ? Pal.Pink : Pal.Danger, .5f));
+        }
         void Ride(Vector2 pos, Vector2 dir, float r, float at, int kind, float tm)
         {
             if (kind == 0)

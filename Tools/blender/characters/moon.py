@@ -343,9 +343,10 @@ def moon_boss():
     SM = world(rig, dict(hips=(0, .06, .02), Hips=(-4, 0, 0), Spine=(-7, 0, 0), Chest=(-10, 0, 0), Neck=(-4, 0, 0), Head=(-10, 0, 0), foot_L=(.10, -.22, 0, 0, 16), foot_R=(-.10, .16, 0, 0, -16)), hand_R=(-.92, -.35, 4.02), pole_R=(-1, .4, -.4), blade_R=(-.04, -.05, 1), knuck_R=(.2, -1.5, 0), hand_L=(1.45, -.50, 3.15), pole_L=(.4, .5, -1))
     DN = world(rig, dict(hips=(0, -.06, -.34), Hips=(6, 0, 0), Spine=(14, 0, 0), Chest=(14, 0, 0), Neck=(0, 0, 0), Head=(8, 0, 0)), hand_R=(-.80, -.85, 2.05), pole_R=(-1, .5, -.3), blade_R=(-.05, -.10, 1), knuck_R=(.3, -1.5, 0), hand_L=(.45, -.95, 2.10), pole_L=(1, .5, -.2))
     rig.clip('Summon', 1.2, CP(keyed([(0, M), (.22, dict(DN, **cape(14, 4, 2))), (.46, dict(SM, **cape(16, 6, 46))), (.60, dict(hips=(0, .06, .05), **cape(22, 12, 54))), (.76, dict(SM, **cape(18, 6, 48))), (1, M)])), False)
+    blows(rig, M, 1.08, CP, hold=(-.12, -.10, 1), tail=lambda k: cape(10 + 40 * k, 6, 5 + 26 * k))
     rig.clip('Death', .8, CP(die({**M, 'knuck_R': M['knuck_R']}, J, 1, .66, dict(hand_L=(1.70, -.10, 2.85), pole_L=(1, .1, -.5), hand_R=(-1.62, -.14, 2.50), pole_R=(-1, .1, .4), blade_R=(-.12, -.10, 1), knuck_R=(0, 0, 0), **cape(81, 1, 12)), dict(**cape(62, 6, 14)))), False); return rig, [body], 4.62, (0, -.15, 3.62)
 
-MOON = ['moon_walker', 'moon_runner', 'moon_brute', 'moon_spitter', 'moon_leaper', 'moon_boss']; EXTRA = {'moon_boss': [('Charge', (0, .2, .4, .6, .8), 70), ('Summon', FIVE, 25)]}
+MOON = ['moon_walker', 'moon_runner', 'moon_brute', 'moon_spitter', 'moon_leaper', 'moon_boss']; EXTRA = {'moon_boss': [('Charge', (0, .2, .4, .6, .8), 70), ('Summon', FIVE, 25), ('Throw', (.18, .4, .55, .68, .8), 60), ('Sweep', (.15, .3, .5, .65, .85), 25)]}
 if __name__ == '__main__':
     for name in [a for a in sys.argv if a in MOON] or MOON:
         reset(); rig, obs, H, head = globals()[name]()

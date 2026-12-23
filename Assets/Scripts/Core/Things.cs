@@ -29,7 +29,7 @@ namespace Night
         float Softened(float dmg) { calm = 0; float part = this[Stat.MaxHp] * 0.25f; if (nApron > 0 && dmg > part) dmg = part + (dmg - part) * Mathf.Pow(0.5f, nApron); if (Arm[First + Spikes] > 0) Prick(4); return dmg; }
 
         // ---------- the new helpers ----------
-        const int Lamp_ = 7, Pigeon = 8, Wet = 9, Spikes = 10, Saw = 11, Cat = 12; // places in Balance.skills
+        const int Lamp_ = 7, Wet = 8, Spikes = 9, Saw = 10; // places in Balance.skills
         public float LampR => Reach(Lamp_); public float WetR => Reach(Wet); public int SpikesLv => Arm[First + Spikes]; public float SpikesR => Reach(Spikes);
         float Long(int s) => W(First + s, WS.Time) * this[Stat.Time];
         void Prick(float mul)
@@ -51,17 +51,6 @@ namespace Night
             {
                 var l = Lamps[i]; l.T += dt; Lamps[i] = l; if (tick) foreach (int q in Around(l.Pos, Reach(Lamp_))) Damage(q, Hits(Lamp_), default, false, true, First + Lamp_); if (l.T >= l.Max) Lamps.RemoveAt(i);
             }
-            if (Arm[First + Pigeon] > 0 && skillT[Pigeon] <= 0)
-            {
-                skillT[Pigeon] = Every(Pigeon); int n = Find(Pos, 15); if (n == 0) skillT[Pigeon] = 0.3f; var a = new int[n]; Array.Copy(found, a, n); Array.Sort(a, (x, y) => E[y].Hp.CompareTo(E[x].Hp));
-                for (int k = 0; k < Many(Pigeon) && n > 0; k++) { int q = a[k % n]; Birds.Add(new Bird { Pos = Pos + Dir(Yaw + 90 + 180 * (k % 2)) * 1.5f, Id = E[q].Id, Aim = E[q].Pos }); if (k == 0) Emit(Ev.Pigeon, Pos); }
-            }
-            for (int i = Birds.Count - 1; i >= 0; i--)
-            {
-                var b = Birds[i]; b.T += dt; for (int q = 0; q < EN; q++) if (E[q].Id == b.Id) { b.Aim = E[q].Pos; break; }
-                Vector2 o = b.Aim - b.Pos; float d = o.magnitude, go = (6 + b.T * 30) * dt; if (d > go && b.T < 3) { b.Pos += o / d * go; Birds[i] = b; continue; }
-                Birds.RemoveAt(i); foreach (int q in Around(b.Aim, 0.9f * this[Stat.Area])) Damage(q, Hits(Pigeon), o.normalized * 3, false, true, First + Pigeon); Emit(Ev.OrbitHit, b.Aim);
-            }
             if (Arm[First + Wet] > 0 && Grounded && (Pos - wetAt).sqrMagnitude > 1.7f * Reach(Wet)) { wetAt = Pos; if (Puddles.Count > 40) Puddles.RemoveAt(0); Puddles.Add(new Fire { Pos = Pos, R = Reach(Wet), Max = 3.5f * Long(Wet) }); }
             puddleT += dt; tick = puddleT >= 0.35f; if (tick) puddleT = 0; if (tick) wetNow++;
             for (int i = Puddles.Count - 1; i >= 0; i--)
@@ -73,18 +62,8 @@ namespace Night
             {
                 if (Find(Pos, 12) == 0) skillT[Saw] = 0.3f; else { skillT[Saw] = Every(Saw); int c = found[0], m = Many(Saw); Vector2 u = (E[c].Pos - Pos).normalized; for (int k = 0; k < m; k++) Shoot(Shot.Saw, Pos, Dir(YawOf(u) + (k - (m - 1) / 2f) * 24) * 11, 3 * Long(Saw), Reach(Saw), Hits(Saw), First + Saw); Emit(Ev.SawOut, Pos); }
             }
-            if (Arm[First + Cat] > 0 && skillT[Cat] <= 0)
-            {
-                skillT[Cat] = Every(Cat); Vector2 from = Pos; int left = Many(Cat); bool any = false;
-                for (int k = 0; k < 14 && left > 0; k++)
-                {
-                    int n = Find(from, k == 0 ? 9 : 5.5f), best = -1; float low = 1e30f; for (int q = 0; q < n; q++) if (E[found[q]].Hp < low) { low = E[found[q]].Hp; best = found[q]; } if (best < 0) break;
-                    any = true; Vector2 at = E[best].Pos; Emit(Ev.Cat, from, 0, k, at); Damage(best, Hits(Cat), (at - from).normalized * 3, false, true, First + Cat); if (E[best].Hp > 0) left--; from = at; // a kill gives one more leap at once
-                }
-                if (!any) skillT[Cat] = 0.3f;
-            }
         }
-        public struct Bird { public Vector2 Pos, Aim; public int Id; public float T; } public readonly List<Bird> Birds = new List<Bird>(); float lampClock; int wetNow;
+        float lampClock; int wetNow;
         // The wheel turns back from a wall and may cut everyone once more.
         bool Bounce(ref Projectile p, float dt)
         {

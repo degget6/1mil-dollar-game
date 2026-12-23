@@ -11,7 +11,7 @@ namespace Night
         struct T { public M Mode; public Vector3 Pos; public float Yaw, Roll, Size, SizeZ, Age, Life, P1, P2, P3; public Color Col; public Vector3 To, Move; public float Grow, Spin, From; public bool Follow, Back; } // Age below 0: waits. Move: metres, Grow: times, Spin: degrees over its life, From: skips the first part of the stroke
         class Strokes : List<T> { public new void Add(T t) { if (Count < 220) base.Add(t); } } // a crowd of a thousand may not cover the picture with light
         readonly Sim s; readonly CameraRig rig; readonly HeroView hero; readonly CrowdView crowd; readonly Strokes fx = new Strokes(); readonly Batch[] b = new Batch[8]; readonly Batch ring, twister; readonly Dictionary<Vector2, Vector2> blows = new Dictionary<Vector2, Vector2>(); // last blow of this frame by place, a death happens on the same spot
-        readonly Batch gem1, gem2, gem3, box, moon, bigMoon, rock, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball, lamp, bird, saw, cat, spike, chest; readonly Batch[] solids; readonly ParticleSystem add, solid; readonly TextMeshPro[] nums = new TextMeshPro[18]; readonly float[] numT = new float[18], numSum = new float[18]; readonly Vector3[] numV = new Vector3[18]; readonly Vector2[] numP = new Vector2[18]; int numI; float stopWait, load; int warm = 6;
+        readonly Batch gem1, gem2, gem3, box, moon, bigMoon, rock, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball, lamp, saw, spike, chest; readonly Batch[] solids; readonly ParticleSystem add, solid; readonly TextMeshPro[] nums = new TextMeshPro[18]; readonly float[] numT = new float[18], numSum = new float[18]; readonly Vector3[] numV = new Vector3[18]; readonly Vector2[] numP = new Vector2[18]; int numI; float stopWait, load; int warm = 6;
         readonly Vector4[] fp = new Vector4[4], fc = new Vector4[4]; readonly float[] fl = new float[4]; int fi; float stepT, gemPitch, gemT, slow, stop, thud; Vector2 stopAt; Vector3 dronePos; int hitsThisFrame;
         public static Color Paint = Pal.Moon; public System.Action<string> Mix; // the bought colour of a sword without elements; a secret mix is found
         public static bool Numbers = true; public System.Action<string, Color> Say; public System.Action Entrance; int combo;
@@ -22,7 +22,7 @@ namespace Night
             for (int i = 0; i < 6; i++) b[i] = new Batch(ms[i], a.fx[i], "_Col", "_Par"); b[6] = new Batch(Shapes.Streak(), a.fx[3], "_Col", "_Par"); b[7] = new Batch(Shapes.Strip(40, true), a.fx[0], "_Col", "_Par"); twister = new Batch(Shapes.Twister(), a.fx[3], "_Col", "_Par"); ring = new Batch(flat, a.fx[7], "_Col", "_Par");
             Batch O(Mesh m, bool sh = true) => new Batch(m, sh ? a.toon : a.toonGlow, null, null, sh);
             gem1 = O(Shapes.Gem("#5ad8ff"), false); gem2 = O(Shapes.Gem("#8f7bff", .2f, .38f), false); gem3 = O(Shapes.Gem("#ffc23a", .27f, .5f), false); box = O(Shapes.ParcelBox()); moon = O(Shapes.Crescent("#ffe9b8"), false); bigMoon = O(Shapes.Crescent("#bfe4ff"), false);
-            spits = System.Array.ConvertAll(GooHex, h => O(Shapes.Rock(h, 0), false)); rock = O(Shapes.Rock("#ff8a4a", 0)); scooter = O(Shapes.Scooter()); drone = O(Shapes.Drone()); pizza = O(Shapes.Pizza()); magnet = O(Shapes.MagnetMesh()); wave = O(Shapes.Crescent("#b8f4ff"), false); ember = O(Shapes.Crescent("#ff8a3a"), false); coin = O(Shapes.Coin(), false); flame = new Batch(Shapes.Quad(false), a.fx[8], "_Col", "_Par"); puff = O(Shapes.Ball("#6f7cc4", "#39407e"), false); ball = O(Shapes.Rock("#bdeeff", 0), false); solids = new[] { gem1, gem2, gem3, box, moon, bigMoon, rock, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball, lamp = O(Shapes.LampPost()), bird = O(Shapes.Pigeon()), saw = O(Shapes.Wheel()), cat = O(Shapes.Cat()), spike = O(Shapes.Spike(), false), chest = O(Shapes.ChestMesh()) };
+            spits = System.Array.ConvertAll(GooHex, h => O(Shapes.Rock(h, 0), false)); rock = O(Shapes.Rock("#ff8a4a", 0)); scooter = O(Shapes.Scooter()); drone = O(Shapes.Drone()); pizza = O(Shapes.Pizza()); magnet = O(Shapes.MagnetMesh()); wave = O(Shapes.Crescent("#b8f4ff"), false); ember = O(Shapes.Crescent("#ff8a3a"), false); coin = O(Shapes.Coin(), false); flame = new Batch(Shapes.Quad(false), a.fx[8], "_Col", "_Par"); puff = O(Shapes.Ball("#6f7cc4", "#39407e"), false); ball = O(Shapes.Rock("#bdeeff", 0), false); solids = new[] { gem1, gem2, gem3, box, moon, bigMoon, rock, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball, lamp = O(Shapes.LampPost()), saw = O(Shapes.Wheel()), spike = O(Shapes.Spike(), false), chest = O(Shapes.ChestMesh()) };
             add = Particles("Sparks", a.partAdd, parent); solid = Particles("Dust", a.partSolid, parent);
             for (int i = 0; i < nums.Length; i++)
             {
@@ -192,10 +192,10 @@ namespace Night
                     case Ev.Scooter: AudioHub.Play("scooter", .55f); break;
                     case Ev.Evade: Number(s.Pos, "Повз!", Pal.Xp, 5); Snd("dash_1", e.A, .4f, 1.3f); for (int k = -1; k < 2; k += 2) fx.Add(new T { Mode = M.Streak, Pos = W(s.Pos, 1 + .3f * k), Yaw = s.Yaw + 90 * k, Size = .12f, SizeZ = 1.8f, Life = .25f, P1 = 2, P3 = 1, Col = Pal.Xp * calm }); break;
                     case Ev.LampOn: Snd("shield_on", e.A, .45f, 1.25f); Flash(W(e.A, 2), 8, Pal.Moon, 1.4f, .3f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = e.V, Life = .4f, Col = Pal.Moon * calm }); break;
-                    case Ev.Pigeon: Snd("swing_4", e.A, .3f, 1.5f); break;
                     case Ev.SawOut: Snd("orbit_hit_2", e.A, .5f, .7f); break;
                     case Ev.Spikes: Snd("guard_hit_2", e.A, .5f, 1.2f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .5f), Size = e.V, Life = .28f, Col = Pal.Moon * calm }); Star(W(e.A, .9f), 14, .5f, e.V * .8f, 1.1f * calm); break;
-                    case Ev.Cat: if (e.N == 0) Snd("jump_2", e.A, .4f, 1.7f); cats.Add((W(e.A), W(e.B), -e.N * .09f)); Burst(add, W(e.B, 1), load > 8 ? 2 : 5, Pal.Lunar, 4, .12f, .3f); break;
+                    case Ev.RocketOut: AudioHub.Play("swing_4", .4f, .7f, .08f, .06f); break;
+                    case Ev.Raid: Snd("jump_2", e.A, .7f, .6f); break;
                     case Ev.MixFound: { var n = s.B.nodes[e.N]; Mix?.Invoke(n.id); Say?.Invoke("Таємна комбінація: " + n.name + "!", Pal.Yellow); AudioHub.Play("phoenix", .7f); AudioHub.Play("rare_card", .8f); Flash(at, 16, Pal.Yellow, 3, .8f); for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Ring, Pos = W(s.Pos, .1f + k * .5f), Size = 5 + 2 * k, Life = .6f + .15f * k, Col = Pal.Element[k == 0 ? 5 : s.B.nodes[e.N].id == "x1" ? k : 5] * 1.5f }); Burst(add, at, 40, Pal.Yellow, 8, .16f, .8f, Vector3.up); break; }
                     case Ev.Hole: Snd("explosion_2", e.A, .6f, .7f); Snd("zap", e.A, .5f); Flash(at, 9, Pal.Lunar, 2, .3f); fx.Add(new T { Mode = M.Glow, Pos = at, Size = e.V * 1.1f, Life = .25f, Col = Pal.Lunar * 1.3f * calm }); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = e.V, Life = .35f, Col = Pal.Lunar * 1.5f * calm }); Star(at, 9, .3f, e.V, 1.2f * calm); break;
                     case Ev.Bell: AudioHub.Play("quest_done", .4f, 1.5f); for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f + .5f * k), Size = e.V * (1 - .16f * k), Life = .4f + .1f * k, Col = Pal.Yellow * 1.2f * calm }); break;
@@ -215,7 +215,7 @@ namespace Night
                     case Ev.QuestStart: AudioHub.Play("quest_start", .7f); break;
                     case Ev.QuestPick: AudioHub.Play("pickup_big", .8f); Say?.Invoke("Піца гаряча! Усі біжать на запах", Pal.Danger); break;
                     case Ev.QuestDone: AudioHub.Play("quest_done", .9f); Burst(add, at, 40, Pal.Yellow, 7, .2f, 1, Vector3.up); Say?.Invoke("Доставлено! Обирай нагороду", Pal.Good); break;
-                    case Ev.Wall: case Ev.WallHit: case Ev.WallBreak: case Ev.Burst: case Ev.Whip: case Ev.Ride: case Ev.LightsOut: case Ev.Leap: case Ev.Stomp: case Ev.HuntOn: case Ev.Storm: ParkEvent(e, at, calm); break;
+                    case Ev.Wall: case Ev.WallHit: case Ev.WallBreak: case Ev.Burst: case Ev.Whip: case Ev.Ride: case Ev.LightsOut: case Ev.Leap: case Ev.Stomp: case Ev.HuntOn: case Ev.Storm: case Ev.Throw: case Ev.Sweep: ParkEvent(e, at, calm); break;
                     case Ev.QuestFail: AudioHub.Play("ui_back", .7f); Say?.Invoke("Замовлення скасовано", Pal.Dim); break;
                 }
             }
@@ -281,8 +281,7 @@ namespace Night
             }
             if (s.DoorOpen) { b[3].Add(Matrix4x4.TRS(W(s.DoorPos), Q, new Vector3(2.4f, 70, 2.4f)), Glow(Pal.Yellow, .9f + .2f * Mathf.Sin(tm * 3))); b[1].Add(Matrix4x4.TRS(W(s.DoorPos, .15f), Q, Vector3.one * 2.6f), Glow(Pal.Yellow, 1.2f), new Vector4(Mathf.Repeat(tm * .8f, 1), 0, 0, 0)); }
         }
-        readonly List<(Vector3 From, Vector3 To, float T)> cats = new List<(Vector3, Vector3, float)>();
-        // The six helpers of plan 5: lamp, pigeons, wet floor, spikes, pizza cutter, cat.
+        // The helpers of plan 5: lamp, wet floor, spikes, pizza cutter.
         void New(float dt, float tm)
         {
             foreach (var l in s.Lamps)
@@ -291,13 +290,7 @@ namespace Night
                 b[1].Add(Matrix4x4.TRS(p + Vector3.up * .12f, Q, Vector3.one * r), Glow(Pal.Moon, .7f * k), new Vector4(.93f, 0, 0, 0));
             }
             foreach (var f in s.Puddles) { float k = Mathf.Min(1, f.T * 5, (f.Max - f.T) * 2); b[1].Add(Matrix4x4.TRS(W(f.Pos, .1f), Q, Vector3.one * f.R * (.7f + .3f * k)), Glow(Pal.Xp, .38f * k), new Vector4(.55f + .1f * Mathf.Sin(tm * 3 + f.Pos.x), 0, 0, 0)); }
-            foreach (var q in s.Birds) { Vector2 d = q.Aim - q.Pos; float far = d.magnitude; bird.Add(Matrix4x4.TRS(W(q.Pos, 1.1f + Mathf.Min(2.2f, far * .5f)), Quaternion.Euler(Mathf.Min(40, 90 / (1 + far)), Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg, Mathf.Sin(tm * 40) * 28), Vector3.one * 1.25f)); }
             if (s.SpikesLv > 0) { float r = .55f, o = Mathf.Min(1, s.SpikesR / 3); for (int k = 0; k < 7; k++) { var q = hero.Root.rotation * Quaternion.Euler(0, 90 + k * 30, 0); spike.Add(Matrix4x4.TRS(hero.Root.position + Vector3.up * (1 + .16f * (k % 3)) + q * Vector3.forward * r * .5f, q * Quaternion.Euler(80, 0, 0), new Vector3(1, .7f + o, 1))); } }
-            for (int i = cats.Count - 1; i >= 0; i--)
-            {
-                var c = cats[i]; c.T += dt; cats[i] = c; if (c.T >= .2f) { cats.RemoveAt(i); continue; } if (c.T < 0) continue; float k = c.T / .2f; Vector3 d = c.To - c.From; d.y = 0; if (d.sqrMagnitude < .01f) d = Vector3.forward;
-                cat.Add(Matrix4x4.TRS(Vector3.Lerp(c.From, c.To, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 1.1f, Quaternion.LookRotation(d) * Quaternion.Euler(Mathf.Lerp(-35, 35, k), 0, 0), Vector3.one * 1.35f)); b[2].Add(Matrix4x4.TRS(Vector3.Lerp(c.From, c.To, k) + Vector3.up * (.5f + Mathf.Sin(k * Mathf.PI) * 1.1f), Q, Vector3.one * .9f), Glow(Pal.Lunar, .35f));
-            }
         }
         static readonly Quaternion Q = Quaternion.identity;
         public void Draw(float dt)
@@ -338,7 +331,7 @@ namespace Night
             foreach (var q in s.Parcels) { float k = Mathf.Clamp01(q.T / .55f); box.Add(Matrix4x4.TRS(W(q.Pos, q.Dmg > 0 ? q.T * 14 : 0), Quaternion.Euler(0, 20, 0), Vector3.one * (1 + (1 - k) * .35f + Mathf.Sin(tm * 40) * .04f))); b[2].Add(Matrix4x4.TRS(W(q.Pos, .75f), Q, Vector3.one * (.5f + (1 - k))), Glow(Pal.Warm, 1.2f)); }
             int ol = s.SkillLv[1];
             if (ol > 0) { int n = s.OrbitCount; float ar = s[Stat.Area]; for (int k = 0; k < n; k++) { float a = s.OrbitA + k * 360f / n; Vector2 d = new Vector2(Mathf.Sin(a * Mathf.Deg2Rad), Mathf.Cos(a * Mathf.Deg2Rad)); Vector3 p = W(s.Pos + d * s.OrbitRadius(ol), 1); moon.Add(Matrix4x4.TRS(p, Quaternion.Euler(18, a + 90 + tm * 300, 0), Vector3.one * .6f * ar)); b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * .9f * ar), Glow(Pal.Moon, .18f)); } }
-            if (s.SkillLv[2] > 0) { Vector3 want = hero.Root.position - Vector3.ProjectOnPlane(cam.right, Vector3.up).normalized * 1.35f + Vector3.up * (2.15f + Mathf.Sin(tm * 2.6f) * .1f); dronePos = (dronePos - want).sqrMagnitude > 30 ? want : Vector3.Lerp(dronePos, want, 1 - Mathf.Exp(-9 * dt)); drone.Add(Matrix4x4.TRS(dronePos, Quaternion.Euler(Mathf.Sin(tm * 2) * 5, s.Yaw, Mathf.Sin(tm * 3) * 5), Vector3.one)); }
+            if (s.SkillLv[2] > 0) { Vector3 want = hero.Root.position - Vector3.ProjectOnPlane(cam.right, Vector3.up).normalized * 1.35f + Vector3.up * (2.15f + Mathf.Sin(tm * 2.6f) * .1f); dronePos = (dronePos - want).sqrMagnitude > 30 ? want : Vector3.Lerp(dronePos, want, 1 - Mathf.Exp(-9 * dt)); drone.Add(Matrix4x4.TRS(dronePos, Quaternion.Euler(Mathf.Sin(tm * 2) * 5, s.Yaw, Mathf.Sin(tm * 3) * 5), Vector3.one * (s.Raids ? 1.6f : s.Rockets ? 1.3f : 1))); }
             foreach (var q in s.Shots)
             {
                 float a = Mathf.Atan2(q.Vel.x, q.Vel.y) * Mathf.Rad2Deg; var r = Quaternion.Euler(0, a, 0); Vector3 p = W(q.Pos, .9f);
@@ -356,6 +349,7 @@ namespace Night
                     }
                     case Shot.Saw: saw.Add(Matrix4x4.TRS(W(q.Pos, q.Radius * .8f), r * Quaternion.Euler(0, 90, 0) * Quaternion.Euler(0, 0, -tm * 900), Vector3.one * q.Radius * .85f)); if (Random.value < dt * 20) Burst(add, W(q.Pos, .1f), 1, Pal.Yellow, 3, .1f, .25f); break;
                     case Shot.Bullet: b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * .5f), Glow(Pal.Xp, 2.2f)); break;
+                    case Shot.Rocket: box.Add(Matrix4x4.TRS(W(q.Pos, 1.1f), r * Quaternion.Euler(90, 0, tm * 500), new Vector3(.45f, 1.1f, .45f))); b[2].Add(Matrix4x4.TRS(W(q.Pos, 1.1f) - r * Vector3.forward * .6f, Q, Vector3.one * 1.3f), Glow(Pal.Warm, 1.6f)); if (Random.value < dt * 40) Burst(add, W(q.Pos, 1.1f), 1, Pal.Warm, 1, .2f, .4f); break;
                     case Shot.Scooter: scooter.Add(Matrix4x4.TRS(W(q.Pos, Mathf.Abs(Mathf.Sin(tm * 22)) * .06f), r * Quaternion.Euler(-6, 0, Mathf.Sin(tm * 9) * 6), Vector3.one * Mathf.Min(q.Radius / 1.1f, 1.35f) * Mathf.InverseLerp(2.2f, 4.5f, (p - cam.position).magnitude))); b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * 1.8f), Glow(Pal.Blue, .45f)); if (Random.value < .7f) Burst(add, W(q.Pos, .3f), 1, Pal.Yellow, 2, .2f, .5f); break;
                     case Shot.Spit: { float k = Mathf.Clamp01(q.T / .95f); Vector3 c = Vector3.Lerp(W(q.Pos, 1.5f), W(q.To, .1f), k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 2.6f; spits[Look].Add(Matrix4x4.TRS(c, Quaternion.Euler(tm * 300, tm * 200, 0), Vector3.one * .1f)); b[2].Add(Matrix4x4.TRS(c, Q, Vector3.one * .4f), Glow(Goo[Look], .5f)); break; }
                     case Shot.Ring: rock.Add(Matrix4x4.TRS(W(q.Pos, .45f), Quaternion.Euler(tm * 400, a, 0), Vector3.one * .42f)); b[2].Add(Matrix4x4.TRS(W(q.Pos, .45f), Q, Vector3.one * .9f), Glow(Pal.Danger, .8f)); break;

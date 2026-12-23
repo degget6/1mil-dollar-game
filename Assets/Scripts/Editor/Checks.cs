@@ -115,7 +115,7 @@ namespace Night.EditorTools
                 void Ring(float r) { for (int n = 0; n < 6; n++) { s.Add(0, s.Pos + new Vector2(Mathf.Sin(n), Mathf.Cos(n)) * r, false); s.E[s.EN - 1].Hp = s.E[s.EN - 1].MaxHp = 5000; } } Ring(6); for (int k = 0; k < 60; k++) { s.Tick(.05f, default); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); } Need(s.Moths.Count == b.heroes[who].moths + 1 && s.DamageBy[Sim.MothArm] > 0, "the moths bite, " + (int)s.DamageBy[Sim.MothArm]);
                 while (s.EN > 0) s.E[--s.EN] = default; Ring(1.2f); s.Stamina = 100; s.SafeT = 0; s.Tick(.02f, new Input2 { Dash = true }); bool nap = false, safe = true; while (s.DashT > 0) { safe &= s.SafeT > 0; s.Tick(.02f, default); for (int n = 0; n < s.EN; n++) nap |= s.E[n].Stun > 1; } Need(nap && safe, "her flutter is safe and leaves the crowd asleep");
             }
-            foreach (var id in new[] { "lamp", "pigeon", "wet", "spikes", "saw", "cat" })
+            foreach (var id in new[] { "lamp", "wet", "spikes", "saw", "drone" })
             {
                 var s = Empty(new Sim(b, map, 7, flow) { God = true }); s.GiveArm(id, 3); int w = Array.FindIndex(b.weapons, x => x.id == id); for (int k = 0; k < 160; k++) { if (k % 40 == 0) for (int n = 0; n < 6; n++) { s.Add(0, s.Pos + new Vector2(Mathf.Sin(n), Mathf.Cos(n)) * (id == "spikes" ? 1.2f : 3), false); s.E[s.EN - 1].Hp = s.E[s.EN - 1].MaxHp = 5000; } s.Tick(.05f, new Input2 { Move = new Vector2(k % 40 < 20 ? 1 : -1, 0) }); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); }
                 Need(s.DamageBy[w] > 0, "helper " + id + " hurts, " + (int)s.DamageBy[w]);

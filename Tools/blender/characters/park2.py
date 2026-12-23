@@ -13,11 +13,6 @@ def repaint(p, fn):
     old = p.color; p.color = lambda z, q, n, c: fn(z, q, n, old(z, q, n, c) if old else c); return p
 def dmap(R): return tuple(math.degrees(a) for a in Matrix(R).to_euler('XYZ'))
 
-def world(rig, pose, **at):
-    """Wishes in the world's axes -> channels in the chest's axes. at: hand_X = wrist point, blade_X / knuck_X / pole_X = directions."""
-    _, D, pos = rig.solve({**{k: v for k, v in pose.items() if k in ('hips', 'Hips', 'Spine', 'Chest')}, 'hips': V(*pose.get('hips', (0, 0, 0))), 'foot_L': (0,) * 5, 'foot_R': (0,) * 5}); c = D['Chest'].T
-    return {**pose, **{k: tuple(rig.b['Chest'][0] + c @ (V(*v) - pos['Chest'])) if k.startswith('hand') else tuple(c @ V(*v)) for k, v in at.items()}}
-
 # ================================================================ brute: the strongman and his high striker mallet
 def park_brute():
     PAL = {**BASE, 'under': ('#4f6a62', MATTE), 'under2': ('#3f544f', MATTE), 'hair': ('#2b2230', GLOSS), 'boot': ('#3a2a30', GLOSS), 'leather': ('#7a4a2c', MATTE), 'mal': ('#c23a3c', GLOSS), 'shaft': ('#d9a45c', MATTE)}
@@ -277,9 +272,10 @@ def park_boss():
     rig.clip('Charge', .6, Wh(charge), True)
     SM = world(rig, dict(hips=(0, .06, .02), Hips=(-4, 0, 0), Spine=(-8, 0, 0), Chest=(-12, 0, 0), Neck=(-4, 0, 0), Head=(-8, 0, 0), foot_L=(.10, -.18, 0, 0, 16), foot_R=(-.10, .14, 0, 0, -16)), hand_L=(1.36, -.30, 3.10), pole_L=(.3, .5, -1), blade_L=(.35, -.12, 1), knuck_L=(1, 0, 0), hand_R=(-1.36, -.30, 3.10), pole_R=(-.3, .5, -1), blade_R=(-.5, -.1, .85), knuck_R=(-1, 0, 0))
     rig.clip('Summon', 1.2, Wh(keyed([(0, {**M, 'whip': hang, 'wside': no}), (.20, dict(hips=(0, -.06, -.26), Spine=(14, 0, 0), Chest=(14, 0, 0), Head=(10, 0, 0), Tail_L=(4, 0, 0), Tail_R=(4, 0, 0), **{q: v for q, v in world(rig, dict(hips=(0, -.06, -.26), Spine=(14, 0, 0), Chest=(14, 0, 0)), hand_L=(.42, -.80, 2.1), blade_L=(-.3, -.1, 1), hand_R=(-.42, -.80, 2.1), blade_R=(.3, -.3, .8)).items() if q[:5] in ('hand_', 'blade')})), (.46, dict(SM, Tail_L=(14, -52, -14), Tail_R=(14, 52, 14), whip=(176, 170, 120, 60, 20, 0), wside=(-1, -1.6, -2, -1.4, -.6, .3))), (.60, dict(Tail_L=(10, -40, -10), Tail_R=(10, 40, 10), whip=(150, 120, 80, 40, 10, -10), wside=(-1.2, -1.8, -1.6, -.8, -.2, .5))), (.76, dict(SM, Tail_L=(12, -46, -12), Tail_R=(12, 46, 12))), (1, {**M, 'whip': hang, 'wside': no})])), False)
+    blows(rig, M, 1.0, Wh, hold=(-.05, -.75, -.35), left=(-.1, -.95, -.15), tail=lambda k: dict(Tail_L=(6 + 40 * k, -6 - 14 * k, 0), Tail_R=(6 + 40 * k, 6 + 14 * k, 0)), start={'whip': hang, 'wside': no}, end={'whip': hang, 'wside': no}, whip=(-40, -50, -58, -64, -70, -74), wside=(1.2, 1.3, 1.3, 1.2, 1.0, .8), blade_L=(1, 0, .2))
     rig.clip('Death', .8, Wh(die({**M, 'whip': hang, 'wside': no, 'floor': .05}, J, 1, .42, dict(floor=.215, hand_L=(1.20, -.10, 2.7), pole_L=(1, .1, -.5), blade_L=(.8, -.1, .5), knuck_L=(0, 0, 0), hand_R=(-1.15, -.12, 2.3), pole_R=(-1, .1, .4), blade_R=(-.8, -.1, .5), knuck_R=(0, 0, 0), whip=(-20, 10, 40, 60, 80, 90), wside=(-1, -1, -1, -.8, -.5, .2), Tail_L=(-27, -24, 0), Tail_R=(-27, 24, 0)), dict(Tail_L=(14, -72, 0), Tail_R=(14, 72, 0)))), False); return rig, [body], 4.2, (0, -.1, 3.45)
 
-PARK = ['park_brute', 'park_spitter', 'park_doll', 'park_balloon', 'park_boss']; EXTRA = {'park_doll': [('Freeze', (0, .2, .4, .6, .8), 30)], 'park_boss': [('Charge', (0, .2, .4, .6, .8), 70), ('Summon', FIVE, 25)]}
+PARK = ['park_brute', 'park_spitter', 'park_doll', 'park_balloon', 'park_boss']; EXTRA = {'park_doll': [('Freeze', (0, .2, .4, .6, .8), 30)], 'park_boss': [('Charge', (0, .2, .4, .6, .8), 70), ('Summon', FIVE, 25), ('Throw', (.18, .4, .55, .68, .8), 60), ('Sweep', (.15, .3, .5, .65, .85), 25)]}
 if __name__ == '__main__':
     for name in [a for a in sys.argv if a in PARK] or PARK:
         reset(); rig, obs, H, head = globals()[name]()
