@@ -132,6 +132,60 @@ def park_boss():
     rig.clip('Summon', 1.2, Wh(keyed([(0, {**M, 'whip': hang, 'wside': no}), (.20, dict(hips=(0, -.06, -.26), Spine=(14, 0, 0), Chest=(14, 0, 0), Head=(10, 0, 0), Tail_L=(4, 0, 0), Tail_R=(4, 0, 0), **{q: v for q, v in world(rig, dict(hips=(0, -.06, -.26), Spine=(14, 0, 0), Chest=(14, 0, 0)), hand_L=(.42, -.80, 2.1), blade_L=(-.3, -.1, 1), hand_R=(-.42, -.80, 2.1), blade_R=(.3, -.3, .8)).items() if q[:5] in ('hand_', 'blade')})), (.46, dict(SM, Tail_L=(14, -52, -14), Tail_R=(14, 52, 14), whip=(176, 170, 120, 60, 20, 0), wside=(-1, -1.6, -2, -1.4, -.6, .3))), (.60, dict(Tail_L=(10, -40, -10), Tail_R=(10, 40, 10), whip=(150, 120, 80, 40, 10, -10), wside=(-1.2, -1.8, -1.6, -.8, -.2, .5))), (.76, dict(SM, Tail_L=(12, -46, -12), Tail_R=(12, 46, 12))), (1, {**M, 'whip': hang, 'wside': no})])), False)
     rig.clip('Death', .8, Wh(die({**M, 'whip': hang, 'wside': no, 'floor': .05}, J, 1, .42, dict(floor=.215, hand_L=(1.20, -.10, 2.7), pole_L=(1, .1, -.5), blade_L=(.8, -.1, .5), knuck_L=(0, 0, 0), hand_R=(-1.15, -.12, 2.3), pole_R=(-1, .1, .4), blade_R=(-.8, -.1, .5), knuck_R=(0, 0, 0), whip=(-20, 10, 40, 60, 80, 90), wside=(-1, -1, -1, -.8, -.5, .2), Tail_L=(-27, -24, 0), Tail_R=(-27, 24, 0)), dict(Tail_L=(14, -72, 0), Tail_R=(14, 72, 0)))), False); return rig, [body], 4.2, (0, -.1, 3.45)
 
+# ================================================================ bomber: the clown who is a balloon himself
+def upright(rig, fn, **hang):
+    """Bones that keep their own angle to the world whatever the hand does. hang: bone = parent; channel sway_<bone> tilts it."""
+    def g(t):
+        P = fn(t); _, D, _ = rig.solve(P); return {**P, **{b: dmap(D[p].T @ R3(*P['sway_' + b])) for b, p in hang.items()}}
+    return g
+def repaint(p, fn):
+    old = p.color; p.color = lambda z, q, n, c: fn(z, q, n, old(z, q, n, c) if old else c); return p
+def park_balloon():
+    PAL = {**BASE, 'a': ('#ef8a2c', GLOSS), 'b': ('#1f9a9c', GLOSS), 'a2': ('#c4601f', GLOSS), 'b2': ('#17757c', GLOSS), 'glove': ('#f2ead8', MATTE), 'ruff': ('#f4ecd8', MATTE), 'nose': ('#e0303a', GLOSS), 'curl': ('#c9356b', MATTE), 'hat': ('#4a2f6a', MATTE), 'yel': ('#ffd23f', MATTE), 'shoe2': ('#c2303c', GLOSS), 'string': ('#d8cdb8', MATTE), 'dark': ('#2a1a30', MATTE), 'b_r': ('#e2404a', GLOSS), 'b_y': ('#ffcf3a', GLOSS), 'b_v': ('#8a55c8', GLOSS), 'b_g': ('#58b85c', GLOSS), 'b_p': ('#f27fb0', GLOSS)}
+    J = joints((.135, 0, .60), (.150, -.03, .35), (.150, .03, .09), (.16, -.14, .03), (.270, .02, 1.150), (.435, .05, 1.02), (.575, -.02, .90), (0, 0, .68), (0, 0, .82), (0, 0, .98), (0, .0, 1.23), (0, -.01, 1.30), (0, 0, 1.56), hand=.17, extra={'Belly': ((0, -.06, .80), (0, -.40, .80), 'Spine')})
+    G = to_hand(J, 'L', Part([(.078, .0, .034)], [], 'x'), 1.15).v[0]
+    for b_ in ('BalA', 'BalB'): J[b_] = (tuple(G), (G[0], G[1], G[2] + .3), 'Hand_L')
+    rig, parts, add = zkit(J, 560); BW = body_w(J, .06, .03)
+    def BE(p): k = float(sstep(1.23, .90, p[2])) * .92; w = {a: x * (1 - k) for a, x in BW(p).items()}; w['Belly'] = k; return w
+    T = Torso([(.47, .10, .10, .10, 0, 2), (.52, .24, .24, .22, 0, 2), (.64, .37, .38, .32, 0, 2), (.82, .425, .45, .365, 0, 2), (1.00, .37, .37, .33, 0, 2), (1.12, .27, .24, .24, 0, 2), (1.20, .17, .16, .17, 0, 2), (1.25, .10, .10, .10, 0, 2), (1.32, .085, .085, .085, 0, 2)])
+    ztorso(add, J, T, [.47, .52, .60, .72, .84, .96, 1.07, 1.16, 1.22, 1.32], 14, lambda j, i: 'skin' if j >= 8 else ('a2' if i < 7 else 'b2') if j < 2 else 'a' if i < 7 else 'b', w=BE)   # one half orange, one half teal
+    for z in (1.04, .74): add(ball(on(T, 0, z, -.002), (.045, .035, .045), 'yel', 7, 4), BE)
+    v = on(T, 0, .89, -.02); add(limb([(*v, .020, .020), (*(v + V(0, -.05, 0)), .022, .022), (*(v + V(0, -.055, 0)), .050, .050), (*(v + V(0, -.085, -.005)), .056, .056)], 7, 'a2', (1, 0, 0)), rigid('Belly'))   # the valve
+    def sausage(a, b, r, zone, w, n=7): a, b = V(*a), V(*b); add(limb([(*mix(a, b, t), r * k, r * k) for t, k in ((0, .38), (.24, .97), (.76, .95), (1, .38))], n, zone, (0, 1, 0)), w)
+    for S_, c, d in (('L', 'b', 'a'), ('R', 'a', 'b')):   # limbs twisted out of long balloons, colours crossed
+        P = lambda b_: V(*J[b_ + S_][0]); sausage(P('UpperArm_') - norm(P('LowerArm_') - P('UpperArm_')) * .06, P('LowerArm_'), .092, c, 'UpperArm_' + S_); sausage(P('LowerArm_') - .0, P('Hand_'), .082, d, 'LowerArm_' + S_)
+        sausage(P('UpperLeg_') + V(0, 0, .06), P('LowerLeg_'), .115, c, 'UpperLeg_' + S_, 8); sausage(P('LowerLeg_'), P('Foot_') + V(0, 0, -.02), .098, d, 'LowerLeg_' + S_)
+        zshoe(add, J, S_, 1.12, 'shoe2', 7, 1.45); f = parts[-1]; f.v[:, 1] = np.where(f.v[:, 1] < -.05, f.v[:, 1] * 1.25, f.v[:, 1]); zhand(add, J, S_, 1.15, 1.45, 'grip' if S_ == 'L' else 'relax', zone='glove', curl=.6, fn=3, n=5)
+        w, e = P('Hand_'), P('LowerArm_'); dd = norm(w - e); add(limb([(*(w + dd * o), r, r) for o, r in ((-.045, .035), (-.035, .070), (.0, .078), (.012, .03))], 7, 'ruff', (0, 1, 0)), rigid('LowerArm_' + S_))
+    q = np.linspace(0, tau, 14, endpoint=False); add(grid(np.array([[(math.sin(a) * r, .0 - math.cos(a) * r, z + dz * (-1) ** i) for i, a in enumerate(q)] for r, z, dz in ((.09, 1.19, 0), (.235, 1.195, .030), (.250, 1.225, .030), (.10, 1.265, 0))]), lambda j, i: 'curl' if j == 1 else 'ruff', caps=(False, False)), 'Chest'); parts[-1].closed = False
+    if (vnormals(parts[-1].v, parts[-1].f)[14:28, 2]).sum() > 0: parts[-1].f = [x[::-1] for x in parts[-1].f]
+    b = V(0, -.03, 1.265); H = .30; W = 1.12; i0 = len(parts); FB, at = zhead(add, tuple(b), H, W, jaw=.32, eyes=(.092, .072), smile=2.0, cols=(0, 14, 30, 52, 88, 135, 180), nose=.05, brow=.05); HW = rigid('Head')
+    def face(z, p, n, c):   # greasepaint
+        k = (p - b) / H; f = k[:, 1] < -.06; ax = np.abs(k[:, 0]) / W; c = mix(c, hexc('#f0e8d8'), (.88 * f * sstep(.90, .74, k[:, 2]))[:, None]); c = mix(c, hexc('#2f7fae'), (f * np.exp(-((ax - .15) / .06) ** 2 - ((k[:, 2] - .60) / .10) ** 2))[:, None])
+        return mix(c, hexc('#d4303a'), (f * sstep(1.25, .75, np.hypot(ax / .20, (k[:, 2] - .20) / .10)))[:, None])
+    repaint(parts[i0], face); add(ball(at(0, .43) + V(0, -.012, 0), .046, 'nose', 8, 5), HW)
+    for s in (1, -1):
+        for x, y, z, r in ((.41, .05, .63, .068), (.44, .13, .43, .080)): add(ball(b + V(s * x * H * W, y * H + .02, z * H), r, 'curl', 6, 4, R3(20 * s, 30, 10)), HW)
+    RH = R3(-4, 16, 0); ht = rev([(.045, .0), (.095, -.004), (.100, .010), (.062, .014), (.060, .035), (.060, .038), (.062, .085), (.035, .110), (.003, .112)], lambda j, i: 'yel' if j == 4 else 'hat', 7); ht.v = ht.v @ RH.T + b + V(.035, .005, .950 * H); add(ht, HW)
+    # the bunch: five grim faces on strings, two groups that sway apart
+    for B_, x, y, z, r, zone, tl, dz in (('BalA', .0, .02, 1.17, .185, 'b_r', 0, 0), ('BalA', -.30, .02, .93, .155, 'b_y', -8, .02), ('BalB', .30, .0, .95, .160, 'b_v', 9, .01), ('BalB', .06, .25, .90, .150, 'b_g', 4, .0), ('BalA', -.01, -.22, .80, .145, 'b_p', -3, .0)):
+        c = G + V(x, y, z); R_ = R3(0, tl, 0); u = ball((0, 0, 0), (r, r, r * 1.18), zone, 8, 5); u.v[:, :2] *= (1 - .22 * sstep(.2, -1.1, u.v[:, 2] / r))[:, None]; sf = bvh(u); ps = [u, limb([(0, 0, -r * 1.12, r * .10, r * .10), (0, 0, -r * 1.34, r * .24, r * .24)], 5, zone, (1, 0, 0))]
+        def sheet_(pts): v = [V(*sf.ray_cast(Vector((a * r, -2, e * r)), Vector((0, 1, 0)))[0]) + V(0, -.007, 0) for a, e in pts]; p = Part(v, [tuple(range(len(v)))], 'dark', False); p.f = [f[::-1] for f in p.f] if vnormals(p.v, p.f).sum(0)[1] > 0 else p.f; return p
+        for s in (1, -1): ps.append(sheet_([(s * .14, .16), (s * .52, .44), (s * .50, .10), (s * .30, .02)]))   # angry eyes, a crooked mouth
+        ps += [sheet_([(-.46, -.42), (-.24, -.26), (-.22, -.46)]), sheet_([(-.24, -.26), (0, -.22), (.0, -.44), (-.22, -.46)]), sheet_([(0, -.22), (.24, -.26), (.22, -.46), (0, -.44)]), sheet_([(.24, -.26), (.46, -.42), (.22, -.46)])]
+        for p in ps: p.v = p.v @ R_.T + c; add(p, B_)
+        add(rod(G - V(0, 0, .10), c + R_ @ V(0, 0, -r * 1.2), .0065, 'string', 3), B_)
+    body = finish_mesh(parts, PAL, rig, False, ao=.40, seed=2); rig.scaled.update(Belly=1, Head=1); up = lambda f: upright(rig, f, BalA='Hand_L', BalB='Hand_L')
+    def move(t):   # bounces on his own belly
+        y = C(t); return dict(hips=V(.05 * S(t + .02), 0, -.025 + .040 * C(2 * t - .5)), Hips=(-4, 8 * S(t), -9 * y), Spine=(0, -5 * S(t), 5 * y), Chest=(0, -6 * S(t), 7 * y), Neck=(2, 0, 0), Head=(2, 11 * S(t - .1), 0), foot_L=foot(t, .62, 1, 1.5, .03, 20), foot_R=foot(t + .5, .62, 1, 1.5, -.03, -20), hand_L=(.50, -.26, 1.27 + .035 * S(2 * t)), pole_L=(1, .4, -.6), blade_L=(0, -.1, 1), hand_R=(-.60, -.10 - .10 * y, 1.10 + .05 * S(2 * t)), pole_R=(-1, .5, -.5), Hand_R=(0, 25, 0),
+            sway_BalA=(-12 + 5 * S(2 * t - .1), 8 * S(t - .15), 0), sway_BalB=(-9 + 6 * S(2 * t - .25), 9 * S(t - .3), 0), scale_Belly=1 + .035 * C(2 * t - .1), scale_Head=1)
+    M = flat(move(0)); rig.clip('Move', 1.0, up(move), True)
+    K = keyed([(0, M), (.12, dict(hips=(0, 0, -.07), Hips=(4, 0, 0), Spine=(4, 0, 0), Chest=(4, 0, 0), Head=(6, 0, 0), foot_L=(.06, -.04, 0, 0, 26), foot_R=(-.06, -.02, 0, 0, -26), scale_Belly=.93)), (.26, dict(hips=(0, 0, -.01), Chest=(-6, 0, 0), Head=(-10, 0, 0), hand_L=(.60, -.16, 1.36), hand_R=(-.62, -.16, 1.36), scale_Belly=1.16, sway_BalA=(0, -8, 0), sway_BalB=(0, 8, 0))), (.40, dict(scale_Belly=1.10)), (.54, dict(hips=(0, 0, .02), foot_L=(.09, -.04, .01, 12, 30), foot_R=(-.09, -.02, .01, 12, -30), hand_L=(.66, -.14, 1.40), hand_R=(-.68, -.14, 1.44), scale_Belly=1.34, scale_Head=1.06)), (.66, dict(scale_Belly=1.26, Head=(-14, 0, 0))), (.82, dict(scale_Belly=1.50, scale_Head=1.14, sway_BalA=(0, -16, 0), sway_BalB=(0, 16, 0))), (1, dict(hips=(0, 0, .05), scale_Belly=1.68, scale_Head=1.20, Head=(-18, 0, 0)))])
+    def swell(t):
+        P = dict(K(t)); j = float(sstep(.3, 1, t)); a, c = math.sin(t * 61), math.sin(t * 47 + 1); P['Hips'] = P['Hips'] + V(0, 5 * j * a, 3 * j * c); P['Chest'] = P['Chest'] + V(0, 4 * j * c, 0); P['Head'] = P['Head'] + V(3 * j * c, 10 * j * a, 0); P['hand_R'] = P['hand_R'] + V(0, 0, .05 * j * a); P['hand_L'] = P['hand_L'] + V(0, 0, .03 * j * c); P['sway_BalA'] = P['sway_BalA'] + V(0, 6 * j * a, 0); return P
+    rig.clip('Attack', 2.0, up(swell), False)
+    rig.clip('Death', .8, up(die(M, J, 1, .30, dict(hand_L=(.62, -.10, 1.42), pole_L=(1, .1, -.5), hand_R=(-.62, -.05, 1.20), pole_R=(-1, .1, .4), scale_Belly=.62, sway_BalA=(20, -14, 0), sway_BalB=(26, 18, 0)), dict(scale_Belly=1.12))), False); return rig, [body], 2.15, (0, -.02, 1.44)
+
 PARK = ['park_brute', 'park_spitter', 'park_doll', 'park_balloon', 'park_boss']; EXTRA = {'park_doll': [('Freeze', (0, .2, .4, .6, .8), 30)], 'park_boss': [('Charge', (0, .2, .4, .6, .8), 70), ('Summon', FIVE, 25)]}
 if __name__ == '__main__':
     for name in [a for a in sys.argv if a in PARK] or PARK:
