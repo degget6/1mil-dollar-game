@@ -77,5 +77,5 @@ half4 F(I i) : SV_Target
         float fr = lerp(0.35, 1, pow(1 - saturate(v.y), 2.5));
         c += ref * wet * fr;
     }
-    return half4(MixFog(c, i.fog), 1);
+    return half4(Blackout(MixFog(c, i.fog), i.ws), 1);
 }

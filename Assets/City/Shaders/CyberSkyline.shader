@@ -26,7 +26,7 @@ Shader "Night/CyberSkyline"
                 c = lerp(c, l * (0.65 + 0.35 * br) * (1 - i.a.w * 0.55), win * on);
                 float belt = step(0.5, NHash(seed + 0.5)) * smoothstep(0.35, 0.15, abs(frac(i.a.y / 26) - 0.5) * 26) * step(0.01, i.a.y); c += belt * (frac(seed * 0.37) > 0.5 ? float3(0.1, 0.7, 1) : float3(1, 0.2, 0.75)) * (1 - i.a.w * 0.6);
                 float up = saturate((i.ws.y - 30) / 85); c = lerp(c, unity_FogColor.rgb * 1.15, saturate(max(i.a.w * (0.55 + 0.45 * saturate(1 - i.ws.y / 70)), up * 0.92)));
-                return half4(MixFog(c, i.fog), 1);
+                return half4(Blackout(MixFog(c, i.fog), i.ws), 1);
             }
             ENDHLSL
         }

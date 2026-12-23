@@ -11,6 +11,8 @@ float4 _FlashPos[4];         // xyz, w = radius (0 = off)
 float4 _FlashCol[4];
 float4 _HeroPos;             // xyz
 
+float _Blackout;              // 0..1, the lights are out (EventsView): all but a soft circle around her
+float3 Blackout(float3 c, float3 pos) { return c * (1 - _Blackout * smoothstep(3, 11, distance(pos.xz, _HeroPos.xz))); }
 float NHash(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
 float NNoise(float2 p)
 {

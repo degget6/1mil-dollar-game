@@ -60,5 +60,5 @@ half4 F(I i) : SV_Target
         }
     }
     float3 c0 = CityLit(alb, i.ws, n, v, 0.35, lerp(brL, br, 0.5)); c0 = lerp(c0, emis, saturate(mask));
-    return half4(MixFog(c0, i.fog), 1);
+    return half4(Blackout(MixFog(c0, i.fog), i.ws), 1);
 }

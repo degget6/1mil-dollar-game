@@ -28,7 +28,7 @@ namespace Night
             hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh]; Array.Fill(head, -1);
             Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Fires.Clear(); fallen.Clear(); Lamps.Clear(); Puddles.Clear(); Birds.Clear(); Chests.Clear(); chestT = 8;
             BossIndex = -1; BossHp = 0; BossDead = DoorOpen = doorArmed = false; hordeAt = Lv.horde; champAt = Lv.champion; champN = 0; HordeT = spawnAcc = flowT = 0; flowAt = new Vector2(1e6f, 0);
-            QuestStage = 0; QuestT = B.run.questFirst; ShopIndex = -1; shopArmed = true; ShadowT = -1; SlowT = EclipseOn = DashT = 0; hitT = -1; Pos = ground = m.Spawn; Vel = default; Air = AirV = LandT = jumpT = 0; hover = EyeOn = false; hurlT = -1;
+            QuestStage = Happening = 0; QuestT = B.run.questFirst; ShopIndex = -1; shopArmed = true; ShadowT = -1; SlowT = EclipseOn = DashT = 0; hitT = -1; Pos = ground = m.Spawn; Vel = default; Air = AirV = LandT = jumpT = 0; hover = EyeOn = false; hurlT = -1;
             DoorPos = m.DoorPos; if (LastStage) foreach (var p in m.Places) if ((p - Pos).sqrMagnitude > (DoorPos - Pos).sqrMagnitude) DoorPos = p;
             Add(4, DoorPos, false); E[0].Mode = -1; E[0].Hp = 0; BossMax = E[0].MaxHp; BossAsleep = true; // no health while he sleeps: every search and every blow passes him by
         }

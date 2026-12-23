@@ -67,7 +67,7 @@ Shader "Night/Crowd"
             #endif
                 float glow = saturate(1 - i.col.a * 2.5), gloss = saturate(1 - abs(i.col.a - 0.5) * 4);
                 float3 c = NightLit(alb, i.ws, n, v, TransformWorldToShadowCoord(i.ws), gloss, BrushWS(i.ws * 1.3, n), _Rim);
-                c = lerp(c, alb * _Glow, glow);
+                c = lerp(Blackout(c, i.ws), alb * _Glow, glow);
                 float edge = 1 - saturate(dot(n, v)); c = lerp(c, c * 0.7 + _FlashColor.rgb * (0.06 + 0.9 * smoothstep(0.4, 0.8, edge)), i.flash); // a hit lights the edges, the body keeps its colours
                 c += step(dis, 0.07) * step(0.001, gone) * float3(0.8, 2.2, 0.25) * step(3.3, distance(GetCameraPositionWS(), i.ws));
                 return half4(MixFog(c, i.fog), see);

@@ -27,7 +27,7 @@ namespace Night.EditorTools
                 bool sells = b.shops; b.shops = true; s.Phase = Phase.Shop; s.ShopIndex = 0; Need(!s.Buy("l1"), "no coins, no purchase"); s.Pay(99999); Need(!s.Buy("l11") && !s.Buy("x4"), "nodes go in order"); int guard = 0; bool any = true; s.Coins = int.MaxValue / 2; while (any && guard++ < 99) { any = false; foreach (var n in b.nodes) if (n.branch > 0 && s.Buy(n.id)) any = true; } Need(s.Nodes.Count == b.nodes.Length && b.nodes.Length == 51 && b.nodes.All(n => n.branch == 0 || s.Rank(n.id) == s.MaxRank(n)), "all 50 sword nodes can be bought in one shop, up to the last rank"); Need(b.nodes.All(n => n.ranks == 1 || !string.IsNullOrEmpty(n.up)), "every next rank is explained");
                 { var c = b.nodes[0]; int p1 = s.Price(c); s.Coins = p1; float blade = s[Stat.SwordDmg]; Need(s.CanAfford() && s.Buy("core") && s.Price(c) > p1 && s[Stat.SwordDmg] > blade && s.CanTake(c) && s.Rank("core") == 2, "the blade can be sharpened for ever, dearer every time"); } s.LeaveShop(); b.shops = sells;
                 Need(b.skills.All(k => k.radius.Length == k.damage.Length && k.count.Length == k.damage.Length && k.cooldown.Length == k.damage.Length), "every helper has all its levels"); Need(b.rewards.All(k => k.city == 0 || Resources.Load<Sprite>("UI/" + k.icon)), "new rewards have pictures");
-                if (!b.shops) Deck(b, map, flow); Stars(b, map, flow); Jumps(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Saves(b, map, flow);
+                if (!b.shops) Deck(b, map, flow); Stars(b, map, flow); Jumps(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Events(b, map, flow); Saves(b, map, flow);
                 // cards apply, win, lose, dash costs stamina, i-frames
                 s.Phase = Phase.Running; s.LevelPoints = 1; s.Tick(.02f, default); Need(s.Phase == Phase.Cards && s.Cards.Count == 3, "level gives three cards"); s.Pick(0); Need(s.Phase == Phase.Running, "picking a card resumes the run");
                 float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); Need(s.Stamina < st, "dash costs stamina"); float hp = s.Hp; s.Hurt(10, default); Need(s.Hp == hp, "no damage during the dash");
@@ -42,6 +42,25 @@ namespace Night.EditorTools
                 var l = new Sim(b, map, 7, flow); l.Hurt(9999, default); l.Tick(.02f, default); Need(l.Phase == Phase.Lost, "zero health loses"); var god = new Sim(b, map, 7, flow) { God = true }; god.Hurt(9999, default, 4); god.Tick(.02f, default); Need(god.Phase == Phase.Running && god.HurtBy[4] > 0, "a test hero sees the blow and lives"); Need(new Sim(b, map, 7, flow).Kills == 0, "a new run starts clean"); EditorApplication.Exit(0);
             }
             catch (Exception e) { Debug.LogException(e); Debug.Log("NIGHT " + e.Message); EditorApplication.Exit(1); }
+        }
+        // The three events: never early or with a boss, one at a time, all of them come, none hurts.
+        static void Events(Balance b, CityMap map, Flow flow)
+        {
+            var s = new Sim(b, map, 31, flow) { God = true }; var bot = new Bot(s, 2, 3); bot.LeaveAt = 8; var count = new int[4]; int was = 0; float last = -999, early = 999, gap = 999; bool mixed = false;
+            for (float t = 0; t < 3600; t += .05f)
+            {
+                s.EN = 0; s.Tick(.05f, bot.Step(.05f)); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0);
+                if (s.Happening != was) { if (was != 0 && s.Happening != 0) mixed = true; if (s.Happening != 0) { count[s.Happening]++; early = Mathf.Min(early, s.Total); gap = Mathf.Min(gap, s.Total - last); last = s.Total; } was = s.Happening; }
+            }
+            Debug.Log($"NIGHT events in {s.Total / 60:0} min: lights {count[1]}, trains {count[2]}, golden {count[3]}, caught {s.GoldCaught}, first at {early:0} s, closest {gap:0} s apart");
+            Need(early >= 60 && !mixed && gap >= b.events.everyMin - 1, "no event in the first minute, one at a time, minutes apart"); Need(count[1] > 0 && count[2] > 0 && count[3] > 0, "all three events come within an hour");
+            var z = Empty(new Sim(b, map, 32, flow)); z.Total = 100; z.HappeningIn = .01f; z.QuestT = 99; z.Add(4, z.Pos + Vector2.up * 20, false); z.BossIndex = 0; z.E[0].Mode = 0;
+            for (int i = 0; i < 100; i++) { z.SafeT = 9; z.Tick(.02f, default); } Need(z.BossIndex >= 0 && z.Happening == 0, "no event while a boss is up");
+            var c = Empty(new Sim(b, map, 33, flow)); Need2(c.StartHappening(Sim.Train), "the train starts"); int coins = c.Coins; for (int i = 0; i < 800; i++) { c.EN = 0; c.Tick(.02f, default); while (c.Phase == Phase.Cards) c.Pick(0); }
+            int lie = c.Gems.Count(g => g.Kind == 3); Need(c.Happening == 0 && lie + c.Coins - coins >= 10 && c.Hp == c[Stat.MaxHp], $"the train drops coins and hurts nobody, {lie} on the street");
+            var g = Empty(new Sim(b, map, 34, flow)); Need2(g.StartHappening(Sim.Golden), "the golden one starts"); g.EvPos = g.Pos; g.Tick(.02f, default); Need(g.Happening == 0 && g.GoldCaught == 1 && g.Phase == Phase.Cards && g.Hp == g[Stat.MaxHp], "a caught golden zombie gives a chest thing and does no harm");
+            while (g.Phase == Phase.Cards) g.Pick(0); g.StartHappening(Sim.Golden); float hp = g.Hp = 50, far = 0; for (int i = 0; i < 1100; i++) { g.EN = 0; g.Tick(.02f, default); far = Mathf.Max(far, (g.EvPos - g.Pos).magnitude); } Need(g.Happening == 0 && g.Hp >= hp && far > 10, $"left alone it runs {far:0} m off and is gone");
+            var q = Empty(new Sim(b, map, 35, flow)); q.StartHappening(Sim.Blackout); var p = new Sim(b, map, 35, flow); p.Restore(SaveFile.Parse(q.Save())); Need(p.Happening == Sim.Blackout && p.HappeningT == q.HappeningT && p.HappeningIn == q.HappeningIn, "an event goes on after a saved run");
         }
         // A run put away and taken up again: the same numbers, the crowd is back at a distance, nothing is won by it. Whatever is broken is refused.
         static void Saves(Balance b, CityMap map, Flow flow)

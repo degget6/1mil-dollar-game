@@ -180,8 +180,8 @@ namespace Night
             return new Probe { dir = d, skill = (int)Num("-skill", 2), every = Num("-every", 20), speed = Num("-speed", 1), quit = Num("-quitat", 120), from = Num("-from", 0), Seed = (int)Num("-seed", 1), crowd = (int)Num("-crowd", 0), god = Array.IndexOf(a, "-god") >= 0, win = Array.IndexOf(a, "-win") >= 0 || Array.IndexOf(a, "-die") >= 0, StayOnTitle = title, Resume = now };
         }
         public void Start(Game game) { g = game; Windowless(g.Cam); bot = new Bot(g.Sim, skill, Seed); int el = (int)Num("-element", -1); if (el >= 0) bot.Branch = el; bot.Prefer = Arg("-prefer", null); if (lap > 0) from = 0; if (from > 0) g.Sim.Time = from; int lv = (int)Num("-levels", 0); if (lv > 0) { g.Sim.LevelPoints = lv; g.Sim.Tick(.001f, default); bot.Step(0); }
-            if (lap == 0) { foreach (var id in Arg("-give", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) if (id.StartsWith("r_")) g.Sim.GiveReward(id); else if (Array.Exists(g.Sim.B.nodes, n => n.id == id)) g.Sim.Give(id); else for (int i = 0; i < 3; i++) g.Sim.GiveCard(id); g.Sim.Coins += (int)Num("-coins", 0); g.Sim.ChestPoints += (int)Num("-chest", 0); int sh = (int)Num("-shop", -1); if (sh >= 0) g.Sim.Pos = g.Sim.Map.Shops[sh].Pos; } burst = Num("-burst", -1); next = StayOnTitle ? 5 : 3.5f; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
-        bool still; float after;
+            if (lap == 0) { foreach (var id in Arg("-give", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) if (id.StartsWith("r_")) g.Sim.GiveReward(id); else if (Array.Exists(g.Sim.B.nodes, n => n.id == id)) g.Sim.Give(id); else for (int i = 0; i < 3; i++) g.Sim.GiveCard(id); g.Sim.Coins += (int)Num("-coins", 0); g.Sim.ChestPoints += (int)Num("-chest", 0); int sh = (int)Num("-shop", -1); if (sh >= 0) g.Sim.Pos = g.Sim.Map.Shops[sh].Pos; } force = (int)Num("-event", 0); burst = Num("-burst", -1); next = StayOnTitle ? 5 : 3.5f; QualitySettings.vSyncCount = 0; Application.runInBackground = true; }
+        bool still, forced; float after; int force; // -event 1..3: starts the lights out, the coin train or the golden zombie at once
         public void Place()
         {
             var s = g.Sim; if (second) return; float d = Num("-danger", -1), m = Num("-door", -1); bot.LeaveAt = Num("-leave", win ? 0 : Bot.ByFeel); if (d >= 0) s.Total = s.Time = d * s.Lv.rise * 60; if (m < 0) return;
@@ -191,13 +191,13 @@ namespace Night
         {
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-perf") >= 0 && Perf(real)) return;
             if (crowd > 0) { Swarm(dt); return; }
-            int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { g.Sim.God = god; var press = bot.Step(speed * dt / n); press.Jump |= hop && i == 0; if (still) press = default; g.Sim.Tick(speed * dt / n, press); } hop = false;
+            if (force > 0 && !forced && this.real > 7) forced = g.Sim.StartHappening(force); int n = Mathf.Max(1, Mathf.CeilToInt(speed * dt / .034f)); for (int i = 0; i < n && g.Sim.Phase == Phase.Running; i++) { g.Sim.God = god; var press = bot.Step(speed * dt / n); press.Jump |= hop && i == 0; if (still) press = default; g.Sim.Tick(speed * dt / n, press); } hop = false;
             float die = Num("-die", 0); if (die > 0) { if (!second && this.real > die) { g.Sim.PhoenixUsed = true; g.Sim.Hp = -99; g.Sim.Tick(.001f, default); } }
             else if (win && !second)
             {   // -win: through all three cities; the bot only has to land one hit on every boss, at the end she falls
                 var q = g.Sim; if (q.BossIndex >= 0) { if ((bossT += real) > 6) q.E[q.BossIndex].Hp = 1; } else bossT = 0; if (q.BossAsleep && q.Danger > (q.Stage > 0 ? Num("-stay", 0) : .45f) && q.Time > 6) q.Pos = q.DoorPos; if (q.LastStage && q.BossDead && (after += real) > 7) { q.PhoenixUsed = true; q.Hp = -99; } if (q.DoorOpen && (after += real) > 6) q.Pos = q.DoorPos; if (stageSeen != q.Stage) { stageSeen = q.Stage; next = this.real + 2; after = 0; } if (q.DoorOpen && seen.Add("door" + q.Stage)) next = this.real + 1.6f;
             }
-            var f = g.Sim.Face; float want = Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg; g.Rig.Yaw = Mathf.LerpAngle(g.Rig.Yaw, want, 1 - Mathf.Exp(-1.1f * real));
+            var f = force > Sim.Blackout && g.Sim.Happening == force ? (g.Sim.EvPos - g.Sim.Pos).normalized : g.Sim.Face; float want = Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg; g.Rig.Yaw = Mathf.LerpAngle(g.Rig.Yaw, want, 1 - Mathf.Exp(-1.1f * real));
         }
         // -crowd: she runs in a wide ring and cuts, whoever falls is replaced at once by the mix of the tenth minute
         int crowd; float turn; double aliveSum, drawnSum, simMs, renderMs, waitMs; readonly List<float>[] part = { new List<float>(), new List<float>(), new List<float>(), new List<float>() }; Rng dice = new Rng(4);

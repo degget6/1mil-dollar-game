@@ -1,7 +1,8 @@
 {
   "shops": false,
-  "deck": { "weaponSlots": 3, "buffSlots": 3, "lateFrom": 32, "lateDouble": 5, "chests": 4, "chest": 30, "chestStep": 1.22, "skips": 3, "bans": 3, "trick": 3, "maxLevel": 50, "same": 1.5, "fresh": 1, "spark": 1.6, "two": 0.5, "foeDmg": 0.6,
-    "hpPerMin": 0.085, "hpPow": 2.6, "hpDouble": 7.5, "dmgPerMin": 0.08, "dmgPow": 2.2, "dmgDouble": 22, "xpMul": 0.7,
+  "events": { "first": 60, "everyMin": 150, "everyMax": 240, "darkTime": 20, "darkXp": 1.5, "trainTime": 15, "trainSpeed": 4.5, "trainDrop": 0.75, "goldTime": 20, "goldSpeed": 0.85 },
+  "deck": { "weaponSlots": 3, "buffSlots": 3, "lateFrom": 36, "lateDouble": 4, "chests": 4, "chest": 30, "chestStep": 1.22, "skips": 3, "bans": 3, "trick": 3, "maxLevel": 50, "same": 1.5, "fresh": 1, "spark": 1.6, "two": 0.5, "foeDmg": 0.6,
+    "hpPerMin": 0.075, "hpPow": 2.6, "hpDouble": 7.5, "dmgPerMin": 0.06, "dmgPow": 2.2, "dmgDouble": 22, "xpMul": 0.7,
     "rarities": [ { "name": "Звичайна", "weight": 70, "luck": 0, "mul": 1 }, { "name": "Рідкісна", "weight": 20, "luck": 0.6, "mul": 1.3 }, { "name": "Епічна", "weight": 7.5, "luck": 1.4, "mul": 1.6 }, { "name": "Легендарна", "weight": 2.5, "luck": 2.2, "mul": 2 } ] },
   "weapons": [
     { "id": "sword", "name": "Катана", "icon": "node_core", "text": "Твій меч б'є сам, коли зомбі поруч", "dmg": 15, "count": 0, "ups": [{ "stat": "Dmg", "add": 4.5 }, { "stat": "Crit", "add": 0.075 }, { "stat": "CritDmg", "add": 0.25 }, { "stat": "Rate", "add": 0.1 }, { "stat": "Size", "add": 0.15 }] },

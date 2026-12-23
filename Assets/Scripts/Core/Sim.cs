@@ -79,7 +79,7 @@ namespace Night
             Rehash();
             MoveEnemies(dt);
             Rehash();
-            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); Boxes(dt);
+            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); Boxes(dt); Happen(dt);
             for (int i = Warns.Count - 1; i >= 0; i--) { var w = Warns[i]; w.T += dt; if (w.T >= w.Max || w.By > 0 && !Swinging(w.By)) Warns.RemoveAt(i); else Warns[i] = w; }
             for (int i = EN - 1; i >= 0; i--) if (E[i].Hp <= 0 && E[i].Mode >= 0) Kill(i);
             Rehash();
@@ -337,7 +337,7 @@ namespace Night
             Kills++; leechAcc = Mathf.Min(leechAcc + this[Stat.Leech], B.run.leechMax); Emit(Ev.Kill, e.Pos, e.Yaw, e.Type, new Vector2(e.Scale, e.Champion ? 1 : 0));
             if (e.Burn > 0 || e.Stun > 0) fallen.Add(e);
             if (e.Type == 4) { BossIndex = -1; BossHp = 0; BossDead = true; Pay(B.magic.bossCoins); if (!B.shops) ChestPoints++; Emit(Ev.Win, Pos); if (!LastStage) OpenDoor(); return; }
-            int xp = Share((e.Champion ? B.run.championXp : Foes[e.Type].xp) * Loot);
+            int xp = Share((e.Champion ? B.run.championXp : Foes[e.Type].xp) * Loot * DarkLoot);
             if (Gems.Count < 350) Gems.Add(new Gem { Pos = e.Pos, Xp = xp });
             else { int k = Rng.Int(Gems.Count); var g = Gems[k]; if (g.Kind == 0) { g.Xp += xp; Gems[k] = g; } }
             DropCoins(e);
