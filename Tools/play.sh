@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs the built app with the bot, silent and without a window (WINDOW=-window shows one, LIMIT=seconds before it is stopped). Usage: Tools/play.sh outname [probe args...]. Pictures and report.txt go to Logs/probe/outname
-P="$(cd "$(dirname "$0")/.." && pwd)"; O="$P/Logs/probe/$1"; mkdir -p "$O"; rm -f "$O"/*.png "$O"/keys.txt "$O"/report.txt; shift
+P="$(cd "$(dirname "$0")/.." && pwd)"; O="$P/Logs/probe/$1"; mkdir -p "$O"; rm -f "$O"/*.png "$O"/keys.txt "$O"/report.txt "$O"/night.meta; shift
 X=$(ls -d "$P/Builds/NightDelivery.app/Contents/MacOS/"*); "$X" ${WINDOW:--batchmode} -probe "$O" "$@" -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -logFile "$O/player.log" & PID=$!
 for i in $(seq 1 ${LIMIT:-150}); do sleep 1; kill -0 $PID 2>/dev/null || break; done; kill $PID 2>/dev/null && { echo "had to stop it"; sleep 3; kill -9 $PID 2>/dev/null; }
 cat "$O/report.txt"; grep -iE "exception|error|no sprite" "$O/player.log" | sort | uniq -c | head -20; ls "$O"
