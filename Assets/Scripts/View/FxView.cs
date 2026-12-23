@@ -65,6 +65,7 @@ namespace Night
             for (int k = 0; k < 2; k++) twister.Add(Matrix4x4.TRS(at, lean * Quaternion.Euler(0, -tm * (k == 0 ? 520 : 390) + seed * 50 + k * 100, 0), new Vector3(r, high, r) * (1 - .22f * k)), Glow(k == 0 ? Pal.Gale : Color.Lerp(Pal.Gale, Pal.Moon, .4f), power * (1.1f - .3f * k)), new Vector4(.2f, 5, seed + k * 3, 1));
             for (int k = 0; k < 3; k++) { Color c = Pal.Gale.linear * power * (.8f - .15f * k); c.a = .3f; float q = r * (.45f + .28f * k); b[7].Add(Matrix4x4.TRS(at + Vector3.up * (.1f + .12f * k), Quaternion.Euler(0, -tm * (430 - 70 * k) + k * 130, 0), new Vector3(-q, Mathf.Min(q, 1), q)), c, new Vector4(.5f, 300, k * 1.7f + seed, .55f)); }
         }
+        public bool Cut(out float inner) { inner = 0; foreach (var t in fx) if (t.Mode == M.Slash && t.Follow && t.Roll < 80) { inner = t.P3 * t.Size; return true; } return false; } // where the light of her cut starts, metres from her
         EventsView happen;
         float storm, stormR; Vector2 stormAt; // the hurricane keeps turning until everyone falls
         Vector3 W(Vector2 p, float y = 0) => new Vector3(p.x, s.Map.Height(p.x, p.y) + y, p.y);

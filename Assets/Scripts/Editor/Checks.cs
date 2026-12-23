@@ -10,6 +10,18 @@ namespace Night.EditorTools
     public static class Checks
     {
         static void Need(bool ok, string what) { if (!ok) throw new Exception("CHECK FAILED: " + what); Debug.Log("NIGHT check ok: " + what); }
+        // The baked people: heights and clips must not change from build to build.
+        static void Bodies()
+        {
+            var a = AssetDatabase.LoadAssetAtPath<GameAssets>("Assets/Resources/GameAssets.asset"); string[] common = { "Attack", "Death", "Move" }, boss = { "Attack", "Charge", "Death", "Move", "Sweep", "Throw" }; string tall = "";
+            for (int i = 0; i < a.crowds.Length; i++) for (int j = 0; j < a.crowds[i].kinds.Length; j++)
+            {
+                var c = a.crowds[i].kinds[j]; var n = c.clips.Select(x => x.name).ToArray(); var want = j != 4 ? common : i < 3 ? boss : boss.Append("Summon").ToArray(); if (c.id == "park_mime") want = want.Append("Hold").ToArray(); if (c.id == "park_doll") want = want.Append("Freeze").ToArray();
+                Need2(n[0] == "Move" && n.Skip(1).SequenceEqual(n.Skip(1).OrderBy(x => x, StringComparer.Ordinal)) && n.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(want.OrderBy(x => x, StringComparer.Ordinal)), c.id + " has its clips in order: " + string.Join(", ", n)); Need2(c.clips[0].start == 0 && c.clips.Skip(1).Select((x, k) => x.start == c.clips[k].start + c.clips[k].frames).All(x => x), c.id + " rows follow each other");
+                Need2(Mathf.Abs(c.height - c.mesh.vertices.Max(v => v.y)) < .001f, c.id + " is as tall as it stands"); if (j == 4) tall += $" {c.id} {c.height:0.00}";
+            }
+            Debug.Log("NIGHT boss heights:" + tall); Need(true, "every enemy and boss has its own clips in a fixed order and the height of the standing pose");
+        }
         public static void Run()
         {
             try
@@ -20,6 +32,7 @@ namespace Night.EditorTools
                 var seen = new bool[flow.Walk.Length]; var q = new System.Collections.Generic.Queue<int>(); int c0 = flow.NearestWalk(map.Spawn); q.Enqueue(c0); seen[c0] = true; while (q.Count > 0) { int c = q.Dequeue(); foreach (int d in new[] { 1, -1, flow.W, -flow.W }) { int o = c + d; if (o >= 0 && o < seen.Length && flow.Walk[o] && !seen[o]) { seen[o] = true; q.Enqueue(o); } } }
                 int walk = flow.Walk.Count(x => x), got = seen.Count(x => x); Debug.Log($"NIGHT walkable {walk} m2, reachable {got}, places {map.Places.Count}"); Need(got > walk * .985f, "city is one connected area"); Need(map.Places.All(p => seen[flow.NearestWalk(p)]), "every delivery place is reachable");
                 for (int j = 0; j < map.H; j++) Need2((map.Flags[j * map.W] & 1) != 0 && (map.Flags[j * map.W + map.W - 1] & 1) != 0, "side edge closed"); for (int i = 0; i < map.W; i++) Need2((map.Flags[i] & 1) != 0 && (map.Flags[(map.H - 1) * map.W + i] & 1) != 0, "end edge closed"); Need(true, "map edges are closed");
+                Bodies();
                 // run and dash into walls in every direction, at a bad frame rate and top speed: nobody may leave the city
                 var wr = new Rng(11); int bad = 0; for (int k = 0; k < 4000; k++) { var from = map.Places[k % map.Places.Count]; var wp = from; var dir = Quaternion.Euler(0, 0, wr.F() * 360) * Vector2.up; for (int t = 0; t < 60; t++) { map.Move(ref wp, (Vector2)dir * (45 * .034f), b.hero.radius); if (!map.Free(wp)) { bad++; break; } } } Need(bad == 0, "nobody passes through a wall, even at 45 m/s");
                 // shops: one circle in every shop, nodes only in order, a poor hero buys nothing

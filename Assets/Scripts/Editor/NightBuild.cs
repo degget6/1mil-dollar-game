@@ -14,10 +14,10 @@ namespace Night.EditorTools
     // Import rules for our own generated art.
     public class NightImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 9;
+        public override uint GetVersion() => 10;
         void OnPreprocessModel()
         {
-            bool rich = assetPath.StartsWith("Assets/Art/Hero") || assetPath.EndsWith("/hero.fbx") || assetPath.EndsWith("/heroine.fbx") || assetPath.EndsWith("/nichnytsia.fbx") || assetPath.EndsWith("/vesper.fbx"); if (!rich && !assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.removeConstantScaleCurves = false; /* a blob that stays at zero is still hidden */ m.importNormals = ModelImporterNormals.Import; m.importTangents = rich ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None; m.optimizeMeshVertices = true;
+            bool rich = assetPath.StartsWith("Assets/Art/Hero") || assetPath.EndsWith("/hero.fbx") || assetPath.EndsWith("/heroine.fbx") || assetPath.EndsWith("/nichnytsia.fbx") || assetPath.EndsWith("/vesper.fbx"); if (!rich && !assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.removeConstantScaleCurves = false; /* a blob that stays at zero is still hidden */ m.importNormals = ModelImporterNormals.Import; m.importTangents = rich ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None; m.optimizeMeshVertices = true; m.generateMeshLods = assetPath.EndsWith("/vesper.fbx"); m.maximumMeshLod = 1; /* half the triangles for the street, see HeroView.Near */
         }
         void OnPostprocessModel(GameObject g)
         {
@@ -105,7 +105,8 @@ namespace Night.EditorTools
             var g = (GameObject)PrefabUtility.InstantiatePrefab(fbx); PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction); int tris = 0; foreach (var r in g.GetComponentsInChildren<SkinnedMeshRenderer>()) { r.sharedMaterial = mats[r.name]; r.shadowCastingMode = r.name == "Lens" || r.name == "Ink" ? ShadowCastingMode.Off : ShadowCastingMode.On; r.receiveShadows = false; tris += r.sharedMesh.triangles.Length / 3; }
             var an = g.GetComponentInChildren<Animation>(); if (!an) an = g.AddComponent<Animation>(); foreach (var c in AssetDatabase.LoadAllAssetsAtPath(dir + "hero_menu.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__"))) an.AddClip(c, c.name); Debug.Log("NIGHT menu heroine tris " + tris); var p = PrefabUtility.SaveAsPrefabAsset(g, Out + "MenuHero.prefab"); UnityEngine.Object.DestroyImmediate(g); return p;
         }
-        static List<AnimationClip> Clips(string id) => AssetDatabase.LoadAllAssetsAtPath($"Assets/Art/Characters/{id}.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).ToList();
+        // Unity gives the clips of a file in another order after every import. Fixed order: the resting pose first (the crowd has no Idle, it stands in the first frame of Move), then by name. Row 0 of a bake gives the height, the hats and the simpler bodies.
+        static List<AnimationClip> Clips(string id) => AssetDatabase.LoadAllAssetsAtPath($"Assets/Art/Characters/{id}.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).OrderBy(c => c.name == "Idle" ? 0 : c.name == "Move" ? 1 : 2).ThenBy(c => c.name, StringComparer.Ordinal).ToList();
 
         static GameAssets.Crowd Bake(string id, string tint, float scale)
         {

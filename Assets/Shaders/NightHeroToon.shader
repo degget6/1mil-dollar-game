@@ -9,7 +9,7 @@ Shader "Night/HeroToon"
         _Rim("Rim", Range(0,2)) = 1.5
         _OutlineWidth("Outline px", Float) = 1.7
         _OutlineColor("Outline", Color) = (0.055,0.045,0.09,1)
-        _Matte("Title sheen only on glossy cloth", Range(0,1)) = 0
+        _Matte("Soft title sheen, weakest on dull cloth", Range(0,1)) = 0
         _Flash("Hit flash", Range(0,1)) = 0
         _FlashColor("Flash colour", Color) = (1,0.35,0.25,1)
     }
@@ -44,7 +44,7 @@ Shader "Night/HeroToon"
                 float rf = pow(1 - saturate(dot(ng, v)), 2) * (0.35 + 0.65 * saturate(dot(ng, _MainLightPosition.xyz) * 0.5 + 0.5)); c += _Rim * smoothstep(0.22, 0.62, rf) * _MainLightColor.rgb * 0.38 * lerp(0.3, 1, saturate(dot(tex.rgb, 1))) * lerp(1, tex.rgb, 0.6); // the rim ignores the folds, or they turn into white stripes; weak on black cloth
                 // two soft lamps of the title screen, cool from the left and warm from the right, and a sheen on the folds: black leather needs them, hair, skin and coloured cloth hardly
                 float edge = pow(1 - saturate(dot(n, v)), 1.6), right = dot(n, UNITY_MATRIX_V[0].xyz) * 0.5 + 0.5; float3 lamp = normalize(mul(normalize(float3(-0.45, 0.65, 0.6)), (float3x3)UNITY_MATRIX_V));
-                c += _TitleLight * lerp(1, lerp(0.3, 1, smoothstep(0.5, 0.75, tex.a)), _Matte) * lerp(0.85, 0.12, smoothstep(0.006, 0.02, max(tex.r, max(tex.g, tex.b)))) * (smoothstep(0.12, 0.7, edge) * lerp(float3(0.20, 0.27, 0.50), float3(0.55, 0.30, 0.16), smoothstep(0.35, 0.65, right)) + pow(saturate(dot(n, normalize(lamp + v))), 28) * float3(0.42, 0.44, 0.55));
+                c += _TitleLight * lerp(1, lerp(0.3, 0.45, smoothstep(0.5, 0.75, tex.a)), _Matte) * lerp(0.85, 0.12, smoothstep(0.006, 0.02, max(tex.r, max(tex.g, tex.b)))) * (smoothstep(0.12, 0.7, edge) * lerp(float3(0.20, 0.27, 0.50), float3(0.55, 0.30, 0.16), smoothstep(0.35, 0.65, right)) + pow(saturate(dot(n, normalize(lamp + v))), lerp(28, 15, _Matte)) * float3(0.42, 0.44, 0.55));
                 c += SAMPLE_TEXTURE2D(_GlowMap, sampler_BaseMap, i.uv).rgb * 1.5;
                 // the flash keeps the shading, or she turns into a red cut-out
                 c = lerp(c, _FlashColor.rgb * (0.4 + 1.6 * dot(c, 0.333)), saturate(_Flash * 1.6)); return half4(MixFog(c, i.fog), 1);

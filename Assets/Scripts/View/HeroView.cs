@@ -14,7 +14,7 @@ namespace Night
         // Puts the chosen heroine on the stage: any model with the bones Spine, Hand_R, Hand_L and the clips Idle, Run, Dash, Slash1.. fits.
         int worn = -1; public void Wear()
         {
-            if (worn == s.Hero) return; worn = s.Hero; var a = GameAssets.I; if (root) { foreach (var g in ghosts) spare.Push(g.m); ghosts.Clear(); Object.Destroy(root.gameObject); } extra = null; hand = null; current = null; anim = null; cut = null;
+            if (worn == s.Hero) return; worn = s.Hero; var a = GameAssets.I; if (root) { foreach (var g in ghosts) spare.Push(g.m); ghosts.Clear(); Object.Destroy(root.gameObject); } extra = null; hand = null; current = null; anim = null; cut = null; shown = -1;
             if (a.heroes[worn]) { root = Object.Instantiate(a.heroes[worn]).transform; anim = root.GetComponentInChildren<Animation>(); }
             else { var g = new GameObject("Hero"); g.AddComponent<MeshFilter>().sharedMesh = Shapes.Capsule("#f0b01e", "#ffffff"); g.AddComponent<MeshRenderer>().sharedMaterial = a.toonBold; root = g.transform; }
             root.name = "Hero"; rends = root.GetComponentsInChildren<Renderer>(); skins = root.GetComponentsInChildren<SkinnedMeshRenderer>();
@@ -36,6 +36,8 @@ namespace Night
             }
             Play("Idle", 0);
         }
+        // The title screen shows her large and whole. In the street she is 250 pixels tall: half the triangles look the same there. Models without a simpler body stay as they are.
+        public void Near(bool near) { short lod = (short)(near ? 0 : 1); if (lod == shown) return; shown = lod; foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.forceMeshLod = lod; } int shown = -1;
         // The sword is part of her mesh: its tip is the point of the right hand's bone that lies farthest from the hand.
         void FindBlade()
         {
@@ -90,7 +92,7 @@ namespace Night
         }
         // Which cut the blow of the rules is played with: never the same twice in a row. The rules do not know about it.
         static readonly string[][] Cuts = { new[] { "Slash1", "Slash4" }, new[] { "Slash2", "Slash5", "Slash4" }, new[] { "Slash3", "SlashSpin" }, new[] { "SlashSpin", "Slash3" } };
-        string cut; public string Cut => cut;
+        string cut; public string Cut => cut; public bool Cutting => cut != null && anim && anim.IsPlaying(cut);
         string Choose(int n)
         {
             if (!s.Grounded && anim["SlashAir"] && cut != "SlashAir") return "SlashAir"; var all = Cuts[n]; if (n == 3 && anim[all[0]]) return all[0]; int from = Random.Range(0, all.Length);

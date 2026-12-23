@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -12,7 +13,7 @@ namespace Night
     {
         public enum St { Title, Play, Paused, Grid }
         public Camera Cam; public St State; public Sim Sim; public CameraRig Rig; public Hud Hud; public Texture2D MapTexture; public float EndAge; public bool Leaving; public bool Testing => probe != null;
-        HeroView hero; readonly MenuHero menuHero = new MenuHero(); CrowdView crowd; FxView fx; static bool skipTitle; float leaveT; bool leaveSkip; Probe probe;
+        public HeroView Hero => hero; public FxView Fx => fx; HeroView hero; readonly MenuHero menuHero = new MenuHero(); CrowdView crowd; FxView fx; static bool skipTitle; float leaveT; bool leaveSkip; Probe probe;
 
         Vector2 spawn; static readonly Vector2 MenuSpot = new Vector2(-2.85f, 52.5f); const float MoonYaw = 0; // the city generator puts the moon at the end of the north avenue
         void Awake()
@@ -123,7 +124,7 @@ namespace Night
             if (State == St.Title) { Sim.Yaw = MoonYaw + 182; Sim.Pos = MenuSpot; } else if (over && EndAge > .5f) Rig.Yaw += real * 14;
             bool free = State != St.Play || (Sim.Phase != Phase.Running && !(over && EndAge < 1.9f)); if (probe == null) { Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
         }
-        void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); Shader.SetGlobalFloat("_TitleLight", State == St.Title ? 1 : 0); if (State == St.Title) { Rig.Portrait(Time.unscaledTime, MoonYaw); MenuHero.Frame(hero.Root, Cam); } else Rig.Update(State == St.Play ? real : 0); probe?.Aim(Cam); menuHero.Update(State == St.Title && Sim.B.heroes[Sim.Hero].model == "hero", hero.Root, Cam, real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); if (State != St.Title) lair.Draw(Cam); Hud.Update(real); if (probe == null || !probe.Measuring) Resolution(Time.unscaledDeltaTime); probe?.Frame(this, crowd.Drawn); }
+        void LateUpdate() { float real = Mathf.Min(Time.unscaledDeltaTime, .1f); Shader.SetGlobalFloat("_TitleLight", State == St.Title ? 1 : 0); hero.Near(State == St.Title || Probe.Whole); if (State == St.Title) { Rig.Portrait(Time.unscaledTime, MoonYaw); MenuHero.Frame(hero.Root, Cam); } else Rig.Update(State == St.Play ? real : 0); probe?.Aim(Cam); menuHero.Update(State == St.Title && Sim.B.heroes[Sim.Hero].model == "hero", hero.Root, Cam, real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); if (State != St.Title) lair.Draw(Cam); Hud.Update(real); if (probe == null || !probe.Measuring) Resolution(Time.unscaledDeltaTime); probe?.Frame(this, crowd.Drawn); }
 
         // Keeps the picture smooth on a Retina screen: at most 1200 lines inside, fewer while frames are slow. The interface stays sharp.
         float slow, scaleAge, scale = 1; readonly FrameTiming[] ft = new FrameTiming[1];
@@ -165,7 +166,7 @@ namespace Night
         }
     }
 
-    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..4] [-hero n] [-give id,id: sword nodes, r_ rewards or cards, card:8 = so many times] [-card id: this card lies in the middle of the first three] [-blow 6 or 7: the boss is awake and begins this blow when the burst starts, use with -door, -burst and -god] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-element 0..4: what the bot builds first, 0 = sharpens the blade whenever it can] [-prefer id: card it always takes] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-mode 1..7: the burst starts when the boss begins this blow by himself, use with -burst 99] [-raid: the burst starts as soon as the drone drops its row, use with -burst 99] [-jump: she jumps during the burst, twice; -dash: she dashes] [-danger 0..1+: start at this danger] [-door m: stand still so far from the door, face to it] [-open: the boss is beaten already] [-leave d: the bot goes for the door at this danger] [-crowd n: keeps n alive around her and writes what the frame is spent on, use with -god; -nap: next to the sleeping boss] [-win: through all the cities, dies and presses "Once more"; -laps n: so many times, -die s: instead of the cities, after s seconds; -stay d: until this danger in the second and third city] [-mem s: see MemProbe] [-close m, -view deg, -at height: the lens near her] [-parade: all enemies of the city in a row, then each near; -cuts: her own blows instead] [-resume: goes on with the run this folder has saved, with -title offers it in the menu]
+    // Test driver for a built app: -probe <folder> [-skill 0..2] [-every sec] [-speed x] [-quitat sec] [-from sec] [-god] [-title] [-stage 0..4] [-hero n] [-give id,id: sword nodes, r_ rewards or cards, card:8 = so many times] [-card id: this card lies in the middle of the first three] [-blow 6 or 7: the boss is awake and begins this blow when the burst starts, use with -door, -burst and -god] [-coins n] [-chest n: rewards for deliveries] [-shop 0..2: start at its counter] [-seed n] [-element 0..4: what the bot builds first, 0 = sharpens the blade whenever it can] [-prefer id: card it always takes] [-levels n: start with n upgrades] [-burst sec: 24 pictures in a row, 1/30 s apart] [-mode 1..7: the burst starts when the boss begins this blow by himself, use with -burst 99] [-raid: the burst starts as soon as the drone drops its row, use with -burst 99] [-jump: she jumps during the burst, twice; -dash: she dashes] [-danger 0..1+: start at this danger] [-door m: stand still so far from the door, face to it] [-open: the boss is beaten already] [-leave d: the bot goes for the door at this danger] [-crowd n: keeps n alive around her and writes what the frame is spent on, use with -god; -nap: next to the sleeping boss] [-win: through all the cities, dies and presses "Once more"; -laps n: so many times, -die s: instead of the cities, after s seconds; -stay d: until this danger in the second and third city] [-mem s: see MemProbe] [-close m, -view deg, -at height: the lens near her] [-parade: all enemies of the city in a row, then each near; -cuts: her own blows instead] [-perf: what each feature costs, see perf.txt; -first n: only the cases from n on; -whole: she keeps all her triangles in the street] [-gauge: writes how far her feet slide in the run and where the light of a cut starts] [-resume: goes on with the run this folder has saved, with -title offers it in the menu]
     // A bot plays, screenshots and frame times go to the folder. Never active in a normal launch.
     public class Probe
     {
@@ -246,13 +247,32 @@ namespace Night
             long at = System.Diagnostics.Stopwatch.GetTimestamp(); turn += dt * .45f; s.Tick(dt, new Input2 { Move = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn)) }); simMs = CrowdView.Since(at);
             var q = nap ? s.DoorPos - s.Pos : s.Face; g.Rig.Yaw = Mathf.LerpAngle(g.Rig.Yaw, Mathf.Atan2(q.x, q.y) * Mathf.Rad2Deg, 1 - Mathf.Exp(-1.1f * dt));
         }
+        // -gauge: how fast the standing foot slides over the street while she runs, and how far the light of a cut starts beyond the tip of the blade. Goes to gauge.txt
+        readonly List<(Transform t, List<Vector3> p)> soles = new List<(Transform, List<Vector3>)>(); readonly List<float> slips = new List<float>(), gaps = new List<float>(), jumps = new List<float>(); bool swung; Vector3 tipWas; string gauge = ""; Vector3[] stood; float runs;
+        void Gauge(float dt)
+        {
+            var s = g.Sim; var h = g.Hero; if (s.Phase != Phase.Running || dt <= 0) { stood = null; swung = false; return; }
+            if (soles.Count == 0) foreach (var k in h.Root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (k.name == "See through") continue; var v = k.sharedMesh.vertices; var w = k.sharedMesh.boneWeights;
+                foreach (var n in new[] { "Foot_L", "Foot_R" }) { int b = Array.FindIndex(k.bones, x => x && x.name == n); if (b < 0) continue; var l = new List<Vector3>(); for (int i = 0; i < v.Length; i++) if (w[i].boneIndex0 == b && w[i].weight0 > .6f) l.Add(v[i]); if (l.Count < 20) continue; float low = l.Min(x => x.y); var bind = k.sharedMesh.bindposes[b]; soles.Add((k.bones[b], l.Where(x => x.y < low + .03f).Select(x => bind.MultiplyPoint3x4(x)).ToList())); }
+            }
+            float street = h.Ground.y; bool go = s.Grounded && s.DashT <= 0 && s.Vel.magnitude > 5; runs = go ? runs + dt : 0; var now = new List<Vector3>(); foreach (var (t, l) in soles) foreach (var x in l) now.Add(t.TransformPoint(x)); int from = 0;
+            if (stood != null && runs > .3f) foreach (var (t, l) in soles)
+            {   // the lowest point of a sole that stands: it should not move at all
+                int c = from; for (int i = from; i < from + l.Count; i++) if (stood[i].y < stood[c].y) c = i; from += l.Count; if (stood[c].y > street + .03f || now[c].y > street + .04f) continue; var d = now[c] - stood[c]; d.y = 0; slips.Add(d.magnitude / dt);
+            }
+            if (h.HasBlade) { var tip = h.Root.InverseTransformPoint(h.Tip); if (swung && !h.Cutting) { jumps.Add((tip - tipWas).magnitude); gauge += $"{real:0.000} {h.Cut} is over, the tip moves {(tip - tipWas).magnitude:0.00} m in this frame\n"; } swung = h.Cutting; tipWas = tip; }
+            stood = now.ToArray(); if (h.HasBlade && g.Fx.Cut(out float inner)) { var d = h.Tip - h.Root.position; d.y = 0; gaps.Add(inner - d.magnitude); gauge += $"{real:0.000} {h.Cut} tip {d.magnitude:0.00} light from {inner:0.00} speed {s.Vel.magnitude:0.0}\n"; }
+        }
+        string Gauged() { float Q(List<float> l, float q) { l.Sort(); return l.Count == 0 ? -1 : l[(int)(q * (l.Count - 1))]; } return $"foot slides, m/s: median {Q(slips, .5f):0.00} p90 {Q(slips, .9f):0.00} of {slips.Count} moments\nlight starts beyond the tip, m: median {Q(gaps, .5f):0.00} p10 {Q(gaps, .1f):0.00} p90 {Q(gaps, .9f):0.00} of {gaps.Count}\nblade jumps when a cut ends, m: median {Q(jumps, .5f):0.00} worst {Q(jumps, 1):0.00} of {jumps.Count}\n" + gauge; }
         // -perf: fill the street, freeze it, then switch one feature off at a time and write what each costs
-        static readonly string[] Cases = { "all", "no msaa", "no shadows", "no crowd", "no city", "half resolution" }; int pc = -1; float pt; readonly List<List<float>> cpu = new List<List<float>>(), gpu = new List<List<float>>(), all = new List<List<float>>(); readonly FrameTiming[] ft = new FrameTiming[1]; GameObject[] city;
-        public static bool NoCrowd;
+        static readonly string[] Cases = { "all", "no msaa", "no shadows", "no crowd", "no city", "half resolution", "no silhouette", "no heroine", "no her outline", "no her shadow", "whole body" }; int pc = -1; float pt; readonly List<List<float>> cpu = new List<List<float>>(), gpu = new List<List<float>>(), all = new List<List<float>>(); readonly FrameTiming[] ft = new FrameTiming[1]; GameObject[] city;
+        public static bool NoCrowd, Whole = Array.IndexOf(Environment.GetCommandLineArgs(), "-whole") >= 0;
         bool Perf(float real)
         {
-            if (pc < 0) { if (g.Sim.EN < 140 && this.real < 60) return false; pc = 0; pt = 0; for (int i = 0; i < Cases.Length; i++) { cpu.Add(new List<float>()); gpu.Add(new List<float>()); all.Add(new List<float>()); } }
-            var rp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; int k = pc % Cases.Length; if (pt == 0) Apply(rp, k); pt += real; FrameTimingManager.CaptureFrameTimings();
+            int first = (int)Num("-first", 0); if (pc < 0) { if (g.Sim.EN < 140 && this.real < 60) return false; pc = 0; pt = 0; for (int i = 0; i < Cases.Length; i++) { cpu.Add(new List<float>()); gpu.Add(new List<float>()); all.Add(new List<float>()); } }
+            var rp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; int k = pc % Cases.Length; if (k > 0 && k < first) { pc++; return true; } if (pt == 0) Apply(rp, k); pt += real; FrameTimingManager.CaptureFrameTimings();
             if (pt > .35f) { all[k].Add(real * 1000); if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { cpu[k].Add((float)ft[0].cpuMainThreadFrameTime); gpu[k].Add((float)ft[0].gpuFrameTime); } }
             if (pt < 1) return true; pt = 0; if (++pc < Cases.Length * 6) return true; // six short rounds, so a busy moment on the Mac hits every case alike
             string t = $"zombies {g.Sim.EN}\n"; float Q(List<float> l, float q) { if (l.Count == 0) return 0; l.Sort(); return l[(int)(q * (l.Count - 1))]; }
@@ -266,7 +286,7 @@ namespace Night
         }
         void Apply(UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset rp, int k)
         {
-            rp.msaaSampleCount = k == 1 ? 1 : 4; rp.shadowDistance = k == 2 ? 0 : 52; NoCrowd = k == 3; rp.renderScale = k == 5 ? .5f : 1;
+            rp.msaaSampleCount = k == 1 ? 1 : 4; rp.shadowDistance = k == 2 ? 0 : 52; NoCrowd = k == 3; Whole = k == 10; foreach (var r in g.Hero.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true)) { bool copy = r.name == "See through"; r.enabled = k != 7 && (k != 6 || !copy); if (copy) continue; r.sharedMaterial.SetShaderPassEnabled("SRPDefaultUnlit", k != 8); r.shadowCastingMode = k == 9 ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; } rp.renderScale = k == 5 ? .5f : 1;
             city ??= Array.ConvertAll(Array.FindAll(UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude), r => r.sharedMaterial && r.sharedMaterial.name.StartsWith("City")), r => r.gameObject); foreach (var c in city) c.SetActive(k != 4);
         }
         public void Choices(float dt) { if (g.Sim.Phase != Phase.Cards && g.Sim.Phase != Phase.Shop) return; string lay = Arg("-card", null); if (lay != null && g.Sim.Phase == Phase.Cards && g.Sim.Cards.Count > 1 && seen.Add("lay")) { g.Sim.Cards[1] = new Card { Kind = 4, Index = Array.FindIndex(g.Sim.B.weapons, w => w.id == lay), Rarity = 3, U1 = 2, U2 = 1 }; g.Hud.Fresh(); } wait += dt; if (wait < (seen.Contains(g.Sim.Phase + "x") ? .15f : 1.4f)) { if (wait > 1.1f && seen.Add(g.Sim.Phase.ToString())) Snap(g.Sim.Phase.ToString()); return; } seen.Add(g.Sim.Phase + "x"); wait = 0; if (crowd > 0) { if (g.Sim.Phase == Phase.Cards) g.Sim.Pick(0); else g.Sim.LeaveShop(); } else bot.Step(0); }
@@ -343,6 +363,7 @@ namespace Night
         {
             if (rt) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Canvas.ForceUpdateCanvases(); g.Cam.Render(); renderMs = CrowdView.Since(t0); t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var old = RenderTexture.active; RenderTexture.active = rt; if (!pixel) pixel = new Texture2D(1, 1, TextureFormat.RGB24, false); pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = old; waitMs = CrowdView.Since(t0); } // without a window nothing is drawn by itself; reading a pixel waits for the graphics chip, so times stay honest
             real += Time.unscaledDeltaTime; var s = g.Sim; peak = Mathf.Max(peak, s.EN); left[s.Stage] = s.Total; if (real > 4 && s.Phase == Phase.Running) { frames.Add(Time.unscaledDeltaTime * 1000); if (crowd > 0) { part[0].Add((float)simMs); part[1].Add((float)CrowdView.Ms); part[2].Add((float)renderMs); part[3].Add((float)waitMs); aliveSum += s.EN; drawnSum += drawn; } } if (real > .5f && s.Phase == Phase.Running && (burst < 0 || bn == 0)) { if (Time.unscaledDeltaTime > .06f) hitches += $" {real:0.0}s:{Time.unscaledDeltaTime * 1000:0}ms"; }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-gauge") >= 0) Gauge(Time.deltaTime);
             if (burst > real && s.BossIndex >= 0 && s.E[s.BossIndex].Mode == (int)Num("-mode", -9)) burst = 0;
             if (burst > real && real > 6 && s.Parcels.Exists(p => p.By > 0) && Array.IndexOf(Environment.GetCommandLineArgs(), "-raid") >= 0) burst = 0;
             if (burst >= 0 && real > burst && s.Phase == Phase.Running) { Time.captureDeltaTime = 1 / 30f; if (bn == 2 || bn == 11) hop = Array.IndexOf(Environment.GetCommandLineArgs(), "-jump") >= 0; if (bn == 5) sprintNow = Array.IndexOf(Environment.GetCommandLineArgs(), "-dash") >= 0; if (bn < 24) Photo($"burst_{bn:00}.png"); if (bn++ == 24) { Time.captureDeltaTime = 0; quitReal = real + .5f; burst = -1; } }
@@ -353,6 +374,7 @@ namespace Night
             if (quitReal < 0 && real > quit) quitReal = real; if (quitReal < 0 || real < quitReal) return;
             frames.Sort(); float P(float q) => frames.Count == 0 ? 0 : frames[(int)(q * (frames.Count - 1))]; float sum = 0; foreach (var x in frames) sum += x;
             string way = ""; for (int c = 0; c <= s.Stage; c++) way += $" city {c + 1}: {(left[c] - (c > 0 ? left[c - 1] : 0)) / 60:0.0} min,"; string by = s.LastHurt < 0 ? "-" : Game.HurtNames[s.LastHurt];
+            if (slips.Count > 0) File.WriteAllText(Path.Combine(dir, "gauge.txt"), Gauged());
             File.WriteAllText(Path.Combine(dir, "report.txt"), $"run {s.Total / 60:0.0} min,{way} end {(s.Phase == Phase.Lost ? "fell" : s.Phase.ToString())} in city {s.Stage + 1} at danger {s.Danger:0.00}, last blow {by}, element {bot.Branch}, seed {Seed}, blade +{s.Rank("core") - 1}\nphase {s.Phase} city {s.Stage + 1} time {s.Time:0} coins {s.CoinsEarned} bought {s.Bought} deliveries {s.Deliveries} level {s.Level} kills {s.Kills} zombies now {s.EN} peak {peak}\nframes {frames.Count} avg {sum / Mathf.Max(1, frames.Count):0.00} ms median {P(.5f):0.00} p95 {P(.95f):0.00} p99 {P(.99f):0.00} max {P(1):0.00}\n{g.Cam.pixelWidth}x{g.Cam.pixelHeight} {SystemInfo.graphicsDeviceName} {SystemInfo.batteryStatus} sounds {AudioHub.Played} listener volume {AudioListener.volume} paused {AudioListener.pause}\nhitches{hitches}\n{Split()}"); quitReal = 1e9f; Application.Quit();
         }
     }
