@@ -1,9 +1,10 @@
 {
   "shops": false,
   "events": { "first": 60, "everyMin": 150, "everyMax": 240, "darkTime": 20, "darkXp": 1.5, "trainTime": 15, "trainSpeed": 4.5, "trainDrop": 0.75, "goldTime": 20, "goldSpeed": 0.85 },
-  "deck": { "weaponSlots": 3, "buffSlots": 3, "lateFrom": 36, "lateDouble": 4, "chests": 4, "chest": 30, "chestStep": 1.22, "skips": 3, "bans": 3, "trick": 3, "maxLevel": 50, "same": 1.5, "fresh": 1, "spark": 1.6, "two": 0.5, "foeDmg": 0.6,
+  "deck": { "weaponSlots": 3, "buffSlots": 3, "lateFrom": 46, "lateDouble": 4, "chests": 4, "chest": 30, "chestStep": 1.22, "skips": 3, "bans": 3, "trick": 3, "maxLevel": 50, "same": 1.5, "fresh": 1, "spark": 1.6, "two": 0.5, "foeDmg": 0.6,
     "hpPerMin": 0.075, "hpPow": 2.6, "hpDouble": 7.5, "dmgPerMin": 0.06, "dmgPow": 2.2, "dmgDouble": 22, "xpMul": 0.7,
     "rarities": [ { "name": "Звичайна", "weight": 70, "luck": 0, "mul": 1 }, { "name": "Рідкісна", "weight": 20, "luck": 0.6, "mul": 1.3 }, { "name": "Епічна", "weight": 7.5, "luck": 1.4, "mul": 1.6 }, { "name": "Легендарна", "weight": 2.5, "luck": 2.2, "mul": 2 } ] },
+  "feel": {"up": 2.4, "down": 4.5, "low": 0.18, "high": 0.26, "least": 10, "most": 12, "from": 150},
   "weapons": [
     { "id": "sword", "name": "Катана", "icon": "node_core", "text": "Твій меч б'є сам, коли зомбі поруч", "dmg": 15, "count": 0, "ups": [{ "stat": "Dmg", "add": 4.5 }, { "stat": "Crit", "add": 0.075 }, { "stat": "CritDmg", "add": 0.25 }, { "stat": "Rate", "add": 0.1 }, { "stat": "Size", "add": 0.15 }] },
     { "id": "lightning", "name": "Блискавка", "icon": "node_l1", "text": "Кожен 3-й удар: з кожного зачепленого зомбі б'є блискавка й стрибає далі", "dmg": 15, "count": 0, "ups": [{ "stat": "Dmg", "add": 4.5 }, { "stat": "Count", "add": 1, "name": "Стрибків блискавки" }, { "stat": "Crit", "add": 0.075 }] },
@@ -58,13 +59,9 @@
     { "id": "look_lime", "kind": "look", "name": "Лайм", "text": "Кислотно-зелений слід", "icon": "icon_blade", "color": "#a6ff4a", "price": 40 },
     { "id": "look_gold", "kind": "look", "name": "Золото", "text": "Меч мера", "icon": "icon_blade", "color": "#ffb52a", "price": 120 },
     { "id": "sword", "kind": "blade", "name": "Катана", "text": "Рівна в усьому", "icon": "icon_blade", "price": 0 },
-    { "id": "twins", "kind": "blade", "name": "Два ножі", "text": "Дуже швидкі, часті крити, але б'ють зблизька і слабше", "icon": "icon_twins", "price": 20 },
-    { "id": "umbrella", "kind": "blade", "name": "Парасоля", "text": "Повільна, б'є колом, спереду затримує третину шкоди", "icon": "icon_umbrella", "price": 60 },
-    { "id": "slot_weapon", "kind": "slot", "name": "Четверта зброя", "text": "Ще один слот для зброї в кожному забігу", "icon": "icon_forge", "price": 150 },
-    { "id": "slot_buff", "kind": "slot", "name": "Четвертий баф", "text": "Ще один слот для бафа в кожному забігу", "icon": "icon_clover", "price": 150 },
-    { "id": "coat", "kind": "hero", "name": "Опівніч", "text": "Ривок крізь удар сповільнює час", "icon": "icon_clock", "price": 0 },
-    { "id": "mischief", "kind": "hero", "name": "Бешкетниця", "text": "Швидша, після ривка рубає частіше. Здоров'я менше", "icon": "icon_dash", "price": 0 },
-    { "id": "moth", "kind": "hero", "name": "Нічниця", "text": "Мотилі б'ють самі, Shift сипле сонний пилок", "icon": "icon_moon", "price": 0 }
+    { "id": "twins", "kind": "blade", "name": "Два ножі", "text": "Дуже швидкі, часті крити, але б'ють зблизька і слабше", "icon": "icon_twins", "price": 0 },
+    { "id": "umbrella", "kind": "blade", "name": "Парасоля", "text": "Повільна, б'є колом, спереду затримує третину шкоди", "icon": "icon_umbrella", "price": 0 },
+    { "id": "coat", "kind": "hero", "name": "Опівніч", "text": "Ривок крізь удар сповільнює час", "icon": "icon_clock", "price": 0 }
   ],
   "buffs": [
     { "id": "b_hp", "stat": "MaxHp", "add": 22, "name": "Міцні нерви", "text": "+{0} здоров'я", "icon": "icon_heart" },
@@ -183,21 +180,21 @@
   ],
   "levels": [
     {"id":"night","name":"Нічне місто","goal":"Набирай силу. Двері стереже Мер, він спить","rise":13,"climb":10,"steep":0.9,"waveFrom":0,"horde":130,"champion":200,"relief":1,"waveTo":0.8 },
-    {"id":"old","name":"Старе місто","goal":"Лутай далі. Двері стереже Годинникар","relief":0.8,"rise":13,"climb":12,"steep":0,"waveFrom":0.45,"horde":70,"champion":90,"waveTo":1,"enemies":[
+    {"id":"old","name":"Старе місто","goal":"Лутай далі. Двері стереже Годинникар","relief":0.85,"rise":13,"climb":5,"steep":0,"waveFrom":0.55,"horde":70,"champion":90,"waveTo":1,"enemies":[
       {"id":"old_townsman","name":"Міщанин","hp":27,"dmg":9.774999999999999,"speed":3.1,"radius":0.42,"reach":0.75,"attack":0.7,"xp":1,"coins":1,"heavy":1},
       {"id":"old_runner","name":"Газетяр","hp":18.6,"dmg":8.049999999999999,"speed":5.7,"radius":0.36,"reach":0.7,"attack":0.6,"xp":2,"coins":1.3,"heavy":0.8},
       {"id":"old_brute","name":"Пекар","hp":208.3,"dmg":14.374999999999998,"speed":2.6,"radius":0.8,"reach":1.1,"attack":1.2,"xp":9,"coins":5,"heavy":5},
       {"id":"old_spitter","name":"Бариста","hp":35,"dmg":12.649999999999999,"speed":3,"radius":0.42,"reach":10,"attack":0.8,"xp":3,"coins":2,"heavy":1},
       {"id":"old_boss","name":"Годинникар","hp":45000,"dmg":11.5,"speed":3.6,"radius":1.5,"reach":3.2,"attack":1.6,"xp":0,"coins":0,"heavy":60} ],
       "boss":{"slamRadius":4.4,"chargeSpeed":16,"chargeTime":1.3,"chargeWarn":0.9,"summon":10,"ringCount":10,"ringSpeed":6,"pause":1.9,"ragePerMin":0.35,"crowd":0.4} },
-    {"id":"cyber","name":"Місто майбутнього","goal":"Лутай далі. Двері стереже Генеральний директор","relief":0.6,"rise":13,"climb":16,"steep":0.6,"waveFrom":0.4,"horde":60,"champion":70,"waveTo":1,"enemies":[
+    {"id":"cyber","name":"Місто майбутнього","goal":"Лутай далі. Двері стереже Генеральний директор","relief":0.7,"rise":13,"climb":6,"steep":0.3,"waveFrom":0.55,"horde":60,"champion":70,"waveTo":1,"enemies":[
       {"id":"robot_walker","name":"Робот-клерк","hp":73.5,"dmg":9.774999999999999,"speed":3.5,"radius":0.42,"reach":0.75,"attack":0.65,"xp":1,"coins":1,"heavy":1},
       {"id":"robot_runner","name":"Робот-бігун","hp":49,"dmg":8.049999999999999,"speed":6.1,"radius":0.36,"reach":0.7,"attack":0.55,"xp":2,"coins":1.3,"heavy":0.8},
       {"id":"robot_brute","name":"Робот-вантажник","hp":571.9,"dmg":14.374999999999998,"speed":2.8,"radius":0.8,"reach":1.1,"attack":1.1,"xp":9,"coins":5,"heavy":5},
       {"id":"robot_spitter","name":"Робот-стрілець","hp":98,"dmg":12.649999999999999,"speed":3.1,"radius":0.42,"reach":10,"attack":0.75,"xp":3,"coins":2,"heavy":1},
       {"id":"robot_boss","name":"Генеральний директор","hp":90000,"dmg":7,"speed":3.8,"radius":1.5,"reach":3.2,"attack":1.5,"xp":0,"coins":0,"heavy":60} ],
       "boss":{"slamRadius":4.6,"chargeSpeed":17,"chargeTime":1.3,"chargeWarn":0.85,"summon":12,"ringCount":12,"ringSpeed":6.5,"pause":1.7,"ragePerMin":0.35,"crowd":0.4} },
-    {"id":"park","name":"Покинутий парк","goal":"Лутай далі. Двері стереже Директор цирку","relief":0.6,"rise":12,"climb":18,"steep":0.6,"waveFrom":0.35,"horde":60,"champion":70,"sticky":1.6,"waveTo":1,"enemies":[
+    {"id":"park","name":"Покинутий парк","goal":"Лутай далі. Двері стереже Директор цирку","relief":0.65,"rise":12,"climb":7,"steep":0.3,"waveFrom":0.5,"horde":60,"champion":70,"sticky":1.6,"waveTo":1,"enemies":[
       {"id":"clown","name":"Клоун","hp":110,"dmg":9.8,"speed":3.6,"radius":0.42,"reach":0.75,"attack":0.7,"xp":1,"coins":1,"heavy":1},
       {"id":"clown_runner","name":"Клоун","hp":74,"dmg":8,"speed":6.1,"radius":0.36,"reach":0.7,"attack":0.6,"xp":2,"coins":1.3,"heavy":0.8},
       {"id":"strongman","name":"Силач","hp":860,"dmg":15,"speed":2.7,"radius":0.8,"reach":1.2,"attack":1.4,"xp":9,"coins":5,"heavy":5,"area":1.6},
@@ -208,7 +205,7 @@
       {"id":"doll","name":"Лялька з тиру","hp":120,"dmg":10,"speed":6.6,"radius":0.4,"reach":0.7,"attack":0.8,"xp":3,"coins":2,"heavy":1.2,"share":0.06,"from":0.1,"role":6},
       {"id":"balloon","name":"Клоун із кульками","hp":90,"dmg":17,"speed":4.2,"radius":0.42,"reach":1,"attack":2,"xp":3,"coins":2,"heavy":0.6,"area":2.3,"share":0.04,"from":0.2,"role":7} ],
       "boss":{"slamRadius":4,"chargeSpeed":0,"chargeTime":1,"chargeWarn":1,"summon":12,"ringCount":0,"ringSpeed":0,"pause":1.6,"ragePerMin":0.35,"crowd":0.4,"whip":9,"rides":2,"rideWarn":1.3,"rideR":3.2,"rideDmg":0.9,"dark":12} },
-    {"id":"moon","name":"Місяць","goal":"Останнє місце. Тут спить Місячний Король","relief":0.6,"rise":12,"climb":22,"steep":1,"waveFrom":0.35,"waveTo":1,"horde":60,"champion":70,"leap":3.2,"hang":2.4,"enemies":[
+    {"id":"moon","name":"Місяць","goal":"Останнє місце. Тут спить Місячний Король","relief":0.65,"rise":12,"climb":9,"steep":0.5,"waveFrom":0.5,"waveTo":1,"horde":60,"champion":70,"leap":3.2,"hang":2.4,"enemies":[
       {"id":"moon_walker","name":"Космонавт","hp":165,"dmg":9.8,"speed":3.3,"radius":0.42,"reach":0.75,"attack":0.75,"xp":1,"coins":1,"heavy":0.8},
       {"id":"moon_runner","name":"Місяцехід","hp":110,"dmg":8,"speed":6,"radius":0.36,"reach":0.7,"attack":0.6,"xp":2,"coins":1.3,"heavy":0.6},
       {"id":"moon_brute","name":"Скафандр-велетень","hp":1290,"dmg":15,"speed":2.6,"radius":0.8,"reach":1.1,"attack":1.3,"xp":9,"coins":5,"heavy":4},

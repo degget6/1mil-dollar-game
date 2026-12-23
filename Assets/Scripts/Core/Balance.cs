@@ -26,6 +26,7 @@ namespace Night
         [Serializable] public class Node { public string id, name, text, up, stat, stat2, special; public string[] need; public int branch, price, ranks; public float x, y, add, add2; public bool big; }
 
         // The deck without shops. slots: how many weapons besides the sword and how many buffs fit. same, fresh, spark: how often an owned thing, a new one and a new element come. trick: every so many levels an element learns a trick. The rest replaces the numbers of run and rarities.
+        [Serializable] public class Feel { public float up, down, low, high, least, most, from; } // the night follows how hard it is for her, see Sim.Feel; up 0 = never
         [Serializable] public class Deck { public int weaponSlots, buffSlots, chests, skips, bans, trick, maxLevel; public float lateFrom, lateDouble, chest, chestStep, same, fresh, spark, two, foeDmg, hpPerMin, hpPow, hpDouble, dmgPerMin, dmgPow, dmgDouble, xpMul; public Rarity[] rarities; }
         [Serializable] public class Up { public string stat, name; public float add; [NonSerialized] public WS W; }
         [Serializable] public class Weapon { public string id, name, text, icon; public float dmg; public int count; public Up[] ups; }
@@ -46,7 +47,7 @@ namespace Night
         public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels; public Park park; public Hunt hunt; public Moth moth; public Heroine[] heroes;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
         // shops: true brings back the shops that sell the sword for coins; false: weapons and buffs in slots, all by level cards, see Arms.cs
-        public Rarity[] rarities; public float skillChance; public Deck deck; public Reward[] items; public Blade[] blades; public Prize[] prizes; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
+        public Rarity[] rarities; public float skillChance; public Deck deck; public Feel feel; public Reward[] items; public Blade[] blades; public Prize[] prizes; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
 
         public static Balance Parse(string json)
         {

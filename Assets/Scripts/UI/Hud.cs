@@ -160,17 +160,17 @@ namespace Night
         TextMeshProUGUI tagline;
         void HeroPick(RectTransform r)
         {
-            var at = new Vector2(.74f, .13f); Ui.Img(Ui.Box(r, "who", at, Vector2.zero, new Vector2(700, 104), C), "brush_line", Pal.Hex("#14121f", .8f)); var name = Ui.Text(r, "", 34, Pal.Cream, at, new Vector2(0, 26), new Vector2(420, 44), bold: true); var line = Ui.Text(r, "", 22, Pal.Moon, at, new Vector2(0, -14), new Vector2(620, 32));
-            void Show() { var h = S.B.heroes[S.Hero]; name.text = h.name; line.text = h.text; tagline.text = "Одна ніч. " + (h.moths > 0 ? "Рій мотилів" : "Один меч") + ". Ціле місто зомбі."; } void Next(int by) { int n = S.B.heroes.Length; g.Choose(S.B.heroes[(S.Hero + by + n) % n].id); Show(); }
-            Ui.Button(r, "<", at, new Vector2(-250, 26), new Vector2(64, 58), () => Next(-1), 30); Ui.Button(r, ">", at, new Vector2(250, 26), new Vector2(64, 58), () => Next(1), 30); Show();
+            var cast = Meta.Cast(S.B); var at = new Vector2(.74f, .13f); Ui.Img(Ui.Box(r, "who", at, Vector2.zero, new Vector2(700, 104), C), "brush_line", Pal.Hex("#14121f", .8f)); var name = Ui.Text(r, "", 34, Pal.Cream, at, new Vector2(0, 26), new Vector2(420, 44), bold: true); var line = Ui.Text(r, "", 22, Pal.Moon, at, new Vector2(0, -14), new Vector2(620, 32));
+            void Show() { var h = S.B.heroes[S.Hero]; name.text = h.name; line.text = h.text; tagline.text = "Одна ніч. " + (h.moths > 0 ? "Рій мотилів" : "Один меч") + ". Ціле місто зомбі."; } void Next(int by) { int n = cast.Length, i = Array.FindIndex(cast, q => q.id == S.B.heroes[S.Hero].id); g.Choose(cast[(i + by + n) % n].id); Show(); }
+            Show(); if (cast.Length < 2) return; Ui.Button(r, "<", at, new Vector2(-250, 26), new Vector2(64, 58), () => Next(-1), 30); Ui.Button(r, ">", at, new Vector2(250, 26), new Vector2(64, 58), () => Next(1), 30);
         }
-        // ---------- what stays: stars buy looks, weapons and slots; below them the secret mixes, hidden until found ----------
+        // ---------- what stays: stars buy looks, weapons are free, nothing adds strength; below them the secret mixes, hidden until found ----------
         RectTransform prizes; public void ShowPrizes()
         {
             if (!prizes) { prizes = Ui.Fill(screens["title"], "prizes"); Dim(prizes, .82f); prizes.GetComponentInChildren<Image>().raycastTarget = true; }
             prizes.gameObject.SetActive(true); prizes.SetAsLastSibling(); for (int i = prizes.childCount - 1; i >= 0; i--) if (prizes.GetChild(i).name == "page") UnityEngine.Object.Destroy(prizes.GetChild(i).gameObject);
-            var m = g.Meta; var b = S.B; var p = Ui.Box(prizes, "page", C, Vector2.zero, new Vector2(1640, 960), C); Ui.Img(p, "panel", Color.white, true).raycastTarget = true;
-            Ui.Text(p, "Нагороди", 50, Pal.Cream, T, new Vector2(0, -62), new Vector2(700, 64), bold: true); Ui.Icon(p, "icon_star", TR, new Vector2(-210, -66), 52); Ui.Text(p, m.Stars.ToString(), 40, Pal.Yellow, TR, new Vector2(-110, -66), new Vector2(140, 50), TextAlignmentOptions.Left, true); Ui.Text(p, "Зірки дають за кожну ніч, навіть коротку", 22, Pal.Dim, TL, new Vector2(300, -66), new Vector2(520, 30));
+            var m = g.Meta; var b = S.B; var p = Ui.Box(prizes, "page", C, Vector2.zero, new Vector2(1640, 780), C); Ui.Img(p, "panel", Color.white, true).raycastTarget = true;
+            Ui.Text(p, "Нагороди", 50, Pal.Cream, T, new Vector2(0, -62), new Vector2(700, 64), bold: true); Ui.Icon(p, "icon_star", TR, new Vector2(-210, -66), 52); Ui.Text(p, m.Stars.ToString(), 40, Pal.Yellow, TR, new Vector2(-110, -66), new Vector2(140, 50), TextAlignmentOptions.Left, true); Ui.Text(p, "Зірки дають за кожну ніч. Вони лише для краси", 22, Pal.Dim, TL, new Vector2(300, -66), new Vector2(520, 30));
             void Head(string s, float x, float y) => Ui.Text(p, s, 25, Pal.Moon, TL, new Vector2(x, y), new Vector2(600, 32), TextAlignmentOptions.Left, true, TL);
             RectTransform Tile(float x, float y, string icon, Color light, string name, string text, string foot, Color footCol, bool lit)
             {
@@ -181,14 +181,14 @@ namespace Night
             {
                 foreach (var q in b.prizes) if (q.kind == kind)
                 {
-                    bool has = m.Has(q), on = has && (q.id == m.Look || q.id == m.Blade || q.id == m.Hero || kind == "slot"), can = q.price > 0 && m.Stars >= q.price; Color light = string.IsNullOrEmpty(q.color) ? new Color(1, 1, 1, .2f) : Pal.Hex(q.color, .8f);
-                    var r = Tile(x, y, q.icon, light, q.name, q.text, q.price < 0 ? "Замкнено" : on ? kind == "slot" ? "Твій" : "Обрано" : has ? "Обрати" : can ? "Відкрити: " + q.price : "Зірок: " + q.price, on ? Pal.Ink : has || can ? Pal.Good : Pal.Dim, on); x += 222; var one = q;
+                    bool has = m.Has(q), on = has && (q.id == m.Look || q.id == m.Blade), can = q.price > 0 && m.Stars >= q.price; Color light = string.IsNullOrEmpty(q.color) ? new Color(1, 1, 1, .2f) : Pal.Hex(q.color, .8f);
+                    var r = Tile(x, y, q.icon, light, q.name, q.text, q.price < 0 ? "Замкнено" : on ? "Обрано" : has ? "Обрати" : can ? "Відкрити: " + q.price : "Зірок: " + q.price, on ? Pal.Ink : has || can ? Pal.Good : Pal.Dim, on); x += 222; var one = q;
                     var u = r.gameObject.AddComponent<Button>(); u.transition = Selectable.Transition.None; u.onClick.AddListener(() => { bool had = m.Has(one); if (had) g.Choose(one.id); bool ok = had || m.Buy(one); AudioHub.Play(ok ? had ? "ui_click" : "rare_card" : "ui_back", .7f); if (ok) ShowPrizes(); }); r.gameObject.AddComponent<Hover>().Init(1.03f);
                 }
             }
-            Head("Колір меча", 40, -108); Goods("look", 40, -142); Head("Зброя в руках", 944, -108); Goods("blade", 944, -142); Head("Слоти", 40, -372); Goods("slot", 40, -406); Head("Героїні", 502, -372); Goods("hero", 502, -406);
-            Head("Таємні комбінації стихій: " + m.Mixes.Count + " із " + b.nodes.Count(n => n.branch == Sim.Mix), 40, -636); float at = 40; foreach (var n in b.nodes) if (n.branch == Sim.Mix) { bool seen = m.Mixes.Contains(n.id); Tile(at, -670, seen ? "node_" + n.id : "icon_lock", seen ? Pal.Yellow : new Color(1, 1, 1, .1f), seen ? n.name : "???", seen ? n.text : "Збери дві стихії в одному забігу", "", Pal.Dim, false); at += 222; }
-            Ui.Text(p, "Обране діє з наступної нової ночі.", 20, Pal.Dim, TL, new Vector2(1130, -470), new Vector2(560, 30)); Ui.Button(p, "Готово", TL, new Vector2(1130, -545), new Vector2(320, 76), () => { prizes.gameObject.SetActive(false); }, 30);
+            Head("Колір меча", 40, -108); Goods("look", 40, -142); Head("Зброя в руках", 944, -108); Goods("blade", 944, -142);
+            Head("Таємні комбінації стихій: " + m.Mixes.Count + " із " + b.nodes.Count(n => n.branch == Sim.Mix), 40, -392); float at = 40; foreach (var n in b.nodes) if (n.branch == Sim.Mix) { bool seen = m.Mixes.Contains(n.id); Tile(at, -426, seen ? "node_" + n.id : "icon_lock", seen ? Pal.Yellow : new Color(1, 1, 1, .1f), seen ? n.name : "???", seen ? n.text : "Збери дві стихії в одному забігу", "", Pal.Dim, false); at += 222; }
+            Ui.Text(p, "Обране діє з наступної нової ночі.", 20, Pal.Dim, TL, new Vector2(1040, -696), new Vector2(560, 30)); Ui.Button(p, "Готово", TL, new Vector2(660, -672), new Vector2(320, 76), () => { prizes.gameObject.SetActive(false); }, 30);
         }
         void BuildCards()
         {

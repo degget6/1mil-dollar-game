@@ -75,7 +75,7 @@ namespace Night
             MoveHero(dt, input);
             flowT -= dt;
             if (flowT <= 0 || (Pos - flowAt).sqrMagnitude > 9) { Flow.Build(Pos); flowT = 0.3f; flowAt = Pos; }
-            Spawn(dt);
+            Feel(dt); Spawn(dt);
             Rehash();
             MoveEnemies(dt);
             Rehash();
@@ -125,7 +125,7 @@ namespace Night
         {
             if (SafeT > 0 && by >= 0) Dodged(); if (SafeT > 0 || HurtT > 0 || by >= 0 && Air > (by == 7 || by == 11 || by == 12 ? B.hero.chargeClear / B.hero.jumpClear : 1) * Clear) return; if (ElementGuard(from)) return; // blows land on the street, a jump clears them; a charging boss only from high up
             if (by >= 0 && this[Stat.Evade] > 0 && Rng.F() < 1 - 1 / (1 + this[Stat.Evade])) { HurtT = B.hero.hurtPause; Emit(Ev.Evade, Pos); return; }
-            if (Kit.block > 0 && Vector2.Dot(from - Pos, Face) > 0) dmg *= 1 - Kit.block; dmg *= Balance.ArmorMul(this[Stat.Armor]); if (!B.shops) dmg = Softened(dmg); if (!God) Hp -= dmg; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } if (by == 5 && Lv.sticky > 0) StickT = Lv.sticky; HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
+            if (Kit.block > 0 && Vector2.Dot(from - Pos, Face) > 0) dmg *= 1 - Kit.block; dmg *= Balance.ArmorMul(this[Stat.Armor]); if (!B.shops) dmg = Softened(dmg); if (!God) Hp -= dmg; pain += dmg / this[Stat.MaxHp]; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } if (by == 5 && Lv.sticky > 0) StickT = Lv.sticky; HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
         }
         void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
 
