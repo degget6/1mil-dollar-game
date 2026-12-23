@@ -9,10 +9,11 @@ WANT = {'hero': (25000, 1.76, dict(Idle=2, Run=.567, Dash=.3, Slash1=.4, Slash2=
         'robot_walker': (2200, 1.84, dict(Move=1.2, Attack=.7, Death=.8)), 'robot_runner': (2200, 1.67, dict(Move=.5, Attack=.7, Death=.8)), 'robot_brute': (2800, 2.35, dict(Move=1.3, Attack=.7, Death=.8)), 'robot_spitter': (2200, 1.70, dict(Move=1.1, Attack=.7, Death=.8)),
         'robot_boss': (9000, 5.0, dict(Move=1.6, Attack=1.4, Death=.8, Charge=.6)), 'shop_grim': (8000, 1.85, dict(Idle=2.4, Greet=1.6)), 'shop_zhar': (8000, 1.97, dict(Idle=3, Greet=1.6)), 'shop_misyats': (8000, 2.40, dict(Idle=3, Greet=1.8))}
 WANT.update({'old_walker': (2800, 1.92, dict(Move=1.2, Attack=.7, Death=.8)), 'old_runner': (2800, 1.60, dict(Move=.5, Attack=.7, Death=.8)), 'old_brute': (2800, 2.45, dict(Move=1.3, Attack=.7, Death=.8)), 'old_spitter': (2800, 1.80, dict(Move=1.1, Attack=.7, Death=.8)), 'old_boss': (7500, 4.8, dict(Move=1.6, Attack=1.4, Death=.8, Charge=.6))})
+WANT.update({'park_brute': (2800, 2.45, dict(Move=1.3, Attack=.7, Death=.8)), 'park_spitter': (2800, 1.80, dict(Move=1.1, Attack=.7, Death=.8)), 'park_doll': (2800, 1.60, dict(Move=.5, Attack=.7, Death=.8, Freeze=1.0)), 'park_balloon': (2800, 2.30, dict(Move=1.0, Attack=2.0, Death=.8)), 'park_boss': (9000, 4.2, dict(Move=1.6, Attack=1.4, Death=.8, Charge=.6, Summon=1.2))})
 if '--' in sys.argv: WANT = {k: WANT[k] for k in sys.argv[sys.argv.index('--') + 1:]}
 if 'hero' in WANT: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hero')); import assemble as hero; HJ = hero.skeleton()
 TURN = 40      # degrees a wrist may turn between two frames at 30 a second: more looks like a snapped hand
-LOOPS = {'Idle', 'Run', 'Fall', 'Move', 'Charge'}; bad = []
+LOOPS = {'Idle', 'Run', 'Fall', 'Move', 'Charge', 'Freeze'}; bad = []
 def need(ok, msg):
     if not ok: bad.append(msg); print('  FAIL', msg)
 for name, (tri, H, clips) in WANT.items():
