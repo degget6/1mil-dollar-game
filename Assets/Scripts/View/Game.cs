@@ -39,7 +39,13 @@ namespace Night
         {
             string id = "City" + stage; if (!Application.CanStreamedLevelBeLoaded(id)) { id = "City0"; stage = 0; } city = id; SceneManager.LoadScene(id, LoadSceneMode.Additive); return map ?? MapOf(stage);
         }
-        static CityMap MapOf(int stage) { var bytes = Resources.Load<TextAsset>("citymap" + (stage == 0 ? "" : (stage + 1).ToString())); return bytes ? CityMap.Load(bytes.bytes) : TestMap.Make(); }
+        // Shops wait behind a switch: without them their houses go too, on the map and in the scene.
+        CityMap Bare(CityMap m) { if (!(bal ??= Balance.Load()).shops) m.DropShops(); return m; }
+        void Strip(Scene s, LoadSceneMode m) { if (!Sim.B.shops) ShopHouses.Hide(); }
+        void OnEnable() => SceneManager.sceneLoaded += Strip; void OnDisable() => SceneManager.sceneLoaded -= Strip;
+        Balance bal;
+        CityMap MapOf(int stage) => Bare(RawMap(stage));
+        static CityMap RawMap(int stage) { var bytes = Resources.Load<TextAsset>("citymap" + (stage == 0 ? "" : (stage + 1).ToString())); return bytes ? CityMap.Load(bytes.bytes) : TestMap.Make(); }
         System.Collections.IEnumerator Travel()
         {
             Traveling = true; yield return new WaitForSecondsRealtime(.45f); int next = Sim.Stage + 1; string id = "City" + next; bool own = Application.CanStreamedLevelBeLoaded(id); if (!own) id = "City0";

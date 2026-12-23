@@ -46,6 +46,9 @@ namespace Night.EditorTools
         [MenuItem("Night/Build everything")] public static void All() { Settings(); Assets(); Scene(); }
         public static void Batch() => Guard(All);
         public static void BatchApp() => Guard(() => { All(); Player(); });
+        // For tests: another bundle id, so settings, records and the journal of the owner stay untouched. Never ship this one.
+        public static void BatchTest() => Guard(() => { All(); Id("com.degget.nightdelivery.test"); try { Player(); } finally { Id("com.degget.nightdelivery"); } });
+        static void Id(string id) => PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, id);
         static void Guard(Action a) { try { a(); AssetDatabase.SaveAssets(); Debug.Log("NIGHT ok"); EditorApplication.Exit(0); } catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); } }
 
         static T Save<T>(T o, string path) where T : UnityEngine.Object
