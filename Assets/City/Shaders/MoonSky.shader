@@ -27,10 +27,10 @@ Shader "Night/MoonSky"
                 float3 bn = normalize(float3(0.55, 0.62, -0.30)); float lane = dot(d, bn), br = BrushUV(float2(atan2(d.x, d.z) * 3, el * 5)), haze = Fbm(d * 3.5);
                 float band = smoothstep(0.42, 0, abs(lane + (haze - 0.5) * 0.3)) * smoothstep(0.30, 0.75, haze + (br - 0.5) * 0.25);
                 float3 c = lerp(float3(0.006, 0.008, 0.020), float3(0.012, 0.016, 0.042), smoothstep(0.5, 0, abs(el))) + band * lerp(float3(0.030, 0.034, 0.095), float3(0.075, 0.040, 0.095), smoothstep(0.45, 0.7, haze));
-                c += Stars(d, 34, 0.10 + 0.25 * band, 0.085, 1) * 0.75 + Stars(d, 13, 0.10, 0.055, 7) * 1.5 + Stars(d, 70, 0.12 + 0.4 * band, 0.11, 3) * 0.30;
+                c += Stars(d, 34, 0.10 + 0.25 * band, 0.085, 1) * 0.75 + Stars(d, 13, 0.06, 0.042, 7) * 1.6 + Stars(d, 70, 0.12 + 0.4 * band, 0.11, 3) * 0.30;
                 // the sun: a hard disc with a short flare
                 float sd = dot(d, sun), sr = acos(clamp(sd, -1, 1)); float3 sx = normalize(cross(sun, float3(0, 1, 0))), sy = cross(sx, sun); float2 sp = float2(dot(d, sx), dot(d, sy)); float ray = pow(saturate(1 - abs(sp.x * sp.y) * 900), 6) * saturate(1 - sr * 4.5);
-                if (sd > 0) c += float3(1, 0.96, 0.88) * (smoothstep(0.030, 0.026, sr) * 6 + exp(-sr * 16) * 0.8 + ray * ray * 0.35);
+                if (sd > 0) c += float3(1, 0.96, 0.88) * (smoothstep(0.030, 0.026, sr) * 6 + exp(-sr * 24) * 0.7 + ray * ray * 0.35);
                 // the Earth
                 float3 md = normalize(_MoonDir), mr = normalize(cross(float3(0, 1, 0), md)), mu = cross(md, mr); float ca = dot(d, md); float2 m = float2(dot(d, mr), dot(d, mu)) / max(ca, 0.05) / tan(radians(11.5)); float r = ca > 0 ? length(m) : 99, aa = fwidth(m.x) + 0.003;
                 if (r < 2.2)
@@ -40,7 +40,7 @@ Shader "Night/MoonSky"
                     float land = Fbm(g * 1.55 + 7.3), cl = Fbm(g * float3(1.8, 4.2, 1.8) + 21.7 + haze * 0.3), bb = BrushUV(m * 2.4 + 3), lit = smoothstep(-0.10, 0.34, dot(s, ls) + (bb - 0.5) * 0.12), hi = smoothstep(0.45, 0.8, dot(s, ls) + (bb - 0.5) * 0.1);
                     float3 sea = lerp(float3(0.020, 0.115, 0.36), float3(0.045, 0.30, 0.62), smoothstep(0.38, 0.51, land)), gr = lerp(float3(0.10, 0.30, 0.10), float3(0.46, 0.34, 0.15), smoothstep(0.53, 0.62, land + (bb - 0.5) * 0.06)); float isl = smoothstep(0.515, 0.525, land); float3 e = lerp(sea, gr, isl); e = lerp(e, float3(0.80, 0.88, 0.95), smoothstep(0.86, 0.92, abs(g.y) + (land - 0.5) * 0.3));
                     float cloud = smoothstep(0.53, 0.60, cl + (bb - 0.5) * 0.08); e = lerp(e, float3(0.86, 0.92, 1.0), cloud * 0.92); e *= (0.80 + 0.4 * bb) * (0.018 + 0.72 * lit + 0.42 * hi);
-                    e += isl * (1 - cloud) * (1 - lit) * step(0.80, NHash(floor(g.xy * 42) + 3)) * smoothstep(0.5, 0.62, NNoise(g.xy * 7)) * float3(1, 0.62, 0.22) * 0.9;
+                    e += isl * (1 - cloud) * (1 - lit) * smoothstep(0.42, 0.16, length(frac(g.xy * 70) - 0.5)) * step(0.62, NHash(floor(g.xy * 70) + 3)) * 1.5 * smoothstep(0.5, 0.62, NNoise(g.xy * 7)) * float3(1, 0.62, 0.22) * 0.9;
                     float rim = pow(saturate(r), 7); e = lerp(e, float3(0.25, 0.62, 1.0), rim * 0.75 * (0.12 + lit));
                     float side = saturate(dot(normalize(m + 1e-4), normalize(ls.xy)) * 0.55 + 0.5); c += float3(0.10, 0.34, 0.80) * exp(-max(r - 1, 0) * 9) * 0.75 * side + float3(0.05, 0.12, 0.30) * exp(-max(r - 1, 0) * 2.6) * 0.32;
                     c = lerp(c, e, smoothstep(1 + aa, 1 - aa, r));

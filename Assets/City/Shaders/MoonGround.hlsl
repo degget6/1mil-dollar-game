@@ -19,21 +19,21 @@ half4 F(I i) : SV_Target
     {
         // soft dust with craters of three sizes
         float2 slope = 0; float tone = 0; Pits(w, 3.1, 1.3, 0.34, aa, slope, tone); 
-        if (type != 12) { Pits(w, 9.7, 0.55, 0.55, aa, slope, tone); Pits(w, 27, 2.1, 0.50, aa, slope, tone); }
-        else { float r = length(i.a.yz), an = atan2(i.a.z, i.a.y); r *= 1 + (0.03 * sin(an * 5 + 1) + 0.02 * sin(an * 11)) * smoothstep(1.6, 1.2, r); slope = slope * smoothstep(1.2, 1.5, r) + i.a.yz / max(length(i.a.yz), 1e-4) * Bowl(r) * 1.1; tone = tone * smoothstep(1.2, 1.5, r) + BowlTone(r) * 1.5 + 0.10 * smoothstep(0.62, 0.7, NNoise(float2(an * 5, 3))) * smoothstep(1.0, 1.08, r) * smoothstep(1.6, 1.2, r); }
+        Pits(w, 9.7, 0.55, 0.55, aa, slope, tone); Pits(w, 27, 2.1, 0.50, aa, slope, tone);
+        if (type == 12) { float r = length(i.a.yz), an = atan2(i.a.z, i.a.y); r *= 1 + (0.03 * sin(an * 5 + 1) + 0.02 * sin(an * 11)) * smoothstep(1.6, 1.2, r); slope = slope * smoothstep(1.2, 1.5, r) + i.a.yz / max(length(i.a.yz), 1e-4) * Bowl(r) * 1.1; tone = tone * smoothstep(1.2, 1.5, r) + BowlTone(r) * 1.5 + 0.10 * smoothstep(0.62, 0.7, NNoise(float2(an * 5, 3))) * smoothstep(1.0, 1.08, r) * smoothstep(1.6, 1.2, r); }
         slope += (float2(NNoise(w * 0.5 + 3), NNoise(w * 0.5 + 41)) - 0.5) * 0.34 + (float2(NNoise(w * 2.3 + 9), NNoise(w * 2.3 + 77)) - 0.5) * 0.26 * near;
         float3 dust = lerp(base * float3(0.84, 0.88, 1.02), base * float3(1.12, 1.06, 0.98), smoothstep(0.35, 0.68, big + (br - 0.5) * 0.25)) * (0.84 + 0.22 * br + 0.10 * brF + tone) * lerp(1, 0.86, smoothstep(0.58, 0.66, mid + (brF - 0.5) * 0.12));
         float3 dn = normalize(float3(-slope.x, 1, -slope.y));
         if (type == 0 || type == 12) { alb = dust; n = dn; }
         else if (type == 13)
         {   // two ruts with treads
-            float d = abs(abs(i.a.y) - 0.62), rut = Line(d, 0.20, aa * 0.6) * smoothstep(0.25, 0.4, mid + 0.25), tread = Line(abs(frac(i.a.z) - 0.5), 0.24, aa * 1.6); alb = dust * (1 - rut * (0.16 + 0.22 * tread * near)); n = dn; n.xz += rut * 0.10 * near * (tread - 0.5);  n = normalize(n);
+            float d = abs(abs(i.a.y) - 0.62), rut = smoothstep(0.24, 0.13, d + (brF - 0.5) * 0.10) * smoothstep(0.30, 0.52, mid * 0.6 + br * 0.4 + 0.12), tread = Line(abs(frac(i.a.z) - 0.5), 0.20, aa * 1.6 + 0.10); alb = dust * (1 - rut * (0.15 + 0.13 * tread * near)); n = dn; n.xz += rut * 0.10 * near * (tread - 0.5);  n = normalize(n);
         }
         else if (type == 1)
         {
             float2 sz = float2(3, 3), id = floor(w / sz), q = frac(w / sz); float hh = NHash(id + 2.7); if (hh > 0.6) { sz.x = 1.5; id.x = floor(w.x / sz.x); q.x = frac(w.x / sz.x); }
             float2 f = (0.5 - abs(q - 0.5)) * sz; float edge = min(f.x, f.y); alb *= (0.80 + 0.26 * br + 0.12 * brF) * lerp(1, 0.86 + 0.26 * NHash(id + 7.1), near) * (1 - 0.5 * Line(edge, 0.03, aa) * near) * (1 + 0.2 * Line(abs(edge - 0.08), 0.02, aa) * near) * (1 - 0.4 * near * Line(length(f - 0.22), 0.04, aa));
-            float drift = smoothstep(0.55, 0.66, mid * 0.6 + br * 0.4 + (1 - ao) * 0.35); alb = lerp(alb, SRGBToLin(float3(0.42, 0.46, 0.57)) * (0.84 + 0.22 * br), drift * 0.85); // Dust in CityGeneratorMoon.cs
+            float drift = smoothstep(0.55, 0.66, mid * 0.6 + br * 0.4 + (1 - ao) * 0.35); alb = lerp(alb, SRGBToLin(float3(0.443, 0.475, 0.565)) * (0.84 + 0.22 * br), drift * 0.85); // Dust in CityGeneratorMoon.cs
         }
         else if (type == 10) { emis = base * 0.5; alb *= 0.2; }
         else if (type == 11)

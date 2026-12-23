@@ -10,14 +10,14 @@ namespace Night.City
         static bool MoRock(Vector2 p, float rx, float rz, float h, float yaw, Rnd r, bool tall = false, Color? lo = null, Color? hi = null)
         {
             if (!Free(p, V2(rx, rz) * 1.9f, yaw, 0.2f)) return false; At(p, yaw, Mat.Solid, 0); const int U = 8, V = 5; var q = new Vector3[U + 1, V]; float ph = r.F(0, 90); Color a = lo ?? MoRockLo, b = hi ?? MoRockHi;
-            for (int k = 0; k < V; k++) { float e = Mathf.Lerp(-0.12f, 1, k / (V - 1f)) * Mathf.PI / 2, c = k == V - 1 ? 0 : Mathf.Pow(Mathf.Cos(e), tall ? 0.9f : 0.62f); for (int i = 0; i <= U; i++) { float t = i % U * Mathf.PI * 2 / U, w = 0.76f + 0.48f * Mathf.PerlinNoise(Mathf.Cos(t) * 1.3f + ph, Mathf.Sin(t) * 1.3f + k * 0.55f + ph); q[i, k] = V3(Mathf.Cos(t) * c * rx * w, Mathf.Sin(e) * h * (0.88f + 0.24f * Mathf.PerlinNoise(ph + k, ph)), Mathf.Sin(t) * c * rz * w); } }
+            for (int k = 0; k < V; k++) { float e = Mathf.Lerp(-0.12f, 1, k / (V - 1f)) * Mathf.PI / 2, c = k == V - 1 ? 0 : Mathf.Pow(Mathf.Cos(e), tall ? 0.9f : 0.62f); for (int i = 0; i <= U; i++) { float t = i % U * Mathf.PI * 2 / U, w = 0.60f + 0.78f * Mathf.PerlinNoise(Mathf.Cos(t) * 1.9f + ph, Mathf.Sin(t) * 1.9f + k * 0.8f + ph); t += (Mathf.PerlinNoise(i % U * 1.7f + ph, k * 1.3f) - 0.5f) * 0.7f; q[i, k] = V3(Mathf.Cos(t) * c * rx * w, Mathf.Sin(e) * h * (0.72f + 0.56f * Mathf.PerlinNoise(ph + k + i % U * 0.6f * (V - 1 - k), ph)), Mathf.Sin(t) * c * rz * w); } }
             MoSkin(q, V3(0, h * 0.25f, 0), (_, n) => Color.Lerp(a, b, Mathf.Clamp01(n.y * 0.7f + 0.22f)), _ => Mat.Solid, 0.3f); var o = Oval(Vector2.zero, rx * 0.86f, rz * 0.86f, 10); for (int i = 0; i < o.Length; i++) o[i] = Off(p, yaw, o[i].x, o[i].y);
-            if (tall) MoTall(o, h * 0.8f); else { StampPoly(o, CityMap.Blocked); heights.Stamp(o, h * 0.7f); } return true;
+            if (tall) StampPoly(o, CityMap.Blocked | CityMap.Tall); else StampPoly(o, CityMap.Blocked); return true;
         }
         // Piece of a crater rim, low enough to leap over: a bank along an arc from yaw a0 to a1.
         static void MoBank(Vector2 c, float R, float a0, float a1, float w, float h, Rnd r)
         {
-            float len = (a1 - a0) * Mathf.Deg2Rad * R; int U = Mathf.Max(5, Mathf.RoundToInt(len / 1.1f)); const int V = 8; for (int i = 0; i <= U; i++) { float y = Mathf.Lerp(a0, a1, i / (float)U); if (!Free(c + Dir(y) * R, V2(1, w), y, 0.4f)) return; }
+            float len = (a1 - a0) * Mathf.Deg2Rad * R; int U = Mathf.Max(5, Mathf.RoundToInt(len / 1.1f)); const int V = 8; for (int i = 0; i <= U; i++) { float y = Mathf.Lerp(a0, a1, i / (float)U); if (IsUp(c + Dir(y) * R) || !Free(c + Dir(y) * R, V2(1, w), y, 0.4f)) return; }
             var q = new Vector3[U + 1, V]; float ph = r.F(0, 90); for (int i = 0; i <= U; i++)
             {
                 float t = i / (float)U, end = Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Clamp(t, 0.02f, 0.98f)), 0.45f), ww = w * (0.55f + 0.45f * end), top = h * end * (0.74f + 0.5f * Mathf.PerlinNoise(t * len * 0.35f + ph, ph)); var d = Dir(Mathf.Lerp(a0, a1, t));
@@ -27,10 +27,11 @@ namespace Night.City
             MoSkin(q, null, (_, n) => Color.Lerp(MoRockLo, Mul(Dust, 1.12f), Mathf.Clamp01((n.y - 0.35f) * 1.7f)), _ => Mat.Solid, 0.55f);
         }
         // A drawn bowl: walkable, only light and shade (type 12 of the ground).
+        static readonly List<(Vector2 c, float R)> moPits = new();
         static bool MoPit(Vector2 c, float R, bool check = true)
         {
-            if (check && (!Free(c, V2(R, R) * 2.4f, 0, 0) || !Free(c, V2(R, R) * 2.4f, 45, 0))) return false; const int S = 28; const float F = 1.7f; g.World(Mat.Ground, V3(c.x, 0, c.y)); int v = g.V(V3(c.x, 0.008f, c.y), Vector3.up, Dust, new Vector4(12, 0, 0));
-            for (int k = 0; k <= S; k++) { var d = Dir(k * 360f / S); g.V(V3(c.x + d.x * R * F, 0.008f, c.y + d.y * R * F), Vector3.up, Dust, new Vector4(12, d.x * F, d.y * F)); if (k > 0) g.T(v, v + k, v + k + 1); } if (check) Keep(c, V2(R, R) * 1.5f); return true;
+            if (check) { foreach (var (o, q) in moPits) if ((o - c).magnitude < (q + R) * 1.62f) return false; if (IsUp(c) || !Free(c, V2(R, R) * 2.6f, 0, 0) || !Free(c, V2(R, R) * 2.6f, 45, 0)) return false; for (int k = 0; k < 12; k++) if (IsUp(c + Dir(k * 30) * R * 1.6f)) return false; } moPits.Add((c, R)); const int S = 28; const float F = 1.7f; g.World(Mat.Ground, V3(c.x, 0, c.y)); int v = g.V(V3(c.x, 0.008f, c.y), Vector3.up, Dust, new Vector4(12, 0, 0));
+            for (int k = 0; k <= S; k++) { var d = Dir(k * 360f / S); g.V(V3(c.x + d.x * R * F, 0.008f, c.y + d.y * R * F), Vector3.up, Dust, new Vector4(12, d.x * F, d.y * F)); if (k > 0) g.T(v, v + k, v + k + 1); } return true;
         }
 
         static bool MoLamp(Vector2 p, float yaw, string col = MoWarm, float k = 1.7f)

@@ -9,7 +9,7 @@ namespace Night.City
     // pizza pad (south-west), rover yard (south-east), greenhouse (west), mining rig (east), radar (north-west), crystals (north-east) and the crater of the last boss in the far north, under the Earth.
     public static partial class CityGenerator
     {
-        static readonly Color Dust = C("#6b7591"), MoWhite = C("#c3cbe0"), MoGrey = C("#78829e"), MoDark = C("#2b314b"), MoOrange = C("#d8772e"), MoRed = C("#b43a3a"), MoRockLo = C("#454d6b"), MoRockHi = C("#8b95b3");
+        static readonly Color Dust = C("#717990"), MoWhite = C("#c3cbe0"), MoGrey = C("#78829e"), MoDark = C("#2b314b"), MoOrange = C("#d8772e"), MoRed = C("#b43a3a"), MoRockLo = C("#454d6b"), MoRockHi = C("#8b95b3");
         const string MoWarm = "#ffb052";
         static readonly Vector2 MoArena = V2(0, 104);
 
@@ -21,13 +21,13 @@ namespace Night.City
             materials = m => { m[Mat.Ground] = Material_("City5 Ground", "Night/MoonGround"); m[Mat.Skyline] = m[Mat.Prop]; },
             mood = l =>
             {
-                l.sky = Material_("City5 Sky", "Night/MoonSky"); l.moonDir = Quaternion.Euler(-21, 0, 0) * Vector3.forward; l.fog = C("#0b0e20"); l.fogStart = 110; l.fogEnd = 520; l.ambientSky = C("#56669c"); l.ambientSide = C("#48527e"); l.ambientGround = C("#3d4058"); l.moon.color = C("#e4ecff"); l.moon.intensity = 1.35f;
+                l.sky = Material_("City5 Sky", "Night/MoonSky"); l.moonDir = Quaternion.Euler(-21, 0, 0) * Vector3.forward; l.fog = C("#0b0e20"); l.fogStart = 110; l.fogEnd = 520; l.ambientSky = C("#657098"); l.ambientSide = C("#565e80"); l.ambientGround = C("#46485c"); l.moon.color = C("#e4ecff"); l.moon.intensity = 1.35f;
             }
         };
 
         static void MoonCity()
         {
-            raises.Clear(); blocks.Clear(); openCorners.Clear(); holes.Clear(); moTracks = 0; moWay.Clear();
+            raises.Clear(); blocks.Clear(); openCorners.Clear(); holes.Clear(); moTracks = 0; moWay.Clear(); moPits.Clear();
             Up(Oval(V2(0, 3), 42, 42, 72), C("#4b5573")); Up(RectP(60, -92, 100, -58), C("#4b5573")); Up(Oval(V2(-78, -76), 15, 15, 48), C("#56617f")); Up(Oval(V2(-86, 68), 13, 13, 40), C("#4b5573"));
             for (int j = 0; j < map.H; j++) for (int i = 0; i < map.W; i++)
             {
@@ -94,7 +94,7 @@ namespace Night.City
         }
 
         public static readonly (string, float, float, float, float)[] MoonSpots = {
-            ("start", 0, -116, 0, 12), ("start_rocket", -4, -112, 300, 8), ("start_back", 2, -92, 190, 8), ("plain", 14, -76, 10, 14), ("base", 0, -48, 0, 6), ("base_play", -14, -22, 40, 17), ("base_north", 6, 44, 185, 9), ("solar", 38, -26, 160, 13),
+            ("start", 0, -116, 0, 12), ("start_rocket", -4, -112, 300, 8), ("start_back", 2, -92, 190, 8), ("plain", 14, -76, 10, 14), ("base", 0, -48, 0, 6), ("base_play", -7, -29, 40, 17), ("base_north", 6, 44, 185, 9), ("solar", 38, -26, 160, 13),
             ("pizza", -52, -80, 280, 10), ("pizza_in", -74, -86, 330, 15), ("yard", 56, -84, 62, 10), ("yard_in", 84, -78, 330, 13), ("green", -72, -2, 262, 7), ("green_side", -98, -26, 0, 11), ("rig", 72, -10, 80, 6), ("rig_side", 98, 22, 175, 10), ("radar", -60, 58, 290, 3), ("radar_play", -76, 52, 330, 14),
             ("crystals", 62, 56, 55, 9), ("crystals_in", 86, 72, 20, 12), ("arena_gate", 0, 64, 0, 6), ("arena", 0, 86, 0, 5), ("arena_play", 6, 104, 0, 15), ("arena_back", 0, 118, 180, 12), ("edge_west", -124, -18, 300, 9), ("edge_east", 122, 20, 60, 9), ("edge_south", 40, -120, 160, 9),
             ("jump_start", 0, -108, 0, 15), ("jump_base", 0, -36, 10, 17), ("jump_plain", 30, -70, 330, 17), ("jump_arena", 0, 72, 0, 17), ("jump_yard", 70, -74, 40, 20), ("jump_green", -80, -20, 300, 17) };
