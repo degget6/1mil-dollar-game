@@ -22,7 +22,7 @@ namespace Night.City
             public Action doorFrame; public Action<int> doorLeaf; public string doorLight, doorLight2; // the door to the next level, see Door()
             public Action<Dictionary<Mat, Material>> materials; public Action<CityLight> mood; // optional: own shaders, own sky, fog and light
             public Color ground = Asphalt; public float groundType; // street surface
-            public Vector2 sun = new(38, 180 + 28); public float outside = 18, arena; // way of the big light (pitch, yaw), height of what stands outside the grid for its shadow, free space round the place farthest from the spawn (the last boss)
+            public Vector2 sun = new(38, 180 + 28); public float outside = 18, arena; // way of the big light (pitch, yaw), height of what stands outside the grid for its shadow, free space round the place farthest from the spawn (the last boss): it has to be places[0]
         }
         static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel, ParkLevel, MoonLevel };
         static Level level; static int levelId;
@@ -193,7 +193,7 @@ namespace Night.City
                 var wide = new bool[f.Length]; bool Fits(int k) => Clear(map.Origin + new Vector2(k % W + 0.5f, k / W + 0.5f) * CityMap.Cell, 1.5f); q.Enqueue(s); wide[s] = true; while (q.Count > 0) { int c = q.Dequeue(); foreach (int k in new[] { c + 1, c - 1, c + W, c - W }) if (!wide[k] && Fits(k)) { wide[k] = true; q.Enqueue(k); } }
                 foreach (var p in map.Shops) { if (!wide[Cell(p.Pos)]) throw new Exception("shop out of reach " + p.Pos); for (float x = -3.7f; x <= 3.8f; x += 0.5f) for (float z = 1.4f; z >= -6; z -= 0.5f) { var o = Off(p.Pos, p.Yaw, x, z); if (Is(o, 1)) throw new Exception("something stands in front of a shop at " + o); } }
                 if (gate != null) { var p = map.Door; if (!wide[Cell(p.Pos)]) throw new Exception("level door out of reach"); for (float x = -3; x <= 3; x += 0.5f) for (float z = 2; z >= -6; z -= 0.5f) { var o = Off(p.Pos, p.Yaw, x, z); if (Is(o, 1)) throw new Exception("something stands in front of the level door at " + o); } if (!Is(Off(p.Pos, p.Yaw, 0, 4), 1)) throw new Exception("the level door is not solid"); }
-                if (level.arena > 0) { var p = map.Places.OrderBy(q => (q - map.Spawn).sqrMagnitude).Last(); if (!Clear(p, level.arena)) throw new Exception("no room for the last boss at " + p); }
+                if (level.arena > 0) { var p = map.Places.OrderBy(q => (q - map.Spawn).sqrMagnitude).Last(); if (!Clear(p, level.arena) || (p - level.places[0]).magnitude > 1) throw new Exception("the last boss would sleep at " + p); }
                 foreach (var p in map.Places) if (!wide[Cell(p)]) Debug.Log("NIGHT narrow way to place " + p);
             }
             var back = CityMap.Load(map.Save()); if (!back.Flags.SequenceEqual(f) || back.Places.Count != map.Places.Count || !back.Shops.SequenceEqual(map.Shops) || !back.Door.Equals(map.Door)) throw new Exception("citymap does not survive saving"); Debug.Log($"NIGHT grid: {n} walkable cells, all connected, edge closed, {map.Places.Count} places reachable");
