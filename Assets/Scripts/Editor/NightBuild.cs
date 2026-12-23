@@ -14,10 +14,10 @@ namespace Night.EditorTools
     // Import rules for our own generated art.
     public class NightImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 8;
+        public override uint GetVersion() => 9;
         void OnPreprocessModel()
         {
-            bool rich = assetPath.StartsWith("Assets/Art/Hero") || assetPath.EndsWith("/hero.fbx") || assetPath.EndsWith("/heroine.fbx") || assetPath.EndsWith("/nichnytsia.fbx"); if (!rich && !assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.removeConstantScaleCurves = false; /* a blob that stays at zero is still hidden */ m.importNormals = ModelImporterNormals.Import; m.importTangents = rich ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None; m.optimizeMeshVertices = true;
+            bool rich = assetPath.StartsWith("Assets/Art/Hero") || assetPath.EndsWith("/hero.fbx") || assetPath.EndsWith("/heroine.fbx") || assetPath.EndsWith("/nichnytsia.fbx") || assetPath.EndsWith("/vesper.fbx"); if (!rich && !assetPath.StartsWith("Assets/Art/Characters")) return; var m = (ModelImporter)assetImporter; m.animationType = ModelImporterAnimationType.Legacy; m.generateAnimations = ModelImporterGenerateAnimations.GenerateAnimations; m.materialImportMode = ModelImporterMaterialImportMode.None; m.isReadable = true; m.importBlendShapes = false; m.importCameras = m.importLights = false; m.animationCompression = ModelImporterAnimationCompression.Off; m.removeConstantScaleCurves = false; /* a blob that stays at zero is still hidden */ m.importNormals = ModelImporterNormals.Import; m.importTangents = rich ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None; m.optimizeMeshVertices = true;
         }
         void OnPostprocessModel(GameObject g)
         {
