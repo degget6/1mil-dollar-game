@@ -219,10 +219,10 @@
   "moth": { "dmg": 20, "speed": 15, "reach": 11, "rest": 1.5, "jump": 6, "burst": 2.2, "time": 2, "dash": 0.62, "dustR": 2.1, "sleep": 1.6 },
   "heroes": [
     { "id": "mischief", "model": "hero", "name": "Бешкетниця", "text": "Швидша, після ривка рубає частіше. Здоров'я менше", "hp": 0.9, "speed": 1.06, "staminaRegen": 1.2, "rush": 0.8 },
-    { "id": "coat", "model": "vesper", "name": "Веспер", "text": "Ривок крізь удар сповільнює час", "hp": 1, "speed": 1, "staminaRegen": 1, "rush": 0, "slow": true },
+    { "id": "coat", "model": "vesper", "name": "Веспер", "text": "Ривок крізь удар сповільнює час", "hp": 1, "speed": 1, "staminaRegen": 1, "rush": 0, "slow": true, "gait": 6.87 },
     { "id": "moth", "model": "nichnytsia", "name": "Нічниця", "text": "Мотилі б'ють самі, ривок присипляє", "hp": 1, "speed": 1.04, "staminaRegen": 1.15, "rush": 0, "moths": 4 },
     { "id": "volt", "model": "volt", "name": "Вольт", "text": "Ривок крізь удар сповільнює час", "hp": 1, "speed": 1, "staminaRegen": 1, "rush": 0, "slow": true, "bare": true },
-    { "id": "raven", "model": "raven", "name": "Ворон", "text": "Ривок крізь удар сповільнює час", "hp": 1, "speed": 1, "staminaRegen": 1, "rush": 0, "slow": true, "bare": true }
+    { "id": "raven", "model": "raven", "name": "Ворон", "text": "Ривок крізь удар сповільнює час", "hp": 1, "speed": 1, "staminaRegen": 1, "rush": 0, "gait": 6.66, "slow": true, "bare": true }
   ],
   "hunt": {"hpDouble":2.2,"dmgDouble":3.5, "grip": 0.4, "speed": 0.08,"pow":1.5, "ringFrom": 6, "ringTime": 9, "ringR": 180, "ringDmg": 0.06},
   "nodes": [

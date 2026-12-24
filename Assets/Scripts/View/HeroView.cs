@@ -26,7 +26,7 @@ namespace Night
                 var ms = new Material[k.sharedMesh.subMeshCount]; System.Array.Fill(ms, m); o.sharedMaterials = ms; o.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; o.receiveShadows = false;
             }
             if (ColorUtility.TryParseHtmlString(s.B.heroes[worn].tint, out var tone)) foreach (var r in rends) { block.Clear(); block.SetColor("_BaseColor", tone); r.SetPropertyBlock(block); }
-            size = root.localScale; FindBlade(); if (!anim) return;
+            size = root.localScale; gait = s.B.heroes[worn].gait > 0 ? s.B.heroes[worn].gait : 6.2f; FindBlade(); if (!anim) return;
             Transform spine = null; foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == "Spine") spine = t;
             foreach (AnimationState st in anim)
             {
@@ -50,7 +50,7 @@ namespace Night
             guard = tip * .16f;
         }
         // What she holds: the katana of her model, two knives (the same blade cut short, a second one in the left hand) or an umbrella on the same grip.
-        GameObject extra;
+        GameObject extra; bool folds; float gait = 6.2f, open; Vector3 full; // the umbrella opens only for a blow
         public void Hold(string kind)
         {
             if (extra) Object.Destroy(extra); if (kind == "sword" || !hand) return; Vector3 axis = tip.normalized; float len = tip.magnitude, from = len * .2f, keep = kind == "twins" ? .5f : 0;
@@ -61,8 +61,8 @@ namespace Night
                 if (!any) continue; var m = Object.Instantiate(old); m.vertices = v; k.sharedMesh = m; foreach (var o in k.GetComponentsInChildren<SkinnedMeshRenderer>()) o.sharedMesh = m;
             }
             var at = hand; if (kind == "twins") foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == "Hand_L") at = t;
-            extra = new GameObject("Held"); extra.AddComponent<MeshFilter>().sharedMesh = kind == "twins" ? Shapes.Knife() : Shapes.Umbrella(); extra.AddComponent<MeshRenderer>().sharedMaterial = GameAssets.I.toon; extra.transform.SetParent(at, false);
-            extra.transform.localPosition = kind == "twins" ? Vector3.zero : axis * from * .5f; extra.transform.localRotation = Quaternion.FromToRotation(Vector3.up, axis); float size = len * (kind == "twins" ? .6f : .95f); extra.transform.localScale = Vector3.one * size;
+            extra = new GameObject("Held"); extra.AddComponent<MeshFilter>().sharedMesh = kind == "twins" ? Shapes.Knife() : Shapes.Umbrella(); extra.AddComponent<MeshRenderer>().sharedMaterial = GameAssets.I.toonBold; /* drawn together with her, or her outline seen through walls shines through it */ extra.transform.SetParent(at, false);
+            extra.transform.localPosition = kind == "twins" ? Vector3.zero : axis * from * .5f; extra.transform.localRotation = Quaternion.FromToRotation(Vector3.up, axis); float size = len * (kind == "twins" ? .6f : .95f); extra.transform.localScale = full = Vector3.one * size; folds = kind == "umbrella"; open = 0;
             if (keep > 0) tip = axis * (from + (len - from) * keep);
         }
         // Frozen poses use the same few meshes over and over: a long night has thousands of dashes.
@@ -112,8 +112,9 @@ namespace Night
             else if (s.DashT > 0) Play("Dash", .04f);
             else if (air) Fly();
             else if (landT > 0 && s.Vel.magnitude < 2 && anim && anim["Land"]) Play("Land", .04f);
-            else if (s.Vel.magnitude > .8f) { Play("Run", .1f); if (anim && anim["Run"]) anim["Run"].speed = Mathf.Clamp(s.Vel.magnitude / 6.2f, .6f, 1.7f); }
+            else if (s.Vel.magnitude > .8f) { Play("Run", .1f); if (anim && anim["Run"]) anim["Run"].speed = Mathf.Clamp(s.Vel.magnitude / gait, .6f, 1.7f); }
             else Play("Idle", .2f);
+            if (extra && folds) { open = Mathf.MoveTowards(open, Cutting ? 1 : 0, dt * (Cutting ? 14 : 5)); float w = Mathf.Lerp(.6f, 1, open); extra.transform.localScale = new Vector3(full.x * w, full.y, full.z * w); }
             hurt = Mathf.MoveTowards(hurt, 0, dt * 4); bool blink = s.HurtT > 0 && Mathf.Repeat(Time.time * 14, 1) > .5f;
             foreach (var r in rends) { r.GetPropertyBlock(block); block.SetFloat("_Flash", Mathf.Max(hurt * .42f, blink ? .2f : 0)); r.SetPropertyBlock(block); }
             ghostT -= dt; if (s.DashT > 0 && s.Phase == Phase.Running && ghostT <= 0) { ghostT = .055f; foreach (var k in skins) Freeze(k, k.transform.localToWorldMatrix, .3f); }
