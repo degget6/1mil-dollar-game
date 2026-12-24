@@ -55,8 +55,10 @@ namespace Night
         {
             Vector2 goal = default; gw = 0; if (s.DustEdge < 1e8f && (s.Pos - s.DoorPos).magnitude > s.DustEdge - 6) { gw = 3; return WayTo(s.DoorPos); }
             if (s.Icy)
-            {   // feels the cold: a beginner late, a practised one early; goes to the closest lantern that burns or can be lit and thaws there
-                froze = s.Chill > (froze ? 0.15f : skill == 0 ? 0.8f : 0.55f); int lamp = froze ? s.LampNear(s.Pos, 70, false) : -1; if (lamp >= 0) { Vector2 at = Lanterns.At[lamp]; gw = s.BossIndex >= 0 ? 1 : 1.3f; bool there = (at - s.Pos).magnitude < (s.Lit(lamp) ? 6 : s.B.frost.reach * 0.7f); if (!there) return WayTo(at); if (!s.Lit(lamp)) return default; }
+            {   // feels the cold: goes to a lantern that burns or can be lit, the closest one or one on his way out, and thaws there. Lights those he passes anyway
+                froze = s.Chill > (froze ? 0.25f : 0.6f); int lamp = -1; float best = 1e9f; 
+                for (int k = 0; k < Lanterns.At.Length; k++) { if (!s.Lit(k) && !s.Ready(k)) continue; float off = (Lanterns.At[k] - s.Pos).magnitude; if (off > (froze ? 90 : s.Lit(k) ? 0 : 8)) continue; if (Going) off += 0.8f * (Lanterns.At[k] - s.DoorPos).magnitude; if (off < best) { best = off; lamp = k; } }
+                if (lamp >= 0) { Vector2 at = Lanterns.At[lamp]; gw = froze ? 0.4f + s.Chill * 0.8f : 0.5f; if ((at - s.Pos).magnitude > (s.Lit(lamp) ? 6 : s.B.frost.reach * 0.7f)) return WayTo(at); if (!s.Lit(lamp)) return default; }
             }
             if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.8f ? 0.8f : -0.3f; return goal.normalized; }
             walk = false; if (Going && !s.LastStage || s.LastStage && s.BossAsleep && s.Danger > ripe * 0.5f) { gw = 2.4f + Mathf.Min(4, going * 0.03f); walk = true; if (s.DoorOpen && !stepped) { Vector2 off = s.Pos - s.DoorPos; stepped = off.sqrMagnitude > 20; if (!stepped) return WayTo(s.Map.Spawn); } if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * 0.45f) return WayTo(s.DoorPos); } // to the sleeping boss, or out

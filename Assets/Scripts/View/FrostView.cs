@@ -13,7 +13,7 @@ namespace Night
             if (e.Kind == Ev.LanternOn)
             {
                 Snd("lantern_on", e.A, .9f); Flash(W(e.A, 1.5f), e.V * 1.7f, Amber, 2 * calm, .5f); Jolt(.3f, e.A); for (int k = 0; k < 2; k++) fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .14f), Size = e.V * (1.25f - k * .4f), Life = .5f + k * .12f, Col = Amber * (1.5f * calm) });
-                Burst(add, W(e.A, Wick + .3f), 34, Amber, 5, .15f, .8f, Vector3.up * .4f); Skirt(W(e.A, .1f), 20, Pal.Hex("#dfe9fb", .6f), 8, .6f, .6f); if (!warmTold) { warmTold = true; Say?.Invoke("Ліхтар горить! Біля нього тепло", Amber); } return;
+                Burst(add, W(e.A, Wick + .3f), 34, Amber, 5, .15f, .8f, Vector3.up * .4f); Skirt(W(e.A, .1f), 20, Pal.Hex("#dfe9fb", .6f), 8, .6f, .6f); if (!warmTold) { warmTold = true; Say?.Invoke("Ліхтар горить! Його тепло гріє й лікує", Amber); } return;
             }
             Snd("lantern_out", e.A, e.V > 0 ? .9f : .6f); if (near > 0) Burst(solid, W(e.A, Wick + .4f), 12, Smoke, 1.2f, .5f, 1.4f, Vector3.up * .8f);
             if (e.V > 0) { Vector3 from = s.BossIndex >= 0 ? W(s.E[s.BossIndex].Pos, 2.4f) : at; Vector3 way = W(e.A, Wick) - from; for (int k = 0; k < 26; k++) { float q = k / 26f; Burst(solid, from + way * q + Random.insideUnitSphere * (.3f + q), 1, Pal.Hex("#d8e8ff", .55f), 1.2f, .5f + q * .4f, .5f + q * .5f, way.normalized * 2.5f, 0); } Say?.Invoke(snuffTold ? "Ліхтар задуто!" : "Хуга задула ліхтар! У темряві вона б'є сильніше", Pal.Danger); snuffTold = true; }

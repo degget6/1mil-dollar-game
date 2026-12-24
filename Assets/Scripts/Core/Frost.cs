@@ -36,7 +36,7 @@ namespace Night
                 LampRest[k] = Mathf.Max(0, LampRest[k] - dt); if (LampRest[k] > 0) { LampUp[k] = 0; continue; }
                 LampUp[k] = d < f.reach ? LampUp[k] + dt / f.kindle : Mathf.Max(0, LampUp[k] - dt); if (LampUp[k] >= 1) { Kindle(k); warm = true; }
             }
-            InWarmth = warm; Chill = Mathf.Clamp01(Chill + (warm ? -dt / f.melt : dt / Lv.cold));
+            InWarmth = warm; if (warm) Hp = Mathf.Min(this[Stat.MaxHp], Hp + this[Stat.MaxHp] * f.heal * dt); Chill = Mathf.Clamp01(Chill + (warm ? -dt / f.melt : dt / Lv.cold));
             if (BossIndex < 0) { snuffT = f.snuff; return; }
             if ((snuffT -= dt) > 0) return; int out_ = LampNear(E[BossIndex].Pos, f.snuffR, true); if (out_ < 0) { snuffT = 1; return; }
             snuffT = f.snuff; LampT[out_] = 0; LampRest[out_] = LampUp[out_] = 0; Emit(Ev.LanternOut, Lanterns.At[out_], 1, out_); // his breath leaves the wick dry: she can light it again at once
