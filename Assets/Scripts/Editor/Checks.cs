@@ -362,6 +362,14 @@ namespace Night.EditorTools
                 for (int k = 0; k < cards; k++) { s.Cards.Clear(); s.Cards.Add(new Card { Kind = 4, Index = Sim.Lightning, U1 = up }); s.Phase = Phase.Cards; s.Pick(0); }
                 s.Add(4, s.Pos + Vector2.up * 2, false); s.E[0].Hp = s.E[0].MaxHp = 1e9f; for (int k = 0; k < 300; k++) { s.Events.Clear(); s.Tick(.02f, default); if (s.Events.Exists(e => e.Kind == Ev.Bolt)) return s.Events.Count(e => (e.Kind == Ev.Hit || e.Kind == Ev.Crit) && e.N == 4) - 1; } return -1; // less the blade itself
             }
+            // how many of 400 deals offer more leaps to a bolt that has already got some
+            int Offers(int cards)
+            {
+                var s = Empty(new Sim(b, map, 93, flow) { God = true, SafeT = 99 }); s.GiveCard("lightning"); int up = Array.FindIndex(b.weapons[Sim.Lightning].ups, u => u.stat == "Count") + 1, n = 0;
+                for (int k = 0; k < cards; k++) { s.Cards.Clear(); s.Cards.Add(new Card { Kind = 4, Index = Sim.Lightning, U1 = up }); s.Phase = Phase.Cards; s.Pick(0); }
+                s.LevelPoints = 1; s.EN = 0; s.Tick(.001f, default); for (int k = 0; k < 400; k++) { s.Rerolls = 1; Need2(s.Reroll(), "a new deal"); n += s.Cards.Count(c => c.Kind == 4 && c.Index == Sim.Lightning && (c.U1 == up || c.U2 == up)); } return n;
+            }
+            int some = Offers(2), none = Offers(30); Need(some > 20 && none == 0, $"cards for more leaps in 400 deals: {some} while they help, {none} when the bolt leaps as often as it may");
             int few = Leaps(2), many = Leaps(30); Need(few == 5 && many == b.magic.leaps && many <= 12, $"a bolt strikes a lone boss {few} times with 2 cards of leaps and {many} times with 30");
         }
         // Every node by itself, every element whole and everything together: no exceptions, no broken numbers.

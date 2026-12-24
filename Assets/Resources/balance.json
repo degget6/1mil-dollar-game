@@ -135,7 +135,7 @@
     { "id":"runner",  "name":"Бігун",   "hp":16.5,  "dmg":4.56,  "speed":5.5, "radius":0.36, "reach":0.7,  "attack":0.6, "xp":2, "coins":1.3, "heavy":0.8 },
     { "id":"brute",   "name":"Громило", "hp":180.0, "dmg":8.8, "speed":2.3, "radius":0.8,  "reach":1.1,  "attack":1.3, "xp":9, "coins":5, "heavy":5 },
     { "id":"spitter", "name":"Плювака", "hp":33.0,  "dmg":7.6, "speed":2.9, "radius":0.42, "reach":10,   "attack":0.8, "xp":3, "coins":2, "heavy":1 },
-    { "id":"boss",    "name":"Мер",     "hp":17000,"dmg":14.5, "speed":3.4, "radius":1.5,  "reach":3.2,  "attack":1.7, "xp":0, "heavy":60 }
+    { "id":"boss",    "name":"Мер",     "hp":17000,"dmg":12.32, "speed":3.4, "radius":1.5,  "reach":3.2,  "attack":1.7, "xp":0, "heavy":60 }
   ],
   "boss": { "throws":1, "throwR":2.4, "throwDmg":0.8, "sweepR":5, "sweepDmg":0.8, "slamRadius":4.6, "chargeSpeed":15, "chargeTime":1.3, "chargeWarn":0.9, "summon":10, "ringCount":10, "ringSpeed":6, "pause":2.1, "ragePerMin":0.25, "crowd":0.4 },
   "rarities": [
@@ -197,40 +197,40 @@
     { "id":"r_nano",    "city":2, "icon":"icon_heart", "name":"Наноплащ",          "text":"+200 здоров'я, +15 захисту", "stat":"MaxHp", "add":200, "stat2":"Armor", "add2":15 }
   ],
   "levels": [
-    {"id":"night","name":"Нічне місто","goal":"Набирай силу. Двері стереже Мер, він спить","rise":10,"waveFrom":0,"horde":130,"champion":200,"waveTo":0.85, "hp": 0, "dmg": 0, "chief": 1.1 },
+    {"id":"night","name":"Нічне місто","goal":"Набирай силу. Двері стереже Мер, він спить","rise":10,"waveFrom":0,"horde":130,"champion":200,"waveTo":0.85, "hp": 0, "dmg": 0, "chief": 1.5 },
     {"id":"old","name":"Старе місто","goal":"Лутай далі. Двері стереже Годинникар","rise":9,"waveFrom":0.4,"horde":80,"champion":90,"waveTo":0.9,"enemies":[
       {"id":"old_townsman","name":"Міщанин","hp":24,"dmg":5.36,"speed":3.41,"radius":0.42,"reach":0.75,"attack":0.7,"xp":1,"coins":1,"heavy":1},
       {"id":"old_runner","name":"Газетяр","hp":16.5,"dmg":4.41,"speed":5.7,"radius":0.36,"reach":0.7,"attack":0.6,"xp":2,"coins":1.3,"heavy":0.8},
       {"id":"old_brute","name":"Пекар","hp":185.2,"dmg":7.88,"speed":2.6,"radius":0.8,"reach":1.1,"attack":1.2,"xp":9,"coins":5,"heavy":5},
       {"id":"old_spitter","name":"Бариста","hp":31.1,"dmg":6.94,"speed":3,"radius":0.42,"reach":10,"attack":0.8,"xp":3,"coins":2,"heavy":1},
-      {"id":"old_boss","name":"Годинникар","hp":17000,"dmg":14.5,"speed":3.6,"radius":1.5,"reach":3.2,"attack":1.6,"xp":0,"coins":0,"heavy":60} ],
-      "boss":{"throws":1, "throwR":2.4, "throwDmg":0.8, "sweepR":5, "sweepDmg":0.8, "slamRadius":4.4,"chargeSpeed":16,"chargeTime":1.3,"chargeWarn":0.9,"summon":10,"ringCount":10,"ringSpeed":6,"pause":1.9,"ragePerMin":0.35,"crowd":0.4}, "hp": 14, "dmg": 1, "chief": 1.5 },
+      {"id":"old_boss","name":"Годинникар","hp":17000,"dmg":12.32,"speed":3.6,"radius":1.5,"reach":3.2,"attack":1.6,"xp":0,"coins":0,"heavy":60} ],
+      "boss":{"throws":1, "throwR":2.4, "throwDmg":0.8, "sweepR":5, "sweepDmg":0.8, "slamRadius":4.4,"chargeSpeed":16,"chargeTime":1.3,"chargeWarn":0.9,"summon":10,"ringCount":10,"ringSpeed":6,"pause":1.9,"ragePerMin":0.35,"crowd":0.4}, "hp": 14, "dmg": 1, "chief": 2 },
     {"id":"cyber","name":"Місто майбутнього","goal":"Лутай далі. Двері стереже Генеральний директор","rise":8,"waveFrom":0.5,"horde":60,"champion":70,"waveTo":1,"enemies":[
       {"id":"robot_walker","name":"Робот-клерк","hp":24,"dmg":5.36,"speed":3.85,"radius":0.42,"reach":0.75,"attack":0.65,"xp":1,"coins":1,"heavy":1},
       {"id":"robot_runner","name":"Робот-бігун","hp":16,"dmg":4.41,"speed":6.1,"radius":0.36,"reach":0.7,"attack":0.55,"xp":2,"coins":1.3,"heavy":0.8},
       {"id":"robot_brute","name":"Робот-вантажник","hp":186.8,"dmg":7.88,"speed":2.8,"radius":0.8,"reach":1.1,"attack":1.1,"xp":9,"coins":5,"heavy":5},
       {"id":"robot_spitter","name":"Робот-стрілець","hp":32,"dmg":6.94,"speed":3.1,"radius":0.42,"reach":10,"attack":0.75,"xp":3,"coins":2,"heavy":1},
-      {"id":"robot_boss","name":"Генеральний директор","hp":17000,"dmg":14.5,"speed":3.8,"radius":1.5,"reach":3.2,"attack":1.5,"xp":0,"coins":0,"heavy":60} ],
-      "boss":{"throws":1, "throwR":2.4, "throwDmg":0.8, "sweepR":5, "sweepDmg":0.8, "slamRadius":4.6,"chargeSpeed":17,"chargeTime":1.3,"chargeWarn":0.85,"summon":12,"ringCount":12,"ringSpeed":6.5,"pause":1.7,"ragePerMin":0.35,"crowd":0.4}, "hp": 85, "dmg": 2.2, "chief": 1.4 },
+      {"id":"robot_boss","name":"Генеральний директор","hp":17000,"dmg":12.32,"speed":3.8,"radius":1.5,"reach":3.2,"attack":1.5,"xp":0,"coins":0,"heavy":60} ],
+      "boss":{"throws":1, "throwR":2.4, "throwDmg":0.8, "sweepR":5, "sweepDmg":0.8, "slamRadius":4.6,"chargeSpeed":17,"chargeTime":1.3,"chargeWarn":0.85,"summon":12,"ringCount":12,"ringSpeed":6.5,"pause":1.7,"ragePerMin":0.35,"crowd":0.4}, "hp": 85, "dmg": 2.2, "chief": 1.8 },
     {"id":"park","name":"Покинутий парк","goal":"Лутай далі. Двері стереже Директор цирку","rise":8,"waveFrom":0.5,"horde":60,"champion":70,"sticky":1.6,"waveTo":1,"enemies":[
       {"id":"clown","name":"Клоун","hp":24,"dmg":5.36,"speed":3.96,"radius":0.42,"reach":0.75,"attack":0.7,"xp":1,"coins":1,"heavy":1},
       {"id":"clown_runner","name":"Клоун","hp":16.1,"dmg":4.38,"speed":6.1,"radius":0.36,"reach":0.7,"attack":0.6,"xp":2,"coins":1.3,"heavy":0.8},
       {"id":"strongman","name":"Силач","hp":187.6,"dmg":8.2,"speed":2.7,"radius":0.8,"reach":1.2,"attack":1.4,"xp":9,"coins":5,"heavy":5,"area":1.6},
       {"id":"candyman","name":"Продавець вати","hp":31.6,"dmg":4.38,"speed":3,"radius":0.45,"reach":10,"attack":0.9,"xp":3,"coins":2,"heavy":1},
-      {"id":"circus_boss","name":"Директор цирку","hp":17000,"dmg":14.5,"speed":3.8,"radius":1.3,"reach":3.2,"attack":1.6,"xp":0,"coins":0,"heavy":60} ],"extra":[
+      {"id":"circus_boss","name":"Директор цирку","hp":17000,"dmg":12.32,"speed":3.8,"radius":1.3,"reach":3.2,"attack":1.6,"xp":0,"coins":0,"heavy":60} ],"extra":[
       {"id":"stilt","name":"Клоун на ходулях","hp":24.7,"dmg":8.2,"speed":3.3,"radius":0.45,"reach":3,"attack":1.5,"xp":3,"coins":2,"heavy":1.5,"area":1.1,"share":0.07,"from":0,"role":4},
       {"id":"mime","name":"Мім","hp":18.9,"dmg":4.79,"speed":3.8,"radius":0.42,"reach":0.7,"attack":0.7,"xp":3,"coins":2,"heavy":1,"share":0.03,"from":0.3,"role":5},
       {"id":"doll","name":"Лялька з тиру","hp":17.5,"dmg":6.84,"speed":6.6,"radius":0.4,"reach":0.7,"attack":0.8,"xp":3,"coins":2,"heavy":1.2,"share":0.06,"from":0.1,"role":6},
       {"id":"balloon","name":"Клоун із кульками","hp":13.1,"dmg":11.62,"speed":4.2,"radius":0.42,"reach":1,"attack":2,"xp":3,"coins":2,"heavy":0.6,"area":2.3,"share":0.04,"from":0.2,"role":7} ],
-      "boss":{"throws":1, "throwR":2.4, "throwDmg":0.8, "sweepR":5, "sweepDmg":0.8, "slamRadius":4,"chargeSpeed":0,"chargeTime":1,"chargeWarn":1,"summon":12,"ringCount":0,"ringSpeed":0,"pause":1.6,"ragePerMin":0.35,"crowd":0.4,"whip":9,"rides":2,"rideWarn":1.3,"rideR":3.2,"rideDmg":0.9,"dark":12}, "hp": 350, "dmg": 4.2, "chief": 0.5 },
+      "boss":{"throws":1, "throwR":2.4, "throwDmg":0.8, "sweepR":5, "sweepDmg":0.8, "slamRadius":4,"chargeSpeed":0,"chargeTime":1,"chargeWarn":1,"summon":12,"ringCount":0,"ringSpeed":0,"pause":1.6,"ragePerMin":0.35,"crowd":0.4,"whip":9,"rides":2,"rideWarn":1.3,"rideR":3.2,"rideDmg":0.9,"dark":12}, "hp": 350, "dmg": 4.2, "chief": 0.65 },
     {"id":"moon","name":"Місяць","goal":"Останнє місце. Тут спить Місячний Король","rise":8,"waveFrom":0.5,"waveTo":1,"horde":60,"champion":70,"leap":3.2,"hang":2.4,"enemies":[
       {"id":"moon_walker","name":"Космонавт","hp":24,"dmg":5.36,"speed":3.63,"radius":0.42,"reach":0.75,"attack":0.75,"xp":1,"coins":1,"heavy":0.8},
       {"id":"moon_runner","name":"Місяцехід","hp":16,"dmg":4.38,"speed":6,"radius":0.36,"reach":0.7,"attack":0.6,"xp":2,"coins":1.3,"heavy":0.6},
       {"id":"moon_brute","name":"Скафандр-велетень","hp":187.6,"dmg":8.2,"speed":2.6,"radius":0.8,"reach":1.1,"attack":1.3,"xp":9,"coins":5,"heavy":4},
       {"id":"moon_spitter","name":"Радист","hp":31.3,"dmg":5.47,"speed":3,"radius":0.42,"reach":10,"attack":0.85,"xp":3,"coins":2,"heavy":0.8},
-      {"id":"moon_boss","name":"Місячний Король","hp":17000,"dmg":14.5,"speed":3.6,"radius":1.5,"reach":3.2,"attack":1.5,"xp":0,"coins":0,"heavy":60} ],"extra":[
+      {"id":"moon_boss","name":"Місячний Король","hp":17000,"dmg":12.32,"speed":3.6,"radius":1.5,"reach":3.2,"attack":1.5,"xp":0,"coins":0,"heavy":60} ],"extra":[
       {"id":"moon_leaper","name":"Стрибун","hp":18.4,"dmg":8.89,"speed":4,"radius":0.45,"reach":0.8,"attack":0.8,"xp":3,"coins":2,"heavy":1,"area":1.7,"share":0.1,"role":9,"from":0} ],
-      "boss":{"throws":1, "throwR":2.4, "throwDmg":0.8, "sweepR":5, "sweepDmg":0.8, "slamRadius":4.6,"chargeSpeed":16,"chargeTime":1.4,"chargeWarn":0.95,"summon":12,"ringCount":12,"ringSpeed":5.5,"pause":1.7,"ragePerMin":0.35,"crowd":0.4,"rocks":4,"rideWarn":1.3,"rideR":2.6,"rideDmg":0.9}, "hp": 1200, "dmg": 5.2, "chief": 0.4 }
+      "boss":{"throws":1, "throwR":2.4, "throwDmg":0.8, "sweepR":5, "sweepDmg":0.8, "slamRadius":4.6,"chargeSpeed":16,"chargeTime":1.4,"chargeWarn":0.95,"summon":12,"ringCount":12,"ringSpeed":5.5,"pause":1.7,"ragePerMin":0.35,"crowd":0.4,"rocks":4,"rideWarn":1.3,"rideR":2.6,"rideDmg":0.9}, "hp": 1200, "dmg": 5.2, "chief": 0.45 }
   ],
   "park": {"walls":2,"wallWarn":0.6,"wallTime":3.5,"wallPause":5,"wallHalf":2,"stickSlow":0.55},
   "moth": { "dmg": 20, "speed": 15, "reach": 11, "rest": 1.5, "jump": 6, "burst": 2.2, "time": 2, "dash": 0.62, "dustR": 2.1, "sleep": 1.6 },

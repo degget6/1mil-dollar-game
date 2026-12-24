@@ -60,10 +60,11 @@ namespace Night
         // Which of its numbers grow: one or two of a common card, always two of a better one. Every few levels an element learns a trick as well, then only one.
         void Upgrades(ref Card c)
         {
-            var ups = B.weapons[c.Index].ups; int a = Rng.Int(ups.Length), b = -1; if (c.Index > 0 && c.Index <= Wind && (Arm[c.Index] + 1) % B.deck.trick == 0) c.Trick = Trick(c.Index);
-            if (c.Trick == 0 && ups.Length > 1 && (c.Rarity > 0 || Rng.F() < B.deck.two)) { b = Rng.Int(ups.Length - 1); if (b >= a) b++; }
-            c.U1 = a + 1; c.U2 = b + 1;
+            var ups = new List<int>(); for (int i = 0; i < B.weapons[c.Index].ups.Length; i++) if (!Full(c.Index, i)) ups.Add(i + 1); int a = Rng.Int(ups.Count), b = -1; if (c.Index > 0 && c.Index <= Wind && (Arm[c.Index] + 1) % B.deck.trick == 0) c.Trick = Trick(c.Index);
+            if (c.Trick == 0 && ups.Count > 1 && (c.Rarity > 0 || Rng.F() < B.deck.two)) { b = Rng.Int(ups.Count - 1); if (b >= a) b++; }
+            c.U1 = ups[a]; c.U2 = b < 0 ? 0 : ups[b];
         }
+        bool Full(int w, int up) => w == Lightning && B.weapons[w].ups[up].W == WS.Count && 3 + More(w) + (Has("l2") ? 1 + Rank("l2") : 0) >= B.magic.leaps; // the bolt out of the blade already leaps as often as it may: such a card would give nothing
         int Trick(int e) { int n = 0, pick = 0; for (int i = 1; i < B.nodes.Length; i++) if (B.nodes[i].branch == e && Rank(B.nodes[i].id) == 0 && CanTake(B.nodes[i])) { n++; if (Rng.Int(n) == 0) pick = i; } return pick; }
         public float UpgradeOf(in Card c, int u) { var up = B.weapons[c.Index].ups[u - 1]; return up.W == WS.Count ? up.add : up.add * B.rarities[c.Rarity].mul; }
 
