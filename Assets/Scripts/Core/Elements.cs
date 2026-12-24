@@ -117,14 +117,14 @@ namespace Night
         // ---------- hooks called from the main rules ----------
         void ElementStrike(Vector2 fwd, float dmg) // after every swing of the sword
         {
-            if (!B.shops && Has("f1")) foreach (int i in Around(Pos + fwd * SwingRange * 0.6f, SwingRange * 0.75f * Wide(Flame))) Ignite(i); // the flame reaches beyond the blade
+            if (!B.shops && Has("f1")) foreach (int i in Around(Mark(SwingRange * 0.6f), SwingRange * 0.75f * Wide(Flame))) Ignite(i); // the flame reaches beyond the blade
             float r = Has("m2") ? 1.3f + 0.15f * Rank("m2") : 1;
             if (Has("l1") && swings % 3 == 0) for (int k = 0; k < struck.Count && k < B.magic.forks; k++) { Vector2 at = E[struck[k].Item1].Pos; int c = Nearest(at, 4, -1); if (c >= 0) Chain(c, 3, Power(Lightning) * B.magic.chain * More("l1", 0.3f), k == 0 ? Pos : at, false); } // a bolt out of every zombie the blade has just touched
             if (Has("l9") && swings % 7 == 0) { Shoot(Shot.Ball, Pos + fwd, fwd * 4.5f, 3.2f, 0.9f, Power(Lightning) * 0.7f * More("l9", 0.35f), Lightning); Emit(Ev.BallOut, Pos); }
             if (Has("f6") && swings % 4 == 0) { Shoot(Shot.FireWave, Pos + fwd, fwd * 14, 0.9f, 1.5f * Wide(Flame), Power(Flame) * 1.3f * More("f6", 0.35f), Flame); Emit(Ev.FireWave, Pos, SwingYaw); }
             if (Has("w1") && swings % 3 == 0) Gust(fwd);
             if (Has("w5") && swings % 7 == 0) Whirl(Pos + fwd * 1.5f, fwd * 5, 3.4f, 1.8f, Power(Wind) * 1.2f * More("w5", 0.35f));
-            if (Has("m1") && swings % 3 == 0) Pull(Pos + fwd * 2.2f, 5.5f * r * Mathf.Sqrt(B.shops ? 1 : Wide(Moon)));
+            if (Has("m1") && swings % 3 == 0) Pull(Mark(2.2f), 5.5f * r * Mathf.Sqrt(B.shops ? 1 : Wide(Moon)));
             if (Has("m3") && swings % 4 == 0)
             {
                 int c = 1 + Rank("m7") + (int)this[Stat.Extra]; float cut = Power(Moon) * 1.5f * More("m3", 0.35f) * More("x2", 0.25f); for (int k = 0; k < c; k++) Shoot(Shot.Moon, Pos + fwd, Dir(SwingYaw + k * Mathf.Min(50, 330f / c) - Mathf.Min(25, 165f / c) * (c - 1)) * 15, 1.9f, 1.7f * Wide(Moon), cut, Moon);

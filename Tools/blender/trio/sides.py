@@ -1,0 +1,9 @@
+# Raven after cut.py: below the shoulders the arms no longer follow the body and the body no longer follows the arms; the gun belongs to the right hand.
+sv = l['sv']; st_ = ss((1.29 - raw[:, 2]) / .12); ar = np.array([b.split('_')[0] in ('Clavicle', 'UpperArm', 'LowerArm', 'Hand') for b in BN]); gun_ = np.load('gun2.npz'); GM, GD, GU = gun_['M'], gun_['d'], gun_['up']; GL = np.stack([(raw - GM) @ GD, (raw - GM) @ GU, (raw - GM) @ np.cross(GD, GU)], 1)
+W[:, ~ar] *= np.where(sv == 1, 1 - st_, 1)[:, None]; W[:, ar] *= np.where(sv == 0, 1 - st_, 1)[:, None]
+for s in 'LR':   # one arm never takes a point of the other
+    o_ = 'R' if s == 'L' else 'L'; own = [ix[b + s] for b in ('Clavicle_', 'UpperArm_', 'LowerArm_', 'Hand_')]; near_ = np.minimum(tube(J3['UpperArm_' + s], J3['LowerArm_' + s]), np.minimum(tube(J3['LowerArm_' + s], J3['Hand_' + s]), tube(J3['Hand_' + s], np.array(END[who]['Hand_' + s])))); globals()['n' + s] = near_; globals()['o' + s] = own
+W[np.ix_((sv == 1) & (nL < nR), oR)] = 0; W[np.ix_((sv == 1) & (nR <= nL), oL)] = 0
+part = (sv == 1) & (GL[:, 0] > -.68) & (abs(GL[:, 2]) < .032) & (GL[:, 1] > -.17) & (GL[:, 1] < .11) & (np.minimum(nL, nR) > .0) & ((GL[:, 1] > -.045) | (GL[:, 0] > -.40) & (GL[:, 0] < -.22)); part |= (sv == 1) & (GL[:, 0] > -.12) & (abs(GL[:, 2]) < .05) & (abs(GL[:, 1]) < .07)
+lost = (sv == 1) & (W[:, ar].sum(1) < .05); W[part | lost] = 0; W[part, ix['Hand_R']] = 1; LB = [b + s for s in 'LR' for b in ('UpperArm_', 'LowerArm_', 'Hand_')]; LK = np.stack([tube(J3[b], np.array(END[who][b]) if b[:4] == 'Hand' else J3[KID[b]]) for b in LB], 1).argmin(1); lost &= ~part; W[lost, [ix[LB[i]] for i in LK[lost]]] = 1; W[W.sum(1) < 1e-4, ix['Chest']] = 1; W /= W.sum(1, keepdims=True); print('gun points', part.sum(), 'without a bone', (lost & ~part).sum())
+EXTRA['Muzzle'] = ('Hand_R', GM, GM + GD * .06)

@@ -1,4 +1,4 @@
-# Extra sounds built on synth.py. Run (group = sfx | wind | old | cyber | air | check):
+# Extra sounds built on synth.py. Run (group = sfx | wind | old | cyber | air | gun | check):
 #   Blender -b -P newsfx.py -- <group>
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
@@ -11,8 +11,8 @@ LUFS.update(coin=-19.5, buy=-15.5, shop_in=-15.0, shop_out=-17.0, fire=-19.0, fi
     time_slow=-15.5, shield_on=-15.5, shield_off=-15.5, phoenix=-14.0, sky=-12.7, eclipse=-13.5, siren=-16.0, disco=-19.0,
     airmail=-17.0, turbo=-15.0, thermos=-17.0, door_open=-14.5, travel=-16.0, robot_death=-19.0, robot_talk=-19.5,
     jump=-18.5, jump_double=-17.5, land=-18.5, land_heavy=-14.0, gust=-18.0, tornado=-16.5, hurricane=-13.7, guard_hit=-17.5, guard_break=-15.0, charge_warn=-15.5,
-    clown_laugh=-20.0, radio=-22.0, moonstep=-25.0)
-SOFT.update(gust=(5000, .35), guard_hit=(6000, .35), land=(4500, .3), jump=(5500, .3), tornado=(4500, .3))  # heard hundreds of times in a run
+    clown_laugh=-20.0, radio=-22.0, moonstep=-25.0, shot=-18.5)
+SOFT.update(gust=(5000, .35), guard_hit=(6000, .35), land=(4500, .3), jump=(5500, .3), tornado=(4500, .3), shot=(5200, .45))  # heard hundreds of times in a run
 
 def end(x, d, f=.08):  # cut to d seconds with a soft tail
     x = x[:N(d)].copy(); k = min(len(x), N(f)); x[-k:] *= np.linspace(1, 0, k) ** 2; return x
@@ -353,6 +353,15 @@ def make_air():
     for s in (2.6, 13.3, 24.0): put(ev, sine(880, .12) * bump(.12, .5, 1), s, .009, .7)
     master("ambience_moon", buf + loop_verb(ev, .5, .25, 1800), -30, -4)
 
+# ---------- Raven's rifle: a dry crack, a short punch below it, no long tail, because it rings five times a second ----------
+def make_gun():
+    for i, (f, body) in enumerate([(1500, 150), (1700, 165), (1400, 140), (1600, 158)], 1):
+        crack = norm(svf(noise(.09), sweep(f * 2.4, f * .5, .09), 1.1)) * dec(.09, .013, .0004)
+        punch = osc(sweep(body, 48, .13)) * dec(.13, .032, .0008); bark = norm(filt(noise(.12), 260, 1500)) * dec(.12, .024, .0006)
+        bolt = mix((ping(2350 + 90 * i, .05, .012, (1, 1.51), (1, .5)), 0, .5), (norm(nburst(.012, 3000, 8000, .003)), 0, .5))
+        air = norm(filt(noise(.24), 300, 2200)) * dec(.24, .06, .004)
+        sfx(f"shot_{i}", end(sat(mix((crack, 0, .8), (punch, 0, 1), (bark, 0, .9), (air, .012, .16), (bolt, .055, .09)), 1.7), .22, .08))
+
 # ---------- check ----------
 def check():
     ref = os.path.join(here, "../ref")
@@ -362,7 +371,7 @@ def check():
         thermos="heal", door_open="quest_done", travel="wave_1", robot_death="zombie_death_1", robot_talk="zombie_groan_1",
         music_old="music_run", jump="dash_1", jump_double="dash_1", land="step_1", land_heavy="boss_slam", gust="dash_1", tornado="wave_1", hurricane="sky",
         guard_hit="hit_1", guard_break="shield_off", charge_warn="boss_warn", music_cyber="music_run",
-        clown_laugh="zombie_groan_1", radio="robot_talk_1", moonstep="step_1", ambience_park="ambience_night", ambience_moon="ambience_night")
+        clown_laugh="zombie_groan_1", radio="robot_talk_1", moonstep="step_1", shot="hit_1", ambience_park="ambience_night", ambience_moon="ambience_night")
     r_ref = os.path.join(os.path.expanduser("~/Desktop/1mil dollar game/Assets/Resources/Audio"))
     bad = []
     print(f"{'name':15}{'sec':>7}{'peak':>6}{'tp':>6}{'lufs':>7}{'rms':>7}{'dc':>8}{'first':>6}{'last':>6}{'seam':>6}  sibling lufs/peak/rms")
@@ -379,5 +388,5 @@ def check():
     print(len(names), "files, failing", bad or "none")
 
 import re
-{"sfx": make, "wind": make_wind, "old": make_old, "cyber": make_cyber, "air": make_air, "check": check}[sys.argv[-1]]()
+{"sfx": make, "wind": make_wind, "old": make_old, "cyber": make_cyber, "air": make_air, "gun": make_gun, "check": check}[sys.argv[-1]]()
 print("done", sys.argv[-1])

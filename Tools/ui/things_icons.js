@@ -19,3 +19,7 @@ const knife=(L,m)=>{P(L,'M-17 30L-17 -70L18 -124L18 30Z',C.steel,{m,round:9,ang:
 icon('icon_twins',L=>{knife(L,M(92,132,-28,.98));knife(L,M(164,132,28,.98))});
 icon('icon_umbrella',L=>{P(L,'M128 118L128 206Q128 236 100 234Q80 230 82 210',C.dark,{stroke:15,round:7});P(L,'M16 132Q26 28 128 26Q230 28 240 132Q212 108 184 132Q156 108 128 132Q100 108 72 132Q44 108 16 132Z',C.red,{round:24});P(L,'M92 32Q70 70 72 132Q100 108 128 132Q156 108 184 132Q186 70 164 32Q128 20 92 32Z',C.cream,{line:5});P(L,box(122,8,12,24,5),C.gold,{line:4})});
 })();
+(()=>{ // Raven's rifle, drawn lying to the right and turned up like the other weapons
+const P=(L,d,R,o={})=>part(L,d,R,{round:8,...o}),m=new DOMMatrix().translate(128,132).rotate(-38);
+icon('icon_rifle',L=>{P(L,'M-122 -14L-82 -20L-70 -14L-70 14L-88 16L-116 40L-126 38Z',C.dark,{m});P(L,'M-22 12L8 12L22 66L-8 72Z',C.dark,{m,round:6});P(L,'M-62 10L-38 10L-44 56L-68 52Z',C.wine,{m,round:7});P(L,box(66,-8,54,12,4),C.steel,{m,round:4});P(L,box(110,-13,18,22,5),C.dark,{m,round:4});P(L,'M-76 -22L74 -22L74 14L-76 18Z',C.steel,{m,round:7});P(L,box(18,-16,52,24,6),C.dark,{m,round:5});P(L,box(-34,-50,44,30,8),C.dark,{m,round:7});P(L,ell(10,-35,11),C.red,{m,line:4});hl(L,[-66,-14],[-30,-16],[10,-14],5,'#fff',1,m)});
+})();

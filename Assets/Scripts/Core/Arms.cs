@@ -33,7 +33,7 @@ namespace Night
         public int FreeWeapons => Free(Arm, 1, WeaponSlots); public int FreeBuffs { get { int n = BuffSlots; for (int i = 0; i < B.buffs.Length; i++) if (BuffLv[i] > 0 && !Hers(B.buffs[i])) n--; return n; } }
         bool CanBuff(int i)
         {
-            var b = B.buffs[i]; if (banBuff[i] > 0 || b.max > 0 && BuffLv[i] >= b.max || BuffLv[i] == 0 && FreeBuffs <= 0 && !Hers(b) || Hers(b) && b.hero != B.heroes[Hero].id) return false; if (b.S != Stat.Extra && b.S != Stat.Time) return true;
+            var b = B.buffs[i]; if (banBuff[i] > 0 || b.max > 0 && BuffLv[i] >= b.max || BuffLv[i] == 0 && FreeBuffs <= 0 && !Hers(b) || Hers(b) && b.hero != B.heroes[Hero].id) return false; if (b.S != Stat.Extra && b.S != Stat.Time || b.S == Stat.Extra && Ranged) return true;
             for (int w = 1; w < B.weapons.Length; w++) if (Arm[w] > 0) foreach (var u in B.weapons[w].ups) if (u.W == (b.S == Stat.Extra ? WS.Count : WS.Time)) return true; return false; // one more of nothing is a dead card
         }
         bool CanArm(int w) => banArm[w] == 0 && Arm[w] < B.deck.maxLevel && (Arm[w] > 0 || FreeWeapons > 0);
@@ -74,7 +74,7 @@ namespace Night
         }
         // The two great steps of the drone, said on its card on the level that brings them and once before.
         public string DroneNews(int w) { var d = B.drone; if (d == null || w != First + 2) return ""; int l = Arm[w] + 1; return l == d.rocketLevel ? "Дрон отримує РАКЕТИ!" : l == d.raidLevel ? "Дрон скидає БОМБИ рядком!" : l < d.rocketLevel ? "Ракети з рівня " + d.rocketLevel : l < d.raidLevel ? "Бомби з рівня " + d.raidLevel : ""; }
-        string ArmText(Card c) => c.Kind == 5 ? string.Format(B.buffs[c.Index].text, Number(B.buffs[c.Index].S, B.buffs[c.Index].S == Stat.Evade ? DodgeAt(this[Stat.Evade] + c.Value) - Dodge : c.Value)) : c.Trick > 0 ? B.nodes[c.Trick].text : B.weapons[c.Index].text;
+        string ArmText(Card c) => c.Kind == 5 ? string.Format(TextOf(B.buffs[c.Index].id, B.buffs[c.Index].text), Number(B.buffs[c.Index].S, B.buffs[c.Index].S == Stat.Evade ? DodgeAt(this[Stat.Evade] + c.Value) - Dodge : c.Value)) : c.Trick > 0 ? TextOf(B.nodes[c.Trick].id, B.nodes[c.Trick].text) : TextOf(B.weapons[c.Index].id, B.weapons[c.Index].text);
 
         // Nothing here is worth it: a few coins instead. Or never show this one again in this run.
         public bool Skip() { if (Phase != Phase.Cards || Skips <= 0 || B.shops) return false; Skips--; Pay(10); Phase = Phase.Running; NextChoice(); return true; }

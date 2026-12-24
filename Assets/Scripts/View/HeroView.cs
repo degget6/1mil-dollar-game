@@ -14,7 +14,7 @@ namespace Night
         // Puts the chosen heroine on the stage: any model with the bones Spine, Hand_R, Hand_L and the clips Idle, Run, Dash, Slash1.. fits.
         int worn = -1; public void Wear()
         {
-            if (worn == s.Hero) return; worn = s.Hero; var a = GameAssets.I; if (root) { foreach (var g in ghosts) spare.Push(g.m); ghosts.Clear(); Object.Destroy(root.gameObject); } extra = null; hand = null; current = null; anim = null; cut = null; shown = -1;
+            if (worn == s.Hero) return; worn = s.Hero; var a = GameAssets.I; if (root) { foreach (var g in ghosts) spare.Push(g.m); ghosts.Clear(); Object.Destroy(root.gameObject); } extra = null; hand = muzzle = null; fists[0] = fists[1] = null; System.Array.Clear(twist, 0, 2); aimT = aimW = offset = 0; current = null; anim = null; cut = null; shown = -1;
             if (a.heroes[worn]) { root = Object.Instantiate(a.heroes[worn]).transform; anim = root.GetComponentInChildren<Animation>(); }
             else { var g = new GameObject("Hero"); g.AddComponent<MeshFilter>().sharedMesh = Shapes.Capsule("#f0b01e", "#ffffff"); g.AddComponent<MeshRenderer>().sharedMaterial = a.toonBold; root = g.transform; }
             root.name = "Hero"; rends = root.GetComponentsInChildren<Renderer>(); skins = root.GetComponentsInChildren<SkinnedMeshRenderer>();
@@ -27,11 +27,11 @@ namespace Night
             }
             if (ColorUtility.TryParseHtmlString(s.B.heroes[worn].tint, out var tone)) foreach (var r in rends) { block.Clear(); block.SetColor("_BaseColor", tone); r.SetPropertyBlock(block); }
             size = root.localScale; gait = s.B.heroes[worn].gait > 0 ? s.B.heroes[worn].gait : 6.2f; FindBlade(); if (!anim) return;
-            Transform spine = null; foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name == "Spine") spine = t;
+            Transform spine = null; foreach (var t in root.GetComponentsInChildren<Transform>()) switch (t.name) { case "Spine": spine = twist[0] = t; break; case "Chest": twist[1] = t; break; case "Muzzle": muzzle = t; break; case "Hand_R": fists[0] = t; break; case "Hand_L": fists[1] = t; break; }
             foreach (AnimationState st in anim)
             {
                 st.wrapMode = st.name == "Idle" || st.name == "Run" || st.name == "Fall" ? WrapMode.Loop : WrapMode.ClampForever;
-                if (st.name.StartsWith("Slash")) { st.layer = 2; st.wrapMode = WrapMode.Once; if (spine) st.AddMixingTransform(spine, true); }
+                if (st.name.StartsWith("Slash") || st.name.StartsWith("Cast") || st.name == "Shoot") { st.layer = 2; st.wrapMode = st.name == "Shoot" ? WrapMode.ClampForever : WrapMode.Once; if (spine) st.AddMixingTransform(spine, true); }
                 if (st.name == "Hurt") { st.layer = 3; st.wrapMode = WrapMode.Once; st.weight = .6f; if (spine) st.AddMixingTransform(spine, true); }
             }
             Play("Idle", 0);
@@ -86,6 +86,7 @@ namespace Night
             if (e.Kind == Ev.Shadow) Double(e.A, e.V);
             if (e.Kind == Ev.Dash) { spring = -.09f; springV = 2.6f; } if (e.Kind == Ev.Jump) { spring = -.15f; springV = 5.6f; /* sinks for a blink, then shoots up */ if (e.N == 1) spinT = 1; if (anim && anim["Jump"]) { anim["Jump"].time = 0; current = null; Play("Jump", .03f); } }
             if (e.Kind == Ev.Land) { spring = 0; springV = -Mathf.Clamp(e.V * .55f, 2.4f, 5.8f) - e.N; landT = .16f; }
+            if (s.Ranged) { Aim(e); return; }
             if (e.Kind != Ev.Swing || !anim) return;
             string n = Choose(e.N); var st = anim[n]; if (st == null) return; cut = n;
             float speed = Mathf.Max(1, s[Stat.AtkSpeed] * (s.RushT > 0 ? 1.7f : 1) * (s.TurboOn > 0 ? 2 : 1)); st.speed = speed * Mathf.Max(1.15f, st.length / (s.B.sword.cooldown * s.Kit.cooldown * 1.05f)); /* never longer than the pause to the next blow */ st.time = s.Flutters ? Mathf.Max(0, .4f * st.length - s.B.sword.hitDelay / Mathf.Max(1, speed) * st.speed) : 0; /* her casts let go at 40%: that is when the blow lands */ anim.CrossFade(n, .05f, PlayMode.StopSameLayer);
@@ -98,6 +99,32 @@ namespace Night
             if (!s.Grounded && anim["SlashAir"] && cut != "SlashAir") return "SlashAir"; var all = Cuts[n]; if (n == 3 && anim[all[0]]) return all[0]; int from = Random.Range(0, all.Length);
             for (int i = 0; i < all.Length; i++) { string x = all[(from + i) % all.Length]; if (x != cut && anim[x]) return x; } return "Slash" + (n == 3 ? 3 : n + 1);
         }
+        // ---------- those who strike from afar ----------
+        // The upper body turns to the enemy while the legs run where they are told; an enemy behind his back makes him run backwards.
+        Transform muzzle; readonly Transform[] fists = new Transform[2], twist = new Transform[2]; readonly Quaternion[] was = new Quaternion[2], wrote = new Quaternion[2]; float aimT, aimW, aimYaw, offset, turned; bool back; int throws;
+        public Vector3 Muzzle => muzzle ? muzzle.position : root.position + Vector3.up * 1.2f; public Vector3 Fist(int i) => fists[i] ? fists[i].position : Muzzle; public bool Both => throws == 2; public int Side => throws & 1; public float Aiming => aimW;
+        void Aim(Event e)
+        {
+            if (!anim) return; Vector2 to = e.B - e.A; bool shot = e.Kind == Ev.Gun || e.Kind == Ev.Zap && e.N == 0; if (shot && to.sqrMagnitude > .01f) aimYaw = Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg;
+            if (e.Kind == Ev.Gun && anim["Shoot"]) { anim["Shoot"].time = 0; aimT = Mathf.Max(aimT, .5f); }
+            if (e.Kind != Ev.Swing) return; aimYaw = e.V; aimT = Mathf.Max(.55f, s.SwingT + .3f); if (s.Kit.shot != Sim.Bolts) return;
+            throws = e.N >= 2 ? 2 : throws == 0 ? 1 : 0; var st = anim["Cast" + (throws + 1)]; if (st == null) return; float speed = Mathf.Max(1, s.B.sword.hitDelay / Mathf.Max(.02f, s.HitIn)); // the arm is straight at .1 s of the clip, just when the bolt leaves
+            st.speed = Mathf.Max(speed, st.length / Mathf.Max(.05f, s.SwingT * 1.05f)); st.time = 0; anim.CrossFade(st.name, .04f, PlayMode.StopSameLayer);
+        }
+        // Returns how far the body stands off the way he runs.
+        float Stance(float dt)
+        {
+            aimT -= dt; bool aims = s.Ranged && aimT > 0 && s.DashT <= 0 && s.Phase == Phase.Running && s.Hp > 0, runs = s.Vel.magnitude > .8f; aimW = Mathf.MoveTowards(aimW, aims ? 1 : 0, dt * (aims ? 12 : 4)); float lo = s.Kit.shot == Sim.Bullets ? -80 : -70, hi = s.Kit.shot == Sim.Bullets ? 45 : 70, want = 0; // the rifleman stands side on already: he has less room to his right
+            if (aims) { float d = Mathf.DeltaAngle(s.Yaw, aimYaw); back = runs && Mathf.Abs(d) > (back ? 95 : 120); float from = runs ? back ? 180 : 0 : d; d = Mathf.DeltaAngle(from, d); want = from + d - Mathf.Clamp(d, lo, hi); } else if (aimW <= 0) back = false;
+            offset = Mathf.MoveTowardsAngle(offset, aimW > 0 ? want : 0, 900 * dt); if (aimW <= 0 && Mathf.Abs(Mathf.DeltaAngle(offset, 0)) < .1f) offset = 0; turned = Mathf.Clamp(Mathf.DeltaAngle(s.Yaw + offset, aimYaw), lo - 15, hi + 15) * Mathf.SmoothStep(0, 1, aimW);
+            var hold = anim ? anim["Shoot"] : null; if (hold != null && s.Ranged) { hold.enabled = aimW > 0; hold.weight = Mathf.SmoothStep(0, 1, aimW); } return offset;
+        }
+        // After the clips have posed him: spine and chest share the turn. A frozen game does not pose him anew, so last frame's turn is taken back first.
+        public void Late()
+        {
+            for (int i = 0; i < 2; i++) { var t = twist[i]; if (!t || !s.Ranged) return; if (t.localRotation == wrote[i]) t.localRotation = was[i]; else was[i] = t.localRotation; }
+            for (int i = 0; i < 2; i++) { twist[i].Rotate(Vector3.up, turned * .5f, Space.World); wrote[i] = twist[i].localRotation; }
+        }
         // The spinning cut holds the blade out, the turn itself is made here.
         float Turn() { var st = anim ? anim["SlashSpin"] : null; return st == null || !anim.IsPlaying("SlashSpin") ? 0 : 360 * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.2f, .75f, st.normalizedTime)); }
         public void Update(float dt)
@@ -107,12 +134,12 @@ namespace Night
             float turn = Mathf.DeltaAngle(facing, s.Yaw); facing = s.Yaw; lean = Mathf.Lerp(lean, Mathf.Clamp(-turn * .6f, -14, 14), 1 - Mathf.Exp(-10 * dt));
             for (float left = Mathf.Min(dt, .1f); left > 0; left -= .01f) { float k = Mathf.Min(left, .01f); springV += (-420 * spring - 24 * springV) * k; spring += springV * k; } spring = Mathf.Clamp(spring, -.24f, .18f); rush = Mathf.Lerp(rush, s.DashT > 0 ? 1 : 0, 1 - Mathf.Exp(-22 * dt)); root.localScale = new Vector3(size.x * (1 - spring * .6f - .07f * rush), size.y * (1 + spring - .05f * rush), size.z * (1 - spring * .6f + .2f * rush)); // long and narrow in a dash
             tilt = Mathf.Lerp(tilt, s.DashT > 0 ? 17 : brake > 0 ? -9 : air ? Mathf.Clamp(-s.AirV * .8f, -7, 8) * Mathf.Clamp01(s.Vel.magnitude / 5) : 0, 1 - Mathf.Exp(-14 * dt)); spinT = Mathf.MoveTowards(spinT, 0, dt / .34f); landT -= dt; if (s.DashT > 0) brake = .12f; else brake -= dt; // leans into the dash, then digs her heels in
-            root.SetPositionAndRotation(p, Quaternion.Euler(tilt, s.Yaw + 360 * spinT * spinT + Turn(), lean * Mathf.Clamp01(s.Vel.magnitude / 6)));
+            root.SetPositionAndRotation(p, Quaternion.Euler(tilt, s.Yaw + Stance(dt) + 360 * spinT * spinT + Turn(), lean * Mathf.Clamp01(s.Vel.magnitude / 6)));
             if (s.Phase == Phase.Lost) Play("Death", .1f); else if (s.Phase == Phase.Won) Play("Victory", .25f);
             else if (s.DashT > 0) Play("Dash", .04f);
             else if (air) Fly();
             else if (landT > 0 && s.Vel.magnitude < 2 && anim && anim["Land"]) Play("Land", .04f);
-            else if (s.Vel.magnitude > .8f) { Play("Run", .1f); if (anim && anim["Run"]) anim["Run"].speed = Mathf.Clamp(s.Vel.magnitude / gait, .6f, 1.7f); }
+            else if (s.Vel.magnitude > .8f) { Play("Run", .1f); if (anim && anim["Run"]) anim["Run"].speed = Mathf.Clamp(s.Vel.magnitude / gait, .6f, 1.7f) * (back ? -1 : 1); }
             else Play("Idle", .2f);
             if (extra && folds) { open = Mathf.MoveTowards(open, Cutting ? 1 : 0, dt * (Cutting ? 14 : 5)); float w = Mathf.Lerp(.6f, 1, open); extra.transform.localScale = new Vector3(full.x * w, full.y, full.z * w); }
             hurt = Mathf.MoveTowards(hurt, 0, dt * 4); bool blink = s.HurtT > 0 && Mathf.Repeat(Time.time * 14, 1) > .5f;

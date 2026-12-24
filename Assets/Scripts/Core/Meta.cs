@@ -57,8 +57,9 @@ namespace Night
         float rushDash; // seconds of quick blows after every dash
         public void SetHero(int i)
         {
-            Hero = Math.Clamp(i, 0, B.heroes.Length - 1); var h = B.heroes[Hero]; S[(int)Stat.MaxHp] = Hp = B.hero.hp * h.hp; S[(int)Stat.Speed] = h.speed; S[(int)Stat.StaminaRegen] = h.staminaRegen; rushDash = h.rush;
+            Hero = Math.Clamp(i, 0, B.heroes.Length - 1); var h = B.heroes[Hero]; S[(int)Stat.MaxHp] = Hp = B.hero.hp * h.hp; S[(int)Stat.Speed] = h.speed; S[(int)Stat.StaminaRegen] = h.staminaRegen; rushDash = h.rush; OwnKit();
         }
+        void OwnKit() { string kit = B.heroes[Hero].kit; if (!string.IsNullOrEmpty(kit)) BladeKind = Array.FindIndex(B.blades, x => x.id == kit); else if (Ranged) BladeKind = 0; } // the bolt and the rifle belong to their heroes
         // The heroine in the coat: a blow dodged by a dash at the last moment slows everyone for a while.
         void Dodged() { if (!B.heroes[Hero].slow || DashT <= 0 || dodgeT > 0) return; dodgeT = 3; SlowT = 1.6f; Emit(Ev.TimeSlow, Pos); }
     }

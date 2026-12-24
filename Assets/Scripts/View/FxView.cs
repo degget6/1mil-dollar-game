@@ -101,12 +101,15 @@ namespace Night
 
         public void Consume()
         {
-            hitsThisFrame = 0; ignites = 0; int falls = 0, bolts = 0; blows.Clear(); stopWait -= Time.unscaledDeltaTime; load = Mathf.Lerp(load, fx.Count, .2f); float calm = 1 / (1 + .07f * Mathf.Max(0, load - 4)); bool struck = false, chief = false;
+            hitsThisFrame = 0; ignites = 0; leaps = 0; int falls = 0, bolts = 0; blows.Clear(); stopWait -= Time.unscaledDeltaTime; load = Mathf.Lerp(load, fx.Count, .2f); float calm = 1 / (1 + .07f * Mathf.Max(0, load - 4)); bool struck = false, chief = false;
             foreach (var e in s.Events)
             {
                 hero.On(e); Vector3 at = W(e.A, 1);
                 switch (e.Kind)
                 {
+                    case Ev.Zap: Zap(e, calm); break;
+                    case Ev.Gun: Gun(e, calm); break;
+                    case Ev.Swing when s.Ranged: combo = -1; break; // no blade, no crescent: the shot itself is drawn when it leaves
                     case Ev.Swing:
                     {
                         int el = s.Element; Color c = el > 0 ? Pal.Element[el] * (e.N == 2 ? 1.25f : 1) : e.N == 2 && Paint == Pal.Moon ? Pal.Yellow : Paint * (e.N == 2 ? 1.25f : 1); combo = e.N; if (s.TurboOn > 0) c = Color.Lerp(c, Pal.Yellow, .5f); if (s.Flutters && el == 0) c = Pal.Lunar; c *= Mathf.Clamp(3.2f / e.B.y, .4f, 1) * calm; // a long late-game sword must not paint the whole screen white
@@ -246,10 +249,42 @@ namespace Night
             if (el == Sim.Wind) for (int k = 0; k < 2; k++) fx.Add(new T { Mode = M.Arc, Follow = true, Pos = Vector3.up * (.75f + k * .5f), Yaw = e.V, Size = r * (1.1f + k * .14f), SizeZ = e.N == 0 ? -1 : 1, Roll = k * 9 - 4, Grow = .14f, Life = .34f, Age = -.12f * (k + 1), P1 = e.B.x * .7f, P2 = Random.value * 9, P3 = .86f, Col = c * .6f * Mathf.Clamp(3.2f / r, .4f, 1) }); // thin lines of air that run after the blade
             if (el == Sim.Moon) fx.Add(new T { Mode = M.Slash, Follow = true, Pos = Vector3.up * .8f, Yaw = e.V, Size = r * 1.22f, SizeZ = -1, Roll = 8, Life = .36f, P1 = e.B.x * .8f, P2 = Random.value * 9, P3 = .8f, Col = Pal.Moon * .8f * Mathf.Clamp(3.2f / r, .4f, 1) });
         }
+        // ---------- Volt and Raven ----------
+        int leaps; float idleT; static readonly Color Volt = Pal.Hex("#59e6ff"), Brass = Pal.Hex("#ffd27a");
+        Color Tone(Color own, float share) { int el = s.Element; return el > 0 ? Color.Lerp(own, Pal.Element[el], share) : own; } // the strongest element colours the shot
+        void Arc(Vector3 a, Vector3 z, float size, float life, float wait, Color c) => fx.Add(new T { Mode = M.Beam, Pos = a, To = z, Size = size, Life = life, Age = -wait / life, P1 = Mathf.Clamp((z - a).magnitude * 1.6f, 3, 9), P2 = Random.value * 50, P3 = 2, Col = c });
+        // One leap of his bolt. It runs from body to body a little later each time, so the eye can follow it through the crowd.
+        void Zap(Event e, float calm)
+        {
+            if (leaps++ > 16) return; Color c = Tone(Volt, .55f) * calm; float wait = e.N * .014f, thin = Mathf.Max(.45f, 1 - e.N * .05f); Vector3 to = W(e.B, 1.05f);
+            if (e.N > 0) { Arc(W(e.A, 1.05f), to, .34f * thin, .2f, wait, c * 1.5f); if (e.N < 6) Arc(W(e.A, 1.05f), to, .13f, .16f, wait, Color.white * 1.5f * calm); }
+            else
+            {
+                for (int k = 0; k < 2; k++) if (hero.Both || hero.Side == k) { Vector3 from = hero.Fist(k); for (int q = 0; q < 2; q++) Arc(from, to + Random.insideUnitSphere * .3f, q == 0 ? .5f : .3f, .22f, 0, c * 1.7f); Arc(from, to, .18f, .18f, 0, Color.white * 1.8f * calm); fx.Add(new T { Mode = M.Glow, Pos = from, Size = .8f, Life = .14f, Col = c * 1.4f }); Burst(add, from, 5, c, 4, .12f, .22f, (to - from).normalized); }
+                bool big = hero.Both; Flash(W(e.B), big ? 7 : 5, c, (big ? 1.7f : 1.1f) * calm, .13f); AudioHub.Play(big ? "lightning" : "zap", big ? .55f : .5f, big ? 1.25f : 1, .08f, .05f); if (big) rig.Hit(.2f);
+                Vector3 side = Quaternion.Euler(0, Random.Range(-70f, 70f), 0) * (to - hero.Root.position).normalized; Arc(to, to + side * 1.6f + Vector3.up * Random.Range(-.6f, .9f), .16f, .16f, .03f, c); // a stray branch
+            }
+            if (e.N < 10) { fx.Add(new T { Mode = M.Glow, Pos = to, Size = .9f * thin, Life = .13f, Age = -wait / .13f, Col = c * 1.1f }); Burst(add, to, load > 9 ? 2 : 4, c, 4.5f, .12f, .28f); }
+        }
+        // One bullet: fire at the muzzle, a streak that flies the whole way, sparks where it stops.
+        void Gun(Event e, float calm)
+        {
+            Vector3 from = hero.Muzzle, to = W(e.B, 1.05f), way = to - from; if (way.sqrMagnitude < .04f) way = hero.Root.forward; Vector3 dir = way.normalized; float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, pitch = -Mathf.Asin(dir.y) * Mathf.Rad2Deg, wide = Mathf.Clamp(e.V / .35f, 1, 2); Color c = Tone(Brass, .6f) * calm; bool heavy = s.Combo == 2;
+            fx.Add(new T { Mode = M.Beam, Pos = from, To = to, Size = .07f * wide, Life = .1f, P1 = 0, P3 = 2, Col = c * (heavy ? 1.7f : 1.2f) }); fx.Add(new T { Mode = M.Streak, Pos = from + dir * .6f, Yaw = yaw, Roll = pitch, Move = way * .9f, Size = .12f * wide, SizeZ = Mathf.Min(2.4f, way.magnitude), Life = .11f, P1 = 0, P3 = 1, Col = Color.Lerp(c, Color.white, .5f) * 1.8f });
+            fx.Add(new T { Mode = M.Glow, Pos = from + dir * .12f, Size = heavy ? .85f : .6f, Life = .07f, Col = c * 1.8f }); for (int k = 0; k < 3; k++) { var q = Quaternion.Euler(pitch + Random.Range(-28f, 28f), yaw + (k - 1) * 38 + Random.Range(-9f, 9f), 0); fx.Add(new T { Mode = M.Streak, Pos = from + q * Vector3.forward * .2f, Yaw = q.eulerAngles.y, Roll = q.eulerAngles.x, Size = .1f, SizeZ = k == 1 ? .8f : .45f, Life = .06f, P1 = 0, P3 = 1, Col = c * 1.6f }); }
+            if (e.N == 0) Flash(from - Vector3.up, 5, c, heavy ? 1.5f : 1, .08f); Burst(add, to, load > 9 ? 2 : 5, c, 5, .1f, .22f, -dir); Vector3 right = Quaternion.Euler(0, yaw, 0) * Vector3.right; Burst(solid, from - dir * .45f + Vector3.up * .05f, 1, Pal.Hex("#d9a441"), .6f, .06f, .45f, right * 3 + Vector3.up * 1.5f); // the case flies out to the right
+            AudioHub.Play("shot", heavy ? .6f : .5f, heavy ? .92f : 1, .05f, .03f); if (e.N == 0) rig.Hit(heavy ? .16f : .1f);
+        }
+        // Between the blows: sparks crawl over Volt's gloves, and an element glows at the muzzle.
+        void Charged(float dt, bool alive)
+        {
+            if (!s.Ranged || !alive) return; bool bolt = s.Kit.shot == Sim.Bolts; Color c = Tone(bolt ? Volt : Brass, bolt ? .55f : 1); if (!bolt) { if (s.Element > 0) b[2].Add(Matrix4x4.TRS(hero.Muzzle, Q, Vector3.one * .28f), Glow(c, .55f)); return; }
+            for (int k = 0; k < 2; k++) b[2].Add(Matrix4x4.TRS(hero.Fist(k), Q, Vector3.one * .5f), Glow(c, .4f)); if ((idleT -= dt) > 0) return; idleT = Random.Range(.05f, .16f); Vector3 at = hero.Fist(Random.Range(0, 2)); Arc(at + Random.insideUnitSphere * .12f, at + Random.insideUnitSphere * .3f, .07f, .1f, 0, c * 1.2f);
+        }
         // What her upgrades look like while they work: the blade, shield, cloud, burning ground.
         void Magic(float dt, float tm, Transform cam)
         {
-            int el = s.Element; Vector3 me = hero.Root.position; bool alive = s.Phase != Phase.Lost && s.Time > 0;
+            int el = s.Element; Vector3 me = hero.Root.position; bool alive = s.Phase != Phase.Lost && s.Time > 0; Charged(dt, alive);
             if (el > 0 && hero.HasBlade && alive)
             {
                 Vector3 a = hero.Guard, z = hero.Tip, d = z - a; Color c = Pal.Element[el]; b[3].Add(Matrix4x4.TRS(a, Quaternion.FromToRotation(Vector3.up, d), new Vector3(el == Sim.Flame ? .17f : .12f, d.magnitude * 1.06f, el == Sim.Flame ? .17f : .12f)), Glow(c, 1.1f), new Vector4(.25f, el == Sim.Lightning ? 9 : el == Sim.Flame ? 4 : 0, Mathf.Floor(tm * (el == Sim.Lightning ? 22 : 12)) * 3.7f, el == Sim.Moon ? .001f : 1));

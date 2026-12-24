@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Night
 {
     public enum Phase { Running, Cards, Shop, Travel, Won, Lost }
-    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, SawOut, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust, Storm, Throw, Sweep, RocketOut, Raid }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, SawOut, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust, Storm, Throw, Sweep, RocketOut, Raid, Zap, Gun }
     public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N, K; } // K of Kill: which picture of the crowd, see Sim.LookOf
     public struct Input2 { public Vector2 Move; public bool Dash, Sprint, Jump; public Vector2 Look; } // Look: where the camera looks, zero = where she runs
 
@@ -43,7 +43,7 @@ namespace Night
         public readonly int[] SkillLv; readonly float[] skillT; public readonly HashSet<string> Nodes = new HashSet<string> { "core" };
         public readonly List<Card> Cards = new List<Card>();
         public int BossIndex = -1; public float BossHp, BossMax;
-        public float OrbitA; public int Combo; public float SwingT, SwingYaw, SwingArc, SwingRange; float hitT = -1, hitMul; bool hitWhirl; int swings;
+        public float OrbitA; public int Combo; public float SwingT, SwingYaw, SwingArc, SwingRange; float hitT = -1, hitMul; bool hitWhirl; int swings; public float HitIn => hitT; // seconds until the blow lands
         public int QuestStage; public Vector2 QuestFrom; public float QuestT; // 0 none, 1 an altar has lit up at QuestFrom
         public float HordeT; int champN; float spawnAcc, flowT; int nextId = 1; Vector2 flowAt = new Vector2(1e6f, 0);
         int[] head; readonly int[] next = new int[MaxE]; const float HC = 2f; int hw, hh; struct Disc { public float X, Y, R; } readonly Disc[] body = new Disc[MaxE]; int ticks; // body: place and radius of everyone, close together in memory for the push-apart
@@ -398,9 +398,10 @@ namespace Night
         void Attack(float dt)
         {
             SwingT -= dt;
+            if (volley < volleyN) Volley(dt);
             if (hitT >= 0) { hitT -= dt; if (hitT < 0) Strike(); }
             if (SwingT > 0) return;
-            int n = Find(Pos, Range * 1.12f), best = -1; float bd = 1e9f;
+            int n = Ranged ? 0 : Find(Pos, Range * 1.12f), best = Ranged ? Aimed(0, default, -1) : -1; float bd = 1e9f;
             for (int k = 0; k < n; k++) { float q = (E[found[k]].Pos - Pos).magnitude - E[found[k]].Radius; if (Vector2.Dot((E[found[k]].Pos - Pos).normalized, Face) > 0) q -= 0.6f; if (q < bd) { bd = q; best = found[k]; } }
             if (best < 0) return;
             float speed = this[Stat.AtkSpeed] * W(0, WS.Rate) * Zeal * (RushT > 0 ? 1.7f : 1) * (TurboOn > 0 ? 2 : 1); swings++; Combo = (Combo + 1) % 3;
@@ -412,6 +413,7 @@ namespace Night
         }
         void Strike()
         {
+            if (Ranged && !hitWhirl) { Loose(hitMul); return; }
             struck.Clear(); if (SwingArc >= 359 && hitWhirl) Emit(Ev.WindBlade, Pos, SwingRange); int n = Find(Pos, SwingRange); Vector2 fwd = Dir(SwingYaw); float dmg = W(0, WS.Dmg) * this[Stat.SwordDmg] * hitMul, cos = Mathf.Cos(SwingArc * 0.5f * Mathf.Deg2Rad);
             for (int k = 0; k < n; k++)
             {
@@ -419,7 +421,7 @@ namespace Night
                 if (SwingArc >= 359 || dot + slack >= cos) struck.Add((found[k], u * (B.sword.knock * Kit.knock * this[Stat.Knock] * W(0, WS.Knock) * hitMul)));
             }
             foreach (var (i, push) in struck) SwordHit(i, dmg, push);
-            ElementStrike(fwd, dmg);
+            if (Ranged) Loose(1); else ElementStrike(fwd, dmg); // a whirl around the shooter comes on top of the shot
         }
         // The small helpers hit a bunch, not one: everyone close to the place gets it too.
         void Splat(Vector2 at, float r, float dmg, int w, int but = -1) { foreach (int i in Around(at, r)) if (i != but) Damage(i, dmg, (E[i].Pos - at).normalized * 4, false, true, w); }
@@ -649,7 +651,7 @@ namespace Night
         public List<Balance.Node> Available() { var l = new List<Balance.Node>(); foreach (var n in B.nodes) if (CanTake(n)) l.Add(n); return l; }
         public string CardText(Card c)
         {
-            if (c.Kind == 1) return B.skills[c.Index].text; if (c.Kind == 2) return B.rewards[c.Index].text; if (c.Kind > 2) return ArmText(c);
+            if (c.Kind == 1) return B.skills[c.Index].text; if (c.Kind == 2) return TextOf(B.rewards[c.Index].id, B.rewards[c.Index].text); if (c.Kind > 2) return ArmText(c);
             var s = B.stats[c.Index]; return string.Format(s.text, Number(s.S, c.Value), Number(s.S2, s.add2 * B.rarities[c.Rarity].mul));
         }
         // Points for health, regeneration, armour and stamina, percent for everything else.

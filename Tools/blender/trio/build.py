@@ -1,5 +1,5 @@
 """One figure of NightDelivery_Trio.glb (cut out by load.py, low.py, uv.py, bake.py) -> the game: skeleton, weights, moves, <id>.fbx.
-The moves are those of the sword heroine (old_vesper.fbx), taken over bone by bone; Idle keeps the pose of the sculpture and only breathes.
+The moves are those of the sword heroine (moves.fbx), taken over bone by bone; Idle keeps the pose of the sculpture and only breathes.
 python build.py girl|raven|volt <id> [pics]"""
 import sys, os; from lib import *; from mathutils import Quaternion; from joints import *
 who, ID = sys.argv[1:3]; OUT = '/tmp/trio/out'; FPS = 30; K = 1.75 / 1.6617; ARMS = [b + '_' + s for b in ('Clavicle', 'UpperArm', 'LowerArm', 'Hand') for s in 'LR']; LOCK = who == 'raven'
@@ -22,9 +22,9 @@ S0 = {k: v.copy() for k, v in S0.items()}; p0 = lambda R, n: R[n].translation; m
 
 # ---------------------------------------------------------------- the figure and its skeleton
 clean(); J3 = where(who); sh = (J3['UpperLeg_L'] + J3['UpperLeg_R']) / 2; m0 = mid(S0); T = lambda q: (np.asarray(q) - np.array([sh[0], sh[1], 0])) * K + np.array([m0.x, m0.y, 0])
-l = np.load(who + '_uv.npz'); body = mesh('Body', l['p'], l['f'], l['t']); co = T(zup(l['p'])); body.data.vertices.foreach_set('co', co.astype('f4').ravel()); W = np.load(who + '_heat.npy')[l['src']]; W[W < .02] = 0; W /= W.sum(1, keepdims=True); BN = list(TREE); ix = {b: i for i, b in enumerate(BN)}
+l = np.load(who + ('_cut.npz' if LOCK else '_uv.npz')); body = mesh('Body', l['p'], l['f'], l['t']); co = T(zup(l['p'])); body.data.vertices.foreach_set('co', co.astype('f4').ravel()); W = np.load(who + '_heat.npy')[l['src']]; W[W < .02] = 0; W /= W.sum(1, keepdims=True); BN = list(TREE); ix = {b: i for i, b in enumerate(BN)}
 raw = zup(l['p']); hand = W[:, ix['Hand_R']] > .6; W[hand] = 0; W[hand, ix['Hand_R']] = 1; EXTRA = {}
-if LOCK: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'coat.py')).read())
+if LOCK: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'coat.py')).read()); exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sides.py')).read())
 P3 = {k: T(v) for k, v in J3.items()}; P3['Root'] = np.zeros(3)
 a = D.armatures.new('Rig'); arm = D.objects.new('Rig', a); bpy.context.scene.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
 for b, p in {**TREE, **{k: v[0] for k, v in EXTRA.items()}}.items():
@@ -87,7 +87,10 @@ CLIPS = {n: [retarget(p, n) for p in L] for n, L in SRC.items()}
 CLIPS['Idle'] = [pose({'Spine': X(.9 * s) , 'Chest': X(-1.7 * s), 'Neck': X(.6 * s), 'Head': X(.4 * s) @ Z(math.radians(1.2 * c)), **({} if LOCK else {'Clavicle_L': Yr(-1.6 * s), 'Clavicle_R': Yr(1.6 * s), 'LowerArm_L': X(1.2 * c), 'LowerArm_R': X(-1.2 * c)})}) for s, c in ((math.sin(i / 90 * 2 * math.pi), math.sin(i / 90 * 2 * math.pi - .9)) for i in range(91))]
 SOLE = {s: [Vector(c) for c in co[(co[:, 2] < .03 * K) & (W[:, ix['Foot_' + s]] > .6)][::7]] for s in 'LR'}
 low = lambda P: min((P['Foot_' + s] @ T0['Foot_' + s].inverted() @ v).z for s in 'LR' for v in SOLE[s])
-if LOCK: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flutter.py')).read())
+if LOCK: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flutter.py')).read());
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ik.py')).read())
+if LOCK: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'aim.py')).read())
+if who == 'volt': exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cast.py')).read())
 def gait(R, L):   # how fast the street runs under a foot that stands on it
     v = [max(0, (L[i + 1]['Foot_' + s].translation.y - L[i]['Foot_' + s].translation.y) * FPS) for s in 'LR' for i in range(len(L) - 1) if min(L[i]['Foot_' + s].translation.z, L[i + 1]['Foot_' + s].translation.z) < p0(R, 'Foot_' + s).z + .035]; return sorted(v)[len(v) // 2] if v else 0
 print('GAIT old %.2f new %.2f m/s' % (gait(S0, SRC['Run']), gait(T0, CLIPS['Run'])))
