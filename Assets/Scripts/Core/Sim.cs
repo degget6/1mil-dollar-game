@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Night
 {
     public enum Phase { Running, Cards, Shop, Travel, Won, Lost }
-    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, SawOut, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust, Storm, Throw, Sweep, RocketOut, Raid, Zap, Gun, SaleOn, SaleOff, TramBell, TramHit }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, SawOut, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust, Storm, Throw, Sweep, RocketOut, Raid, Zap, Gun, SaleOn, SaleOff, TramBell, TramHit, LanternOn, LanternOut }
     public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N, K, Id; } // K and Id of Kill: which picture of the crowd, see Sim.LookOf, and who it was
     public struct Input2 { public Vector2 Move; public bool Dash, Sprint, Jump; public Vector2 Look; } // Look: where the camera looks, zero = where she runs
 
@@ -94,7 +94,7 @@ namespace Night
             Rehash();
             MoveEnemies(dt);
             Rehash();
-            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); MothTick(dt); Boxes(dt); Happen(dt); ParkTick(dt); TramTick(dt); if (Hunting) { HuntT += dt; grip = 1 / (1 + B.hunt.grip * Chase(B.hunt.hpDouble)); Choke(dt); }
+            Attack(dt); Skills(dt); MoveShots(dt); MoveGems(dt); Quest(dt); Elements(dt); Rewards(dt); MothTick(dt); Boxes(dt); Happen(dt); ParkTick(dt); TramTick(dt); FrostTick(dt); if (Hunting) { HuntT += dt; grip = 1 / (1 + B.hunt.grip * Chase(B.hunt.hpDouble)); Choke(dt); }
             for (int i = Warns.Count - 1; i >= 0; i--) { var w = Warns[i]; w.T += dt; if (w.T >= w.Max || w.By > 0 && !Swinging(w.By)) Warns.RemoveAt(i); else Warns[i] = w; }
             for (int i = EN - 1; i >= 0; i--) if (E[i].Hp <= 0 && E[i].Mode >= 0) Kill(i);
             Rehash();
@@ -119,7 +119,7 @@ namespace Night
                 else Emit(Ev.NoStamina, Pos);
             }
             Jump(dt, input.Jump);
-            float sp = h.speed * this[Stat.Speed] * (burning >= 5 && Has("f7") ? 1.2f : 1) * (LandT > 0 ? 0.6f : 1) * (StickT > 0 ? B.park.stickSlow : 1); Vector2 was = Pos;
+            float sp = h.speed * this[Stat.Speed] * (burning >= 5 && Has("f7") ? 1.2f : 1) * (LandT > 0 ? 0.6f : 1) * (StickT > 0 ? B.park.stickSlow : 1) * Numb; Vector2 was = Pos;
             if (DashT > 0) { DashT -= dt; Vel = DashDir * h.dashSpeed * (Flutters ? B.moth.dash : 1); }
             else
             {
@@ -294,7 +294,7 @@ namespace Night
         {
             if (E[i].Mode < 0) { E[i].Yaw = YawOf(Map.Spawn - E[i].Pos); E[i].Anim += dt * 0.25f; E[i].Vel = E[i].Push = default; return; } // asleep with his back to the door
             ref Enemy e = ref E[i]; var d = Foes[4]; var b = Chief; float rage = 1 + (Time - wokeAt) / 60 * b.ragePerMin; BossHp = e.Hp; BossMax = e.MaxHp; BossIndex = i; skinHit = Mathf.Max(0, skinHit - B.run.bossSkin * e.MaxHp * dt); guardHit = Mathf.Max(0, guardHit - B.run.bossGuard * e.MaxHp * dt);
-            bool angry = e.Hp < e.MaxHp * 0.5f; float rate = (angry ? 1.3f : 1) * rage; e.ModeT += dt * rate; e.Push = default; Vector2 v = default; float dmg = d.dmg * DmgMul * rage; if (angry && !dimmed && b.dark > 0) { dimmed = true; DarkT = b.dark; Emit(Ev.LightsOut, e.Pos, b.dark); }
+            bool angry = e.Hp < e.MaxHp * 0.5f; float rate = (angry ? 1.3f : 1) * rage; e.ModeT += dt * rate; e.Push = default; Vector2 v = default; float dmg = d.dmg * DmgMul * rage * InDark(e.Pos); if (angry && !dimmed && b.dark > 0) { dimmed = true; DarkT = b.dark; Emit(Ev.LightsOut, e.Pos, b.dark); }
             switch (e.Mode)
             {
                 case 0:

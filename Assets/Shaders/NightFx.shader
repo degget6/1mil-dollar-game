@@ -17,7 +17,7 @@ Shader "Night/Fx"
             CBUFFER_START(UnityPerMaterial) float _Mode; float _ZT; CBUFFER_END
             UNITY_INSTANCING_BUFFER_START(Props)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Col)
-                UNITY_DEFINE_INSTANCED_PROP(float4, _Par)   // x progress 0..1, y angle/length, z seed, w inner radius. Mode 7 = heroine's ring
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Par)   // x progress 0..1, y angle/length, z seed, w inner radius. Mode 7 = heroine's ring, 9 = the light of a lantern on the snow
             UNITY_INSTANCING_BUFFER_END(Props)
             struct A { float4 pos : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct I { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 ws : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -40,7 +40,7 @@ Shader "Night/Fx"
                     float3 c = TransformObjectToWorld(float3(0, p.y, 0)); float3 side = normalize(cross(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21), GetCameraPositionWS() - c) + 1e-5);
                     o.ws = c + side * p.x * length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20)); o.pos = TransformWorldToHClip(o.ws); o.uv = a.uv; return o;
                 }
-                if (_Mode > 7.5)
+                if (_Mode > 7.5 && _Mode < 8.5)
                 {   // flame: upright, turns to the camera, stands on its origin
                     float3 c = TransformObjectToWorld(float3(0,0,0)), side = normalize(float3(UNITY_MATRIX_V[0].x, 0, UNITY_MATRIX_V[0].z));
                     o.ws = c + side * p.x * length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20)) + float3(0, a.uv.y * length(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21)), 0); o.pos = TransformWorldToHClip(o.ws); o.uv = a.uv; return o;
@@ -84,6 +84,11 @@ Shader "Night/Fx"
                 {   // warning lane, arrows run forward
                     float ar = frac(u.y * k.y * 0.4 - _Time.y * 1.6 + abs(q.x) * 0.6); float rim = smoothstep(0.86, 0.92, abs(q.x));
                     a = rim * 0.9 + 0.16 + 0.35 * step(0.5, ar) + 0.3 * step(u.y, k.x); a *= 0.8; return half4(c.rgb * a, a * c.a);
+                }
+                if (_Mode > 8.5)
+                {   // light of a fire on the ground: soft pool (k.w) and a rim of the same width at every size (k.z), k.y dashes that crawl along it, k.x how much of the circle is there
+                    float R = length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20)), e = 0.26 / R, an = atan2(q.x, q.y) / 6.2832 + 0.5; float rim = smoothstep(1 - e, 1 - e * 0.75, r) * smoothstep(1, 1 - e * 0.25, r) * step(an, k.x); if (k.y > 0) rim *= step(0.38, frac(an * k.y + _Time.y * 0.25));
+                    a = pow(saturate(1 - r), 1.3) * k.w * (0.8 + 0.4 * NNoise(i.ws.xz * 0.9 + _Time.y * 0.2)) + rim * k.z; return half4(c.rgb * a, a * c.a);
                 }
                 if (_Mode > 7.5)
                 {   // tongue of fire: orange outside, yellow heart, the tip licks sideways

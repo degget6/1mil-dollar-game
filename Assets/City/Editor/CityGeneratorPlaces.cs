@@ -77,7 +77,7 @@ namespace Night.City
             movers.Add(new Mover { name = "Ferris wheel", at = V3(c.x, hub, c.y), speed = 5, turn = turn, hang = hang, cabins = new[] { Cabin("#c23a4a", "#ffd24a"), Cabin("#2f7fa0", "#5fe8ff"), Cabin("#d08a2a", "#ffe9a0"), Cabin("#7a4ab0", "#ff8ad0") } });
         }
 
-        static void Carousel(Vector2 c)
+        static void Carousel(Vector2 c, System.Action<Color, int> rider = null) // rider: what goes round, horses if nothing is said
         {
             const float R = 6.2f; At(c, 0, Mat.Prop); g.Lathe(new[] { V2(R + 0.6f, 0), V2(R + 0.6f, 0.2f), V2(R + 0.1f, 0.22f), V2(R + 0.1f, 0.38f), V2(0, 0.4f) }, 28, C("#7c4a72")); g.Lathe(new[] { V2(R + 0.13f, 0.24f), V2(R + 0.13f, 0.34f) }, 28, E("#ffd24a")); map.StampDisc(c, R + 0.6f, CityMap.Blocked); map.StampDisc(c, 3.2f, CityMap.Tall);
             for (int k = 0; k < 6; k++) Light(c + Dir(k * 60) * 7.5f, k % 2 == 0 ? "#ffd24a" : "#ff7ab8", 8.5f, 1.1f); g.Use(Mat.Far).Cyl(V3(0, 0.4f, 0), V3(0, 4.6f, 0), 1.7f, 8, C("#d8b070"));
@@ -90,7 +90,7 @@ namespace Night.City
                     g.Panel(P(a0, R + 0.45f, 5.0f), P(a1, R + 0.45f, 5.0f), P(a1, R + 0.45f, 4.35f), P(a0, R + 0.45f, 4.35f), V3(0, 4.6f, 0), gold, gold); g.Panel(P(a0, R + 0.45f, 4.36f), P(a1, R + 0.45f, 4.36f), P(am, R + 0.45f, 4.0f), P(am, R + 0.45f, 4.0f), V3(0, 4.6f, 0), q, q); string b = k % 2 == 0 ? "#ffe9a0" : "#ff8ac0"; g.Ball(P(am, R + 0.52f, 4.7f), Vector3.one * 0.13f, E(b), E(b), 5, 3); g.Use(Mat.Glow).Halo(P(am, R + 0.6f, 4.7f), 0.8f, Hex(b, 1), 0.5f); g.Use(Mat.Solid);
                 }
                 g.Lathe(new[] { V2(0.9f, 7.1f), V2(0.7f, 7.9f), V2(0.2f, 8.3f), V2(0, 9.2f) }, 10, gold); g.Ball(V3(0, 9.3f, 0), Vector3.one * 0.25f, E("#ffd24a"), E("#ffd24a"), 8, 5); g.Use(Mat.Glow).Halo(V3(0, 3, 0), 7.5f, Hex("#ffc070", 1), 0.22f); g.Use(Mat.Solid);
-                string[] coats = { "#e8dcc8", "#c8782e", "#4a7fb0", "#d84a7a", "#6a4aa0", "#e0b040" }; for (int k = 0; k < 12; k++) { bool outer = k % 2 == 0; float a = k * 30, rad = outer ? 5.2f : 3.5f, up = 1.35f + 0.35f * Mathf.Sin(k * 2.2f); g.Push(Quaternion.Euler(0, a, 0) * V3(0, 0, rad), new Vector3(0, a + 90, 0)); g.Cyl(V3(0, 0.4f, 0), V3(0, 4.7f, 0), 0.05f, 5, gold); g.Push(V3(0, up, 0)); Horse(C(coats[k / 2 % 6]), k); g.Pop(); g.Pop(); }
+                string[] coats = { "#e8dcc8", "#c8782e", "#4a7fb0", "#d84a7a", "#6a4aa0", "#e0b040" }; for (int k = 0; k < 12; k++) { bool outer = k % 2 == 0; float a = k * 30, rad = outer ? 5.2f : 3.5f, up = 1.35f + 0.35f * Mathf.Sin(k * 2.2f); g.Push(Quaternion.Euler(0, a, 0) * V3(0, 0, rad), new Vector3(0, a + 90, 0)); g.Cyl(V3(0, 0.4f, 0), V3(0, 4.7f, 0), 0.05f, 5, gold); g.Push(V3(0, up, 0)); (rider ?? Horse)(C(coats[k / 2 % 6]), k); g.Pop(); g.Pop(); }
             });
             movers.Add(new Mover { name = "Carousel", at = V3(c.x, K, c.y), axis = Vector3.up, speed = 14, turn = turn });
         }

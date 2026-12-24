@@ -33,7 +33,7 @@ namespace Night
         }
         void DrawPark(float dt, float tm)
         {
-            if (pane == null) MakePark(); DrawTram(dt); if (crowd.Held > 0 && Thing != null) { Thing.Add(Matrix4x4.TRS(crowd.Hand, crowd.HandTurn, Vector3.one * InHand * crowd.Held)); if (s.Place == 2) b[2].Add(Matrix4x4.TRS(crowd.Hand, Q, Vector3.one * 2.4f * crowd.Held), Glow(Pal.Bolt, .5f)); }
+            if (pane == null) MakePark(); DrawTram(dt); DrawFrost(dt, tm); if (crowd.Held > 0 && Thing != null) { Thing.Add(Matrix4x4.TRS(crowd.Hand, crowd.HandTurn, Vector3.one * InHand * crowd.Held)); if (s.Place == 2) b[2].Add(Matrix4x4.TRS(crowd.Hand, Q, Vector3.one * 2.4f * crowd.Held), Glow(Pal.Bolt, .5f)); }
             foreach (var w in s.Walls)
             {
                 bool solidNow = w.T > s.WallWarn; float k = Mathf.Clamp01(w.T / s.WallWarn), near = Mathf.InverseLerp(9, 2, (w.Pos - s.Pos).magnitude); var turn = Quaternion.LookRotation(new Vector3(w.Dir.x, 0, w.Dir.y));

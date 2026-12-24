@@ -1,4 +1,4 @@
-# Extra sounds built on synth.py. Run (group = sfx | wind | old | cyber | air | gun | tram | check):
+# Extra sounds built on synth.py. Run (group = sfx | wind | old | cyber | air | gun | tram | winter | check):
 #   Blender -b -P newsfx.py -- <group>
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
@@ -10,7 +10,7 @@ synth.OUT = os.path.join(here, "out")
 LUFS.update(coin=-19.5, buy=-15.5, shop_in=-15.0, shop_out=-17.0, fire=-19.0, fire_burst=-14.0, pull=-16.0, shadow=-18.0,
     time_slow=-15.5, shield_on=-15.5, shield_off=-15.5, phoenix=-14.0, sky=-12.7, eclipse=-13.5, siren=-16.0, disco=-19.0,
     airmail=-17.0, turbo=-15.0, thermos=-17.0, door_open=-14.5, travel=-16.0, robot_death=-19.0, robot_talk=-19.5,
-    jump=-18.5, jump_double=-17.5, land=-18.5, land_heavy=-14.0, gust=-18.0, tornado=-16.5, hurricane=-13.7, guard_hit=-17.5, guard_break=-15.0, charge_warn=-15.5, tram_bell=-15.5, tram_pass=-14.5,
+    jump=-18.5, jump_double=-17.5, land=-18.5, land_heavy=-14.0, gust=-18.0, tornado=-16.5, hurricane=-13.7, guard_hit=-17.5, guard_break=-15.0, charge_warn=-15.5, tram_bell=-15.5, tram_pass=-14.5, lantern_on=-15.5, lantern_out=-17.5, freeze=-20.0, snowstep=-22.5,
     clown_laugh=-20.0, radio=-22.0, moonstep=-25.0, shot=-18.5)
 SOFT.update(gust=(5000, .35), guard_hit=(6000, .35), land=(4500, .3), jump=(5500, .3), tornado=(4500, .3), shot=(5200, .45))  # heard hundreds of times in a run
 
@@ -380,6 +380,41 @@ def make_tram():
         if at < d - .2: parts.append((mix((thump(150, 70, .12, .03), 0, 1), (ping(900, .1, .02, (1, 1.7, 2.9), (1, .6, .4)), 0, .4)), at, .75 * float(np.exp(-abs(at - top) * 2.2))))
     sfx("tram_pass", end(sat(mix(*parts)[:N(d)] * .8, 1.4), d, .5))
 
+# ---------- the winter square ----------
+def make_winter():
+    # a lantern catches fire: the click of the lighter, gas that lights with a soft thump, a warm glass chord over it
+    whoosh = norm(filt(noise(1.0), 120, 1500)) * bump(1.0, .16, 1.5); body = thump(120, 52, .4, .11)
+    glass = mix(*[(ping(hz(m), 1.5, .5, (1, 2.01, 3.9), (1, .22, .06)), .1 + k * .055, .5 - .06 * k) for k, m in enumerate((67, 71, 74, 79))])
+    click = norm(nburst(.03, 2500, 7000, .004))
+    sfx("lantern_on", end(verb(mix((click, 0, .22), (whoosh, .03, .8), (body, .05, .75), (glass, .06, .5)), .9, .22, 6000), 1.7, .5))
+    # it goes out: a puff of cold breath, the hiss of a wet wick, glass that cools down
+    puff = norm(filt(noise(.45), 180, 1100)) * bump(.45, .2, 1.4); hiss = norm(svf(noise(.8), sweep(5200, 1900, .8), 1.6)) * dec(.8, .2, .03)
+    cool = mix(*[(ping(hz(m), .7, .2, (1, 2.76), (1, .3)), .16 + k * .09, .3) for k, m in enumerate((74, 70, 65))])
+    sfx("lantern_out", end(verb(mix((puff, 0, .9), (hiss, .06, .3), (cool, 0, .5)), .6, .18, 4500), 1.2, .4))
+    # frost creeps over glass: a dry crackle that gets denser, with a thin high ring
+    parts = []; at = 0.0
+    while at < .95:
+        parts.append((norm(nburst(.02, 2200 + 2500 * rng.random(), 8500, .003)), at, .2 + .5 * rng.random())); parts.append((ping(2600 + 2600 * rng.random(), .09, .018, (1, 1.61), (1, .4)), at, .12 + .2 * rng.random())); at += .02 + .11 * rng.random() * (1.1 - at)
+    sfx("freeze", end(filt(mix(*parts), 500, 7000), 1.15, .3))
+    # feet in dry snow: many small grains pressed together, no heel
+    for i in range(1, 5):
+        d = .17 + .012 * i; g = np.repeat(rng.random(int(d * 420) + 1) ** 2, int(SR / 420) + 1)[:N(d)]
+        crunch = norm(filt(noise(d) * g, 700, 4200)) * bump(d, .32, 1.1); press = norm(filt(noise(d), 90, 480)) * bump(d, .25, 1.4)
+        sfx(f"snowstep_{i}", mix((crunch, 0, .7), (press, 0, .55), (thump(105, 62, .1, .03), .005, .3)))
+
+    d = 32.0; n = N(d); t = np.arange(n) / SR; cyc = lambda k, ph=0.0: np.sin(TAU * k * t / d + ph)
+    # the square: wind that sings in the wires, dry snow blown over the ground, a few far bells of a sledge, wood that cracks in the frost
+    buf = np.zeros((2, n)); ev = np.zeros((2, n))
+    for c in (0, 1):
+        buf[c] = cnoise(n, 45, 210) * (1 + .35 * cyc(3, c * .7)) * .055 + cnoise(n, 380, 900) * (.5 + .5 * cyc(4, 1 + c * .9)) ** 2 * .035 + cnoise(n, 1500, 3600) * (.4 + .4 * cyc(7, c * 2.1)) ** 2 * .018
+        buf[c] += cnoise(n, 610, 650) * (.5 + .5 * cyc(5, 2 + c * .5)) ** 3 * .03
+    for s, k, pan, g in [(5.2, 7, -.7, .016), (17.6, 9, .65, .018), (26.8, 6, -.2, .012)]:  # sleigh bells: uneven shakes, not a song
+        for j in range(k):
+            for f in (3150, 3720, 4480): put(ev, ping(f * (1 + .02 * rng.random()), .28, .06, (1, 1.52), (1, .35)), s + j * .29 + .03 * rng.random(), g * (.5 + .5 * np.sin(np.pi * (j + .5) / k)) * (.5 + .5 * rng.random()), pan)
+    for s, pan in [(2.4, .5), (11.7, -.5), (21.9, .3), (29.5, -.8)]:
+        put(ev, mix((norm(nburst(.05, 500, 2600, .008)), 0, .8), (thump(210, 120, .12, .025), 0, .6)), s, .035, pan)
+    master("ambience_winter", buf + loop_verb(ev, 1.8, .7, 3500), -29, -4)
+
 # ---------- check ----------
 def check():
     ref = os.path.join(here, "../ref")
@@ -387,7 +422,7 @@ def check():
         pull="wave_1", shadow="dash_1", time_slow="rare_card", shield_on="heal", shield_off="rare_card", phoenix="level_up",
         sky="explosion_1", eclipse="boss_slam", siren="boss_warn", disco="zap", airmail="wave_1", turbo="scooter",
         thermos="heal", door_open="quest_done", travel="wave_1", robot_death="zombie_death_1", robot_talk="zombie_groan_1",
-        music_old="music_run", jump="dash_1", jump_double="dash_1", land="step_1", land_heavy="boss_slam", gust="dash_1", tornado="wave_1", hurricane="sky", tram_bell="boss_warn", tram_pass="wave_1",
+        music_old="music_run", jump="dash_1", jump_double="dash_1", land="step_1", land_heavy="boss_slam", gust="dash_1", tornado="wave_1", hurricane="sky", tram_bell="boss_warn", tram_pass="wave_1", lantern_on="shield_on", lantern_out="shield_off", freeze="zap", snowstep="step_1", ambience_winter="ambience_night",
         guard_hit="hit_1", guard_break="shield_off", charge_warn="boss_warn", music_cyber="music_run",
         clown_laugh="zombie_groan_1", radio="robot_talk_1", moonstep="step_1", shot="hit_1", ambience_park="ambience_night", ambience_moon="ambience_night")
     r_ref = os.path.join(os.path.expanduser("~/Desktop/1mil dollar game/Assets/Resources/Audio"))
@@ -406,5 +441,5 @@ def check():
     print(len(names), "files, failing", bad or "none")
 
 import re
-{"sfx": make, "wind": make_wind, "old": make_old, "cyber": make_cyber, "air": make_air, "gun": make_gun, "tram": make_tram, "check": check}[sys.argv[-1]]()
+{"sfx": make, "wind": make_wind, "old": make_old, "cyber": make_cyber, "air": make_air, "gun": make_gun, "tram": make_tram, "winter": make_winter, "check": check}[sys.argv[-1]]()
 print("done", sys.argv[-1])

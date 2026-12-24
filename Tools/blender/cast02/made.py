@@ -1,4 +1,4 @@
-"""What the bosses throw on the maps built by Claude: a supermarket trolley (mall), a pair of tram wheels (depot). python3 made.py mall | depot
+"""What the bosses throw on the maps built by Claude: a supermarket trolley (mall), a pair of tram wheels (depot), the head of a snowman (winter). python3 made.py mall | depot | winter
 One mesh, 1 m across, painted by vertex colours like the other things the bosses throw (alpha: 1 matte, .5 glossy, 0 glows)."""
 import bpy, bmesh, math, os, sys
 import numpy as np
@@ -55,7 +55,33 @@ def wheels():
     ring(-.20, .075, -.12, .075, GOLD, 10)  # a bearing that runs hot
 
 
-which = sys.argv[1]; {'mall': trolley, 'depot': wheels}[which]()
+def ball(at, r, c, dark, n=14, m=9, k=(1, 1, 1)):
+    """dark: the colour of the lower half."""
+    at = Vector(at); b = len(verts)
+    for i in range(m + 1):
+        t = math.pi * i / m; verts.extend(at + Vector((r * k[0] * math.sin(t) * math.cos(2 * math.pi * j / n), r * k[1] * math.sin(t) * math.sin(2 * math.pi * j / n), r * k[2] * math.cos(t))) for j in range(n))
+    for i in range(m):
+        for j in range(n): faces.append([b + i * n + j, b + (i + 1) * n + j, b + (i + 1) * n + (j + 1) % n, b + i * n + (j + 1) % n]); tint.append(c if i < m * .62 else dark)
+
+
+def snowhead():
+    # it still smiles; the coals in its face are alight
+    SNOW, SHADE, COAL, CARROT, WINE = (.84, .90, 1, 1), (.50, .60, .86, 1), (.02, .02, .035, .5), (1, .32, .04, 1), (.50, .04, .08, 1)
+    ball((0, 0, 0), .5, SNOW, SHADE)
+    for at, r in (((.30, .22, -.24), .22), ((-.34, .16, .06), .2), ((.12, .40, .16), .2)): ball(at, r, SNOW, SHADE, 8, 5)  # lumps
+    for x in (-.17, .17): ball((x, -.44, .13), .085, COAL, COAL, 8, 5); ball((x, -.50, .13), .045, GOLD, GOLD, 6, 4)
+    for i in range(7):
+        t = (i - 3) * .3; ball((math.sin(t) * .30, -.44 + .10 * abs(math.sin(t)), -.06 - .15 * math.cos(t)), .042, COAL, COAL, 6, 4)
+    b = len(verts); n = 8; verts.extend(Vector((.085 * math.cos(2 * math.pi * j / n), -.44, .02 + .085 * math.sin(2 * math.pi * j / n))) for j in range(n)); verts.append(Vector((.05, -.88, -.02)))
+    for j in range(n): faces.append([b + j, b + (j + 1) % n, b + n]); tint.append(CARROT)
+    lean = Matrix.Rotation(.28, 4, 'Y')  # the bucket on its head
+    for r0, z0, r1, z1, c in ((.33, .34, .27, .78, IRON), (.35, .36, .345, .43, WINE), (.27, .78, 0, .79, IRON)):
+        b = len(verts); n = 14
+        for r, z in ((r0, z0), (r1, z1)): verts.extend(lean @ Vector((r * math.cos(2 * math.pi * j / n), r * math.sin(2 * math.pi * j / n), z)) for j in range(n))
+        for j in range(n): faces.append([b + j, b + (j + 1) % n, b + n + (j + 1) % n, b + n + j]); tint.append(c)
+
+
+which = sys.argv[1]; {'mall': trolley, 'depot': wheels, 'winter': snowhead}[which]()
 M.fresh(); me = bpy.data.meshes.new('Body'); v = np.array(verts); mid = (v.min(0) + v.max(0)) / 2; size = (v.max(0) - v.min(0)).max(); me.from_pydata(((v - mid) / size).tolist(), [], faces); o = bpy.data.objects.new('Body', me); bpy.context.scene.collection.objects.link(o)
 a = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
 for p in me.polygons:

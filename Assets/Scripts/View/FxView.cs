@@ -40,7 +40,7 @@ namespace Night
         {
             for (int i = 0; i < n; i++) { var v = Random.insideUnitSphere; v.y = Mathf.Abs(v.y) + up; p.Emit(new ParticleSystem.EmitParams { position = at + v * .15f, velocity = (v + dir) * speed * Random.Range(.5f, 1.2f), startColor = Color.Lerp(c, Color.white, Random.value * .25f), startSize = size * Random.Range(.6f, 1.3f), startLifetime = life * Random.Range(.6f, 1.2f), rotation = Random.value * 360 }, 1); }
         }
-        static readonly string[] DustHex = { "#8a84b8", "#8a84b8", "#8a84b8", "#b79a8c", "#c4c2d2", "#a89c9c", "#a0948c" }; Color Dust(float a) => Pal.Hex(DustHex[Mathf.Min(s.Place, DustHex.Length - 1)], a);
+        static readonly string[] DustHex = { "#8a84b8", "#8a84b8", "#8a84b8", "#b79a8c", "#c4c2d2", "#a89c9c", "#a0948c", "#dfe9fb" }; Color Dust(float a) => Pal.Hex(DustHex[Mathf.Min(s.Place, DustHex.Length - 1)], a);
         Color Hue => s.Flutters ? Pal.Lunar : s.Hero == 1 ? Pal.Moon : Pal.Xp; // the trail behind each heroine
         // Dust along a dash, a puff where she stops, a thin tail under a jump.
         float puffT; bool rushed; void Trail(float dt)
@@ -69,7 +69,7 @@ namespace Night
         EventsView happen;
         float storm, stormR; Vector2 stormAt; // the hurricane keeps turning until everyone falls
         Vector3 W(Vector2 p, float y = 0) => new Vector3(p.x, s.Map.Height(p.x, p.y) + y, p.y);
-        void Flash(Vector3 p, float r, Color c, float power, float life) { int i = fi = (fi + 1) % 4; fp[i] = new Vector4(p.x, p.y + 1, p.z, r); fc[i] = (Vector4)(c.linear * power / (1 + .1f * Mathf.Max(0, load - 4))); fl[i] = life; }
+        void Flash(Vector3 p, float r, Color c, float power, float life) { int i = fi = (fi + 1) % (s.Icy ? 2 : 4); /* the other two belong to the lanterns there, see FrostView */ fp[i] = new Vector4(p.x, p.y + 1, p.z, r); fc[i] = (Vector4)(c.linear * power / (1 + .1f * Mathf.Max(0, load - 4))); fl[i] = life; }
         void Number(Vector2 p, string t, Color c, float size, float y = 1.9f)
         {
             int i = numI = (numI + 1) % nums.Length; var n = nums[i]; n.text = t; n.color = c; n.fontSize = size; n.transform.position = W(p, y) + Random.insideUnitSphere * .25f; numV[i] = new Vector3(Random.Range(-.8f, .8f), 2.6f, 0); numT[i] = 1; numSum[i] = -1; numP[i] = p; n.gameObject.SetActive(true);
@@ -222,6 +222,7 @@ namespace Night
                     case Ev.QuestDone: AudioHub.Play("quest_done", .9f); Burst(add, at, 40, Pal.Yellow, 7, .2f, 1, Vector3.up); Say?.Invoke("Місяць почув тебе! Обирай дар", Pal.Good); break;
                     case Ev.Wall: case Ev.WallHit: case Ev.WallBreak: case Ev.Burst: case Ev.Whip: case Ev.Ride: case Ev.LightsOut: case Ev.Leap: case Ev.Stomp: case Ev.HuntOn: case Ev.Storm: case Ev.Throw: case Ev.Sweep: ParkEvent(e, at, calm); break;
                     case Ev.TramBell: case Ev.TramHit: TramEvent(e, at, calm); break;
+                    case Ev.LanternOn: case Ev.LanternOut: FrostEvent(e, at, calm); break;
                     case Ev.QuestFail: AudioHub.Play("ui_back", .7f); Say?.Invoke("Вівтар згас", Pal.Dim); break;
                 }
             }
@@ -236,7 +237,7 @@ namespace Night
 
         void Fire(Vector3 p, float w, float h, float seed, float k) => flame.Add(Matrix4x4.TRS(p, Q, new Vector3(w, h, w)), Pal.Fire.linear * 1.3f, new Vector4(0, 0, seed, k));
         // Zombies are green inside, old-town waiters are full of cocoa, robots of glowing coolant.
-        static readonly string[] GooHex = { "#c6ff5a", "#ffa53a", "#5affd8", "#ff7ad0", "#bfe4ff", "#ffb0dc", "#ffd27a" }, SkinHex = { "#7fa06a", "#8a5a3a", "#8d93a8", "#d8586a", "#c8cede", "#a08a9a", "#8a94a0" }; static readonly Color[] Goo = System.Array.ConvertAll(GooHex, h => Pal.Hex(h)); Batch[] spits; int Look => Mathf.Min(s.Place, GooHex.Length - 1);
+        static readonly string[] GooHex = { "#c6ff5a", "#ffa53a", "#5affd8", "#ff7ad0", "#bfe4ff", "#ffb0dc", "#ffd27a", "#ff9a5a" }, SkinHex = { "#7fa06a", "#8a5a3a", "#8d93a8", "#d8586a", "#c8cede", "#a08a9a", "#8a94a0", "#b4c4dc" }; static readonly Color[] Goo = System.Array.ConvertAll(GooHex, h => Pal.Hex(h)); Batch[] spits; int Look => Mathf.Min(s.Place, GooHex.Length - 1);
         int ignites; Vector3 ballPos; float bladeT;
         // Each element cuts in its own way: sparks jump off lightning, fire leaves tongues, the moon leaves a second pale crescent.
         void ElementSwing(int el, Event e)
@@ -407,7 +408,7 @@ namespace Night
                 if (numSum[i] >= 0) { Vector2 off = cam.InverseTransformPoint(n.transform.position) - cam.InverseTransformPoint(hero.Root.position + Vector3.up); float clear = Mathf.InverseLerp(1, 2.4f, off.magnitude); n.alpha *= clear; n.transform.localScale *= Mathf.Lerp(.5f, s.EN > 150 ? .72f : 1, clear); } // damage never covers her, and in a crowd it is smaller
             }
             for (int i = 0; i < 4; i++) { fl[i] -= dt; if (fl[i] <= 0) fp[i].w = 0; else fc[i] *= Mathf.Exp(-6 * dt); } Shader.SetGlobalVectorArray("_FlashPos", fp); Shader.SetGlobalVectorArray("_FlashCol", fc); Shader.SetGlobalVector("_HeroPos", hero.Root.position);
-            Trail(dt); stepT -= dt * s.Vel.magnitude / 6; if (stepT < 0 && s.DashT <= 0 && s.Grounded && s.Vel.magnitude > 1) { stepT = .3f; AudioHub.Play(s.Place == 4 ? "moonstep" : "step", .3f); Burst(solid, W(s.Pos, .05f), 2, Dust(.25f), .8f, .3f, .35f); }
+            Trail(dt); stepT -= dt * s.Vel.magnitude / 6; if (stepT < 0 && s.DashT <= 0 && s.Grounded && s.Vel.magnitude > 1) { stepT = .3f; AudioHub.Play(s.Place == 4 ? "moonstep" : s.Icy ? "snowstep" : "step", s.Icy ? .2f : .3f); Burst(solid, W(s.Pos, .05f), 2, Dust(.25f), .8f, .3f, .35f); }
             if (s.EN > 0 && Random.value < dt * .9f) { var e = s.E[Random.Range(0, s.EN)]; Snd(s.Place switch { 2 => "robot_talk", 3 => "clown_laugh", 4 => "radio", _ => "zombie_groan" }, e.Pos, .55f, e.Type == 2 ? .7f : e.Type == 1 ? 1.25f : 1, .5f); }
         }
         // Draw one speck of everything behind the opening fade, so the first real use does not wait for the graphics driver.

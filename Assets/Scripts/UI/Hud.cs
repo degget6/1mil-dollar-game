@@ -34,7 +34,7 @@ namespace Night
         readonly Image[] pips = new Image[6], pipsBack = new Image[6];
         void BuildHud()
         {
-            var r = Screen("hud"); spell = Ui.Img(Ui.Fill(r, "spell"), null, new Color(0, 0, 0, 0)); hurt = Ui.Img(Ui.Fill(r, "hurt"), "vignette_hurt", new Color(1, 1, 1, 0));
+            var r = Screen("hud"); spell = Ui.Img(Ui.Fill(r, "spell"), null, new Color(0, 0, 0, 0)); hurt = Ui.Img(Ui.Fill(r, "hurt"), "vignette_hurt", new Color(1, 1, 1, 0)); frost = Ui.Img(Ui.Fill(r, "frost"), "vignette_frost", new Color(1, 1, 1, 0));
             xp = Bar(r, T, new Vector2(0, -8), new Vector2(1880, 26), Pal.Xp, out var gx); gx.gameObject.SetActive(false);
             var hpF = Bar(r, TL, new Vector2(118, -52), new Vector2(430, 42), Pal.Danger, out hpGhost); hp = hpF; hpT = Ui.Text(hp.transform.parent, "", 24, Pal.Cream, C, Vector2.zero, new Vector2(400, 36), bold: true);
             st = Bar(r, TL, new Vector2(118, -98), new Vector2(330, 26), Pal.Yellow, out var gs); gs.gameObject.SetActive(false); 
@@ -49,7 +49,7 @@ namespace Night
             for (int i = 0; i < S.B.deck.chests && !S.B.shops; i++) chestPins.Add(Ui.Icon(mask, "icon_chest", C, Vector2.zero, 30));
             tramPin = Ui.Icon(mask, "icon_bell", C, Vector2.zero, 34, Pal.Yellow);
             for (int i = 0; i < 4; i++) { shopPins.Add(Ui.Icon(mask, i < 3 ? "icon_shop" : "icon_door", C, Vector2.zero, i < 3 ? 34 : 44)); arrows.Add(new Arrow(r, i < 3 ? "icon_shop" : "icon_door", i < 3 ? "Крамниця" : "Двері")); }
-            bossArrow = new Arrow(r, "icon_skull", "Бос");
+            bossArrow = new Arrow(r, "icon_skull", "Бос"); lampArrow = new Arrow(r, "icon_lantern", "Ліхтар"); if (S.Icy) for (int i = 0; i < Lanterns.At.Length; i++) lampPins.Add(Ui.Icon(mask, "icon_lantern", C, Vector2.zero, 32));
             if (S.B.shops) for (int i = 0; i < S.B.skills.Length; i++) { var ic = Ui.Icon(r, "icon_" + S.B.skills[i].icon, BL, new Vector2(54 + i * 68, 58), 62); skillIcons.Add(ic); skillLv.Add(Ui.Text(ic.transform, "", 24, Pal.Yellow, BR, new Vector2(-8, 10), new Vector2(40, 30), bold: true)); }
             if (!S.B.shops) have = Ui.Box(r, "have", BL, new Vector2(20, 20), Vector2.one);
             questBox = Ui.Box(r, "quest", C, Vector2.zero, Vector2.one * 90, C); questArrow = Ui.Icon(questBox, "icon_arrow", C, Vector2.zero, 50, Pal.Yellow); Ui.Img(Ui.Box(questBox, "back", C, new Vector2(0, -62), new Vector2(170, 64), C), "brush_line", Pal.Hex("#14121f", .7f)); questT = Ui.Text(questBox, "", 24, Pal.Cream, C, new Vector2(0, -62), new Vector2(200, 56), bold: true);
@@ -104,7 +104,7 @@ namespace Night
             var p = new Vector2(dir.x * 640, Mathf.Clamp(dir.y * 350 - 20, -270, 220)); if (Mathf.Abs(p.x) > 120) side = Mathf.Sign(p.x); if (p.y > -150 && Mathf.Abs(p.x) < 300) p.x = 300 * side; float to = Mathf.Sign(p.x) * (Mathf.Abs(p.x) > 460 ? -1 : 1);
             for (int n = 0; n < 6; n++) { int hit = placed.FindIndex(q => Mathf.Abs(q.x - p.x) < 170 && Mathf.Abs(q.y - p.y) < 150); if (hit < 0) break; p.x = placed[hit].x + to * 171; } placed.Add(p); return p;
         }
-        readonly List<Image> chestPins = new List<Image>(); readonly List<Image> shopPins = new List<Image>(); readonly List<Arrow> arrows = new List<Arrow>(); Arrow bossArrow; Image coinIcon, tramPin; TextMeshProUGUI coins; int coinsShown = -1; float coinPop;
+        readonly List<Image> chestPins = new List<Image>(); readonly List<Image> shopPins = new List<Image>(); readonly List<Arrow> arrows = new List<Arrow>(); readonly List<Image> lampPins = new List<Image>(); Arrow bossArrow, lampArrow; Image coinIcon, tramPin, frost; TextMeshProUGUI coins; int coinsShown = -1; float coinPop;
         // An icon with an arrow at the edge of the screen: where to go and how far.
         class Arrow
         {
@@ -314,6 +314,7 @@ namespace Night
             {
                 Vector2 to = s.QuestFrom - mp; float dist = to.magnitude; Vector2 local = Turn(to, yaw); mapPin.anchoredPosition = Vector2.ClampMagnitude(local / zoom * 214, 92); Vector2 dir = local.normalized; questBox.anchoredPosition = Edge(dir); questArrow.rectTransform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-dir.x, dir.y) * Mathf.Rad2Deg); questArrow.color = Color.white; questT.text = "Вівтар\n" + Mathf.RoundToInt(dist) + " м"; questT.color = s.QuestT < 15 ? Pal.Danger : Pal.Cream;
             }
+            Cold(s, mp, yaw, zoom, dt);
             // the boss is easy to lose behind the crowd: point at him while he is out of the picture. In the last city also at the place where he sleeps
             bool sleeps = s.LastStage && s.BossAsleep; Vector2 chief = s.BossIndex >= 0 ? Turn(s.E[s.BossIndex].Pos - mp, yaw) : Turn(s.DoorPos - mp, yaw); bossArrow.Set(want == "hud" && (sleeps && Aside(chief) || s.BossIndex >= 0 && chief.magnitude > 5 && (chief.magnitude > 22 || chief.y < Mathf.Abs(chief.x))), chief, sleeps ? .85f : 1);
             int nearShop = -1; for (int i = 0; i < s.Map.Shops.Count; i++) if (s.CanAfford() && (nearShop < 0 || (s.Map.Shops[i].Pos - s.Pos).sqrMagnitude < (s.Map.Shops[nearShop].Pos - s.Pos).sqrMagnitude)) nearShop = i;
@@ -324,6 +325,17 @@ namespace Night
                 Vector2 to = Turn((i < 3 ? s.Map.Shops[i].Pos : s.DoorPos) - mp, yaw); shopPins[i].rectTransform.anchoredPosition = Vector2.ClampMagnitude(to / zoom * 214, 90); shopPins[i].color = can ? Color.white : new Color(.62f, .6f, .7f, .9f); shopPins[i].transform.localScale = Vector3.one * (can ? 1 + .12f * Mathf.Sin(Time.unscaledTime * 5) : .8f); if (i == 3) arrows[3].Pic.sprite = shopPins[3].sprite = Ui.Spr(sleeps ? "icon_skull" : s.DoorOpen ? "icon_door" : "icon_lock");
                 arrows[i].Set(want == "hud" && (i == 3 ? !s.LastStage && s.BossIndex < 0 && Aside(to) : i == nearShop && to.magnitude > 7), to, can ? 1 : .8f);
             }
+        }
+        // The winter square: ice grows from the edges of the screen, the lanterns are on the small map (bright: burns, pale: she can light it, dark: still too hot), and an arrow shows the closest one when she freezes.
+        float ice; void Cold(Sim s, Vector2 mp, float yaw, float zoom, float dt)
+        {
+            ice = Mathf.MoveTowards(ice, s.Icy && s.Phase != Phase.Lost ? Mathf.Clamp01((s.Chill - .15f) / .85f) : 0, dt * .8f); frost.color = new Color(1, 1, 1, ice * (.85f + .06f * Mathf.Sin(Time.unscaledTime * 2))); frost.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.4f, 1, ice);
+            for (int i = 0; i < lampPins.Count; i++)
+            {
+                Vector2 at = Turn(Lanterns.At[i] - mp, yaw) / zoom * 214; bool on = s.Icy && at.magnitude < 100, lit = on && s.Lit(i); lampPins[i].gameObject.SetActive(on); if (!on) continue; lampPins[i].rectTransform.anchoredPosition = at; float blink = lit && s.LampT[i] < 8 ? .55f + .45f * Mathf.Sin(Time.unscaledTime * 9) : 1;
+                lampPins[i].color = lit ? new Color(1, 1, 1, blink) : s.Ready(i) ? new Color(.62f, .72f, .95f, .95f) : new Color(.3f, .32f, .42f, .8f); lampPins[i].transform.localScale = Vector3.one * (lit ? 1.1f : .8f);
+            }
+            int near = s.Icy && !s.InWarmth && s.Chill > .4f ? s.LampNear(mp, 130, false) : -1; Vector2 to = near < 0 ? default : Turn(Lanterns.At[near] - mp, yaw); lampArrow.Set(shown == "hud" && near >= 0 && to.magnitude > 6, to);
         }
         static bool Aside(Vector2 to) => to.magnitude > 32 || to.magnitude > 7 && to.y < Mathf.Abs(to.x); // close ahead the player sees the place without an arrow
         static Vector2 Turn(Vector2 v, float yaw) { float a = yaw * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a); return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c); }

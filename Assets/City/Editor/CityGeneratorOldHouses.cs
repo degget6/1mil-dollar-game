@@ -12,7 +12,7 @@ namespace Night.City
         // foot counter-clockwise, its first 'open' edges look at a street. corner: five points with a cut corner and a pointed roof
         static void OldHouse(Vector2[] foot, int open, int floors, Rnd r, bool corner)
         {
-            var mid = Mean(foot); var z = ZoneAt(mid); float fh = r.F(3.0f, 3.3f), gh = 4.1f, H = gh + (floors - 1) * fh, seed = Mathf.Floor(r.F(1, 90)) + 0.37f; Color wall = Mul(C(r.Pick(z.walls)), r.F(0.92f, 1.16f)), trim = Color.Lerp(Mul(wall, 1.4f), C("#cbbb96"), 0.45f), roof = Mul(C(r.Pick(OldRoofs)), r.F(0.9f, 1.15f)), shut = C(r.Pick("#2f5c50", "#6c3228", "#33506a", "#5c4a2c")); bool shutters = r.P(0.45f);
+            var mid = Mean(foot); var z = ZoneAt(mid); float fh = r.F(3.0f, 3.3f), gh = 4.1f, H = gh + (floors - 1) * fh, seed = Mathf.Floor(r.F(1, 90)) + 0.37f; Color wall = Mul(C(r.Pick(z.walls)), r.F(0.92f, 1.16f)), trim = Color.Lerp(Mul(wall, 1.4f), C("#cbbb96"), 0.45f), roof = Mul(Snowy ? Mul(Snow, 0.86f) : C(r.Pick(OldRoofs)), r.F(0.9f, 1.15f)), shut = C(r.Pick("#2f5c50", "#6c3228", "#33506a", "#5c4a2c")); bool shutters = r.P(0.45f);
             g.World(Mat.Facade, V3(mid.x, 0, mid.y)); heights.Stamp(foot, H + 2);
             for (int e = 0; e < foot.Length; e++)
             {
@@ -20,9 +20,9 @@ namespace Night.City
                 if (e >= open || map.Ray((a + b) / 2 + n * 0.8f, n, 40, CityMap.Tall) < 1.5f) { WallQ(a, b, 0, H, 0, nx, 0, floors, seed, 4, cw, fh, 0.5f, 0, Mul(wall, 0.85f)); continue; }
                 WallQ(a, b, gh, H, 0, nx, 1, floors, seed, 0, cw, fh, r.F(0.32f, 0.55f), 0, wall); OldGround(a, b, n, L, gh, seed + e * 7, r, wall, trim);
                 g.Use(Mat.Solid); g.Push(V3((a.x + b.x) / 2, 0, (a.y + b.y) / 2), Quaternion.LookRotation(V3(n.x, 0, n.y))); float X(float t) => L / 2 - t;
-                g.Box(V3(0, gh + 0.06f, 0.12f), V3(L + 0.1f, 0.24f, 0.34f), trim, 4); g.Box(V3(0, H - 0.3f, 0.1f), V3(L + 0.1f, 0.22f, 0.26f), trim, 6); g.Box(V3(0, H, 0.24f), V3(L + 0.3f, 0.24f, 0.62f), Mul(trim, 1.1f), 6);
+                g.Box(V3(0, gh + 0.06f, 0.12f), V3(L + 0.1f, 0.24f, 0.34f), trim, 4); g.Box(V3(0, H - 0.3f, 0.1f), V3(L + 0.1f, 0.22f, 0.26f), trim, 6); g.Box(V3(0, H, 0.24f), V3(L + 0.3f, 0.24f, 0.62f), Mul(trim, 1.1f), 6); if (Snowy) { var q = new Rnd((int)(a.x * 13 + a.y * 7) + e); WnLedge(L + 0.3f, H + 0.2f, 0.26f, 0.66f, q, true); WnLedge(L + 0.1f, gh + 0.24f, 0.14f, 0.36f, q, q.P(0.4f)); }
                 if (L > 4) foreach (float s in new[] { -1f, 1f }) g.Box(V3(s * (L / 2 - 0.22f), (gh + H) / 2, 0.03f), V3(0.4f, H - gh - 0.3f, 0.2f), Mul(trim, 0.88f), 7 & ~2 | 1);
-                g.Use(Mat.Prop); int flower = r.P(0.45f) ? r.I(1, 3) : 0; Color fl = C(r.Pick("#e8705a", "#f0b04a", "#e8d8b0", "#d8709a"));
+                g.Use(Mat.Prop); int flower = r.P(0.45f) ? r.I(1, 3) : 0; if (Snowy) flower = 0; Color fl = C(r.Pick("#e8705a", "#f0b04a", "#e8d8b0", "#d8709a"));
                 for (int c = 0; c < nx; c++) for (int f = 1; f < floors; f++)
                 {
                     float x = X((c + 0.5f) * cw), y = gh + (f - 1) * fh; if (f < 3) g.Box(V3(x, y + 0.6f, 0.12f), V3(1.5f, 0.12f, 0.28f), trim, 4);
@@ -129,7 +129,7 @@ namespace Night.City
         // House over a lane with a vaulted passage. w = between the house lines, pier = width of each leg, yaw = walking direction. The vault stays above 5 m where people walk.
         static void OldArch(Vector2 c, float yaw, float w, float depth, float pier)
         {
-            var r = new Rnd((int)(c.x * 7 + c.y * 3) + 900); Color wall = Mul(C(r.Pick(ZoneAt(c).walls)), 1.05f), trim = Color.Lerp(Mul(wall, 1.4f), C("#cbbb96"), 0.45f), roof = C(r.Pick(OldRoofs)); float hw = w / 2 - pier, spring = 3.1f, top = 6.6f, H = 10.2f, rise = 3; Vector2 F(float x, float z) => Off(c, yaw, x, z);
+            var r = new Rnd((int)(c.x * 7 + c.y * 3) + 900); Color wall = Mul(C(r.Pick(ZoneAt(c).walls)), 1.05f), trim = Color.Lerp(Mul(wall, 1.4f), C("#cbbb96"), 0.45f), roof = Snowy ? Mul(Snow, 0.86f) : C(r.Pick(OldRoofs)); float hw = w / 2 - pier, spring = 3.1f, top = 6.6f, H = 10.2f, rise = 3; Vector2 F(float x, float z) => Off(c, yaw, x, z);
             At(c, yaw, Mat.Solid, 0); if (pier > 0) foreach (float s in new[] { -1f, 1f }) { g.Box(V3(s * (w / 2 - pier / 2), top / 2, 0), V3(pier + 0.1f, top, depth), wall); Block(F(s * (w / 2 - pier / 2), 0), V2(pier, depth), yaw, true); }
             const int n = 10; Vector2 A(int k) { float t = Mathf.PI * k / n; return V2(Mathf.Cos(t) * hw, spring + Mathf.Sin(t) * (top - 0.5f - spring)); }
             for (int k = 0; k < n; k++) { Vector2 p = A(k), q = A(k + 1); foreach (float s in new[] { -1f, 1f }) { float z = s * depth / 2; g.Quad(V3(p.x, p.y, z), V3(q.x, q.y, z), V3(q.x, top, z), V3(p.x, top, z), V3(0, 0, s), wall); g.Bar(V3(p.x, p.y, z), V3(q.x, q.y, z), 0.3f, trim, 0.34f); } g.Quad(V3(p.x, p.y, -depth / 2), V3(q.x, q.y, -depth / 2), V3(q.x, q.y, depth / 2), V3(p.x, p.y, depth / 2), V3(-p.x - q.x, 2 * spring - p.y - q.y, 0), Mul(wall, 0.6f)); }

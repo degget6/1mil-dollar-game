@@ -9,7 +9,7 @@ namespace Night
     public class Bot
     {
         public const int Owner = 3; // Owner: plans like a practised player, dodges almost like a beginner; fitted to one real run of 8:57 on 22.12.2026
-        public string Prefer; public bool Hopper, NoJump, NoShops, NoQuests, NoCards, Dice; public int Branch; public string[] Want = {}, Never = {}; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe, going; int scares; bool scared, walk, stepped; // walk: crosses the city on purpose, so he runs. stepped: the open door lets in only who has stepped away from it and come back. LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first, Want and Never: weapons and buffs of the deck he takes before all others or not at all, Dice: any card at random
+        public string Prefer; public bool Hopper, NoJump, NoShops, NoQuests, NoCards, Dice; public int Branch; public string[] Want = {}, Never = {}; public float LeaveAt = 9; public const float ByFeel = 9; public bool Going; float health = 1, ripe, going; int scares; bool scared, walk, stepped, froze; // walk: crosses the city on purpose, so he runs. stepped: the open door lets in only who has stepped away from it and come back. LeaveAt: the danger at which he goes for the door, ByFeel: when it hurts too much or when the danger gets old. The rest: the balance bench forces builds: a card id to always take, a sword branch to finish first, Want and Never: weapons and buffs of the deck he takes before all others or not at all, Dice: any card at random
         readonly Sim s; readonly int skill, row; Flow way; float shopThink; int goShop = -1; Vector2 wayTo = new Vector2(1e6f, 0); Rng rng; float think, greed = 1; Input2 last; int stage; bool carry;
         readonly int[] near; int nearN;
         static readonly float[] React = { 0.65f, 0.45f, 0.32f, 0.2f, 0.4f }, Noise = { 1.5f, 1.3f, 0.7f, 0.3f, 0.85f }, Notice = { 0.03f, 0.15f, 0.55f, 0.92f, 0.35f }, Panic = { 8f, 6f, 4.5f, 3.4f, 6.2f }, Judge = { 0.78f, 0.85f, 0.93f, 1f, 0.84f }, Rash = { 0.4f, 0.3f, 0.08f, 0f, 0.14f }, Lost = { 0.06f, 0, 0, 0, 0 };
@@ -54,6 +54,10 @@ namespace Night
         Vector2 Goal(out float gw)
         {
             Vector2 goal = default; gw = 0; if (s.DustEdge < 1e8f && (s.Pos - s.DoorPos).magnitude > s.DustEdge - 6) { gw = 3; return WayTo(s.DoorPos); }
+            if (s.Icy)
+            {   // feels the cold: a beginner late, a practised one early; goes to the closest lantern that burns or can be lit and thaws there
+                froze = s.Chill > (froze ? 0.15f : skill == 0 ? 0.8f : 0.55f); int lamp = froze ? s.LampNear(s.Pos, 70, false) : -1; if (lamp >= 0) { Vector2 at = Lanterns.At[lamp]; gw = s.BossIndex >= 0 ? 1 : 1.3f; bool there = (at - s.Pos).magnitude < (s.Lit(lamp) ? 6 : s.B.frost.reach * 0.7f); if (!there) return WayTo(at); if (!s.Lit(lamp)) return default; }
+            }
             if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.8f ? 0.8f : -0.3f; return goal.normalized; }
             walk = false; if (Going && !s.LastStage || s.LastStage && s.BossAsleep && s.Danger > ripe * 0.5f) { gw = 2.4f + Mathf.Min(4, going * 0.03f); walk = true; if (s.DoorOpen && !stepped) { Vector2 off = s.Pos - s.DoorPos; stepped = off.sqrMagnitude > 20; if (!stepped) return WayTo(s.Map.Spawn); } if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * 0.45f) return WayTo(s.DoorPos); } // to the sleeping boss, or out
             Shopping(); bool rich = goShop >= 0 && (s.B.shops || goShop < s.Chests.Count) && s.Hp > s[Stat.MaxHp] * 0.2f * skill; if (rich && s.QuestStage == 0) { gw = 0.9f; return WayTo(s.B.shops ? s.Map.Shops[goShop].Pos : s.Chests[goShop].Pos); }

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Night.EditorTools
 {
-    // The Moon, the shopping centre and the tram depot as the game sees them: reachable, closed even for a high jump, the boss in his own open place, a bot gets about. Run: Tools/unity.sh Night.EditorTools.MoonChecks.Run moonchecks
+    // The Moon, the shopping centre, the tram depot and the winter square as the game sees them: reachable, closed even for a high jump, the boss in his own open place, a bot gets about. Run: Tools/unity.sh Night.EditorTools.MoonChecks.Run moonchecks
     public static class MoonChecks
     {
         static void Need(bool ok, string what) { if (!ok) throw new Exception("CHECK FAILED: " + what); Debug.Log("NIGHT check ok: " + what); }
@@ -15,7 +15,7 @@ namespace Night.EditorTools
         {
             try
             {
-                foreach (int id in new[] { 5, 6, 7 }) One(id);
+                foreach (int id in new[] { 5, 6, 7, 8 }) One(id);
                 EditorApplication.Exit(0);
             }
             catch (Exception e) { Debug.LogException(e); Debug.Log("NIGHT " + e.Message); EditorApplication.Exit(1); }
