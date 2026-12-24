@@ -411,6 +411,7 @@ namespace Night
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-gauge") >= 0) Gauge(Time.deltaTime);
             if (burst > real && s.BossIndex >= 0 && s.E[s.BossIndex].Mode == (int)Num("-mode", -9)) burst = 0;
             if (burst > real && s.TramAt >= Num("-when", 1e9f)) burst = 0; // -tram s: the first tram leaves after s seconds; -when m, with -burst 99: the pictures begin when its front has gone m metres
+            if (burst > real && s.Icy) { float c = Num("-chill", -1); if (c >= 0) { s.Chill = c; Array.Clear(s.LampUp, 0, s.LampUp.Length); } if (Array.IndexOf(Environment.GetCommandLineArgs(), "-lit") >= 0) { Array.Fill(s.LampT, s.B.frost.burn); s.SnuffT = .4f; } } // winter square, until the pictures begin: -chill 0..1: so cold is she, and she lights nothing; -lit: every lantern burns and the boss waits with blowing one out
             if (burst > real && real > 6 && s.Parcels.Exists(p => p.By > 0) && Array.IndexOf(Environment.GetCommandLineArgs(), "-raid") >= 0) burst = 0;
             if (burst >= 0 && real > burst && s.Phase == Phase.Running) { Time.captureDeltaTime = 1 / 30f; if (bn == 2 || bn == 11) hop = Array.IndexOf(Environment.GetCommandLineArgs(), "-jump") >= 0; if (bn == 5) sprintNow = Array.IndexOf(Environment.GetCommandLineArgs(), "-dash") >= 0; int many = (int)Num("-shots", 24); if (bn < many) Photo($"burst_{bn:00}.png"); if (bn++ == many) { Time.captureDeltaTime = 0; quitReal = real + .5f; burst = -1; } }
             if (second && real > 9 && quitReal < 0) { Snap("restarted"); quitReal = real + 1; }
