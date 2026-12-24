@@ -140,13 +140,13 @@ namespace Night
         void LateUpdate() { hero.Late(); float real = Real; Shader.SetGlobalFloat("_TitleLight", State == St.Title ? 1 : 0); hero.Near(State == St.Title || Probe.Whole); if (State == St.Title) { Rig.Portrait(Time.unscaledTime, MoonYaw); MenuHero.Frame(hero.Root, Cam); } else Rig.Update(State == St.Play ? real : 0); probe?.Aim(Cam); menuHero.Update(State == St.Title && Sim.B.heroes[Sim.Hero].model == "hero", hero.Root, Cam, real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); if (State != St.Title) lair.Draw(Cam); Hud.Update(real); if (probe == null || !probe.Measuring) Resolution(Time.unscaledDeltaTime); probe?.Frame(this, crowd.Drawn); }
 
         // Keeps the picture smooth on a Retina screen: at most 1200 lines inside, fewer while frames are slow. The interface stays sharp.
-        float slow, slowWas, scaleAge, scale = 1; readonly FrameTiming[] ft = new FrameTiming[1];
+        float slow, slowWas, scaleAge, scale = 1, patience = 60; readonly FrameTiming[] ft = new FrameTiming[1];
         void Resolution(float real)
         {
             FrameTimingManager.CaptureFrameTimings(); float ms = real * 1000; if (FrameTimingManager.GetLatestTimings(1, ft) > 0 && QualitySettings.vSyncCount > 0) ms = Mathf.Max((float)ft[0].cpuMainThreadFrameTime, (float)(ft[0].cpuFrameTime - ft[0].cpuMainThreadPresentWaitTime));
             slow = Mathf.Lerp(slow, Mathf.Max(ms, QualitySettings.vSyncCount > 0 && real > .0195f ? real * 1000 : 0), .03f); if ((scaleAge += real) < 2) return;
             if (slow > 17.5f && scale > .75f) { if (scale > .95f) slowWas = slow; scale -= .1f; } // slowWas: how slow the sharp picture was
-            else if (slow > 17.5f && slowWas > 0) { bool won = slow < slowWas * .95f; slowWas = 0; if (won) return; scale = 1; scaleAge = -60; SetScale(); return; } // judged once at the softest: it won nothing (Low Power Mode holds the screen at 30), so sharp again, next try in a minute
+            else if (slow > 17.5f && slowWas > 0) { bool won = slow < slowWas * .95f; slowWas = 0; if (won) { patience = 60; return; } scale = 1; scaleAge = -patience; patience = Mathf.Min(patience * 2, 960); SetScale(); return; } // judged once at the softest: it won nothing (Low Power Mode holds the screen at 30), so sharp again, next try in a minute, then in two, four and so on
             else if (slow < 11 && scale < 1) scale += .1f; else return; scaleAge = 0; SetScale();
         }
         internal void SetScale() { var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (rp) rp.renderScale = Mathf.Min(1, 1200f / Cam.pixelHeight) * scale; }
