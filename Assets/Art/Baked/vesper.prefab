@@ -24,9 +24,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 506592453390700597}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.50328064, y: -0.010453385, z: 0.30889452, w: 0.8069595}
-  m_LocalPosition: {x: -0.000000070780516, y: 0.22758527, z: -0.0000001527369}
-  m_LocalScale: {x: 1.0000001, y: 1.0000001, z: 1.0000001}
+  m_LocalRotation: {x: -0.5835902, y: -0.15544969, z: 0.0901649, w: 0.7919142}
+  m_LocalPosition: {x: 0.000000026077032, y: 0.22758518, z: 0.00000019790605}
+  m_LocalScale: {x: 0.99999994, y: 1.0000001, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7449578144979523877}
@@ -88,9 +88,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 648995521802173740}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.1871328, y: -0.61029583, z: -0.08041982, w: 0.76554096}
-  m_LocalPosition: {x: -0.0000001359731, y: 0.21701036, z: -0.000000029802322}
-  m_LocalScale: {x: 1.0000001, y: 1.0000001, z: 1.0000001}
+  m_LocalRotation: {x: -0.20196554, y: -0.37858674, z: -0.026381962, w: 0.90287656}
+  m_LocalPosition: {x: 0.00000008195639, y: 0.21701062, z: 0.000000007450581}
+  m_LocalScale: {x: 0.9999999, y: 1, z: 0.9999999}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8538889282550412278}
@@ -119,9 +119,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 689074081440607861}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.22222269, y: -0.09939497, z: -0.44659957, w: 0.86098}
+  m_LocalRotation: {x: -0.08571243, y: 0.15012963, z: -0.49141395, w: 0.85359645}
   m_LocalPosition: {x: -0.000000016763806, y: 0.09622802, z: -0.00000009429641}
-  m_LocalScale: {x: 1, y: 0.9999999, z: 1}
+  m_LocalScale: {x: 1.0000001, y: 1, z: 0.99999994}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5507319439826993602}
@@ -475,9 +475,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4562451259912391267}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.27840677, y: -0.14548941, z: 0.05485533, w: 0.947794}
-  m_LocalPosition: {x: -0.00000006146729, y: 0.21987411, z: -0.000000029802322}
-  m_LocalScale: {x: 1.0000001, y: 1, z: 1.0000001}
+  m_LocalRotation: {x: -0.22299476, y: -0.2205955, z: 0.17547835, w: 0.93317646}
+  m_LocalPosition: {x: 0.00000012572855, y: 0.21987402, z: -0.00000014808029}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7418952353391261680}
@@ -507,9 +507,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4826195773169473966}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.018591987, y: 0.12818506, z: -0.11131262, w: 0.9853083}
-  m_LocalPosition: {x: 0.000000014901161, y: 0.20678549, z: -0.000000074505806}
-  m_LocalScale: {x: 0.9999999, y: 1, z: 0.9999999}
+  m_LocalRotation: {x: -0.006467747, y: 0.021077314, z: -0.11266912, w: 0.99338794}
+  m_LocalPosition: {x: 0.000000014901161, y: 0.20678571, z: 0.000000044703484}
+  m_LocalScale: {x: 0.99999994, y: 1.0000001, z: 0.99999994}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5507319439826993602}
@@ -538,9 +538,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5601362443780196016}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.23205842, y: -0.42094696, z: 0.31953365, w: 0.8166093}
+  m_LocalRotation: {x: -0.16532351, y: -0.5720473, z: 0.35863784, w: 0.71889424}
   m_LocalPosition: {x: -0.00000005029142, y: 0.11894515, z: -0.00000016763806}
-  m_LocalScale: {x: 1, y: 1, z: 0.9999999}
+  m_LocalScale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8538889282550412278}
@@ -655,8 +655,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5946007421446877899}
   m_AABB:
-    m_Center: {x: 0.09886962, y: -0.337413, z: 1.201697}
-    m_Extent: {x: 1.2050974, y: 1.5006194, z: 1.2869931}
+    m_Center: {x: 0.09886974, y: -0.33741295, z: 1.2016973}
+    m_Extent: {x: 1.2050972, y: 1.5006199, z: 1.2869935}
   m_DirtyAABB: 0
 --- !u!1 &6408702679177516071
 GameObject:
