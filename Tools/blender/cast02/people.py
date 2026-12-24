@@ -18,8 +18,8 @@ PEOPLE = {
     'circus_titan':     ('Titan',     7600, 3.00, 'park_brute',  ['Death']),
     # stands in for the manageress of the shopping centre until she has a body of her own
     'mall_boss':        ('Office',    5200, 3.90, 'robot_boss',  ['Death', 'Charge', 'Sweep', 'Throw', 'Attack'])}
-# Moves that win over those of the pack: the Harlequin's own run is made for 2 m a second, he needs 6
-BETTER = {'circus_harlequin': ('zombie_racer', ['Run']), 'mall_boss': ('robot_boss', ['Attack', 'Throw'])}
+# Moves that win over those of the pack: the Harlequin's own run is made for 2 m a second, he needs 6; the Office run is made for 8, the manageress needs 4
+BETTER = {'circus_harlequin': ('zombie_racer', ['Run']), 'mall_boss': ('robot_boss', ['Attack', 'Run', 'Throw'])}
 # Meshy painted them four on a picture
 SHEET = {id: 'cast_city' if id.startswith(('zombie', 'mall')) or id == 'circus_titan' else 'cast_circus' for id in PEOPLE}
 

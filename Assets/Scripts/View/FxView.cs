@@ -214,7 +214,7 @@ namespace Night
                     case Ev.Ring: AudioHub.Play("explosion", .5f, .7f); break;
                     case Ev.Roar: Snd("boss_roar", e.A, .9f); rig.Hit(.5f); break;
                     case Ev.Horde: AudioHub.Play("boss_warn", .8f, .8f); AudioHub.Play("brute_roar", .5f); Say?.Invoke("Орда йде!", Pal.Danger); break;
-                    case Ev.SaleOn: AudioHub.Play("disco", .8f); AudioHub.Play("buy", .7f); Say?.Invoke("Розпродаж! Скрині за пів ціни, і всі біжать сюди", Pal.Yellow); break;
+                    case Ev.SaleOn: AudioHub.Play("disco", .8f); AudioHub.Play("buy", .7f); Say?.Invoke("Розпродаж! Скрині за пів ціни", Pal.Yellow); break;
                     case Ev.SaleOff: AudioHub.Play("ui_back", .6f); Say?.Invoke("Розпродаж закінчено", Pal.Dim); break;
                     case Ev.Champion: AudioHub.Play("brute_roar", .9f); Say?.Invoke("Велетень! У нього повні кишені монет", Pal.Yellow); break;
                     case Ev.BossIn: AudioHub.Play("boss_roar", 1); AudioHub.Song("music_boss"); rig.Hit(.7f); Entrance?.Invoke(); break;

@@ -39,7 +39,7 @@ namespace Night.City
 
         static void MallCity()
         {
-            maFronts.Clear(); MaPlan(); GroundMeshes(); MaFloors(); foreach (var f in maFronts) f(); MaRoof(); MaSkyline(); Door(V2(0, 134), 180);
+            maFronts.Clear(); maName = 0; MaPlan(); GroundMeshes(); MaFloors(); foreach (var f in maFronts) f(); MaRoof(); MaSkyline(); Door(V2(0, 134), 180);
             MaAtrium(); MaEntrance(); MaOffice(); MaFashion(); MaElectronics(); MaFoodCourt(); MaSupermarket(); MaChildren(); MaCarPark(); MaGalleries(); MaService();
         }
 

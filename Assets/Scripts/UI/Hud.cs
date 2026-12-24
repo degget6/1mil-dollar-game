@@ -89,7 +89,7 @@ namespace Night
         void Meter(float dt, bool live)
         {
             var s = S; int k = s.DangerStep; if (k < stepShown) stepShown = k; if (!s.DoorOpen) doorLeft = false; else doorLeft |= (s.Pos - s.DoorPos).sqrMagnitude > 16;
-            if (!s.BossDead) bossLeft = true; else if (live && bossLeft) { bossLeft = false; Say(s.Foes[4].name + (s.LastStage ? " впав! Тепер на рекорд" : " впав! Двері відчинено"), Pal.Yellow); tale.Clear(); /* what was still to say about the arrival is late now */ Tell(Story.I.Of(s.Place).fall); }
+            if (!s.BossDead) bossLeft = true; else if (live && bossLeft) { bossLeft = false; Say(s.Foes[4].name + (s.Foes[4].name.EndsWith("а") ? " впала! " : " впав! ") + (s.LastStage ? "Тепер на рекорд" : "Двері відчинено"), Pal.Yellow); tale.Clear(); /* what was still to say about the arrival is late now */ Tell(Story.I.Of(s.Place).fall); }
             if (live && k > stepShown && s.BossIndex < 0 && Time.unscaledTime - bannerAt > Mathf.Max(2, bannerFor)) { stepShown = k; meterPop = 1; Say(k == 5 && s.LastStage ? s.BossDead ? "Тут уже не втримати. Тримайся заради рекорду!" : "Тут уже не втримати. Час будити боса!" : DangerNews[k], Danger[k]); AudioHub.Play("boss_warn", .45f, .8f); }
             meterPop = Mathf.MoveTowards(meterPop, 0, dt * 1.4f); meter.localScale = Vector3.one * (1 + .3f * meterPop * meterPop + (k == 5 ? .025f * Mathf.Sin(Time.unscaledTime * 4) : 0)); dangerT.text = DangerNames[k]; dangerT.color = Danger[k]; lootT.text = "Здобич x" + s.Loot.ToString("0.0", Uk);
             for (int i = 0; i < 5; i++) { dangerBar[i].fillAmount = s.Danger * 5 - i; dangerBar[i].color = k == 5 ? Danger[5] : Danger[i + 1]; }

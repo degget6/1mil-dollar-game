@@ -30,7 +30,7 @@ namespace Night.EditorTools
                 var b = Balance.Parse(File.ReadAllText("Assets/Resources/balance.json")); var way = Sim.Straight(b); if (!moon) way[2] = 5; for (int seed = 5; seed < 8; seed++)
                 {
                     var sim = new Sim(b, map, seed, flow, moon ? 4 : 2, way) { God = true }; if (seed == 5 && !moon) { var boss = sim.DoorPos; Need(sim.BossAsleep && walk[flow.NearestWalk(boss)] && !map.Resolve(ref boss, 3), $"the boss sleeps at {sim.DoorPos}, the ground round him is free"); } else if (seed == 5) { var boss = sim.DoorPos; Need(sim.LastStage && sim.BossAsleep && (boss - new Vector2(0, 104)).magnitude < 1 && !map.Resolve(ref boss, 18), $"the last boss sleeps in the crater at {sim.DoorPos}, 18 m round him are free"); }
-                    var bot = new Bot(sim, 2, seed); float way = 0; int stuck = 0; for (float t = 0; t < 90; t += .034f) { var p = sim.Pos; sim.Tick(.034f, bot.Step(.034f)); way += (sim.Pos - p).magnitude; if (sim.Grounded && !map.Free(sim.Pos)) stuck++; sim.Events.Clear(); } Need(way > 200 && stuck == 0, $"a bot runs {way:0} m in 90 seconds and never stands in a wall");
+                    var bot = new Bot(sim, 2, seed); float run = 0; int stuck = 0; for (float t = 0; t < 90; t += .034f) { var p = sim.Pos; sim.Tick(.034f, bot.Step(.034f)); run += (sim.Pos - p).magnitude; if (sim.Grounded && !map.Free(sim.Pos)) stuck++; sim.Events.Clear(); } Need(run > 200 && stuck == 0, $"a bot runs {run:0} m in 90 seconds and never stands in a wall");
                 }
         }
     }
