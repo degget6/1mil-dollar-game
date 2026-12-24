@@ -1,4 +1,4 @@
-# Extra sounds built on synth.py. Run (group = sfx | wind | old | cyber | air | gun | check):
+# Extra sounds built on synth.py. Run (group = sfx | wind | old | cyber | air | gun | tram | check):
 #   Blender -b -P newsfx.py -- <group>
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
@@ -10,7 +10,7 @@ synth.OUT = os.path.join(here, "out")
 LUFS.update(coin=-19.5, buy=-15.5, shop_in=-15.0, shop_out=-17.0, fire=-19.0, fire_burst=-14.0, pull=-16.0, shadow=-18.0,
     time_slow=-15.5, shield_on=-15.5, shield_off=-15.5, phoenix=-14.0, sky=-12.7, eclipse=-13.5, siren=-16.0, disco=-19.0,
     airmail=-17.0, turbo=-15.0, thermos=-17.0, door_open=-14.5, travel=-16.0, robot_death=-19.0, robot_talk=-19.5,
-    jump=-18.5, jump_double=-17.5, land=-18.5, land_heavy=-14.0, gust=-18.0, tornado=-16.5, hurricane=-13.7, guard_hit=-17.5, guard_break=-15.0, charge_warn=-15.5,
+    jump=-18.5, jump_double=-17.5, land=-18.5, land_heavy=-14.0, gust=-18.0, tornado=-16.5, hurricane=-13.7, guard_hit=-17.5, guard_break=-15.0, charge_warn=-15.5, tram_bell=-15.5, tram_pass=-14.5,
     clown_laugh=-20.0, radio=-22.0, moonstep=-25.0, shot=-18.5)
 SOFT.update(gust=(5000, .35), guard_hit=(6000, .35), land=(4500, .3), jump=(5500, .3), tornado=(4500, .3), shot=(5200, .45))  # heard hundreds of times in a run
 
@@ -362,6 +362,24 @@ def make_gun():
         air = norm(filt(noise(.24), 300, 2200)) * dec(.24, .06, .004)
         sfx(f"shot_{i}", end(sat(mix((crack, 0, .8), (punch, 0, 1), (bark, 0, .9), (air, .012, .16), (bolt, .055, .09)), 1.7), .22, .08))
 
+# ---------- the tram of the depot ----------
+def make_tram():
+    def gong(d=1.1, tau=.32):  # a foot gong under the driver's cabin: brass, a little out of tune, a hard knock first
+        return mix((ping(hz(81.3), d, tau, (1, 2.41, 3.86, 5.2, 7.1), (1, .62, .4, .22, .12)), 0, .8), (ping(hz(81.55), d, tau * .8, (1, 2.4), (1, .5)), 0, .35), (norm(nburst(.03, 1800, 7000, .005)), 0, .35))
+    hum = filt(saw(55, 1.7) + saw(55.7, 1.7), 40, 420) * bump(1.7, .5, 1.4)
+    y = mix((gong(), 0, 1), (gong(), .17, .9), (gong(1.2, .4), .52, 1), (norm(hum), 0, .22))
+    sfx("tram_bell", end(verb(y, 1.1, .3, 5000), 2.1, .5))
+
+    d, top = 2.5, 1.1; t = T(d); near = np.exp(-np.abs(t - top) * np.where(t < top, 2.6, 2.1)); dop = np.where(t < top, 1.06, .93); dop = np.convolve(np.pad(dop, N(.09), "edge"), np.ones(N(.18)) / N(.18), "same")[N(.09):N(.09) + N(d)]
+    rumble = norm(filt(noise(d), 32, 190)) * near * (1 + .35 * np.sin(TAU * 8.5 * t)); body = norm(filt(noise(d), 200, 1500)) * near ** 1.7
+    motor = norm(filt(osc(np.full(N(d), 118.) * dop) + .6 * osc(np.full(N(d), 236.) * dop) + .4 * osc(np.full(N(d), 354.) * dop), 80, 1200)) * near
+    squeal = norm(svf(noise(d), 2350 * dop, 26) + .6 * svf(noise(d), 3320 * dop, 30)) * near ** 3 * (.6 + .4 * np.sin(TAU * 13 * t))
+    parts = [(rumble, 0, 1), (body, 0, .33), (motor, 0, .3), (squeal, 0, .2)]
+    for k in range(16):  # wheels over the joints of the rails: two and two
+        at = .1 + (k // 2) * .27 + (k % 2) * .075
+        if at < d - .2: parts.append((mix((thump(150, 70, .12, .03), 0, 1), (ping(900, .1, .02, (1, 1.7, 2.9), (1, .6, .4)), 0, .4)), at, .75 * float(np.exp(-abs(at - top) * 2.2))))
+    sfx("tram_pass", end(sat(mix(*parts)[:N(d)] * .8, 1.4), d, .5))
+
 # ---------- check ----------
 def check():
     ref = os.path.join(here, "../ref")
@@ -369,7 +387,7 @@ def check():
         pull="wave_1", shadow="dash_1", time_slow="rare_card", shield_on="heal", shield_off="rare_card", phoenix="level_up",
         sky="explosion_1", eclipse="boss_slam", siren="boss_warn", disco="zap", airmail="wave_1", turbo="scooter",
         thermos="heal", door_open="quest_done", travel="wave_1", robot_death="zombie_death_1", robot_talk="zombie_groan_1",
-        music_old="music_run", jump="dash_1", jump_double="dash_1", land="step_1", land_heavy="boss_slam", gust="dash_1", tornado="wave_1", hurricane="sky",
+        music_old="music_run", jump="dash_1", jump_double="dash_1", land="step_1", land_heavy="boss_slam", gust="dash_1", tornado="wave_1", hurricane="sky", tram_bell="boss_warn", tram_pass="wave_1",
         guard_hit="hit_1", guard_break="shield_off", charge_warn="boss_warn", music_cyber="music_run",
         clown_laugh="zombie_groan_1", radio="robot_talk_1", moonstep="step_1", shot="hit_1", ambience_park="ambience_night", ambience_moon="ambience_night")
     r_ref = os.path.join(os.path.expanduser("~/Desktop/1mil dollar game/Assets/Resources/Audio"))
@@ -388,5 +406,5 @@ def check():
     print(len(names), "files, failing", bad or "none")
 
 import re
-{"sfx": make, "wind": make_wind, "old": make_old, "cyber": make_cyber, "air": make_air, "gun": make_gun, "check": check}[sys.argv[-1]]()
+{"sfx": make, "wind": make_wind, "old": make_old, "cyber": make_cyber, "air": make_air, "gun": make_gun, "tram": make_tram, "check": check}[sys.argv[-1]]()
 print("done", sys.argv[-1])

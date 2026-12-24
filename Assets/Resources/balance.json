@@ -239,8 +239,16 @@
       {"id":"loader","name":"Вантажник","hp":186.8,"dmg":7.88,"speed":2.8,"radius":0.8,"reach":1.1,"attack":1.1,"xp":9,"coins":5,"heavy":5},
       {"id":"perfumer","name":"Продавець парфумів","hp":32,"dmg":6.94,"speed":3.1,"radius":0.42,"reach":10,"attack":0.75,"xp":3,"coins":2,"heavy":1},
       {"id":"mall_boss","name":"Керуюча","hp":17000,"dmg":12.32,"speed":3.9,"radius":1.5,"reach":3.2,"attack":1.5,"xp":0,"coins":0,"heavy":60} ],
-      "boss":{"throws":1, "throwR":2.6, "throwDmg":0.8, "sweepR":5.2, "sweepDmg":0.8, "slamRadius":4.6,"chargeSpeed":17,"chargeTime":1.3,"chargeWarn":0.85,"summon":16,"ringCount":10,"ringSpeed":6.5,"pause":1.7,"ragePerMin":0.35,"crowd":0.45}, "hp": 85, "dmg": 2.2, "chief": 1.8 }
+      "boss":{"throws":1, "throwR":2.6, "throwDmg":0.8, "sweepR":5.2, "sweepDmg":0.8, "slamRadius":4.6,"chargeSpeed":17,"chargeTime":1.3,"chargeWarn":0.85,"summon":16,"ringCount":10,"ringSpeed":6.5,"pause":1.7,"ragePerMin":0.35,"crowd":0.45}, "hp": 85, "dmg": 2.2, "chief": 1.8 },
+    {"id":"depot","stage":1,"name":"Трамвайне депо","goal":"Заманюй натовп під трамвай. Двері стереже Диспетчер","rise":9,"waveFrom":0.4,"horde":80,"champion":90,"waveTo":0.9,"tram":25,"enemies":[
+      {"id":"passenger","name":"Пасажир","hp":24,"dmg":5.36,"speed":3.5,"radius":0.42,"reach":0.75,"attack":0.7,"xp":1,"coins":1,"heavy":1},
+      {"id":"conductor","name":"Контролер","hp":16.5,"dmg":4.41,"speed":5.8,"radius":0.36,"reach":0.7,"attack":0.6,"xp":2,"coins":1.3,"heavy":0.8},
+      {"id":"driver","name":"Вагоновод","hp":185.2,"dmg":7.88,"speed":2.6,"radius":0.8,"reach":1.1,"attack":1.2,"xp":9,"coins":5,"heavy":5},
+      {"id":"cashier","name":"Касирка","hp":31.1,"dmg":6.94,"speed":3,"radius":0.42,"reach":10,"attack":0.8,"xp":3,"coins":2,"heavy":1},
+      {"id":"depot_boss","name":"Диспетчер","hp":17000,"dmg":12.32,"speed":3.6,"radius":1.5,"reach":3.2,"attack":1.6,"xp":0,"coins":0,"heavy":60} ],
+      "boss":{"throws":1,"throwR":2.4,"throwDmg":0.8,"sweepR":5,"sweepDmg":0.8,"slamRadius":4,"chargeSpeed":0,"chargeTime":1,"chargeWarn":1,"summon":10,"ringCount":0,"ringSpeed":0,"pause":1.8,"ragePerMin":0.35,"crowd":0.4,"whip":8,"rides":3,"lines":1,"rideWarn":1.4,"rideR":2.7,"rideDmg":0.9},"hp":14,"dmg":1,"chief":2}
   ],
+  "tram": {"speed":22,"bell":3,"dmg":14,"elite":0.35,"boss":0.03},
   "park": {"walls":2,"wallWarn":0.6,"wallTime":3.5,"wallPause":5,"wallHalf":2,"stickSlow":0.55},
   "moth": { "dmg": 20, "speed": 15, "reach": 11, "rest": 1.5, "jump": 6, "burst": 2.2, "time": 2, "dash": 0.62, "dustR": 2.1, "sleep": 1.6 },
   "heroes": [

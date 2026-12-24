@@ -24,7 +24,7 @@ namespace Night.City
             public Color ground = Asphalt; public float groundType; // street surface
             public Vector2 sun = new(38, 180 + 28); public float outside = 18, arena; // way of the big light (pitch, yaw), height of what stands outside the grid for its shadow, free space round the place farthest from the spawn (the last boss): it has to be places[0]
         }
-        static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel, ParkLevel, MoonLevel, MallLevel };
+        static Level[] Levels => new[] { NightLevel, OldLevel, CyberLevel, ParkLevel, MoonLevel, MallLevel, DepotLevel };
         static Level level; static int levelId;
         public static string Suffix(int id) => id == 1 ? "" : id.ToString();
         public static string PrefabPath(int id) => $"{Dir_}/City{Suffix(id)}.prefab";

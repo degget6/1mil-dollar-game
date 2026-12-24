@@ -3,7 +3,9 @@
 Джерело: папка Codex `~/Documents/Codex/2026-12-23/3/Cast02/Pack` на Mac (лише читати), копія в `/mnt/project-files/heroes/cast02/`. Кліпи набору звуться `ND_*`, 30 кадрів на секунду.
 
 - `moves.py <розпакований Cast02_FBX> <id> ...` переносить рухи з `Heroes` і `Game` на наші скелети: `Assets/Art/Characters/Moves/<id>.fbx` (скелет, рухи й один трикутник замість тіла). Поза читається як «кістка відносно батька», бо файл без тіла забуває позу спокою.
-- `people.py` готує вісім персонажів з `Meshy`: менше трикутників, зріст, стопи на землі, рухи Death, Charge, Summon, Sweep, Hold від наших тіл. Картинки спільні: `cast_city_col.png` і `cast_circus_col.png`.
+- `people.py` готує вісім персонажів з `Meshy` і двох тимчасових босів (`mall_boss` з Офісниці, `depot_boss` з Титана): менше трикутників, зріст, стопи на землі, рухи Death, Charge, Summon, Sweep, Hold від наших тіл. Картинки спільні: `cast_city_col.png` і `cast_circus_col.png`.
 - `props.py` складає речі для кидка з `ThrowScenes`: `throw_{night,old,cyber,park,moon}.fbx`, завбільшки 1 м, кольори у вершинах, альфа 0 світиться.
+
+- `made.py mall | depot` робить речі для кидка босів наших власних карт: візок і пару трамвайних коліс.
 
 Потрібен `bpy` 5.x. Ролі нових персонажів вибрав Claude (у наборі їх не названо), вони задані в `NightBuild.cs` рядками `twins`. Папку `Shops` Bogdan просив у гру не ставити.

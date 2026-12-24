@@ -94,15 +94,15 @@ namespace Night
             if (a > 0 && a < len + 0.3f && Mathf.Abs(o.x * e.Aim.y - o.y * e.Aim.x) < WhipR + 0.2f) Hurt(dmg, e.Pos, 4); // low: a jump clears it
         }
         const float WhipR = 0.9f;
-        // Even: the coaster runs through a marked line, odd: a carousel swings around a marked circle.
+        // Even: the coaster runs through a marked line, odd: a carousel swings around a marked circle. The Dispatcher has only lines, his trams run through them.
         void Rides(int n, float dmg)
         {
             var b = Chief;
             for (int k = 0; k < n; k++)
             {
-                float wait = b.rideWarn + k * 0.35f; Vector2 at = Pos + (k == 0 ? Vel * 0.5f : Dir(Rng.F() * 360) * Rng.Range(1.5f, 4)), u = k % 2 == 0 ? Dir(Rng.F() * 360) : default; float r = k % 2 == 0 ? b.rideR * 0.45f : b.rideR;
+                float wait = b.rideWarn + k * 0.35f; bool line = k % 2 == 0 || b.lines > 0; Vector2 at = Pos + (k == 0 ? Vel * 0.5f : Dir(Rng.F() * 360) * Rng.Range(1.5f, 4)), u = line ? Dir(Rng.F() * 360) : default; float r = line ? b.rideR * 0.45f : b.rideR;
                 Shots.Add(new Projectile { Kind = Shot.Ride, Id = nextId++, Pos = at, Vel = u, Life = wait, Radius = r, Damage = dmg * b.rideDmg });
-                Warns.Add(k % 2 == 0 ? new Warn { Pos = at - u * (RideLen / 2), Dir = u, R = r, Max = wait, Kind = 1, Len = RideLen } : new Warn { Pos = at, R = r, Max = wait });
+                Warns.Add(line ? new Warn { Pos = at - u * (RideLen / 2), Dir = u, R = r, Max = wait, Kind = 1, Len = RideLen } : new Warn { Pos = at, R = r, Max = wait });
             }
         }
         // The Commander of the moon calls stones from the sky: one where she runs, the others around her.

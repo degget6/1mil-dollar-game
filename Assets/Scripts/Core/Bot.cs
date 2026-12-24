@@ -125,7 +125,7 @@ namespace Night
             }
             t -= Mathf.Min(ring, 6) * (0.3f + 0.12f * skill) * greed;
             if (s.BossAsleep && !walk && (p - s.DoorPos).sqrMagnitude < (s.WakeR + 1) * (s.WakeR + 1)) t += 12; // does not wake him by accident
-            if (Warned(p)) t += 3 + skill * 3;
+            if (Warned(p)) t += 3 + skill * 3; if (s.Lv.tram > 0 && s.TramDue(p) < 0.8f + 0.3f * skill) t += 3 + skill * 3;
             foreach (var q in s.Shots) if (q.Kind == Shot.Ride) { if (Sim.Under(q, p, 0.5f)) t += 3 + skill * 3; } else if (q.Kind == Shot.Ring && (q.Pos + q.Vel * ahead - p).magnitude < 1.4f) t += 2 + skill;
             return t;
         }

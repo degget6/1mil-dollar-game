@@ -47,6 +47,7 @@ namespace Night
             Ui.Img(Ui.Box(r, "kills", TR, new Vector2(-140, -318), new Vector2(250, 62), C), "brush_line", Pal.Hex("#14121f", .72f)); Ui.Icon(r, "icon_skull", TR, new Vector2(-200, -318), 46); kills = Ui.Text(r, "0", 34, Pal.Cream, TR, new Vector2(-98, -318), new Vector2(150, 44), TextAlignmentOptions.Left, true);
             Ui.Img(Ui.Box(r, "coins", TR, new Vector2(-140, -388), new Vector2(250, 62), C), "brush_line", Pal.Hex("#14121f", .72f)); coinIcon = Ui.Icon(r, "icon_coin", TR, new Vector2(-200, -388), 46); coins = Ui.Text(r, "0", 34, Pal.Yellow, TR, new Vector2(-98, -388), new Vector2(150, 44), TextAlignmentOptions.Left, true);
             for (int i = 0; i < S.B.deck.chests && !S.B.shops; i++) chestPins.Add(Ui.Icon(mask, "icon_chest", C, Vector2.zero, 30));
+            tramPin = Ui.Icon(mask, "icon_bell", C, Vector2.zero, 34, Pal.Yellow);
             for (int i = 0; i < 4; i++) { shopPins.Add(Ui.Icon(mask, i < 3 ? "icon_shop" : "icon_door", C, Vector2.zero, i < 3 ? 34 : 44)); arrows.Add(new Arrow(r, i < 3 ? "icon_shop" : "icon_door", i < 3 ? "Крамниця" : "Двері")); }
             bossArrow = new Arrow(r, "icon_skull", "Бос");
             if (S.B.shops) for (int i = 0; i < S.B.skills.Length; i++) { var ic = Ui.Icon(r, "icon_" + S.B.skills[i].icon, BL, new Vector2(54 + i * 68, 58), 62); skillIcons.Add(ic); skillLv.Add(Ui.Text(ic.transform, "", 24, Pal.Yellow, BR, new Vector2(-8, 10), new Vector2(40, 30), bold: true)); }
@@ -103,7 +104,7 @@ namespace Night
             var p = new Vector2(dir.x * 640, Mathf.Clamp(dir.y * 350 - 20, -270, 220)); if (Mathf.Abs(p.x) > 120) side = Mathf.Sign(p.x); if (p.y > -150 && Mathf.Abs(p.x) < 300) p.x = 300 * side; float to = Mathf.Sign(p.x) * (Mathf.Abs(p.x) > 460 ? -1 : 1);
             for (int n = 0; n < 6; n++) { int hit = placed.FindIndex(q => Mathf.Abs(q.x - p.x) < 170 && Mathf.Abs(q.y - p.y) < 150); if (hit < 0) break; p.x = placed[hit].x + to * 171; } placed.Add(p); return p;
         }
-        readonly List<Image> chestPins = new List<Image>(); readonly List<Image> shopPins = new List<Image>(); readonly List<Arrow> arrows = new List<Arrow>(); Arrow bossArrow; Image coinIcon; TextMeshProUGUI coins; int coinsShown = -1; float coinPop;
+        readonly List<Image> chestPins = new List<Image>(); readonly List<Image> shopPins = new List<Image>(); readonly List<Arrow> arrows = new List<Arrow>(); Arrow bossArrow; Image coinIcon, tramPin; TextMeshProUGUI coins; int coinsShown = -1; float coinPop;
         // An icon with an arrow at the edge of the screen: where to go and how far.
         class Arrow
         {
@@ -306,6 +307,8 @@ namespace Night
             bossBox.gameObject.SetActive(s.BossIndex >= 0); if (s.BossMax > 0) bossBar.fillAmount = s.BossHp / s.BossMax; bool clear = want == "hud" || want == "pause"; goal.gameObject.SetActive(s.BossIndex < 0 && clear); meter.gameObject.SetActive(clear); goalBox.gameObject.SetActive(clear); xp.transform.parent.gameObject.SetActive(clear); map.parent.parent.gameObject.SetActive(clear);
             float ba = Time.unscaledTime - bannerAt; bannerBox.gameObject.SetActive(ba < bannerFor && want == "hud"); if (s.BossIndex >= 0) bannerBox.anchoredPosition = new Vector2(0, -232); else bannerBox.anchoredPosition = new Vector2(0, -192); bool tr = s.QuestStage > 0; trackBox.gameObject.SetActive(tr && clear); if (tr) trackT.text = "Добіжи до вівтаря" + "   " + Mathf.CeilToInt(s.QuestT) + " с"; if (ba < bannerFor) bannerBox.localScale = Vector3.one * (ba < .3f ? Mathf.Lerp(.3f, 1, 1 - Mathf.Pow(1 - ba / .3f, 3)) : ba > bannerFor - .3f ? (bannerFor - ba) / .3f : 1);
             Vector2 mp = s.Pos; if (mapImg.texture == null) mapImg.texture = g.MapTexture; float zoom = 74; float w = zoom / (s.Map.W * CityMap.Cell); mapImg.uvRect = new Rect((mp.x - s.Map.Origin.x) / (s.Map.W * CityMap.Cell) - w / 2, (mp.y - s.Map.Origin.y) / (s.Map.H * CityMap.Cell) - w / 2, w, w); float yaw = g.Rig.Yaw; map.localRotation = Quaternion.Euler(0, 0, yaw);
+            bool rides = s.TramOut || s.Lv.tram > 0 && s.TramIn < s.B.tram.bell; tramPin.gameObject.SetActive(rides); // the tram on the small map: from the bell until it is back in the hangar
+            if (rides) { Vector2 car = s.TramOut ? Sim.Car(s.TramAt, out _) : TramWay.At(TramWay.Mouth, out _); tramPin.rectTransform.anchoredPosition = Vector2.ClampMagnitude(Turn(car - mp, yaw) / zoom * 214, 92); float due = s.TramDue(mp, 2); tramPin.color = due < 3 ? Pal.Danger : Pal.Yellow; tramPin.transform.localScale = Vector3.one * (1 + (due < 3 ? .35f : .12f) * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 7))); }
             placed.Clear(); bool q = s.QuestStage > 0; questBox.gameObject.SetActive(q && want == "hud"); mapPin.gameObject.SetActive(q);
             if (q)
             {

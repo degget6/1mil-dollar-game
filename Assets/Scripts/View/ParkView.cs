@@ -33,7 +33,7 @@ namespace Night
         }
         void DrawPark(float dt, float tm)
         {
-            if (pane == null) MakePark(); if (crowd.Held > 0 && Thing != null) { Thing.Add(Matrix4x4.TRS(crowd.Hand, crowd.HandTurn, Vector3.one * InHand * crowd.Held)); if (s.Place == 2) b[2].Add(Matrix4x4.TRS(crowd.Hand, Q, Vector3.one * 2.4f * crowd.Held), Glow(Pal.Bolt, .5f)); }
+            if (pane == null) MakePark(); DrawTram(dt); if (crowd.Held > 0 && Thing != null) { Thing.Add(Matrix4x4.TRS(crowd.Hand, crowd.HandTurn, Vector3.one * InHand * crowd.Held)); if (s.Place == 2) b[2].Add(Matrix4x4.TRS(crowd.Hand, Q, Vector3.one * 2.4f * crowd.Held), Glow(Pal.Bolt, .5f)); }
             foreach (var w in s.Walls)
             {
                 bool solidNow = w.T > s.WallWarn; float k = Mathf.Clamp01(w.T / s.WallWarn), near = Mathf.InverseLerp(9, 2, (w.Pos - s.Pos).magnitude); var turn = Quaternion.LookRotation(new Vector3(w.Dir.x, 0, w.Dir.y));
@@ -79,13 +79,13 @@ namespace Night
         {
             if (kind == 0)
             {
-                if (at < -Rush || at > Rush) return; var turn = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y)); float go = at / Rush * Sim.RideLen / 2, size = r * 1.15f, end = Mathf.Clamp01((Rush - Mathf.Abs(at)) * 14);
+                if (at < -Rush || at > Rush) return; var turn = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y)); float go = at / Rush * Sim.RideLen / 2, size = r * 1.15f, end = Mathf.Clamp01((Rush - Mathf.Abs(at)) * 14); if (tram != null && s.Lv.tram > 0) { tram.Add(Matrix4x4.TRS(W(pos + dir * go, .05f), turn, Vector3.one * 1.3f * end)); b[2].Add(Matrix4x4.TRS(W(pos + dir * (go + 7.6f), 1.5f), Q, Vector3.one * 5), Glow(Pal.Yellow, .6f)); return; }
                 for (int k = 0; k < 4; k++) { float z = go - k * size * 1.25f; if (z < -Sim.RideLen / 2) break; Vector3 p = W(pos + dir * z, .05f); (k == 0 ? car : wagon).Add(Matrix4x4.TRS(p, turn, Vector3.one * size * end)); }
                 b[2].Add(Matrix4x4.TRS(W(pos + dir * go, 1), Q, Vector3.one * 3), Glow(Pal.Yellow, .5f));
             }
             else if (kind == 1) { float up = at < 0 ? -at * 11 : at * at * 30; if (up < 14) wheel.Add(Matrix4x4.TRS(W(pos, .1f + up), Quaternion.Euler(0, tm * 260, 0), Vector3.one * r)); }
             else if (at < 0) { Vector3 p = W(pos, .3f - at * 26) + new Vector3(at * 7, 0, at * 3); stone.Add(Matrix4x4.TRS(p, Quaternion.Euler(tm * 190, tm * 130, 0), Vector3.one * r * .62f)); if (at > -.8f) b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * r * 1.5f), Glow(Pal.Fire, .5f)); }
         }
-        void FlushPark() { wingL.Flush(); wingR.Flush(); pane.Flush(); car.Flush(); wagon.Flush(); wheel.Flush(); stone.Flush(); juggle.Flush(); foreach (var h in hurled) h?.Flush(); }
+        void FlushPark() { tram?.Flush(); wingL.Flush(); wingR.Flush(); pane.Flush(); car.Flush(); wagon.Flush(); wheel.Flush(); stone.Flush(); juggle.Flush(); foreach (var h in hurled) h?.Flush(); }
     }
 }

@@ -34,7 +34,7 @@ namespace Night
 
         void Enter(CityMap m, int stage, Flow flow)
         {
-            Stage = stage; Lv = B.Place(Place); fought = 0; Map = m; Flow = flow ?? new Flow(m); SaleT = 0; saleAt = Lv.sale;
+            Stage = stage; Lv = B.Place(Place); fought = 0; Map = m; Flow = flow ?? new Flow(m); SaleT = 0; saleAt = Lv.sale; TramAt = -1; TramIn = Lv.tram * 0.6f; runOver.Clear();
             Foes = Lv.enemies != null && Lv.enemies.Length == 5 ? Lv.enemies : B.enemies; Chief = Lv.boss != null && Lv.boss.slamRadius > 0 ? Lv.boss : B.boss; Array.Fill(rowOf, -1); if (Lv.extra != null) for (int i = 0; i < Lv.extra.Length; i++) rowOf[Lv.extra[i].role] = i;
             hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh]; Array.Fill(head, -1);
             Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Walls.Clear(); Fires.Clear(); fallen.Clear(); Lamps.Clear(); Puddles.Clear(); Moths.Clear(); Chests.Clear(); chestT = 8; raidAt = 0;

@@ -40,7 +40,7 @@ namespace Night
         {
             for (int i = 0; i < n; i++) { var v = Random.insideUnitSphere; v.y = Mathf.Abs(v.y) + up; p.Emit(new ParticleSystem.EmitParams { position = at + v * .15f, velocity = (v + dir) * speed * Random.Range(.5f, 1.2f), startColor = Color.Lerp(c, Color.white, Random.value * .25f), startSize = size * Random.Range(.6f, 1.3f), startLifetime = life * Random.Range(.6f, 1.2f), rotation = Random.value * 360 }, 1); }
         }
-        static readonly string[] DustHex = { "#8a84b8", "#8a84b8", "#8a84b8", "#b79a8c", "#c4c2d2", "#a89c9c" }; Color Dust(float a) => Pal.Hex(DustHex[Mathf.Min(s.Place, DustHex.Length - 1)], a);
+        static readonly string[] DustHex = { "#8a84b8", "#8a84b8", "#8a84b8", "#b79a8c", "#c4c2d2", "#a89c9c", "#a0948c" }; Color Dust(float a) => Pal.Hex(DustHex[Mathf.Min(s.Place, DustHex.Length - 1)], a);
         Color Hue => s.Flutters ? Pal.Lunar : s.Hero == 1 ? Pal.Moon : Pal.Xp; // the trail behind each heroine
         // Dust along a dash, a puff where she stops, a thin tail under a jump.
         float puffT; bool rushed; void Trail(float dt)
@@ -221,6 +221,7 @@ namespace Night
                     case Ev.QuestStart: AudioHub.Play("quest_start", .7f); break;
                     case Ev.QuestDone: AudioHub.Play("quest_done", .9f); Burst(add, at, 40, Pal.Yellow, 7, .2f, 1, Vector3.up); Say?.Invoke("Місяць почув тебе! Обирай дар", Pal.Good); break;
                     case Ev.Wall: case Ev.WallHit: case Ev.WallBreak: case Ev.Burst: case Ev.Whip: case Ev.Ride: case Ev.LightsOut: case Ev.Leap: case Ev.Stomp: case Ev.HuntOn: case Ev.Storm: case Ev.Throw: case Ev.Sweep: ParkEvent(e, at, calm); break;
+                    case Ev.TramBell: case Ev.TramHit: TramEvent(e, at, calm); break;
                     case Ev.QuestFail: AudioHub.Play("ui_back", .7f); Say?.Invoke("Вівтар згас", Pal.Dim); break;
                 }
             }
@@ -235,7 +236,7 @@ namespace Night
 
         void Fire(Vector3 p, float w, float h, float seed, float k) => flame.Add(Matrix4x4.TRS(p, Q, new Vector3(w, h, w)), Pal.Fire.linear * 1.3f, new Vector4(0, 0, seed, k));
         // Zombies are green inside, old-town waiters are full of cocoa, robots of glowing coolant.
-        static readonly string[] GooHex = { "#c6ff5a", "#ffa53a", "#5affd8", "#ff7ad0", "#bfe4ff", "#ffb0dc" }, SkinHex = { "#7fa06a", "#8a5a3a", "#8d93a8", "#d8586a", "#c8cede", "#a08a9a" }; static readonly Color[] Goo = System.Array.ConvertAll(GooHex, h => Pal.Hex(h)); Batch[] spits; int Look => Mathf.Min(s.Place, GooHex.Length - 1);
+        static readonly string[] GooHex = { "#c6ff5a", "#ffa53a", "#5affd8", "#ff7ad0", "#bfe4ff", "#ffb0dc", "#ffd27a" }, SkinHex = { "#7fa06a", "#8a5a3a", "#8d93a8", "#d8586a", "#c8cede", "#a08a9a", "#8a94a0" }; static readonly Color[] Goo = System.Array.ConvertAll(GooHex, h => Pal.Hex(h)); Batch[] spits; int Look => Mathf.Min(s.Place, GooHex.Length - 1);
         int ignites; Vector3 ballPos; float bladeT;
         // Each element cuts in its own way: sparks jump off lightning, fire leaves tongues, the moon leaves a second pale crescent.
         void ElementSwing(int el, Event e)

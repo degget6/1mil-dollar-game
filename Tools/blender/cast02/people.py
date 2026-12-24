@@ -17,11 +17,13 @@ PEOPLE = {
     'circus_director':  ('Director',  7600, 4.00, 'park_boss',   ['Death', 'Charge', 'Summon', 'Sweep']),
     'circus_titan':     ('Titan',     7600, 3.00, 'park_brute',  ['Death']),
     # stands in for the manageress of the shopping centre until she has a body of her own
-    'mall_boss':        ('Office',    5200, 3.90, 'robot_boss',  ['Death', 'Charge', 'Sweep', 'Throw', 'Attack'])}
-# Moves that win over those of the pack: the Harlequin's own run is made for 2 m a second, he needs 6; the Office run is made for 8, the manageress needs 4
-BETTER = {'circus_harlequin': ('zombie_racer', ['Run']), 'mall_boss': ('robot_boss', ['Attack', 'Run', 'Throw'])}
+    'mall_boss':        ('Office',    5200, 3.90, 'robot_boss',  ['Death', 'Charge', 'Sweep', 'Throw', 'Attack']),
+    # and this one stands in for the dispatcher of the tram depot: yellow and black like the gates, a furnace in his chest
+    'depot_boss':       ('Titan',     7600, 4.10, 'park_boss',   ['Death', 'Charge', 'Summon', 'Sweep'])}
+# Moves that win over those of the pack: the Harlequin's own run is made for 2 m a second, he needs 6; the Office run is made for 8, the manageress needs 4, the dispatcher too
+BETTER = {'circus_harlequin': ('zombie_racer', ['Run']), 'mall_boss': ('robot_boss', ['Attack', 'Run', 'Throw']), 'depot_boss': ('robot_boss', ['Attack', 'Run', 'Throw'])}
 # Meshy painted them four on a picture
-SHEET = {id: 'cast_city' if id.startswith(('zombie', 'mall')) or id == 'circus_titan' else 'cast_circus' for id in PEOPLE}
+SHEET = {id: 'cast_city' if id.startswith(('zombie', 'mall', 'depot')) or id == 'circus_titan' else 'cast_circus' for id in PEOPLE}
 
 
 def world_turns(a, act):
@@ -87,7 +89,7 @@ def make(pack, id):
     # alpha of the vertex colour: 1 matte, 0 glows. Only the furnace in the Titan's chest is alight
     col = body.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); uv = body.data.uv_layers[0].data; lit = 0
     for i, c in enumerate(col.data):
-        x, y = uv[i].uv; p = px[min(side - 1, int((y % 1) * side)), min(side - 1, int((x % 1) * side))]; hot = id == 'circus_titan' and p[0] > .85 and .25 < p[1] < .85 and p[2] < .35 and p[0] - p[2] > .6
+        x, y = uv[i].uv; p = px[min(side - 1, int((y % 1) * side)), min(side - 1, int((x % 1) * side))]; hot = id in ('circus_titan', 'depot_boss') and p[0] > .85 and .25 < p[1] < .85 and p[2] < .35 and p[0] - p[2] > .6
         z = (body.matrix_world @ body.data.vertices[body.data.loops[i].vertex_index].co); hot = hot and z.y < 0 and abs(z.x) < .16 * tall and .5 * tall < z.z < .82 * tall; lit += hot; c.color = (1, 1, 1, 0 if hot else 1)
     for n in sorted(clips): act = M.write(a, n, clips[n]); deep = ground(a, body, act) if n in more else 0; print(id, n, len(clips[n]), 'moved to the street by %.2f' % deep if deep else '')
     a.animation_data.action = None

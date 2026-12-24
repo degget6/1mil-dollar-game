@@ -219,7 +219,7 @@ namespace Night.City
             for (int k = -3; k <= 3; k++) g.Soft(V3(k * 1.35f, 9.75f + (k == 0 ? 0.35f : 0), 0.2f), V3(1.28f, k == 0 ? 2.2f : 1.4f, k == 0 ? 1.5f : 1.2f), Mul(st, 0.9f + (k + 3) * 3 % 4 * 0.06f), 0.1f); g.Cyl(V3(0, 10.2f, 0.9f), V3(0, 10.2f, 1.02f), 0.75f, 6, m); g.Cyl(V3(0, 10.2f, 1.02f), V3(0, 10.2f, 1.08f), 0.55f, 6, E(n[1])); g.Cyl(V3(0, 10.2f, 1.08f), V3(0, 10.2f, 1.12f), 0.3f, 6, E("#e8fbff"));
             g.Use(Mat.Glow).SoftQuad(V3(0, 5.5f, 1.3f), V3(9, 0, 0), V3(0, 7, 0), Hex(n[0], 1), 0.12f); foreach (float s in new[] { -1f, 1f }) g.Halo(V3(s * 5.6f, 5.6f, 0.6f), 4.5f, Hex(n[s > 0 ? 0 : 1], 1), 0.3f); foreach (float s in new[] { -1f, 1f }) { Light(Off(gateSpot.p, gateSpot.yaw, s * 4, 3), n[s > 0 ? 0 : 1], 12, 1.5f); Light(Off(gateSpot.p, gateSpot.yaw, s * 3, 9), n[s > 0 ? 1 : 0], 11, 0.8f); }
         }
-        static readonly (Vector2 p, float yaw) gateSpot = (new Vector2(-WallAt, 66), 90);
+        static (Vector2 p, float yaw) gateSpot => levelId == 7 ? (new Vector2(0, 138), 180) : (new Vector2(-WallAt, 66), 90); // the tram depot has the same gate
         static void OldDoorLeaf(int side)
         {   // dark steel plates, light lines, half of a hexagon in the middle
             float X(float x) => side * x; Color a = S("#26304a"), b = S("#182036"), rib = S("#5a6a86"); string p = side > 0 ? "#2fe6ff" : "#ff3fd0", q = side > 0 ? "#ff3fd0" : "#2fe6ff"; g.Use(Mat.Solid).Box(V3(X(1.49f), 4.5f, 0), V3(2.96f, 8.9f, 0.22f), b, 0);
