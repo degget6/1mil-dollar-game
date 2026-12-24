@@ -40,7 +40,7 @@ namespace Night.EditorTools
                 bool sells = b.shops; b.shops = true; s.Phase = Phase.Shop; s.ShopIndex = 0; Need(!s.Buy("l1"), "no coins, no purchase"); s.Pay(99999); Need(!s.Buy("l11") && !s.Buy("x4"), "nodes go in order"); int guard = 0; bool any = true; s.Coins = int.MaxValue / 2; while (any && guard++ < 99) { any = false; foreach (var n in b.nodes) if (n.branch > 0 && s.Buy(n.id)) any = true; } Need(s.Nodes.Count == b.nodes.Length && b.nodes.Length == 51 && b.nodes.All(n => n.branch == 0 || s.Rank(n.id) == s.MaxRank(n)), "all 50 sword nodes can be bought in one shop, up to the last rank"); Need(b.nodes.All(n => n.ranks == 1 || !string.IsNullOrEmpty(n.up)), "every next rank is explained");
                 { var c = b.nodes[0]; int p1 = s.Price(c); s.Coins = p1; float blade = s[Stat.SwordDmg]; Need(s.CanAfford() && s.Buy("core") && s.Price(c) > p1 && s[Stat.SwordDmg] > blade && s.CanTake(c) && s.Rank("core") == 2, "the blade can be sharpened for ever, dearer every time"); } s.LeaveShop(); b.shops = sells;
                 Need(b.skills.All(k => k.radius.Length == k.damage.Length && k.count.Length == k.damage.Length && k.cooldown.Length == k.damage.Length), "every helper has all its levels"); Need(b.rewards.All(k => k.city == 0 || Resources.Load<Sprite>("UI/" + k.icon)), "new rewards have pictures");
-                if (!b.shops) Deck(b, map, flow); Stars(b, map, flow); Jumps(b, map, flow); Bosses(b, map, flow); Grown(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Guard(b, map, flow); Arrival(b, map, flow); Events(b, map, flow); Saves(b, map, flow);
+                if (!b.shops) Deck(b, map, flow); Stars(b, map, flow); Jumps(b, map, flow); Bosses(b, map, flow); Grown(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Guard(b, map, flow); Arrival(b, map, flow); Harder(b, map, flow); Events(b, map, flow); Saves(b, map, flow);
                 // cards apply, win, lose, dash costs stamina, i-frames
                 s.Phase = Phase.Running; s.LevelPoints = 1; s.Tick(.02f, default); Need(s.Phase == Phase.Cards && s.Cards.Count == 3, "level gives three cards"); s.Pick(0); Need(s.Phase == Phase.Running, "picking a card resumes the run");
                 float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); Need(s.Stamina < st, "dash costs stamina"); float hp = s.Hp; s.Hurt(10, default); Need(s.Hp == hp, "no damage during the dash");
@@ -223,6 +223,26 @@ namespace Night.EditorTools
             }
             float free = b.run.bossGuard; var weak = Beat(free * .8f, 10); var storm = Beat(free * 20, 10); float hope = free * 16 + (storm.asked - free * 16) * b.run.bossSoft; // six seconds of guard are saved up, ten more come back
             Need(free > 0 && Mathf.Abs(weak.lost / weak.asked - 1) < .05f, $"a weak build is felt by the boss in full: {weak.lost:P1} of {weak.asked:P1}"); Need(storm.lost < storm.asked * .5f && Mathf.Abs(storm.lost / hope - 1) < .1f, $"a storm of damage is damped by his guard: {storm.lost:P1} of {storm.asked:P1}"); Need(Beat(free * 20, 120).fell, "the boss under his guard still falls");
+        }
+        // Build 3.6: no build stands still in front of a boss, one magnet on the street, the crowd grows with her level.
+        static void Harder(Balance b, CityMap map, Flow flow)
+        {
+            var d = Empty(new Sim(b, map, 61, flow) { God = true }); d.S[(int)Stat.Evade] = 5; const int blows = 20000;
+            float Missed(int by) { int n = 0; for (int k = 0; k < blows; k++) { d.HurtT = d.SafeT = 0; d.Events.Clear(); d.Hurt(1, d.Pos + Vector2.up, by); if (d.Events.Exists(e => e.Kind == Ev.Evade)) n++; } return n / (float)blows; }
+            float crowd = Missed(0); var boss = new[] { 4, 6, 7, 12 }.Select(Missed).ToArray(); Need(d.Dodge < .5f && Mathf.Abs(crowd - d.Dodge) < .02f && boss.All(x => Mathf.Abs(x - d.Dodge / 2) < .02f), $"with evade 5 the crowd misses {crowd:P1}, a boss {string.Join(" ", boss.Select(x => x.ToString("P1")))}");
+            // a minute and a half of burning enemies, 50 a second, and all the luck
+            var s = Empty(new Sim(b, map, 62, flow) { God = true }); foreach (var id in new[] { "f1", "f3", "f5" }) s.Give(id); s.S[(int)Stat.Luck] = 5; int most = 0, drops = 0; Vector2 was = default;
+            for (int k = 0; k < 4500; k++)
+            {
+                s.Add(0, s.Pos + (Vector2)(Quaternion.Euler(0, 0, k * 37) * Vector2.up) * 12, false); s.E[s.EN - 1].Hp = .1f; s.E[s.EN - 1].Burn = 3; s.Tick(.02f, default); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0);
+                int lie = 0; foreach (var g in s.Gems) if (g.Kind == 2) { lie++; if (g.Pos != was) { drops++; was = g.Pos; } } most = Mathf.Max(most, lie);
+            }
+            Need(s.Kills > 3000 && most == 1 && drops >= 2 && drops <= 90 / b.run.magnetEvery + 1, $"{s.Kills} burning enemies with luck 5: {drops} magnets fell, never more than {most} at once");
+            var h = new Sim(b, map, 63, flow); h.Time = h.Lv.rise * 60 * .7f; float At(int level) { h.Level = level; return h.Heat; } int from = (int)b.run.heatFrom, high = from + 50; float part = b.run.heatPerLevel * 50, low = At(from), top = At(high);
+            Need(part > 0 && At(1) == low && Mathf.Abs(top - low - part) < .001f, $"heat {low:0.00} up to level {from}, {top:0.00} on level {high}"); At(high); h.NextStage(map, flow); float after = At(high), bare = At(from); Need(Mathf.Abs(after - bare - part) < .001f && Mathf.Abs(bare - low * h.Lv.relief) < .001f, $"in the next city {bare:0.00} of the time is left and the whole {after - bare:0.00} of her level");
+            // the owner's night of build 3.5
+            string old = File.ReadAllText("Tools/bench/fixtures/build35.save.txt"); int lay = SaveFile.Parse(old)["gems"].Split(';').Count(x => x.Split(' ').Length > 2 && x.Split(' ')[2] == "2"); var moon = CityMap.Load(File.ReadAllBytes("Assets/Resources/citymap5.bytes")); var o = new Sim(b, moon, 1, null, 4); o.Restore(SaveFile.Parse(old));
+            int left = o.Gems.Count(g => g.Kind == 2); int level = o.Level, kills = o.Kills; var bot = new Bot(o, 2, 5); for (int k = 0; k < 300; k++) { o.Tick(.034f, bot.Step(.034f)); o.Events.Clear(); Need2(Fine(o.Pos) && !float.IsNaN(o.Hp), "broken numbers in the old night"); } Need(lay > 100 && left == 1 && level == 107 && o.Kills > kills && o.Gems.Count(g => g.Kind == 2) <= 1, $"a night of build 3.5 goes on in 3.6 on level {level}: of {lay} magnets {left} is left");
         }
         // A new city starts with a small crowd that grows to its usual size.
         static void Arrival(Balance b, CityMap map, Flow flow)
