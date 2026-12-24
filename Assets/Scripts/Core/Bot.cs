@@ -56,9 +56,9 @@ namespace Night
             Vector2 goal = default; gw = 0; if (s.DustEdge < 1e8f && (s.Pos - s.DoorPos).magnitude > s.DustEdge - 6) { gw = 3; return WayTo(s.DoorPos); }
             if (s.BossIndex >= 0) { goal = s.E[s.BossIndex].Pos - s.Pos; gw = goal.magnitude > 3.8f ? 0.8f : -0.3f; return goal.normalized; }
             walk = false; if (Going && !s.LastStage || s.LastStage && s.BossAsleep && s.Danger > ripe * 0.5f) { gw = 2.4f + Mathf.Min(4, going * 0.03f); walk = true; if (s.DoorOpen && !stepped) { Vector2 off = s.Pos - s.DoorPos; stepped = off.sqrMagnitude > 20; if (!stepped) return WayTo(s.Map.Spawn); } if (s.DoorOpen || s.Hp > s[Stat.MaxHp] * 0.45f) return WayTo(s.DoorPos); } // to the sleeping boss, or out
-            Shopping(); bool rich = goShop >= 0 && (s.B.shops || goShop < s.Chests.Count) && s.Hp > s[Stat.MaxHp] * 0.2f * skill; if (rich && s.QuestStage < 2) { gw = 0.9f; return WayTo(s.B.shops ? s.Map.Shops[goShop].Pos : s.Chests[goShop].Pos); }
+            Shopping(); bool rich = goShop >= 0 && (s.B.shops || goShop < s.Chests.Count) && s.Hp > s[Stat.MaxHp] * 0.2f * skill; if (rich && s.QuestStage == 0) { gw = 0.9f; return WayTo(s.B.shops ? s.Map.Shops[goShop].Pos : s.Chests[goShop].Pos); }
             if (s.QuestStage != stage) { stage = s.QuestStage; if (stage == 1) carry = rng.F() < (skill == 0 ? 0.3f : 1); } // a beginner mostly ignores the marker
-            if (stage > 0 && carry && !NoQuests && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(stage == 1 ? s.QuestFrom : s.QuestTo); }
+            if (stage > 0 && carry && !NoQuests && s.Hp > s[Stat.MaxHp] * 0.2f * skill) { gw = 0.9f; return WayTo(s.QuestFrom); }
             if (rich) { gw = 0.9f; return WayTo(s.B.shops ? s.Map.Shops[goShop].Pos : s.Chests[goShop].Pos); }
             bool hurt = skill > 0 && s.Hp < s[Stat.MaxHp] * 0.6f; // food first when hurt
             float bd = 30; foreach (var g in s.Gems) { float d = (g.Pos - s.Pos).magnitude * (hurt && g.Kind == 1 ? 0.3f : 1); if (d < bd && d > 0.5f) { bd = d; goal = g.Pos - s.Pos; gw = 0.7f; } }

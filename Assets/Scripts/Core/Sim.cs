@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Night
 {
     public enum Phase { Running, Cards, Shop, Travel, Won, Lost }
-    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestPick, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, SawOut, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust, Storm, Throw, Sweep, RocketOut, Raid }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, SawOut, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust, Storm, Throw, Sweep, RocketOut, Raid }
     public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N, K; } // K of Kill: which picture of the crowd, see Sim.LookOf
     public struct Input2 { public Vector2 Move; public bool Dash, Sprint, Jump; public Vector2 Look; } // Look: where the camera looks, zero = where she runs
 
@@ -44,7 +44,7 @@ namespace Night
         public readonly List<Card> Cards = new List<Card>();
         public int BossIndex = -1; public float BossHp, BossMax;
         public float OrbitA; public int Combo; public float SwingT, SwingYaw, SwingArc, SwingRange; float hitT = -1, hitMul; bool hitWhirl; int swings;
-        public int QuestStage; public Vector2 QuestFrom, QuestTo; public float QuestT; // 0 none, 1 go and take, 2 carry
+        public int QuestStage; public Vector2 QuestFrom; public float QuestT; // 0 none, 1 an altar has lit up at QuestFrom
         public float HordeT; int champN; float spawnAcc, flowT; int nextId = 1; Vector2 flowAt = new Vector2(1e6f, 0);
         int[] head; readonly int[] next = new int[MaxE]; const float HC = 2f; int hw, hh; struct Disc { public float X, Y, R; } readonly Disc[] body = new Disc[MaxE]; int ticks; // body: place and radius of everyone, close together in memory for the push-apart
 
@@ -169,7 +169,7 @@ namespace Night
             if (Due(ref hordeAt, r.hordeEvery)) { HordeT = r.hordeTime; Emit(Ev.Horde, Pos); }
             HordeT -= dt; if (HordeT > 0) { alive *= r.hordeCrowd; rate *= 2.5f; }
             if (Due(ref champAt, r.championEvery)) { champN++; int kind = champN % 3; if (SpawnAt(kind == 1 ? 2 : kind == 2 ? 0 : 1, 14, 30, true)) { SetRole(EN - 1, kind == 1 ? 0 : kind == 0 ? Flanker : Lv.sticky > 0 ? 0 : Bearer); Emit(Ev.Champion, E[EN - 1].Pos); } } // a brute, a shield bearer, a flanker in turn
-            if (BossIndex >= 0) alive *= Chief.crowd; if (QuestStage == 2) { alive *= B.run.carryCrowd; rate *= B.run.carryRate; } // the parcel smells of pizza: everyone runs to it
+            if (BossIndex >= 0) alive *= Chief.crowd; if (QuestStage > 0 && (Pos - QuestFrom).sqrMagnitude < 900) { alive *= B.run.carryCrowd; rate *= B.run.carryRate; } // the dead guard the altar
             alive *= 1 + this[Stat.Curse] * 0.6f; rate *= 1 + this[Stat.Curse] * 0.6f; alive = Mathf.Min(alive, HordeT > 0 ? r.hordeMax : r.maxAlive); spawnAcc = Mathf.Min(spawnAcc + rate * dt, 12);
             while (spawnAcc >= 1 && EN < alive)
             {
@@ -370,7 +370,7 @@ namespace Night
             ref Enemy e = ref E[i]; if (e.Hp <= 0 || Shielded(i, sword)) return;
             bool big = e.Type == 2 || e.Type == 4 || e.Champion, crit = false; float extra = 1; if (canCrit) { float odds = this[Stat.Crit] + W(w, WS.Crit); crit = Rng.F() < odds; if (crit) extra = this[Stat.CritDmg] + W(w, WS.CritDmg) + (B.shops ? 0 : Mathf.Max(0, odds - 1)); if (crit && nChip > 0 && Rng.F() < 0.2f * nChip) extra *= 2; } dmg *= ItemMul(e); if (e.Stun > 0) dmg *= 1 + this[Stat.Sting]; // a chance over 100% goes into the strength
             dmg *= (this[Stat.Damage] + (B.shops ? B.run.dmgPerLevel * (Level - 1) : 0)) * Rng.Range(0.9f, 1.1f) * (big ? this[Stat.BigDmg] : 1) * extra;
-            if (e.Type == 4 && !B.shops) dmg = Skin(dmg, e.MaxHp); dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; DamageBy[w] += dmg; e.Flash = 1; e.Push += push / Foe(e).heavy;
+            if (e.Type == 4 && !B.shops) dmg = Skin(dmg, e.MaxHp); dmg = Mathf.Min(dmg, e.Hp); e.Hp -= dmg; DamageDone += dmg; DamageBy[w] += dmg; e.Flash = 1; e.Push += push / (Foe(e).heavy * (1 + B.run.steady * Heat)); /* a hardened crowd is not kept at arm's length by blows alone */
             Emit(crit ? Ev.Crit : Ev.Hit, e.Pos, dmg, e.Type, push);
         }
         float skinHit, guardHit, magnetAt, grip = 1; // grip: how far pushes and stuns still work, fades in the hunt, or a quick blade would hold any crowd off for ever
@@ -572,7 +572,7 @@ namespace Night
             while (Xp >= B.XpFor(Level)) { Xp -= B.XpFor(Level); Level++; LevelPoints++; Emit(Ev.Level, Pos, 0, Level); if (!B.shops) Ring(); }
         }
 
-        // ---------- deliveries: a reason to cross the map ----------
+        // ---------- moon altars: a reason to cross the map ----------
         void Quest(float dt)
         {
             if (Map.Places.Count < 2 || BossIndex >= 0) { QuestStage = 0; return; }
@@ -580,11 +580,10 @@ namespace Night
             if (QuestStage == 0)
             {
                 if (QuestT > 0) return;
-                QuestFrom = PlaceNear(Pos, 22, 60); QuestTo = PlaceNear(QuestFrom, 40, 95); QuestStage = 1; QuestT = B.run.questTime; Emit(Ev.QuestStart, QuestFrom);
+                QuestFrom = PlaceNear(Pos, 45, 95); QuestStage = 1; QuestT = B.run.questTime; Emit(Ev.QuestStart, QuestFrom);
             }
             else if (QuestT <= 0) { QuestStage = 0; QuestT = B.run.questPause; Emit(Ev.QuestFail, Pos); }
-            else if (QuestStage == 1 && (Pos - QuestFrom).sqrMagnitude < 4) { QuestStage = 2; QuestT = B.run.questTime; Emit(Ev.QuestPick, Pos); }
-            else if (QuestStage == 2 && (Pos - QuestTo).sqrMagnitude < 5) { QuestStage = 0; QuestT = B.run.questPause; Deliveries++; ChestPoints++; Pay(B.magic.questCoins); Heal(25); Emit(Ev.QuestDone, Pos); }
+            else if ((Pos - QuestFrom).sqrMagnitude < 9) { QuestStage = 0; QuestT = B.run.questPause; Deliveries++; ChestPoints++; Pay(B.magic.questCoins); Heal(25); Emit(Ev.QuestDone, Pos); }
         }
         Vector2 PlaceNear(Vector2 p, float min, float max)
         {

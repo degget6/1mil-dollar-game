@@ -122,8 +122,8 @@ namespace Night
         void Say(string t) => says.text = "<color=#ffc65a><b><size=106%>Крамниця \"" + ShopName[S.ShopIndex] + "\"</size></b></color>\n" + t;
         string Look()
         {
-            string t = "<color=#b9add0>Tab: назад до бою</color>\n\n<b><size=32>Твій меч</size></b>\nШкода меча <color=#ffc65a>" + Pct(S[Stat.SwordDmg]) + "</color>\n\n<b>Нагороди за доставки</b>\n"; int c = 0;
-            foreach (var w in S.B.rewards) if (S.Has(w.id)) { t += "<color=#ffc23a>" + w.name + "</color>\n<size=20>" + w.text + "</size>\n"; c++; } return c > 0 ? t : t + "<color=#b9add0>Ще жодної. Довези посилку</color>";
+            string t = "<color=#b9add0>Tab: назад до бою</color>\n\n<b><size=32>Твій меч</size></b>\nШкода меча <color=#ffc65a>" + Pct(S[Stat.SwordDmg]) + "</color>\n\n<b>Дари вівтарів</b>\n"; int c = 0;
+            foreach (var w in S.B.rewards) if (S.Has(w.id)) { t += "<color=#ffc23a>" + w.name + "</color>\n<size=20>" + w.text + "</size>\n"; c++; } return c > 0 ? t : t + "<color=#b9add0>Ще жодного. Добіжи до вівтаря</color>";
         }
         static string Pct(float v) => Mathf.RoundToInt(v * 100) + "%";
         static string F(float v) => v.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("uk-UA"));

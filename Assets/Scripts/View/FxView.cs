@@ -11,7 +11,7 @@ namespace Night
         struct T { public M Mode; public Vector3 Pos; public float Yaw, Roll, Size, SizeZ, Age, Life, P1, P2, P3; public Color Col; public Vector3 To, Move; public float Grow, Spin, From; public bool Follow, Back; } // Age below 0: waits. Move: metres, Grow: times, Spin: degrees over its life, From: skips the first part of the stroke
         class Strokes : List<T> { public new void Add(T t) { if (Count < 220) base.Add(t); } } // a crowd of a thousand may not cover the picture with light
         readonly Sim s; readonly CameraRig rig; readonly HeroView hero; readonly CrowdView crowd; readonly Strokes fx = new Strokes(); readonly Batch[] b = new Batch[8]; readonly Batch ring, twister; readonly Dictionary<Vector2, Vector2> blows = new Dictionary<Vector2, Vector2>(); // last blow of this frame by place, a death happens on the same spot
-        readonly Batch gem1, gem2, gem3, box, moon, bigMoon, rock, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball, lamp, saw, spike, chest; readonly Batch[] solids; readonly ParticleSystem add, solid; readonly TextMeshPro[] nums = new TextMeshPro[18]; readonly float[] numT = new float[18], numSum = new float[18]; readonly Vector3[] numV = new Vector3[18]; readonly Vector2[] numP = new Vector2[18]; int numI; float stopWait, load; int warm = 6;
+        readonly Batch gem1, gem2, gem3, box, moon, bigMoon, rock, altar, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball, lamp, saw, spike, chest; readonly Batch[] solids; readonly ParticleSystem add, solid; readonly TextMeshPro[] nums = new TextMeshPro[18]; readonly float[] numT = new float[18], numSum = new float[18]; readonly Vector3[] numV = new Vector3[18]; readonly Vector2[] numP = new Vector2[18]; int numI; float stopWait, load; int warm = 6;
         readonly Vector4[] fp = new Vector4[4], fc = new Vector4[4]; readonly float[] fl = new float[4]; int fi; float stepT, gemPitch, gemT, slow, stop, thud; Vector2 stopAt; Vector3 dronePos; int hitsThisFrame;
         public static Color Paint = Pal.Moon; public System.Action<string> Mix; // the bought colour of a sword without elements; a secret mix is found
         public static bool Numbers = true; public System.Action<string, Color> Say; public System.Action Entrance; int combo;
@@ -22,7 +22,7 @@ namespace Night
             for (int i = 0; i < 6; i++) b[i] = new Batch(ms[i], a.fx[i], "_Col", "_Par"); b[6] = new Batch(Shapes.Streak(), a.fx[3], "_Col", "_Par"); b[7] = new Batch(Shapes.Strip(40, true), a.fx[0], "_Col", "_Par"); twister = new Batch(Shapes.Twister(), a.fx[3], "_Col", "_Par"); ring = new Batch(flat, a.fx[7], "_Col", "_Par");
             Batch O(Mesh m, bool sh = true) => new Batch(m, sh ? a.toon : a.toonGlow, null, null, sh);
             gem1 = O(Shapes.Gem("#5ad8ff"), false); gem2 = O(Shapes.Gem("#8f7bff", .2f, .38f), false); gem3 = O(Shapes.Gem("#ffc23a", .27f, .5f), false); box = O(Shapes.ParcelBox()); moon = O(Shapes.Crescent("#ffe9b8"), false); bigMoon = O(Shapes.Crescent("#bfe4ff"), false);
-            spits = System.Array.ConvertAll(GooHex, h => O(Shapes.Rock(h, 0), false)); rock = O(Shapes.Rock("#ff8a4a", 0)); scooter = O(Shapes.Scooter()); drone = O(Shapes.Drone()); pizza = O(Shapes.Pizza()); magnet = O(Shapes.MagnetMesh()); wave = O(Shapes.Crescent("#b8f4ff"), false); ember = O(Shapes.Crescent("#ff8a3a"), false); coin = O(Shapes.Coin(), false); flame = new Batch(Shapes.Quad(false), a.fx[8], "_Col", "_Par"); puff = O(Shapes.Ball("#6f7cc4", "#39407e"), false); ball = O(Shapes.Rock("#bdeeff", 0), false); solids = new[] { gem1, gem2, gem3, box, moon, bigMoon, rock, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball, lamp = O(Shapes.LampPost()), saw = O(Shapes.Wheel()), spike = O(Shapes.Spike(), false), chest = O(Shapes.ChestMesh()) };
+            spits = System.Array.ConvertAll(GooHex, h => O(Shapes.Rock(h, 0), false)); rock = O(Shapes.Rock("#ff8a4a", 0)); altar = O(Shapes.Altar()); scooter = O(Shapes.Scooter()); drone = O(Shapes.Drone()); pizza = O(Shapes.Pizza()); magnet = O(Shapes.MagnetMesh()); wave = O(Shapes.Crescent("#b8f4ff"), false); ember = O(Shapes.Crescent("#ff8a3a"), false); coin = O(Shapes.Coin(), false); flame = new Batch(Shapes.Quad(false), a.fx[8], "_Col", "_Par"); puff = O(Shapes.Ball("#6f7cc4", "#39407e"), false); ball = O(Shapes.Rock("#bdeeff", 0), false); solids = new[] { gem1, gem2, gem3, box, moon, bigMoon, rock, altar, scooter, drone, pizza, magnet, wave, coin, flame, ember, puff, ball, lamp = O(Shapes.LampPost()), saw = O(Shapes.Wheel()), spike = O(Shapes.Spike(), false), chest = O(Shapes.ChestMesh()) };
             add = Particles("Sparks", a.partAdd, parent); solid = Particles("Dust", a.partSolid, parent);
             for (int i = 0; i < nums.Length; i++)
             {
@@ -214,10 +214,9 @@ namespace Night
                     case Ev.Champion: AudioHub.Play("brute_roar", .9f); Say?.Invoke("Велетень! У нього повні кишені монет", Pal.Yellow); break;
                     case Ev.BossIn: AudioHub.Play("boss_roar", 1); AudioHub.Song("music_boss"); rig.Hit(.7f); Entrance?.Invoke(); break;
                     case Ev.QuestStart: AudioHub.Play("quest_start", .7f); break;
-                    case Ev.QuestPick: AudioHub.Play("pickup_big", .8f); Say?.Invoke("Піца гаряча! Усі біжать на запах", Pal.Danger); break;
-                    case Ev.QuestDone: AudioHub.Play("quest_done", .9f); Burst(add, at, 40, Pal.Yellow, 7, .2f, 1, Vector3.up); Say?.Invoke("Доставлено! Обирай нагороду", Pal.Good); break;
+                    case Ev.QuestDone: AudioHub.Play("quest_done", .9f); Burst(add, at, 40, Pal.Yellow, 7, .2f, 1, Vector3.up); Say?.Invoke("Місяць почув тебе! Обирай дар", Pal.Good); break;
                     case Ev.Wall: case Ev.WallHit: case Ev.WallBreak: case Ev.Burst: case Ev.Whip: case Ev.Ride: case Ev.LightsOut: case Ev.Leap: case Ev.Stomp: case Ev.HuntOn: case Ev.Storm: case Ev.Throw: case Ev.Sweep: ParkEvent(e, at, calm); break;
-                    case Ev.QuestFail: AudioHub.Play("ui_back", .7f); Say?.Invoke("Замовлення скасовано", Pal.Dim); break;
+                    case Ev.QuestFail: AudioHub.Play("ui_back", .7f); Say?.Invoke("Вівтар згас", Pal.Dim); break;
                 }
             }
             if (struck)
@@ -358,8 +357,10 @@ namespace Night
             }
             if (s.QuestStage > 0)
             {
-                Vector2 q = s.QuestStage == 1 ? s.QuestFrom : s.QuestTo; Color c = s.QuestStage == 1 ? Pal.Yellow : Pal.Good; b[3].Add(Matrix4x4.TRS(W(q), Q, new Vector3(1.1f, 45, 1.1f)), Glow(c, .8f), new Vector4(0, 0, 0, 0)); b[1].Add(Matrix4x4.TRS(W(q, .15f), Q, Vector3.one * 2.1f), Glow(c, 1), new Vector4(Mathf.Repeat(tm * .7f, 1), 0, 0, 0));
-                if (s.QuestStage == 1) box.Add(Matrix4x4.TRS(W(q, .4f + Mathf.Sin(tm * 2.5f) * .15f), Quaternion.Euler(0, tm * 60, 0), Vector3.one * 1.5f)); else box.Add(Matrix4x4.TRS(hero.Root.position + Vector3.up * 2.25f, Quaternion.Euler(0, tm * 60, 0), Vector3.one * .6f));
+                Vector2 q = s.QuestFrom; Color c = Pal.Violet; b[3].Add(Matrix4x4.TRS(W(q), Q, new Vector3(1.1f, 45, 1.1f)), Glow(c, .8f), new Vector4(0, 0, 0, 0)); b[1].Add(Matrix4x4.TRS(W(q, .15f), Q, Vector3.one * 2.1f), Glow(c, 1), new Vector4(Mathf.Repeat(tm * .7f, 1), 0, 0, 0));
+                // the altar with a small moon that turns above it
+                altar.Add(Matrix4x4.TRS(W(q), Quaternion.Euler(0, 35, 0), Vector3.one)); float up = 2.7f + Mathf.Sin(tm * 2) * .15f;
+                bigMoon.Add(Matrix4x4.TRS(W(q, up), Quaternion.Euler(90, tm * 60, 0), Vector3.one * .8f)); b[2].Add(Matrix4x4.TRS(W(q, up), Q, Vector3.one * 2.6f), Glow(Pal.Moon, .9f));
             }
             ring.Flush(); twister.Flush(); foreach (var x in b) x.Flush(); foreach (var x in solids) x.Flush(); foreach (var x in spits) x.Flush(); FlushPark();
             for (int i = 0; i < nums.Length; i++)

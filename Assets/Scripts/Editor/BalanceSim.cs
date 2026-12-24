@@ -25,7 +25,7 @@ namespace Night.EditorTools
             {
                 var args = Environment.GetCommandLineArgs(); int at = Array.IndexOf(args, "-runs"), runs = at > 0 ? int.Parse(args[at + 1]) : 60;
                 string json = File.ReadAllText("Assets/Resources/balance.json"); var map = Map(); var sb = new StringBuilder(); var clock = System.Diagnostics.Stopwatch.StartNew();
-                sb.AppendLine("| Гравець | Забігів | Перемог | 95% інтервал | Дожили до боса | Медіана часу | 25-75% | Рівень | Убито | Вузлів | Доставок | Макс. натовп |").AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
+                sb.AppendLine("| Гравець | Забігів | Перемог | 95% інтервал | Дожили до боса | Медіана часу | 25-75% | Рівень | Убито | Вузлів | Вівтарів | Макс. натовп |").AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
                 string[] names = { "Перший вечір", "Новачок", "Звичайний", "Досвідчений", "Схожий на власника" };
                 for (int k = -1; k <= Bot.Owner; k++)
                 {

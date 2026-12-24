@@ -127,6 +127,13 @@ namespace Night
             }
             return b.Done();
         }
+        // A moon altar: two worn steps, a waist, a slab on top and two horns that hold the light between them.
+        public static Mesh Altar()
+        {
+            var b = new B(); Color d = K("#5c6190", 0), l = K("#8f95c4", 0), v = K("#b79bff", 0);
+            b.Box(new Vector3(0, .15f, 0), new Vector3(3.2f, .3f, 3.2f), d); b.Box(new Vector3(0, .42f, 0), new Vector3(2.4f, .26f, 2.4f), l); b.Box(new Vector3(0, .95f, 0), new Vector3(.95f, .8f, .95f), d); b.Box(new Vector3(0, 1.42f, 0), new Vector3(1.6f, .18f, 1.6f), l); b.Box(new Vector3(0, .95f, 0), new Vector3(.3f, .5f, 1f), v); b.Box(new Vector3(0, .95f, 0), new Vector3(1f, .5f, .3f), v);
+            foreach (int s in new[] { -1, 1 }) { b.Box(new Vector3(.68f * s, 1.85f, 0), new Vector3(.2f, .7f, .26f), d); b.Box(new Vector3(.6f * s, 2.3f, 0), new Vector3(.15f, .3f, .2f), l); } return b.Done();
+        }
         public static Mesh Rock(string hex, float alpha)
         {
             var b = new B(); Vector3[] v = { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back }; for (int i = 0; i < 6; i++) v[i] *= .75f + .25f * ((i * 37) % 5) / 4f; Color k = K(hex, alpha);
