@@ -31,11 +31,11 @@ namespace Night
         void StunIt(int i, float t) { ref Enemy e = ref E[i]; if (e.Firm > 0) return; if (e.Type == 4) t *= 0.15f; else if (e.Champion) t *= 0.4f; t *= grip; if (grip < 0.25f) return; /* deep in the hunt they shake it off */ e.Stun = t; e.Firm = t + B.magic.firm; if (e.Type == 4) return; e.Atk = 0; if (e.Role == Charger && e.Mode == 2) { e.Mode = 3; e.ModeT = 0; } } // without the pause a quick sword keeps the whole crowd asleep for ever
         void Chain(int cur, int jumps, float dmg, Vector2 from, bool stun, int w = Lightning)
         {
-            if (inChain) return; inChain = true; bool sky = false; int guard = nextId++; Vector2 last = from; jumps += More(Lightning); if (Has("l2")) jumps += 1 + Rank("l2"); if (Has("x1")) dmg *= More("x1", 0.2f); float nap = B.magic.stun * More("l3", 0.25f); int sip = 1 + 3 * Rank("l7");
+            if (inChain) return; inChain = true; bool sky = false; int guard = nextId++; Vector2 last = from; jumps += More(Lightning); if (Has("l2")) jumps += 1 + Rank("l2"); if (Has("x1")) dmg *= More("x1", 0.2f); float nap = B.magic.stun * More("l3", 0.25f); int sip = 1 + 3 * Rank("l7"); if (!B.shops) jumps = Mathf.Min(jumps, B.magic.leaps); /* a lone boss takes every one of them */ float fade = B.shops ? 0.92f : B.magic.fade;
             for (int k = 0; k < jumps && cur >= 0; k++)
             {
                 E[cur].LastShot = guard; Vector2 at = E[cur].Pos; bool again = k > 0 && last == at; if (!again || !sky) Emit(Ev.Bolt, last, again ? 1 : 0, k, at); sky |= again; bool alive = E[cur].Hp > 0;
-                Damage(cur, dmg * Mathf.Pow(0.92f, k), default, false, true, w); if (alive && E[cur].Hp <= 0 && Has("l7")) Stamina = Mathf.Min(this[Stat.Stamina], Stamina + sip);
+                Damage(cur, dmg * Mathf.Pow(fade, k), default, false, true, w); if (alive && E[cur].Hp <= 0 && Has("l7")) Stamina = Mathf.Min(this[Stat.Stamina], Stamina + sip);
                 if (stun || Has("l3")) StunIt(cur, nap); if (Has("x1")) Ignite(cur); last = at;
                 int to = Nearest(at, 5.5f, guard); // out of new targets: bounce back through the old ones, or strike a lone enemy (a boss) again
                 if (to < 0) { guard = nextId++; E[cur].LastShot = guard; to = Nearest(at, 5.5f, guard); if (to < 0 && E[cur].Hp > 0) to = cur; }

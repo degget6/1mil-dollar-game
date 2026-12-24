@@ -457,7 +457,12 @@ namespace Night
             {
                 skillT[s] -= dt; int lv = SkillLv[s] - 1; if (lv < 0) continue;
                 var d = B.skills[s]; float dmg = Hits(s), area = Wide(First + s); int many = Many(s), me = First + s; float every = Every(s);
-                if (d.id == "orbit")
+                if (d.id == "parcel")
+                {   // a dash leaves it; who does not dash for a while still gets one when the crowd is close
+                    if (B.shops || skillT[s] > -B.magic.mail || Find(Pos, 5) < 3) continue;
+                    skillT[s] = every; for (int k = 0; k < many; k++) Parcels.Add(new Parcel { Pos = Pos + Dir(Rng.F() * 360) * (k * 2.2f), T = 0.55f + k * 0.12f }); Emit(Ev.ParcelDrop, Pos);
+                }
+                else if (d.id == "orbit")
                 {
                     for (int k = 0; k < many; k++)
                     {
@@ -500,7 +505,7 @@ namespace Night
                 {
                     float r = Reach(s); int n = Find(Pos, r * 0.7f); if (n < 3) { skillT[s] = 0.3f; continue; }
                     skillT[s] = every; Emit(Ev.Siren, Pos, r); n = Find(Pos, r);
-                    for (int q = 0; q < n; q++) { ref Enemy e = ref E[found[q]]; Damage(found[q], dmg, (e.Pos - Pos).normalized * 11, false, true, me); if (e.Type < 4) e.Atk = 0; }
+                    for (int q = 0; q < n; q++) { ref Enemy e = ref E[found[q]]; Damage(found[q], dmg, (e.Pos - Pos).normalized * 11, false, true, me); if (e.Type < 4) e.Atk = 0; if (!B.shops) StunIt(found[q], B.magic.wail); }
                 }
                 else if (skillT[s] <= 0 && d.id == "snack")
                 {
