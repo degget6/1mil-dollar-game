@@ -1,6 +1,6 @@
 # Plan 6 (night of 23.12.2026): five maps, heroes. Contract for helpers
 Read first: `Reference/PLAN_5.md` (owner's words), `Reference/PLAN_4.md` (park), "Common rules" in `docs/plan3-contract.md` and the rules at the top of `docs/plan5-contract.md`. They hold, with these changes:
-- Mac is plugged in. Silent, no windows. Before a Unity run check `pgrep -f "Desktop/1mil dollar game/Builds/NightDelivery.app"`: the owner may be playing, wait then. Never write into the main folder's `Builds`.
+- Mac is plugged in. Silent, no windows. Before a Unity run check `pgrep -f "Desktop/1mil dollar game/Builds/Vesper Last Night.app"`: the owner may be playing, wait then. Never write into the main folder's `Builds`.
 - One Unity at a time (`Tools/unity.sh` waits for the lock; three of us share it): compile rarely, look at pictures, no balance runs at all.
 - Commits in Ukrainian on your own branch, files by name, trailers: `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. No push. No `git clean`, `reset --hard`, `--force`.
 - Everything is our own: no names, looks or things from other games. No animals anywhere, not even as carousel figures. Player text is Ukrainian.

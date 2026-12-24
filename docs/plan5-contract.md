@@ -1,6 +1,6 @@
 # Plan 5: rules for helpers (Night Delivery, Unity 6000.7, macOS)
 Read first in your own work copy: `Reference/PLAN_5.md` (owner's words), the section "Common rules" of `docs/plan3-contract.md`, the top of `docs/progress.md`. Those common rules hold, with these changes:
-- The owner may be PLAYING. Before every Unity run, build or bench: `pgrep -f "Desktop/1mil dollar game/Builds/NightDelivery.app"`. If it prints anything, wait until it closes. Never close it, never replace anything in "/Users/bogdanvasylenko/Desktop/1mil dollar game/Builds".
+- The owner may be PLAYING. Before every Unity run, build or bench: `pgrep -f "Desktop/1mil dollar game/Builds/Vesper Last Night.app"`. If it prints anything, wait until it closes. Never close it, never replace anything in "/Users/bogdanvasylenko/Desktop/1mil dollar game/Builds".
 - Tests make no sound and open no window: only `Tools/unity.sh`, `Tools/play.sh` and the bench. Never change the volume of the Mac.
 - Never: installs, downloads, sign-ins, music, `git add -A`, `git clean`, `reset --hard`, force-push, any push, deleting files you did not make, touching `Art/*.blend`, Blender or Codex's files. Add files to git by name.
 - Work only in your own worktree and branch, only in your files. Need a line elsewhere? Say it in the report.

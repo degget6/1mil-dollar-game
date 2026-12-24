@@ -19,10 +19,10 @@ namespace Night
         void Awake()
         {
             Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; CameraRig.Sens = PlayerPrefs.GetFloat("sens", 1); CameraRig.Tremor = Mathf.Clamp(PlayerPrefs.GetInt("shake", 2), 0, 2); AudioHub.Boot();
-            probe = Probe.Make(); Meta = Meta.Load(probe != null ? probe.MetaPath : Path.Combine(Application.persistentDataPath, "night.meta")); var bal = Balance.Load(); bool back = Revive(bal); int stage = back ? Sim.Stage : probe != null ? probe.Stage : 0; var map = LoadCity(stage, back ? Sim.Map : null);
+            probe = Probe.Make(); Meta = Meta.Load(probe != null ? probe.MetaPath : Path.Combine(Home, "night.meta")); var bal = Balance.Load(); bool back = Revive(bal); int stage = back ? Sim.Stage : probe != null ? probe.Stage : 0; var map = LoadCity(stage, back ? Sim.Map : null);
             if (Sim == null) { Sim = new Sim(bal, map, probe != null ? probe.Seed : Environment.TickCount, null, stage); Sim.Hero = probe?.Hero ?? Meta.HeroIn(bal); } if (!Cam) Cam = Camera.main; Rig = new CameraRig(Cam, Sim); hero = new HeroView(Sim); crowd = new CrowdView(Sim); fx = new FxView(Sim, Rig, hero, crowd, transform); MapTexture = DrawMap(map);
             if (!UnityEngine.EventSystems.EventSystem.current) new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
-            keepers = new Keepers(Sim); lair = new Lair(Sim); Hud = new Hud(this, Cam); fx.Say = Hud.Say; fx.Entrance = () => { Rig.StartIntro(); Hud.Entrance(); }; Rig.Yaw = Sim.Yaw; State = St.Title; spawn = Sim.Pos; fx.Mix = id => { Meta.Found(id); }; if (back) { State = St.Play; Dress(); Arrive(); } else if (skipTitle || (probe != null && !probe.StayOnTitle)) Begin(); else { AudioHub.Song("music_menu"); AudioHub.Air(Airs[0]); } SetScale(); probe?.Start(this); probe?.Place(); if (again) StartCoroutine(Sweep()); again = true;
+            keepers = new Keepers(Sim); lair = new Lair(Sim); Hud = new Hud(this, Cam); Debug.Log($"NIGHT {Application.productName}, {Application.identifier}, data in {Home}, saved night: {SavedText ?? "none"}, stars {Meta.Stars}, best night {PlayerPrefs.GetFloat("best", 0)}"); fx.Say = Hud.Say; fx.Entrance = () => { Rig.StartIntro(); Hud.Entrance(); }; Rig.Yaw = Sim.Yaw; State = St.Title; spawn = Sim.Pos; fx.Mix = id => { Meta.Found(id); }; if (back) { State = St.Play; Dress(); Arrive(); } else if (skipTitle || (probe != null && !probe.StayOnTitle)) Begin(); else { AudioHub.Song("music_menu"); AudioHub.Air(Airs[0]); } SetScale(); probe?.Start(this); probe?.Place(); if (again) StartCoroutine(Sweep()); again = true;
         }
         // Unity cleans up while the finished run is still held by its scripts, so its meshes, materials, map and rules (about 20 MB) would stay until the next city. Once more a frame later, behind the opening fade.
         static bool again; System.Collections.IEnumerator Sweep() { yield return null; GC.Collect(); yield return Resources.UnloadUnusedAssets(); }
@@ -63,7 +63,7 @@ namespace Night
         public void Quit() => Application.Quit();
         public float MaxDanger; int endless = -1; public int AfterBoss => endless < 0 ? 0 : Sim.Kills - endless; // the hottest moment in any city; kills after the last boss
         // ---------- a run put away: on a pause, every 20 seconds, in a new city and on every way out. It is gone when the night ends or a new one begins ----------
-        public Dictionary<string, string> Saved { get; private set; } static bool resume; float saveT; bool away; string run = DateTime.Now.ToString("MMddHHmmss"); int part = 1; string SavePath => probe != null ? probe.Save : Path.Combine(Application.persistentDataPath, "night.save");
+        public Dictionary<string, string> Saved { get; private set; } static bool resume; float saveT; bool away; string run = DateTime.Now.ToString("MMddHHmmss"); int part = 1; string SavePath => probe != null ? probe.Save : Path.Combine(Home, "night.save");
         public void Continue() { if (Leaving || Saved == null) return; resume = true; Restart(true); }
         bool Revive(Balance bal)
         {
@@ -83,7 +83,19 @@ namespace Night
         }
         // One line per sitting in a local file, a run taken up again keeps its name and counts parts; "saved" = it was put away, not finished. What it says: what a real player died from and how smooth it was. Nothing leaves the computer.
         float played, worst, ease; int ticks, bumps; readonly int[] frames = new int[201]; // frames: how many took 0, 0.5, 1 ... 100 ms, for the median. ease: 1..0 after a pause, the street speeds up gently
-        public static string JournalPath => System.IO.Path.Combine(Application.persistentDataPath, "runs.txt");
+        // Where his nights and records lie. By the identifier and never by the name of the game: Unity takes its own folder from the name, so a new name would lose them.
+        public static string Home
+        {
+            get
+            {
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+                return Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library/Application Support", Application.identifier)).FullName;
+#else
+                return Application.persistentDataPath;
+#endif
+            }
+        }
+        public static string JournalPath => System.IO.Path.Combine(Home, "runs.txt");
         void OnDestroy() => Journal();
         // Every way out comes here: the button, Cmd+Q, tests. Unity's own shutdown sometimes never ends (PreloadManager::Stop waits with nothing of ours loading), so once all is saved the process leaves at once.
         void OnApplicationQuit()

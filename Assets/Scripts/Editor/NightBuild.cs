@@ -41,15 +41,15 @@ namespace Night.EditorTools
 
     public static class NightBuild
     {
-        const string Out = "Assets/Art/Baked/"; const string ScenePath = "Assets/Scenes/Main.unity"; const string Live = "Builds/NightDelivery.app"; static string App = Live; // the owner plays Live: tests never write there
+        const string Out = "Assets/Art/Baked/"; const string ScenePath = "Assets/Scenes/Main.unity"; const string Live = "Builds/Vesper Last Night.app"; static string App = Live; // the owner plays Live: tests never write there
 
         [MenuItem("Night/Build everything")] public static void All() { Settings(); Assets(); Scene(); }
         public static void Batch() => Guard(All);
         public static void BatchApp() => Guard(() => { All(); Player(); });
         // For tests: another bundle id, so settings, records and the journal of the owner stay untouched. Never ship this one.
-        public static void BatchTest() => Guard(() => { All(); Id("com.degget.nightdelivery.test"); App = "Builds/test/NightDelivery.app"; try { Player(); } finally { Id("com.degget.nightdelivery"); } });
+        public static void BatchTest() => Guard(() => { All(); Id("com.degget.nightdelivery.test"); App = "Builds/test/Vesper Last Night.app"; try { Player(); } finally { Id("com.degget.nightdelivery"); } });
         // A playable build for the owner, beside the one he plays now.
-        public static void BatchReady() => Guard(() => { All(); App = "Builds/build3_ready/NightDelivery.app"; Player(); });
+        public static void BatchReady() => Guard(() => { All(); App = "Builds/build3_ready/Vesper Last Night.app"; Player(); });
         static void Id(string id) => PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone, id);
         static void Guard(Action a) { try { a(); AssetDatabase.SaveAssets(); Debug.Log("NIGHT ok"); EditorApplication.Exit(0); } catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); } }
 

@@ -130,7 +130,7 @@ namespace Night
         // A moon altar: two worn steps, a waist, a slab on top and two horns that hold the light between them.
         public static Mesh Altar()
         {
-            var b = new B(); Color d = K("#5c6190", 0), l = K("#8f95c4", 0), v = K("#b79bff", 0);
+            var b = new B(); Color d = K("#5c6190", 1), l = K("#8f95c4", 1), v = K("#b79bff", 0); /* only the heart glows */
             b.Box(new Vector3(0, .15f, 0), new Vector3(3.2f, .3f, 3.2f), d); b.Box(new Vector3(0, .42f, 0), new Vector3(2.4f, .26f, 2.4f), l); b.Box(new Vector3(0, .95f, 0), new Vector3(.95f, .8f, .95f), d); b.Box(new Vector3(0, 1.42f, 0), new Vector3(1.6f, .18f, 1.6f), l); b.Box(new Vector3(0, .95f, 0), new Vector3(.3f, .5f, 1f), v); b.Box(new Vector3(0, .95f, 0), new Vector3(1f, .5f, .3f), v);
             foreach (int s in new[] { -1, 1 }) { b.Box(new Vector3(.68f * s, 1.85f, 0), new Vector3(.2f, .7f, .26f), d); b.Box(new Vector3(.6f * s, 2.3f, 0), new Vector3(.15f, .3f, .2f), l); } return b.Done();
         }

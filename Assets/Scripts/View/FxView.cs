@@ -360,7 +360,7 @@ namespace Night
                 Vector2 q = s.QuestFrom; Color c = Pal.Violet; b[3].Add(Matrix4x4.TRS(W(q), Q, new Vector3(1.1f, 45, 1.1f)), Glow(c, .8f), new Vector4(0, 0, 0, 0)); b[1].Add(Matrix4x4.TRS(W(q, .15f), Q, Vector3.one * 2.1f), Glow(c, 1), new Vector4(Mathf.Repeat(tm * .7f, 1), 0, 0, 0));
                 // the altar with a small moon that turns above it
                 altar.Add(Matrix4x4.TRS(W(q), Quaternion.Euler(0, 35, 0), Vector3.one)); float up = 2.7f + Mathf.Sin(tm * 2) * .15f;
-                bigMoon.Add(Matrix4x4.TRS(W(q, up), Quaternion.Euler(90, tm * 60, 0), Vector3.one * .8f)); b[2].Add(Matrix4x4.TRS(W(q, up), Q, Vector3.one * 2.6f), Glow(Pal.Moon, .9f));
+                bigMoon.Add(Matrix4x4.TRS(W(q, up), Quaternion.Euler(90, tm * 60, 0), Vector3.one * .8f)); b[2].Add(Matrix4x4.TRS(W(q, up), Q, Vector3.one * 2.6f), Glow(Pal.Moon, .4f));
             }
             ring.Flush(); twister.Flush(); foreach (var x in b) x.Flush(); foreach (var x in solids) x.Flush(); foreach (var x in spits) x.Flush(); FlushPark();
             for (int i = 0; i < nums.Length; i++)
