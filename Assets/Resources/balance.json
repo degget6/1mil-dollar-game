@@ -60,7 +60,9 @@
     { "id": "sword", "kind": "blade", "name": "Катана", "text": "Рівна в усьому", "icon": "icon_blade", "price": 0 },
     { "id": "twins", "kind": "blade", "name": "Два ножі", "text": "Дуже швидкі, часті крити, але б'ють зблизька і слабше", "icon": "icon_twins", "price": 0 },
     { "id": "umbrella", "kind": "blade", "name": "Парасоля", "text": "Повільна, б'є колом, спереду затримує третину шкоди", "icon": "icon_umbrella", "price": 0 },
-    { "id": "coat", "kind": "hero", "name": "Веспер", "text": "Ривок крізь удар сповільнює час", "icon": "icon_clock", "price": 0 }
+    { "id": "coat", "kind": "hero", "name": "Веспер", "text": "Ривок крізь удар сповільнює час", "icon": "icon_clock", "price": 0 },
+    { "id": "volt", "kind": "hero", "name": "Вольт", "text": "Ривок крізь удар сповільнює час", "icon": "icon_bolt", "price": 0 },
+    { "id": "raven", "kind": "hero", "name": "Ворон", "text": "Ривок крізь удар сповільнює час", "icon": "icon_clock", "price": 0 }
   ],
   "buffs": [
     { "id": "b_hp", "stat": "MaxHp", "add": 22, "name": "Міцні нерви", "text": "+{0} здоров'я", "icon": "icon_heart" },
@@ -218,7 +220,9 @@
   "heroes": [
     { "id": "mischief", "model": "hero", "name": "Бешкетниця", "text": "Швидша, після ривка рубає частіше. Здоров'я менше", "hp": 0.9, "speed": 1.06, "staminaRegen": 1.2, "rush": 0.8 },
     { "id": "coat", "model": "vesper", "name": "Веспер", "text": "Ривок крізь удар сповільнює час", "hp": 1, "speed": 1, "staminaRegen": 1, "rush": 0, "slow": true },
-    { "id": "moth", "model": "nichnytsia", "name": "Нічниця", "text": "Мотилі б'ють самі, ривок присипляє", "hp": 1, "speed": 1.04, "staminaRegen": 1.15, "rush": 0, "moths": 4 }
+    { "id": "moth", "model": "nichnytsia", "name": "Нічниця", "text": "Мотилі б'ють самі, ривок присипляє", "hp": 1, "speed": 1.04, "staminaRegen": 1.15, "rush": 0, "moths": 4 },
+    { "id": "volt", "model": "volt", "name": "Вольт", "text": "Ривок крізь удар сповільнює час", "hp": 1, "speed": 1, "staminaRegen": 1, "rush": 0, "slow": true, "bare": true },
+    { "id": "raven", "model": "raven", "name": "Ворон", "text": "Ривок крізь удар сповільнює час", "hp": 1, "speed": 1, "staminaRegen": 1, "rush": 0, "slow": true, "bare": true }
   ],
   "hunt": {"hpDouble":2.2,"dmgDouble":3.5, "grip": 0.4, "speed": 0.08,"pow":1.5, "ringFrom": 6, "ringTime": 9, "ringR": 180, "ringDmg": 0.06},
   "nodes": [

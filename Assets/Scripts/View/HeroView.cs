@@ -41,7 +41,7 @@ namespace Night
         // The sword is part of her mesh: its tip is the point of the right hand's bone that lies farthest from the hand.
         void FindBlade()
         {
-            if (s.Flutters) return; // the witch has empty hands
+            if (s.Flutters || s.B.heroes[worn].bare) return; // the witch has empty hands, Volt his fists, Raven a rifle
             float far = 0; foreach (var k in skins)
             {
                 int h = System.Array.FindIndex(k.bones, x => x && x.name == "Hand_R"); if (h < 0) continue; var v = k.sharedMesh.vertices; var w = k.sharedMesh.boneWeights; var bind = k.sharedMesh.bindposes[h];

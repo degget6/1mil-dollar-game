@@ -163,7 +163,7 @@ namespace Night
         void HeroPick(RectTransform r)
         {
             var cast = Meta.Cast(S.B); var at = new Vector2(.74f, .13f); Ui.Img(Ui.Box(r, "who", at, Vector2.zero, new Vector2(700, 104), C), "brush_line", Pal.Hex("#14121f", .8f)); var name = Ui.Text(r, "", 34, Pal.Cream, at, new Vector2(0, 26), new Vector2(420, 44), bold: true); var line = Ui.Text(r, "", 22, Pal.Moon, at, new Vector2(0, -14), new Vector2(620, 32));
-            void Show() { var h = S.B.heroes[S.Hero]; name.text = h.name; line.text = h.text; tagline.text = "Одна ніч. " + (h.moths > 0 ? "Рій мотилів" : "Один меч") + ". Ціле місто зомбі."; } void Next(int by) { int n = cast.Length, i = Array.FindIndex(cast, q => q.id == S.B.heroes[S.Hero].id); g.Choose(cast[(i + by + n) % n].id); Show(); }
+            void Show() { var h = S.B.heroes[S.Hero]; name.text = h.name; line.text = h.text; tagline.text = "Одна ніч. " + (h.moths > 0 ? "Рій мотилів" : h.bare ? "Один герой" : "Один меч") + ". Ціле місто зомбі."; } void Next(int by) { int n = cast.Length, i = Array.FindIndex(cast, q => q.id == S.B.heroes[S.Hero].id); g.Choose(cast[(i + by + n) % n].id); Show(); }
             Show(); if (cast.Length < 2) return; Ui.Button(r, "<", at, new Vector2(-250, 26), new Vector2(64, 58), () => Next(-1), 30); Ui.Button(r, ">", at, new Vector2(250, 26), new Vector2(64, 58), () => Next(1), 30);
         }
         // ---------- what stays: stars buy looks, weapons are free, nothing adds strength; below them the secret mixes, hidden until found ----------
