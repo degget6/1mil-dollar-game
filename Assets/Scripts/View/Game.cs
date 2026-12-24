@@ -34,7 +34,7 @@ namespace Night
         public Meta Meta;
         void Dress() { var p = Array.Find(Sim.B.prizes, x => x.id == Meta.Look); FxView.Paint = p == null ? Pal.Moon : Pal.Hex(p.color); hero.Wear(); hero.Hold(Sim.Kit.id); }
         public void Choose(string id) { Meta.Choose(Array.Find(Sim.B.prizes, p => p.id == id)); if (State != St.Title) return; Sim.Hero = Meta.HeroIn(Sim.B); hero.Wear(); } // seen at once on the title
-        public void Begin() { if (State != St.Title || Leaving) return; SaveFile.Delete(SavePath); if (!Sim.B.shops) Meta.Dress(Sim); probe?.Dress(Sim); Dress(); State = St.Play; Sim.Pos = spawn; Rig.Yaw = MoonYaw; Sim.Yaw = MoonYaw; Sim.Face = new Vector2(Mathf.Sin(MoonYaw * Mathf.Deg2Rad), Mathf.Cos(MoonYaw * Mathf.Deg2Rad)); Arrive(); }
+        public void Begin() { if (State != St.Title || Leaving) return; SaveFile.Delete(SavePath); if (!Sim.B.shops) Meta.Dress(Sim); probe?.Dress(Sim); Dress(); State = St.Play; Sim.Pos = spawn; Rig.Yaw = MoonYaw; Sim.Yaw = MoonYaw; Sim.Face = new Vector2(Mathf.Sin(MoonYaw * Mathf.Deg2Rad), Mathf.Cos(MoonYaw * Mathf.Deg2Rad)); Arrive(); Hud.Tell(Story.I.Arrive(Sim.Stage, Meta)); }
         static readonly string[] Songs = { "music_run", "music_old", "music_cyber", "music_old", "music_cyber" };
         static readonly string[] Airs = { "ambience_night", "ambience_night", "ambience_night", "ambience_park", "ambience_moon" };
         void Arrive() { AudioHub.Air(Airs[Mathf.Min(Sim.Stage, Airs.Length - 1)]); AudioHub.Song(Sim.BossIndex >= 0 ? "music_boss" : Songs[Mathf.Min(Sim.Stage, Songs.Length - 1)]); Hud.Say(Sim.Lv.name, Pal.Yellow); }
@@ -55,7 +55,7 @@ namespace Night
         {
             Traveling = true; yield return new WaitForSecondsRealtime(.45f); int next = Sim.Stage + 1; string id = "City" + next; bool own = Application.CanStreamedLevelBeLoaded(id); if (!own) id = "City0";
             yield return SceneManager.UnloadSceneAsync(city); yield return Resources.UnloadUnusedAssets(); yield return SceneManager.LoadSceneAsync(id, LoadSceneMode.Additive); city = id;
-            Sim.NextStage(MapOf(own ? next : 0)); door = null; crowd.Stage(); keepers.Stage(); Destroy(MapTexture); MapTexture = DrawMap(Sim.Map); Hud.NewMap(); Sim.Yaw = Rig.Yaw = MoonYaw; Sim.Face = Vector2.up; yield return null; Arrive(); Traveling = false; Keep();
+            Sim.NextStage(MapOf(own ? next : 0)); door = null; crowd.Stage(); keepers.Stage(); Destroy(MapTexture); MapTexture = DrawMap(Sim.Map); Hud.NewMap(); Sim.Yaw = Rig.Yaw = MoonYaw; Sim.Face = Vector2.up; yield return null; Arrive(); Hud.Tell(Story.I.Arrive(Sim.Stage, Meta)); Traveling = false; Keep();
         }
         public void Greet() => keepers.Greet();
         public void Pause(bool on) { if (State == St.Title || EndAge > 0 || Traveling) return; State = on ? St.Paused : St.Play; if (!on) ease = 1; else Keep(); }

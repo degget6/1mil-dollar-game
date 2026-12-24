@@ -28,7 +28,7 @@ namespace Night
                 if (prey >= 0 && far < 0.8f)
                 {
                     E[prey].LastShot = q.Guard; q.Left--; if (q.Left == 0) q.Rest = m.rest; float dmg = m.dmg * this[Stat.MothDmg] * this[Stat.SkillDmg]; Vector2 at = E[prey].Pos; Damage(prey, dmg, q.Vel.normalized * 1.5f, false, true, MothArm);
-                    if (this[Stat.MothBurst] > 0) { int n = Find(at, m.burst * this[Stat.Area]); for (int k = 0; k < n; k++) if (found[k] != prey) Damage(found[k], dmg * this[Stat.MothBurst], default, false, true, MothArm); Emit(Ev.Dust, at, m.burst * this[Stat.Area]); }
+                    if (this[Stat.MothBurst] > 0) { int n = Find(at, m.burst * Broad(this[Stat.Area])); for (int k = 0; k < n; k++) if (found[k] != prey) Damage(found[k], dmg * this[Stat.MothBurst], default, false, true, MothArm); Emit(Ev.Dust, at, m.burst * Broad(this[Stat.Area])); }
                 }
                 Moths[i] = q;
             }

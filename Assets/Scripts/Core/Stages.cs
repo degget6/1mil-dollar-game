@@ -10,28 +10,20 @@ namespace Night
     public partial class Sim
     {
         public int Stage { get; private set; } public Balance.Level Lv { get; private set; } public Balance.Enemy[] Foes { get; private set; } public Balance.Boss Chief { get; private set; }
-        public float Total; public bool BossDead, DoorOpen, BossAsleep; public Vector2 DoorPos; float hordeAt, champAt, wokeAt, heat0; bool doorArmed; // DoorPos: in the last city there is no door, only the place where the boss sleeps
+        public float Total; public bool BossDead, DoorOpen, BossAsleep; public Vector2 DoorPos; float hordeAt, champAt, wokeAt; bool doorArmed; // DoorPos: in the last city there is no door, only the place where the boss sleeps
         public float WakeR => B.run.wakeR;
         // 0 when she comes to a city, 1 = the pressure a strong build can no longer hold, and on.
-        public float Danger => Time / (60 * Lv.rise);
+        public float Danger => Stay / Lv.rise;
+        float fought; public float Stay => (Time - fought) / 60; public float Swarm => Mathf.Max(0, Stay - Lv.rise); // minutes in this city, and minutes since it was overrun; while she fights the boss the clock of the city stands still
         public int DangerStep => Mathf.Clamp((int)(Danger * 5), 0, 5);
-        // How strong the enemies are, in one measure for all cities. A new city starts at a share of what she has just fled:
-        // it depends on the time she stayed and on her level (the crowd grows with her, or who rushes from boss to boss with a hundred cards meets nobody who can stand one blow), never on what she picked, so a better build always holds longer.
-        public float Heat => Mathf.Max(0, LevelHeat + heat0 + Push + Lv.climb * Danger * (1 + Lv.steep * Danger) / (1 + Lv.steep));
-        float LevelHeat => B.run.heatPerLevel * Mathf.Max(0, Level - B.run.heatFrom);
-        // The night watches her: long minutes without a scratch and it grows faster, many blows in a row and it steps back a little. Push is in the same minutes of strength as Heat, pain is the share of full health lost in about a minute.
-        public float Push; float pain;
-        void Feel(float dt)
-        {
-            pain *= Mathf.Exp(-dt / 60); var f = B.feel; if (f == null || f.up <= 0 || Hunting || BossIndex >= 0 || Total < f.from) return;
-            float hp = Hp / this[Stat.MaxHp]; if (pain > f.high || hp < 0.35f) Push -= f.down * dt / 60; else if (pain < f.low && hp > 0.6f) Push += f.up * (1 - pain / f.low) * dt / 60; Push = Mathf.Clamp(Push, -f.least, f.most);
-        }
+        // How many times the crowd has doubled since the first minute, in one measure for all cities.
+        public float Heat => 1.6f * Mathf.Log(Mathf.Max(1, HpMul), 2);
         public float Loot => 1 + B.run.lootDanger * Danger + B.run.lootStage * Stage; // coins and experience for one kill
         public bool LastStage => Stage >= B.levels.Length - 1;
 
         void Enter(CityMap m, int stage, Flow flow)
         {
-            float heat = Lv != null ? Heat : stage * B.levels[0].climb; Lv = B.levels[stage]; heat0 = Mathf.Max(0, heat - LevelHeat) * Lv.relief; Push = 0; Map = m; Flow = flow ?? new Flow(m); Stage = stage; // relief: the share of the strength she fled that waits in the next city
+            Lv = B.levels[stage]; fought = 0; Map = m; Flow = flow ?? new Flow(m); Stage = stage;
             Foes = Lv.enemies != null && Lv.enemies.Length == 5 ? Lv.enemies : B.enemies; Chief = Lv.boss != null && Lv.boss.slamRadius > 0 ? Lv.boss : B.boss; Array.Fill(rowOf, -1); if (Lv.extra != null) for (int i = 0; i < Lv.extra.Length; i++) rowOf[Lv.extra[i].role] = i;
             hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh]; Array.Fill(head, -1);
             Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Walls.Clear(); Fires.Clear(); fallen.Clear(); Lamps.Clear(); Puddles.Clear(); Moths.Clear(); Chests.Clear(); chestT = 8; raidAt = 0;
@@ -58,7 +50,7 @@ namespace Night
             if (!BossAsleep || (Pos - DoorPos).sqrMagnitude > WakeR * WakeR) return; BossAsleep = false;
             for (int i = 0; i < EN; i++) if (E[i].Type == 4 && E[i].Mode < 0)
             {
-                ref Enemy e = ref E[i]; e.Mode = 0; e.ModeT = 0; e.Hp = e.MaxHp = Foes[4].hp * Mathf.Pow(HpMul, B.run.bossHpPow); BossIndex = i; BossHp = BossMax = e.Hp; wokeAt = Time; Emit(Ev.BossIn, e.Pos); return;
+                ref Enemy e = ref E[i]; e.Mode = 0; e.ModeT = 0; e.Hp = e.MaxHp = Foes[4].hp * (Night0(B.growth.hpMin) + Lv.hp) * Lv.chief; BossIndex = i; BossHp = BossMax = e.Hp; wokeAt = Time; Emit(Ev.BossIn, e.Pos); return;
             }
         }
         // The view calls this when the next city is loaded.

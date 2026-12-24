@@ -99,6 +99,6 @@ namespace Night
             var r = B.rewards[i]; Items[i]++; itemsFor = -1; Count(); if (r.id == "r_pocket") WeaponSlots++; Nodes.Add(r.id);
             if (!string.IsNullOrEmpty(r.stat)) Apply((Stat)Enum.Parse(typeof(Stat), r.stat), r.add); if (!string.IsNullOrEmpty(r.stat2)) Apply((Stat)Enum.Parse(typeof(Stat), r.stat2), r.add2);
         }
-        void Ring() { int n = N("r_bell"); if (n == 0) return; float r = 6 * this[Stat.Area]; Emit(Ev.Bell, Pos, r); foreach (int i in Around(Pos, r)) Damage(i, (20 + 6 * Level) * n, (E[i].Pos - Pos).normalized * 10, false); }
+        void Ring() { int n = N("r_bell"); if (n == 0) return; float r = 6 * Broad(this[Stat.Area]); Emit(Ev.Bell, Pos, r); foreach (int i in Around(Pos, r)) Damage(i, (20 + 6 * Level) * n, (E[i].Pos - Pos).normalized * 10, false); }
     }
 }

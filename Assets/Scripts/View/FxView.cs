@@ -139,7 +139,7 @@ namespace Night
                     case Ev.Land:
                         rig.Land(e.V + e.N * 5); Skirt(W(e.A, .08f), e.N == 1 ? 26 : 14, Dust(e.N == 1 ? .65f : .5f), e.N == 1 ? 6.5f : 3.2f, e.N == 1 ? .7f : .45f, e.N == 1 ? .6f : .42f);
                         if (e.N == 0) { AudioHub.Play("land", .5f, 1, .05f); break; }
-                        AudioHub.Play("land_heavy", .8f); rig.Hit(.34f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = 3.4f * s[Stat.Area], Life = .42f, Col = Pal.Gale * 1.2f * calm }); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = 2.2f * s[Stat.Area], Life = .3f, Col = Pal.Moon * .8f * calm }); Star(W(e.A, .35f), 12, 1.2f, 2.2f * s[Stat.Area], .7f * calm); break;
+                        AudioHub.Play("land_heavy", .8f); rig.Hit(.34f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = 3.4f * s.Broad(s[Stat.Area]), Life = .42f, Col = Pal.Gale * 1.2f * calm }); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = 2.2f * s.Broad(s[Stat.Area]), Life = .3f, Col = Pal.Moon * .8f * calm }); Star(W(e.A, .35f), 12, 1.2f, 2.2f * s.Broad(s[Stat.Area]), .7f * calm); break;
                     case Ev.Gust:
                     {
                         Snd("gust", e.A, .6f); float len = e.B.x; for (int k = 0; k < 3; k++) fx.Add(new T { Mode = M.Arc, Pos = W(e.A, .55f + k * .45f), Yaw = e.V, Size = len * .34f, Grow = 1.9f, SizeZ = k == 1 ? -1 : 1, Roll = k * 6 - 6, Life = .42f, From = .42f, Age = -.16f * k, P1 = 118, P2 = Random.value * 9, P3 = .6f, Col = Pal.Gale * (.8f - .12f * k) * calm });
@@ -365,7 +365,7 @@ namespace Night
             }
             foreach (var q in s.Parcels) { float k = Mathf.Clamp01(q.T / .55f); box.Add(Matrix4x4.TRS(W(q.Pos, q.Dmg > 0 ? q.T * 14 : 0), Quaternion.Euler(0, 20, 0), Vector3.one * (1 + (1 - k) * .35f + Mathf.Sin(tm * 40) * .04f))); b[2].Add(Matrix4x4.TRS(W(q.Pos, .75f), Q, Vector3.one * (.5f + (1 - k))), Glow(Pal.Warm, 1.2f)); }
             int ol = s.SkillLv[1];
-            if (ol > 0) { int n = s.OrbitCount; float ar = s[Stat.Area]; for (int k = 0; k < n; k++) { float a = s.OrbitA + k * 360f / n; Vector2 d = new Vector2(Mathf.Sin(a * Mathf.Deg2Rad), Mathf.Cos(a * Mathf.Deg2Rad)); Vector3 p = W(s.Pos + d * s.OrbitRadius(ol), 1); moon.Add(Matrix4x4.TRS(p, Quaternion.Euler(18, a + 90 + tm * 300, 0), Vector3.one * .6f * ar)); b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * .9f * ar), Glow(Pal.Moon, .18f)); } }
+            if (ol > 0) { int n = s.OrbitCount; float ar = s.Broad(s[Stat.Area]); for (int k = 0; k < n; k++) { float a = s.OrbitA + k * 360f / n; Vector2 d = new Vector2(Mathf.Sin(a * Mathf.Deg2Rad), Mathf.Cos(a * Mathf.Deg2Rad)); Vector3 p = W(s.Pos + d * s.OrbitRadius(ol), 1); moon.Add(Matrix4x4.TRS(p, Quaternion.Euler(18, a + 90 + tm * 300, 0), Vector3.one * .6f * ar)); b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * .9f * ar), Glow(Pal.Moon, .18f)); } }
             if (s.SkillLv[2] > 0) { Vector3 want = hero.Root.position - Vector3.ProjectOnPlane(cam.right, Vector3.up).normalized * 1.35f + Vector3.up * (2.15f + Mathf.Sin(tm * 2.6f) * .1f); dronePos = (dronePos - want).sqrMagnitude > 30 ? want : Vector3.Lerp(dronePos, want, 1 - Mathf.Exp(-9 * dt)); drone.Add(Matrix4x4.TRS(dronePos, Quaternion.Euler(Mathf.Sin(tm * 2) * 5, s.Yaw, Mathf.Sin(tm * 3) * 5), Vector3.one * (s.Raids ? 1.6f : s.Rockets ? 1.3f : 1))); }
             foreach (var q in s.Shots)
             {

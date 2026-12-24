@@ -21,11 +21,13 @@ namespace Night
         public float EnemySpeed => EclipseOn > 0 ? 0.12f : SlowT > 0 ? 0.35f : 1;
 
         // ---------- statuses ----------
-        void Ignite(int i)
+        void Ignite(int i, int spread = -1) // spread: her own flame leaps on so many times (magic.spread), a flame that has leapt once less, or one spark would burn down a street she never looked at
         {
-            ref Enemy e = ref E[i]; if (e.Hp <= 0 || !Has("f1")) return; if (e.Burn <= 0) Emit(Ev.Ignite, e.Pos);
+            ref Enemy e = ref E[i]; if (e.Hp <= 0 || !Has("f1")) return; if (spread < 0) spread = B.magic.spread; e.Spread = e.Burn > 0 ? Mathf.Max(e.Spread, spread) : spread; if (e.Burn <= 0) Emit(Ev.Ignite, e.Pos);
             e.Burn = Mathf.Max(e.Burn, (Has("f2") ? B.magic.burnTime * (1.5f + 0.2f * Rank("f2")) : B.magic.burnTime) * this[Stat.Time]);
         }
+        // One good push every magic.heels seconds, those between move him little: otherwise quick hands hold the whole crowd at arm's length for ever.
+        Vector2 Shove(ref Enemy e, Vector2 push) { if (e.Heels > 0) return push * 0.25f; if (push.sqrMagnitude > 4) e.Heels = B.magic.heels; return push; }
         void StunIt(int i, float t) { ref Enemy e = ref E[i]; if (e.Firm > 0) return; if (e.Type == 4) t *= 0.15f; else if (e.Champion) t *= 0.4f; t *= grip; if (grip < 0.25f) return; /* deep in the hunt they shake it off */ e.Stun = t; e.Firm = t + B.magic.firm; if (e.Type == 4) return; e.Atk = 0; if (e.Role == Charger && e.Mode == 2) { e.Mode = 3; e.ModeT = 0; } } // without the pause a quick sword keeps the whole crowd asleep for ever
         void Chain(int cur, int jumps, float dmg, Vector2 from, bool stun, int w = Lightning)
         {
@@ -41,10 +43,11 @@ namespace Night
             }
             inChain = false;
         }
+        bool Beyond(Vector2 p) => !B.shops && (p - Pos).sqrMagnitude > B.magic.leash * B.magic.leash; // what leaps from foe to foe by itself stays around her
         int Nearest(Vector2 p, float r, int guard)
         {
             int m = Find(p, r), best = -1; float bd = 1e9f;
-            for (int q = 0; q < m; q++) { if (E[found[q]].LastShot == guard) continue; float z = (E[found[q]].Pos - p).sqrMagnitude; if (z < bd) { bd = z; best = found[q]; } }
+            for (int q = 0; q < m; q++) { if (E[found[q]].LastShot == guard || Beyond(E[found[q]].Pos)) continue; float z = (E[found[q]].Pos - p).sqrMagnitude; if (z < bd) { bd = z; best = found[q]; } }
             return best;
         }
         int[] Around(Vector2 p, float r) { int n = Find(p, r); var a = new int[n]; Array.Copy(found, a, n); return a; } // a copy: what we do to them searches again
@@ -53,7 +56,7 @@ namespace Night
             Emit(Ev.Pull, to, r); float clash = Power(Moon) * B.magic.clash * More("m1", 0.4f), hang = 0.85f + 0.25f * Rank("m8");
             foreach (int i in Around(to, r))
             {
-                ref Enemy e = ref E[i]; if (e.Type == 4) continue; Vector2 o = to - e.Pos; float d = o.magnitude; e.Push = o / Mathf.Max(d, 0.1f) * Mathf.Min(d * 4.5f, 17) / (e.Champion || e.Type == 2 ? 1.8f : 1);
+                ref Enemy e = ref E[i]; if (e.Type == 4) continue; Vector2 o = to - e.Pos; float d = o.magnitude; e.Push = Shove(ref e, o / Mathf.Max(d, 0.1f) * Mathf.Min(d * 4.5f, 17) / (e.Champion || e.Type == 2 ? 1.8f : 1));
                 Damage(i, clash, default, false, true, Moon); if (Has("m8") && e.Firm <= 0) { StunIt(i, hang); if (!e.Champion) e.Lift = hang; }
             }
             if (Has("x5") && holeT <= 0) { holeT = 0.55f; holeAt = to; }
@@ -72,7 +75,7 @@ namespace Night
             int n = 0, old = -1; for (int i = Shots.Count - 1; i >= 0; i--) if (Shots[i].Kind == Shot.Tornado) { n++; old = i; }
             if (n >= 3) Shots.RemoveAt(old); Shoot(Shot.Tornado, at, v, life * this[Stat.Time], r * Wide(Wind), dmg, Wind); Emit(Ev.Tornado, at);
         }
-        void Blow(int i, Vector2 push) { ref Enemy e = ref E[i]; if (e.Type == 4) return; e.Push = push / (e.Champion || e.Type == 2 ? 2.2f : 1); if (Has("w3")) e.Blown = 0.6f; if (e.Type < 2 && !e.Champion) e.Atk = 0; }
+        void Blow(int i, Vector2 push) { ref Enemy e = ref E[i]; if (e.Type == 4) return; bool held = e.Heels > 0; e.Push = Shove(ref e, push / (e.Champion || e.Type == 2 ? 2.2f : 1)); if (Has("w3") && !held) e.Blown = 0.6f; if (e.Type < 2 && !e.Champion) e.Atk = 0; }
         void Gust(Vector2 fwd)
         {
             float len = 7 * Wide(Wind); Emit(Ev.Gust, Pos, YawOf(fwd), 0, new Vector2(len, 0)); int bolts = 0; float cut = Power(Wind) * B.magic.gust * More("w1", 0.3f), storm = Power(Wind) * 0.8f * More("x4", 0.35f);
@@ -109,9 +112,9 @@ namespace Night
             }
             if (hurlT > 0 && (hurlT -= dt) <= 0) foreach (int i in Around(hurlAt, 14)) Damage(i, Power(Wind) * 4.2f * More("w11", 0.35f), default, false, true, Wind);
         }
-        void FireBurst(Vector2 at, float r, float dmg, float knock)
+        void FireBurst(Vector2 at, float r, float dmg, float knock, int spread = -1)
         {
-            Emit(Ev.FireBurst, at, r); foreach (int i in Around(at, r)) { Damage(i, dmg, (E[i].Pos - at).normalized * knock, false, true, Flame); Ignite(i); }
+            Emit(Ev.FireBurst, at, r); foreach (int i in Around(at, r)) { Damage(i, dmg, (E[i].Pos - at).normalized * knock, false, true, Flame); if (spread != 0) Ignite(i, spread < 0 ? spread : spread - 1); }
         }
 
         // ---------- hooks called from the main rules ----------
@@ -145,7 +148,7 @@ namespace Night
         void ElementDash(Vector2 from) // while the dash runs
         {
             if (Has("l4")) foreach (int i in Around(Pos, 1.7f)) if (E[i].OrbitT <= 0) { E[i].OrbitT = 0.35f; Damage(i, Power(Lightning) * 1.2f * More("l4", 0.5f), DashDir * 3, false, true, Lightning); StunIt(i, B.magic.stun); Emit(Ev.Bolt, from, 0, 0, E[i].Pos); }
-            if (Has("f4") && (Fires.Count == 0 || (Fires[Fires.Count - 1].Pos - Pos).sqrMagnitude > 1)) AddFire(Pos, (1 + 0.15f * Rank("f4")) * W(Flame, WS.Size), 2.2f + Rank("f4"));
+            if (Has("f4") && (Fires.Count == 0 || (Fires[Fires.Count - 1].Pos - Pos).sqrMagnitude > 1)) AddFire(Pos, (1 + 0.15f * Rank("f4")) * Broad(W(Flame, WS.Size)), 2.2f + Rank("f4"));
         }
         void AddFire(Vector2 p, float r, float time) { if (Fires.Count > 60) Fires.RemoveAt(0); Fires.Add(new Fire { Pos = p, R = r, Max = time }); }
         void ElementDashStart()
@@ -168,8 +171,8 @@ namespace Night
         {
             if (e.Burn > 0)
             {
-                if (Has("f3")) { int left = 1 + Rank("f3"); foreach (int i in Around(e.Pos, 3.6f)) if (E[i].Burn <= 0 && left-- > 0) Ignite(i); }
-                if (Has("f5") && burstBudget > 0) { burstBudget--; FireBurst(e.Pos, 2.3f * W(Flame, WS.Size), Power(Flame) * 0.75f * More("f5", 0.35f), 3); }
+                if (Has("f3") && e.Spread > 0) { int left = 1 + Rank("f3"); foreach (int i in Around(e.Pos, 3.6f)) if (E[i].Burn <= 0 && !Beyond(E[i].Pos) && left-- > 0) Ignite(i, e.Spread - 1); }
+                if (Has("f5") && burstBudget > 0) { burstBudget--; FireBurst(e.Pos, 2.3f * Broad(W(Flame, WS.Size)), Power(Flame) * 0.75f * More("f5", 0.35f), 3, e.Spread); }
             }
             if (e.Stun > 0 && Has("l10")) { int c = Nearest(e.Pos, 5, -1); if (c >= 0) Chain(c, 2, Power(Lightning) * 0.6f * More("l10", 0.4f), e.Pos, false); }
         }
@@ -184,7 +187,7 @@ namespace Night
             burnClock += dt * W(Flame, WS.Rate); bool tick = burnClock >= 0.5f; if (tick) burnClock = 0; float scorch = Power(Flame) * B.magic.burn * More("f1", 0.3f) * (Has("f2") ? 1.2f + 0.3f * Rank("f2") : 1);
             for (int i = 0; i < EN; i++)
             {
-                ref Enemy e = ref E[i]; e.Stun -= dt; e.Firm -= dt; e.Blown -= dt; e.Lift = Mathf.Max(0, e.Lift - dt); if (e.Burn <= 0) continue; burning++; e.Burn -= dt;
+                ref Enemy e = ref E[i]; e.Stun -= dt; e.Firm -= dt; e.Heels -= dt; e.Blown -= dt; e.Lift = Mathf.Max(0, e.Lift - dt); if (e.Burn <= 0) continue; burning++; e.Burn -= dt;
                 if (tick) Damage(i, scorch * (e.Type == 4 ? 2.2f : 1 + 0.004f * e.MaxHp / Mathf.Max(1, HpMul)), default, false, !B.shops, Flame);
             }
             fireClock += dt; bool ftick = fireClock >= 0.25f; if (ftick) fireClock = 0;

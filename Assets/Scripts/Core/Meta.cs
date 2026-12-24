@@ -10,7 +10,7 @@ namespace Night
     public class Meta
     {
         public const int Version = 1;
-        public int Stars, Earned, Runs; public string Look = "look_steel", Blade = "sword", Hero = "coat"; public readonly HashSet<string> Open = new HashSet<string>(), Mixes = new HashSet<string>();
+        public int Stars, Earned, Runs; public string Look = "look_steel", Blade = "sword", Hero = "coat"; public readonly HashSet<string> Open = new HashSet<string>(), Mixes = new HashSet<string>(); readonly SortedDictionary<string, int> heard = new SortedDictionary<string, int>(StringComparer.Ordinal); // how many lines of each row of the story were told
         string path; bool locked; readonly Dictionary<string, string> strange = new Dictionary<string, string>(); // locked: written by a newer game, only read. strange: lines this version does not know are kept
 
         public static Meta Load(string path)
@@ -26,17 +26,20 @@ namespace Night
             if (!d.TryGetValue("meta", out var v) || !d.ContainsKey("end")) throw new Exception("not whole"); locked = int.Parse(v) > Version; int I(string k) => d.TryGetValue(k, out var t) ? int.Parse(t, CultureInfo.InvariantCulture) : 0;
             Stars = I("stars"); Earned = I("earned"); Runs = I("runs"); if (d.TryGetValue("look", out var a)) Look = a; if (d.TryGetValue("blade", out var b)) Blade = b; if (d.TryGetValue("hero", out var h)) Hero = h;
             foreach (var x in (d.TryGetValue("open", out var o) ? o : "").Split(' ', StringSplitOptions.RemoveEmptyEntries)) Open.Add(x); foreach (var x in (d.TryGetValue("mixes", out var q) ? q : "").Split(' ', StringSplitOptions.RemoveEmptyEntries)) Mixes.Add(x);
+            foreach (var x in (d.TryGetValue("heard", out var w) ? w : "").Split(' ', StringSplitOptions.RemoveEmptyEntries)) { int c = x.IndexOf(':'); if (c > 0 && int.TryParse(x.Substring(c + 1), out int n)) heard[x.Substring(0, c)] = n; }
             if (!locked) Refund();
-            foreach (var k in d) if (Array.IndexOf(new[] { "meta", "stars", "earned", "runs", "look", "blade", "hero", "open", "mixes", "end" }, k.Key) < 0) strange[k.Key] = k.Value;
+            foreach (var k in d) if (Array.IndexOf(new[] { "meta", "stars", "earned", "runs", "look", "blade", "hero", "open", "mixes", "heard", "end" }, k.Key) < 0) strange[k.Key] = k.Value;
         }
         // Every night starts from nothing: only looks stay. What older versions sold as strength is taken back and its stars are returned.
         void Refund() { foreach (var (id, price) in new[] { ("slot_weapon", 150), ("slot_buff", 150), ("twins", 20), ("umbrella", 60) }) if (Open.Remove(id)) Stars += price; }
-        public string Text() => $"meta={Version}\nstars={Stars}\nearned={Earned}\nruns={Runs}\nlook={Look}\nblade={Blade}\nhero={Hero}\nopen={string.Join(" ", Open.OrderBy(x => x))}\nmixes={string.Join(" ", Mixes.OrderBy(x => x))}\n" + string.Concat(strange.Select(k => k.Key + "=" + k.Value + "\n")) + "end=1\n";
+        public string Text() => $"meta={Version}\nstars={Stars}\nearned={Earned}\nruns={Runs}\nlook={Look}\nblade={Blade}\nhero={Hero}\nopen={string.Join(" ", Open.OrderBy(x => x))}\nmixes={string.Join(" ", Mixes.OrderBy(x => x))}\nheard={string.Join(" ", heard.Select(x => x.Key + ":" + x.Value))}\n" + string.Concat(strange.Select(k => k.Key + "=" + k.Value + "\n")) + "end=1\n";
         public void Save() { if (path != null && !locked) SaveFile.Write(path, Text(), true); }
 
         // Even the shortest night gives ten: the first look opens after the first run, the first weapon by the third.
         public static int Worth(Sim s) => Math.Max(10, (int)(s.Total / 60 * 0.6f) + s.Stage * 8 + (s.LastStage && s.BossDead ? 20 : 0) + s.Deliveries);
         public int Finish(Sim s) { int n = Worth(s); Stars += n; Earned += n; Runs++; Save(); return n; }
+        public int Heard(string row) => heard.TryGetValue(row, out int n) ? n : 0;
+        public int Hear(string row) { int n = Heard(row); heard[row] = n + 1; Save(); return n; }
         public bool Found(string mix) { if (!Mixes.Add(mix)) return false; Save(); return true; }
         public bool Has(Balance.Prize p) => p.price == 0 || Open.Contains(p.id);
         public bool Buy(Balance.Prize p) { if (p.price < 0 || Has(p) || Stars < p.price) return false; Stars -= p.price; Open.Add(p.id); Choose(p); Save(); return true; }

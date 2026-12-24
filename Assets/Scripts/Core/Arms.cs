@@ -22,11 +22,13 @@ namespace Night
         // The same for the helpers, by their place in Balance.skills; with shops they grow by a table.
         float Hits(int s) => (B.shops ? B.skills[s].damage[Mathf.Max(0, SkillLv[s] - 1)] : W(First + s, WS.Dmg)) * this[Stat.SkillDmg];
         float Every(int s) => B.shops ? B.skills[s].cooldown[SkillLv[s] - 1] : B.skills[s].cooldown[0] / (W(First + s, WS.Rate) * this[Stat.AtkSpeed] * Zeal);
-        float Reach(int s) => (B.shops ? B.skills[s].radius[Mathf.Max(0, SkillLv[s] - 1)] : B.skills[s].radius[0] * W(First + s, WS.Size)) * this[Stat.Area];
+        float Reach(int s) => B.shops ? B.skills[s].radius[Mathf.Max(0, SkillLv[s] - 1)] * this[Stat.Area] : B.skills[s].radius[0] * Wide(First + s);
         int Many(int s) => B.shops ? B.skills[s].count[SkillLv[s] - 1] : (int)W(First + s, WS.Count) + (int)this[Stat.Extra];
         // And for the elements.
         float Power(int e) => (B.shops ? B.sword.damage * this[Stat.SwordDmg] : W(e, WS.Dmg) * Kit.cooldown) * this[Stat.SkillDmg]; // elements work every few swings, so a quick blade makes each one weaker
-        float Wide(int e) => this[Stat.Area] * W(e, WS.Size);
+        // Size has a ceiling, like the length of the blade: every next card adds less, and nothing grows past 1 + run.broad times its first size.
+        public float Broad(float x) => x <= 1 || B.shops ? x : 1 + B.run.broad * (1 - Mathf.Exp((1 - x) / B.run.broad));
+        float Wide(int w) => Broad(this[Stat.Area] * W(w, WS.Size));
         int More(int e) => B.shops ? 0 : (int)(W(e, WS.Count) + this[Stat.Extra]); // bolts, sickles and the like on top of what a trick gives
 
         int Free(int[] lv, int from, int slots) { for (int i = from; i < lv.Length; i++) if (lv[i] > 0) slots--; return slots; }
