@@ -27,7 +27,7 @@ namespace Night
         {
             string F(float v, string f = "0") => v.ToString(f, CultureInfo.InvariantCulture); var part = new List<string>();
             for (int k = 0; k < woke.Length; k++) if (woke[k] > 0) part.Add($"{k + 1}:{F(woke[k])}{(fight[k] > 0 ? "+" + F(fight[k]) : "+lost")}");
-            float all = Mathf.Max(1, s.DamageBy.Sum()); var arms = Enumerable.Range(0, s.B.weapons.Length).Where(i => s.Arm[i] > 0).OrderByDescending(i => s.DamageBy[i]).Select(i => $"{s.B.weapons[i].id}{s.Arm[i]}:{F(100 * s.DamageBy[i] / all)}%");
+            float all = Mathf.Max(1, s.DamageBy.Sum()); var arms = Enumerable.Range(0, Sim.MaxArms).Where(i => s.DamageBy[i] > 0 || s.Arm[i] > 0).OrderByDescending(i => s.DamageBy[i]).Select(i => $"{(i == Sim.MothArm ? "moths" : i < s.B.weapons.Length ? s.B.weapons[i].id : "slot" + i)}{(s.Arm[i] > 0 ? s.Arm[i].ToString() : "")}:{F(100 * s.DamageBy[i] / all)}%"); // the moths are nobody's weapon, but often most of the damage
             var buffs = Enumerable.Range(0, s.B.buffs.Length).Where(i => s.BuffLv[i] > 0).Select(i => s.B.buffs[i].id.Substring(2) + s.BuffLv[i]);
             return $"hero={s.B.heroes[s.Hero].id} blade={s.B.blades[s.BladeKind].id} near={F(100 * near / Mathf.Max(1, looks))}% killsAt={F(far / Mathf.Max(1, kills), "0.0")}m bosses={(part.Count > 0 ? string.Join(",", part) : "-")} arms={string.Join(",", arms)} buffs={string.Join(",", buffs)}";
         }
