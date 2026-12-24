@@ -226,7 +226,7 @@ namespace Night
             var s = g.Sim; bool go = Array.IndexOf(Environment.GetCommandLineArgs(), "-go") >= 0; if (turn == 0) { turn = s.Yaw * Mathf.Deg2Rad; s.EN = 0; } if (go) turn += dt * .3f; var way = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn));
             s.God = true; s.EN = Mathf.Min(s.EN, 6); while (s.EN < 6) s.Add(s.EN % 3 == 0 ? 1 : 0, s.Pos, false); float a = turn + Num("-foes", 0) * Mathf.Deg2Rad; var d = new Vector2(Mathf.Sin(a), Mathf.Cos(a)); var r = new Vector2(d.y, -d.x);
             for (int i = 0; i < 6; i++) { ref var e = ref s.E[i]; e.Pos = s.Pos + d * (Num("-far", 4.5f) + i / 3 * 1.4f) + r * (i % 3 - 1) * 1.3f; e.Hp = e.MaxHp = 1e6f; e.Push = default; }
-            s.Tick(dt, new Input2 { Move = go ? way : default, Jump = hop, Dash = sprintNow }); hop = sprintNow = false; if (!go) { s.Face = way; s.Yaw = turn * Mathf.Rad2Deg; } g.Rig.Yaw = turn * Mathf.Rad2Deg;
+            s.Tick(dt, new Input2 { Move = go ? way * Num("-slow", 1) : default, Jump = hop, Dash = sprintNow }); hop = sprintNow = false; if (!go) { s.Face = way; s.Yaw = turn * Mathf.Rad2Deg; } g.Rig.Yaw = turn * Mathf.Rad2Deg;
         }
         bool struck;
         void Blow(int mode)
@@ -241,18 +241,23 @@ namespace Night
             float d = Num("-close", 0); if (d <= 0) return; var c = new Vector3(s.Pos.x, s.Map.Height(s.Pos.x, s.Pos.y) + s.Air + Num("-at", 1), s.Pos.y); cam.transform.position = c + Quaternion.Euler(0, s.Yaw + Num("-view", 30), 0) * new Vector3(0, .3f + d * .08f, d); cam.transform.rotation = Quaternion.LookRotation(c - cam.transform.position); cam.fieldOfView = 45;
         }
         // -parade: everybody of this city stands in a row before her and plays walk, blow and tricks; a picture of each. The rules stand still.
-        int pose = -1, lens = -1, cuts; float poseT;
+        int pose = -1, lens = (int)Num("-lens", -1), cuts; /* -lens i: the lens on the i-th enemy, with -blow 0 is the boss */ float poseT;
         void Parade(float dt)
         {
-            var s = g.Sim; int n = 4 + (s.Lv.extra?.Length ?? 0);
+            var s = g.Sim; var second = Array.IndexOf(Environment.GetCommandLineArgs(), "-twins") < 0 ? null : Array.FindAll(GameAssets.I.crowds[s.Stage].twins, x => x.of != 4); int n = second?.Length ?? 4 + (s.Lv.extra?.Length ?? 0); // -twins: only the second bodies
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-cuts") >= 0)
             {   // her blows one after another, three pictures of each, the last ones in the air
                 Time.captureDeltaTime = 1 / 30f; s.EN = 0; if (real < 4) return; int at = cuts++ % 24, k = cuts / 24; if (k > 11) { quitReal = real; return; } s.Air = k > 9 ? 1.2f : 0; if (at == 0) s.Events.Add(new Event { Kind = Ev.Swing, A = s.Pos, V = s.Yaw, N = k % 4, B = new Vector2(k % 4 == 3 ? 360 : 150, 2.7f) }); if (at == 3 || at == 5 || at == 8) Snap($"cut{k:00}_{at}"); return;
             }
-            if (pose < 0) { s.EN = 0; Vector2 f = s.Face, r = new Vector2(f.y, -f.x); for (int i = 0; i <= n; i++) { bool boss = i == n; s.Add(i < 4 ? i : boss ? 4 : 0, s.Pos + f * (boss ? 7.5f : 4) + r * (boss ? 0 : (i - (n - 1) / 2f) * 1.75f), false); if (i > 3 && !boss) s.SetRole(s.EN - 1, s.Lv.extra[i - 4].role); s.E[s.EN - 1].Yaw = s.Yaw + 155; s.E[s.EN - 1].Scale = 1; } pose = 0; }
+            if (pose < 0) { s.EN = 0; Vector2 f = s.Face, r = new Vector2(f.y, -f.x); for (int i = 0; i <= n; i++) { bool boss = i == n; int like = boss ? 4 : second?[i].of ?? i; s.Add(like < 5 ? like : 0, s.Pos + f * (boss ? 7.5f : 4) + r * (boss ? 0 : (i - (n - 1) / 2f) * 1.75f), false); if ((second == null ? i > 3 : like > 4) && !boss) s.SetRole(s.EN - 1, s.Lv.extra[second == null ? i - 4 : like - 5].role); ref var e = ref s.E[s.EN - 1]; e.Yaw = s.Yaw + 155; e.Scale = 1; if (second == null || boss) continue; e.Champion = second[i].champ; e.Id = 1000 * (i + 1); while (g.crowd.Body(e) != GameAssets.I.crowds[s.Stage].kinds.Length + Array.IndexOf(GameAssets.I.crowds[s.Stage].twins, second[i])) e.Id++; } pose = 0; }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-dead") >= 0)
+            {   // -dead: everybody falls at once, four pictures of it
+                if (real < 5) return; Time.captureDeltaTime = 1 / 30f; if (cuts++ == 0) { for (int i = 0; i <= n; i++) { var e = s.E[i]; s.Events.Add(new Event { Kind = Ev.Kill, A = e.Pos, V = e.Yaw, N = e.Type, K = s.LookOf(e), Id = e.Id, B = new Vector2(e.Scale, e.Champion ? 1 : 0) }); } s.EN = 0; }
+                if (cuts % 8 == 0) Snap("dead" + cuts); if (cuts == 34) quitReal = real; return;
+            }
             poseT += dt; for (int i = 0; i <= n; i++)
             {
-                ref var e = ref s.E[i]; float a = s.Foe(e).attack; e.Anim += dt; e.Atk = 0; e.Mode = 0; float[] at = { 0, .3f, .5f, .75f, .97f };
+                ref var e = ref s.E[i]; float a = s.Foe(e).attack; e.Anim += dt; e.Atk = 0; e.Mode = 0; if (Array.IndexOf(Environment.GetCommandLineArgs(), "-run") >= 0) e.Vel = new Vector2(Mathf.Sin(e.Yaw * Mathf.Deg2Rad), Mathf.Cos(e.Yaw * Mathf.Deg2Rad)) * s.Foe(e).speed; float[] at = { 0, .3f, .5f, .75f, .97f };
                 if (pose < 5) { if (pose > 0) { if (e.Role == Sim.Leaper) { e.Mode = pose < 2 ? 1 : pose < 4 ? 2 : 3; e.ModeT = pose == 1 ? .4f : pose == 2 ? .3f : pose == 3 ? .6f : .2f; } else { e.Atk = a * at[pose]; if (e.Type == 4) { e.Mode = 1; e.ModeT = e.Atk; } } } } else if (pose == 5) { e.Mode = e.Type == 4 ? 3 : e.Role == Sim.Mime || e.Role == Sim.Doll ? 1 : 0; e.ModeT = .6f; } else if (pose == 6) { if (e.Type == 4) { e.Mode = 4; e.ModeT = .75f; } } else if (pose == 7 && e.Type == 4) e.Mode = -1;
             }
             if (poseT < .8f || real < 4) return; Snap(lens < 0 ? "pose" + pose : "near" + lens); poseT = 0; if (++pose <= 7) return; pose = 8; if (++lens > n) quitReal = real; else if (lens == n) for (int i = 0; i < n; i++) s.E[i].Pos -= s.Face * 30;
@@ -405,7 +410,7 @@ namespace Night
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-gauge") >= 0) Gauge(Time.deltaTime);
             if (burst > real && s.BossIndex >= 0 && s.E[s.BossIndex].Mode == (int)Num("-mode", -9)) burst = 0;
             if (burst > real && real > 6 && s.Parcels.Exists(p => p.By > 0) && Array.IndexOf(Environment.GetCommandLineArgs(), "-raid") >= 0) burst = 0;
-            if (burst >= 0 && real > burst && s.Phase == Phase.Running) { Time.captureDeltaTime = 1 / 30f; if (bn == 2 || bn == 11) hop = Array.IndexOf(Environment.GetCommandLineArgs(), "-jump") >= 0; if (bn == 5) sprintNow = Array.IndexOf(Environment.GetCommandLineArgs(), "-dash") >= 0; if (bn < 24) Photo($"burst_{bn:00}.png"); if (bn++ == 24) { Time.captureDeltaTime = 0; quitReal = real + .5f; burst = -1; } }
+            if (burst >= 0 && real > burst && s.Phase == Phase.Running) { Time.captureDeltaTime = 1 / 30f; if (bn == 2 || bn == 11) hop = Array.IndexOf(Environment.GetCommandLineArgs(), "-jump") >= 0; if (bn == 5) sprintNow = Array.IndexOf(Environment.GetCommandLineArgs(), "-dash") >= 0; int many = (int)Num("-shots", 24); if (bn < many) Photo($"burst_{bn:00}.png"); if (bn++ == many) { Time.captureDeltaTime = 0; quitReal = real + .5f; burst = -1; } }
             if (second && real > 9 && quitReal < 0) { Snap("restarted"); quitReal = real + 1; }
             if (Begin > 0) Opening(); else if (StayOnTitle && !Keys && real > 7 && seen.Add("setup")) g.Hud.OpenSetup();
             if (real >= next && Begin == 0 && (s.Phase == Phase.Running || StayOnTitle)) { next = real + every / Mathf.Max(1, speed); Snap("t" + (int)s.Time + "_z" + s.EN); }

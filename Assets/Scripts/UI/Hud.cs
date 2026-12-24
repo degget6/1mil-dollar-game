@@ -259,7 +259,7 @@ namespace Night
         }
         void ShowEnd()
         {
-            bool won = S.LastStage && S.BossDead; int step = Mathf.Clamp((int)(g.MaxDanger * 5), 0, 5), after = g.AfterBoss, row = 0; endTitle.text = won ? Vesper ? "Світанок! Ти дожила" : "Світанок! Ти дожив" : "Ніч забрала тебе"; endTitle.color = won ? Pal.Yellow : Pal.Danger;
+            bool won = S.LastStage && S.BossDead; int step = Mathf.Clamp((int)(g.MaxDanger * 5), 0, 5), after = g.AfterBoss, row = 0; endTitle.text = won ? S.B.heroes[S.Hero].id == "coat" ? "Світанок! Ти дожила" : "Світанок! Ти дожив" : "Ніч забрала тебе"; endTitle.color = won ? Pal.Yellow : Pal.Danger;
             endText.text = Story.I.End(S); foreach (Transform t in endRows) UnityEngine.Object.Destroy(t.gameObject);
             // One line: this run and the best one before it. True when the old best is beaten.
             bool Row(string label, string value, float v = 0, float old = -1, string best = "")
