@@ -35,6 +35,11 @@ Shader "Night/Fx"
                     float3 c = TransformObjectToWorld(float3(0,0,0)); float s = length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20));
                     o.ws = c + (UNITY_MATRIX_V[0].xyz * p.x + UNITY_MATRIX_V[1].xyz * p.y) * s; o.pos = TransformWorldToHClip(o.ws); o.uv = a.uv; return o;
                 }
+                if (_Mode > 2.5 && _Mode < 3.5 && k.w > 2.5)
+                {   // Volt's bolt: one ribbon that turns round its axis to the camera
+                    float3 c = TransformObjectToWorld(float3(0, p.y, 0)); float3 side = normalize(cross(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21), GetCameraPositionWS() - c) + 1e-5);
+                    o.ws = c + side * p.x * length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20)); o.pos = TransformWorldToHClip(o.ws); o.uv = a.uv; return o;
+                }
                 if (_Mode > 7.5)
                 {   // flame: upright, turns to the camera, stands on its origin
                     float3 c = TransformObjectToWorld(float3(0,0,0)), side = normalize(float3(UNITY_MATRIX_V[0].x, 0, UNITY_MATRIX_V[0].z));
@@ -42,6 +47,8 @@ Shader "Night/Fx"
                 }
                 o.ws = TransformObjectToWorld(p); o.pos = TransformWorldToHClip(o.ws); o.uv = a.uv; return o;
             }
+            // How far a broken line stands off its axis: straight pieces between random corners, both ends pinned.
+            float Jag(float y, float n, float seed) { float s = y * n, i = floor(s); return (lerp(NHash(float2(i, seed)), NHash(float2(i + 1, seed)), s - i) - 0.5) * saturate(y * 5) * saturate((1 - y) * 5); }
             half4 F(I i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
@@ -63,6 +70,12 @@ Shader "Night/Fx"
                 if (_Mode < 2.5) { a = saturate(1 - r); a = a * a * (1 + smoothstep(0.75, 1, a)); return half4(c.rgb * a, a * c.a); }
                 if (_Mode < 3.5)
                 {   // beam / lightning: uv.x across, uv.y along
+                    if (k.w > 2.5)
+                    {   // k.y corners, k.z seed; the line jumps to another shape four times in its life, a thinner fork leaves it on the way
+                        float seed = k.z + floor(k.x * 4) * 7.3, at = Jag(u.y, k.y, seed) * 1.3, fork = at + Jag(u.y, k.y * 2.3, seed + 31) * 1.1 * smoothstep(0.1, 0.5, u.y); float x1 = abs(q.x - at), x2 = abs(q.x - fork), ends = smoothstep(0, 0.06, u.y) * smoothstep(1, 0.94, u.y);
+                        float core = smoothstep(0.075, 0.03, x1) + 0.55 * smoothstep(0.045, 0.015, x2), halo = pow(saturate(1 - x1 * 2.4), 2) * 0.55 * ends, fade = saturate((1 - k.x) * 1.6); float hot = max(c.r, max(c.g, c.b));
+                        return half4((lerp(c.rgb, hot.xxx, 0.6) * core + c.rgb * halo) * fade, 0);
+                    }
                     float w = (NNoise(float2(u.y * k.y, k.z)) - 0.5) * 0.55 * step(0.001, k.w); float x = abs(q.x + w * 1.4);
                     a = smoothstep(1, 0, x) * 0.35 + smoothstep(0.28, 0.05, x) * 1.4; a *= saturate((1 - k.x) * 1.5) * (k.w > 0 ? 1 : (1 - u.y) * (0.75 + 0.25 * sin(_Time.y * 4 - u.y * 9)));
                     return half4(c.rgb * a, a * c.a);

@@ -55,6 +55,6 @@ namespace Night
         // ---------- the same cards, told in the words of this weapon ----------
         Balance.Word Said(string id) => Kit.words == null ? null : System.Array.Find(Kit.words, w => w.id == id);
         static string Or(string own, string usual) => string.IsNullOrEmpty(own) ? usual : own;
-        public string NameOf(string id, string usual) => Or(Said(id)?.name, usual); public string TextOf(string id, string usual) => Or(Said(id)?.text, usual); public string IconOf(string id, string usual) => Or(Said(id)?.icon, usual);
+        public string NameOf(string id, string usual) => Or(Said(id)?.name, usual); public string TextOf(string id, string usual) => Or(Said(id)?.text, usual); public string IconOf(string id, string usual) => Or(Said(id)?.icon, Ranged && usual == "icon_blade" ? Said("sword")?.icon ?? usual : usual); // a card about strength shows a blade: his own weapon instead
     }
 }

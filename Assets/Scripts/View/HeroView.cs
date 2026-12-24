@@ -102,7 +102,7 @@ namespace Night
         // ---------- those who strike from afar ----------
         // The upper body turns to the enemy while the legs run where they are told; an enemy behind his back makes him run backwards.
         Transform muzzle; readonly Transform[] fists = new Transform[2], twist = new Transform[2]; readonly Quaternion[] was = new Quaternion[2], wrote = new Quaternion[2]; float aimT, aimW, aimYaw, offset, turned; bool back; int throws;
-        public Vector3 Muzzle => muzzle ? muzzle.position : root.position + Vector3.up * 1.2f; public Vector3 Fist(int i) => fists[i] ? fists[i].position : Muzzle; public bool Both => throws == 2; public int Side => throws & 1; public float Aiming => aimW;
+        public Vector3 Muzzle => muzzle ? muzzle.position : root.position + Vector3.up * 1.2f; public Vector3 Fist(int i) => fists[i] ? fists[i].position : Muzzle; public Vector3 Held(int h) => h == 3 ? Muzzle : Fist(h - 1); /* 1, 2: his fists, 3: the end of the barrel */ public bool Both => throws == 2; public int Side => throws & 1; public float Aiming => aimW;
         void Aim(Event e)
         {
             if (!anim) return; Vector2 to = e.B - e.A; bool shot = e.Kind == Ev.Gun || e.Kind == Ev.Zap && e.N == 0; if (shot && to.sqrMagnitude > .01f) aimYaw = Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg;
