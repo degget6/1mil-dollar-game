@@ -9,7 +9,7 @@ namespace Night
     {
         public float Chill; public int Kindled; public bool InWarmth { get; private set; } // Chill: 0 warm, 1 frozen through
         public readonly float[] LampT = new float[Lanterns.At.Length], LampRest = new float[Lanterns.At.Length], LampUp = new float[Lanterns.At.Length]; // seconds it still burns; seconds until it can be lit again; 0..1 how far she is with lighting it
-        float snuffT; public bool Icy => Lv.cold > 0; public bool Lit(int k) => LampT[k] > 0; public bool Ready(int k) => LampT[k] <= 0 && LampRest[k] <= 0;
+        public float SnuffT; public bool Icy => Lv.cold > 0; public bool Lit(int k) => LampT[k] > 0; public bool Ready(int k) => LampT[k] <= 0 && LampRest[k] <= 0;
         // The closest lantern to this place, -1 when there is none within far. lit: only burning ones; otherwise burning ones and those she could light now.
         public int LampNear(Vector2 p, float far, bool lit)
         {
@@ -21,7 +21,7 @@ namespace Night
         float InDark(Vector2 boss) => Icy && !WarmAt(boss) ? B.frost.dark : 1;
         void FrostStart()
         {
-            Chill = 0; snuffT = Icy ? B.frost.snuff : 0; InWarmth = Icy; Array.Clear(LampRest, 0, LampRest.Length); Array.Clear(LampUp, 0, LampUp.Length); for (int k = 0; k < LampT.Length; k++) LampT[k] = Icy && k < Lanterns.First ? B.frost.burn : 0;
+            Chill = 0; SnuffT = Icy ? B.frost.snuff : 0; InWarmth = Icy; Array.Clear(LampRest, 0, LampRest.Length); Array.Clear(LampUp, 0, LampUp.Length); for (int k = 0; k < LampT.Length; k++) LampT[k] = Icy && k < Lanterns.First ? B.frost.burn : 0;
         }
         void FrostTick(float dt)
         {
@@ -37,9 +37,9 @@ namespace Night
                 LampUp[k] = d < f.reach ? LampUp[k] + dt / f.kindle : Mathf.Max(0, LampUp[k] - dt); if (LampUp[k] >= 1) { Kindle(k); warm = true; }
             }
             InWarmth = warm; if (warm) Hp = Mathf.Min(this[Stat.MaxHp], Hp + this[Stat.MaxHp] * f.heal * dt); Chill = Mathf.Clamp01(Chill + (warm ? -dt / f.melt : dt / Lv.cold));
-            if (BossIndex < 0) { snuffT = f.snuff; return; }
-            if ((snuffT -= dt) > 0) return; int out_ = LampNear(E[BossIndex].Pos, f.snuffR, true); if (out_ < 0) { snuffT = 1; return; }
-            snuffT = f.snuff; LampT[out_] = 0; LampRest[out_] = LampUp[out_] = 0; Emit(Ev.LanternOut, Lanterns.At[out_], 1, out_); // his breath leaves the wick dry: she can light it again at once
+            if (BossIndex < 0) { SnuffT = f.snuff; return; }
+            if ((SnuffT -= dt) > 0) return; int out_ = LampNear(E[BossIndex].Pos, f.snuffR, true); if (out_ < 0) { SnuffT = 1; return; }
+            SnuffT = f.snuff; LampT[out_] = 0; LampRest[out_] = LampUp[out_] = 0; Emit(Ev.LanternOut, Lanterns.At[out_], 1, out_); // his breath leaves the wick dry: she can light it again at once
         }
         // The first heat of a lantern runs over everybody around it.
         void Kindle(int k)
