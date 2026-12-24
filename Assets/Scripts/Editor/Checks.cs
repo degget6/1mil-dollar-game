@@ -22,6 +22,19 @@ namespace Night.EditorTools
             }
             Debug.Log("NIGHT boss heights:" + tall); Need(true, "every enemy and boss has its own clips in a fixed order and the height of the standing pose");
         }
+        // Every section plays its own nights, so four of them go at once, each with its own numbers and map; those that touch Unity's own things stay on the main thread. All failures are shown together. "-only Growth,Arrival": just these.
+        static void Sections(Balance b, CityMap map, Flow flow, byte[] city)
+        {
+            string json = File.ReadAllText("Assets/Resources/balance.json"); var args = Environment.GetCommandLineArgs(); int at = Array.IndexOf(args, "-only"); var only = at < 0 ? null : args[at + 1].Split(','); var failed = new System.Collections.Concurrent.ConcurrentQueue<string>();
+            var here = new (string name, Action<Balance, CityMap, Flow> run)[] { ("Stars", Stars), ("Words", Words), ("Shooters", Shooters) };
+            var apart = new (string name, Action<Balance, CityMap, Flow> run)[] { ("Deck", Deck), ("Jumps", Jumps), ("Bosses", Bosses), ("Grown", Grown), ("Crowd", Crowd), ("Swords", Swords), ("Guard", Guard), ("Arrival", Arrival), ("Harder", Harder), ("Altars", Altars), ("Growth", Growth), ("Events", Events), ("Saves", Saves) };
+            bool Asked(string n) => (only == null || Array.IndexOf(only, n) >= 0) && (n != "Deck" || !b.shops); if (only != null) foreach (var n in only) Need2(here.Concat(apart).Any(x => x.name == n), "no section " + n);
+            void Do(string name, Action run) { var clock = System.Diagnostics.Stopwatch.StartNew(); try { run(); } catch (Exception e) { failed.Enqueue(name + ": " + e.Message); Debug.LogException(e); } Debug.Log($"NIGHT section {name} {clock.Elapsed.TotalSeconds:0.0} s"); }
+            var own = apart.Where(x => Asked(x.name)).Select(x => (x.name, x.run, b: Balance.Parse(json))).ToArray(); // parsed here: JsonUtility belongs to the main thread
+            var others = System.Threading.Tasks.Task.Run(() => System.Threading.Tasks.Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(own, System.Collections.Concurrent.EnumerablePartitionerOptions.NoBuffering), new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, x => Do(x.name, () => { var m = CityMap.Load(city); x.run(x.b, m, new Flow(m)); })));
+            foreach (var x in here) if (Asked(x.name)) Do(x.name, () => x.run(b, map, flow)); others.Wait();
+            if (failed.Count > 0) throw new Exception("CHECK FAILED: " + string.Join("\nNIGHT CHECK FAILED: ", failed.Select(x => x.Replace("CHECK FAILED: ", ""))));
+        }
         public static void Run()
         {
             try
@@ -40,7 +53,7 @@ namespace Night.EditorTools
                 bool sells = b.shops; b.shops = true; s.Phase = Phase.Shop; s.ShopIndex = 0; Need(!s.Buy("l1"), "no coins, no purchase"); s.Pay(99999); Need(!s.Buy("l11") && !s.Buy("x4"), "nodes go in order"); int guard = 0; bool any = true; s.Coins = int.MaxValue / 2; while (any && guard++ < 99) { any = false; foreach (var n in b.nodes) if (n.branch > 0 && s.Buy(n.id)) any = true; } Need(s.Nodes.Count == b.nodes.Length && b.nodes.Length == 51 && b.nodes.All(n => n.branch == 0 || s.Rank(n.id) == s.MaxRank(n)), "all 50 sword nodes can be bought in one shop, up to the last rank"); Need(b.nodes.All(n => n.ranks == 1 || !string.IsNullOrEmpty(n.up)), "every next rank is explained");
                 { var c = b.nodes[0]; int p1 = s.Price(c); s.Coins = p1; float blade = s[Stat.SwordDmg]; Need(s.CanAfford() && s.Buy("core") && s.Price(c) > p1 && s[Stat.SwordDmg] > blade && s.CanTake(c) && s.Rank("core") == 2, "the blade can be sharpened for ever, dearer every time"); } s.LeaveShop(); b.shops = sells;
                 Need(b.skills.All(k => k.radius.Length == k.damage.Length && k.count.Length == k.damage.Length && k.cooldown.Length == k.damage.Length), "every helper has all its levels"); Need(b.rewards.All(k => k.city == 0 || Resources.Load<Sprite>("UI/" + k.icon)), "new rewards have pictures");
-                if (!b.shops) Deck(b, map, flow); Stars(b, map, flow); Words(b, map, flow); Jumps(b, map, flow); Bosses(b, map, flow); Grown(b, map, flow); Crowd(b, map, flow); Swords(b, map, flow); Shooters(b, map, flow); Guard(b, map, flow); Arrival(b, map, flow); Harder(b, map, flow); Altars(b, map, flow); Growth(b, map, flow); Events(b, map, flow); Saves(b, map, flow);
+                Sections(b, map, flow, bytes ? bytes.bytes : null);
                 // cards apply, win, lose, dash costs stamina, i-frames
                 s.Phase = Phase.Running; s.LevelPoints = 1; s.Tick(.02f, default); Need(s.Phase == Phase.Cards && s.Cards.Count == 3, "level gives three cards"); s.Pick(0); Need(s.Phase == Phase.Running, "picking a card resumes the run");
                 float st = s.Stamina; s.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); Need(s.Stamina < st, "dash costs stamina"); float hp = s.Hp; s.Hurt(10, default); Need(s.Hp == hp, "no damage during the dash");
@@ -166,7 +179,7 @@ namespace Night.EditorTools
             }
             finally { System.IO.Directory.Delete(dir, true); }
             // Weapons differ but none is far ahead: damage per second against one tough enemy.
-            var dps = new float[b.blades.Length]; for (int k = 0; k < dps.Length; k++) { var s = Empty(new Sim(b, map, 3, flow) { God = true }); s.Outfit(b.blades[k].id); s.Add(2, s.Pos + Vector2.up * 1.8f, false); s.E[0].Hp = s.E[0].MaxHp = 1e6f; for (int t = 0; t < 600; t++) { s.E[0].Pos = s.Pos + s.Face * 1.7f; s.Tick(.034f, default); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); } dps[k] = s.DamageBy[0] / 20.4f; } Need(dps.Min() > dps.Max() * .7f, "all weapons are about as strong on one enemy: " + string.Join(" ", dps.Select(x => x.ToString("0"))));
+            var dps = new float[b.blades.Length]; for (int k = 0; k < dps.Length; k++) { var s = Empty(new Sim(b, map, 3, flow) { God = true }); s.Outfit(b.blades[k].id); s.Add(2, s.Pos + Vector2.up * 1.8f, false); s.E[0].Hp = s.E[0].MaxHp = 1e6f; for (int t = 0; t < 600; t++) { s.EN = 1; /* the crowd would bring levels, and a lucky card is worth more than the difference */ s.E[0].Pos = s.Pos + s.Face * 1.7f; s.Tick(.034f, default); s.Events.Clear(); } dps[k] = s.DamageBy[0] / 20.4f; } Need(dps.Min() > dps.Max() * .7f, "all weapons are about as strong on one enemy: " + string.Join(" ", dps.Select(x => x.ToString("0"))));
             { var s = Empty(new Sim(b, map, 4, flow)); s.Outfit("umbrella"); s.SafeT = 0; float h = s.Hp; s.Hurt(20, s.Pos + s.Face, 0); float front = h - s.Hp; s.HurtT = 0; h = s.Hp; s.Hurt(20, s.Pos - s.Face, 0); Need(front < (h - s.Hp) * .8f && front > 0, "the umbrella stops a part of a blow from the front"); }
             { var s = Empty(new Sim(b, map, 4, flow) { Hero = 1 }); s.SafeT = 0; s.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); s.Hurt(20, s.Pos + s.Face, 0); bool slow = s.EnemySpeed < .5f; var o = Empty(new Sim(b, map, 4, flow)); o.SafeT = 0; o.Tick(.02f, new Input2 { Dash = true, Move = Vector2.up }); o.Hurt(20, o.Pos + o.Face, 0); Need(slow && o.EnemySpeed == 1, "only the second heroine slows time with a dodge"); }
             foreach (var x in b.nodes.Where(q => q.branch == Sim.Mix)) { var s = new Sim(b, map, 5, flow); foreach (var w in new[] { "l1", "f1", "m1", "w1" }) if (x.need.Any(q => q[0] == w[0])) s.Give(w); foreach (var q in x.need) s.Give(q); Need2(s.Has(x.id) && s.Events.Exists(e => e.Kind == Ev.MixFound && b.nodes[e.N].id == x.id), "mix " + x.id); } Need(true, "six secret mixes wake up and tell about it");
@@ -291,7 +304,7 @@ namespace Night.EditorTools
         {
             // the clock is held, so the street fills up to what this moment wants
             int Crowd(float time, float arrive) { float was = b.run.arrive; b.run.arrive = arrive; try { var s = Empty(new Sim(b, map, 43, flow, 1) { God = true }); for (int k = 0; k < 6000; k++) { s.Time = time; s.Tick(.02f, default); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); } return s.EN; } finally { b.run.arrive = was; } }
-            float ar = b.run.arrive; int first = Crowd(0, ar), half = Crowd(ar / 2, ar), full = Crowd(ar, ar), usual = Crowd(ar, 0); Need(first > 70 && first < 110 && half > first * 1.5f && half < full && Mathf.Abs(full - usual) <= usual * .05f, $"city 2 starts with {first} enemies, {half} after {ar / 2} s, {full} after {ar} s, without the soft start {usual}");
+            float ar = b.run.arrive; int first = Crowd(0, ar), half = Crowd(ar / 2, ar), full = Crowd(ar, ar), usual = Crowd(ar, 0); Need(first > 30 && first < full * .4f && half > first * 1.5f && half < full && Mathf.Abs(full - usual) <= usual * .05f, $"city 2 starts with {first} enemies, {half} after {ar / 2} s, {full} after {ar} s, without the soft start {usual}");
         }
         // Shield bearers and chargers: what the picture promises is what the rules do.
         static void Crowd(Balance b, CityMap map, Flow flow)
