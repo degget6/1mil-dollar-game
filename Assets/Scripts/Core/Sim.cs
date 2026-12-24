@@ -143,7 +143,7 @@ namespace Night
             if (Kit.block > 0 && Vector2.Dot(from - Pos, Face) > 0) dmg *= 1 - Kit.block; dmg *= Balance.ArmorMul(this[Stat.Armor] * (boss && !B.shops ? 0.5f : 1)); if (!B.shops) dmg = Softened(dmg); if (!God) Hp -= dmg; pain += dmg / this[Stat.MaxHp]; if (by >= 0) { HurtBy[by] += dmg; LastHurt = by; } if (by == 5 && Lv.sticky > 0) StickT = Lv.sticky; HurtT = B.hero.hurtPause; Emit(Ev.PlayerHurt, Pos, dmg, by, from);
         }
         // The chance that a blow misses. The first cards give what they say, a pile of them never more than half; bosses halve it, and the armour as well, or she could stand still in front of them.
-        public float Dodge => B.shops ? 1 - 1 / (1 + this[Stat.Evade]) : 0.5f * this[Stat.Evade] / (0.5f + this[Stat.Evade]);
+        public float Dodge => DodgeAt(this[Stat.Evade]); public float DodgeAt(float evade) => B.shops ? 1 - 1 / (1 + evade) : 0.5f * evade / (0.5f + evade);
         void Heal(float v) { float b = Hp; Hp = Mathf.Min(this[Stat.MaxHp], Hp + v); Healed += Hp - b; }
 
         // ---------- enemies ----------

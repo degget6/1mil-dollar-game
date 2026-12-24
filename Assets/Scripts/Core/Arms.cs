@@ -74,7 +74,7 @@ namespace Night
         }
         // The two great steps of the drone, said on its card on the level that brings them and once before.
         public string DroneNews(int w) { var d = B.drone; if (d == null || w != First + 2) return ""; int l = Arm[w] + 1; return l == d.rocketLevel ? "Дрон отримує РАКЕТИ!" : l == d.raidLevel ? "Дрон скидає БОМБИ рядком!" : l < d.rocketLevel ? "Ракети з рівня " + d.rocketLevel : l < d.raidLevel ? "Бомби з рівня " + d.raidLevel : ""; }
-        string ArmText(Card c) => c.Kind == 5 ? string.Format(B.buffs[c.Index].text, Number(B.buffs[c.Index].S, c.Value)) : c.Trick > 0 ? B.nodes[c.Trick].text : B.weapons[c.Index].text;
+        string ArmText(Card c) => c.Kind == 5 ? string.Format(B.buffs[c.Index].text, Number(B.buffs[c.Index].S, B.buffs[c.Index].S == Stat.Evade ? DodgeAt(this[Stat.Evade] + c.Value) - Dodge : c.Value)) : c.Trick > 0 ? B.nodes[c.Trick].text : B.weapons[c.Index].text;
 
         // Nothing here is worth it: a few coins instead. Or never show this one again in this run.
         public bool Skip() { if (Phase != Phase.Cards || Skips <= 0 || B.shops) return false; Skips--; Pay(10); Phase = Phase.Running; NextChoice(); return true; }
