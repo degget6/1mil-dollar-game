@@ -256,7 +256,7 @@
       "boss":{"throws":2,"throwR":2.2,"throwDmg":0.7,"sweepR":5,"sweepDmg":0.8,"slamRadius":4.4,"chargeSpeed":15,"chargeTime":1.3,"chargeWarn":0.95,"summon":10,"ringCount":10,"ringSpeed":6,"pause":2.1,"ragePerMin":0.25,"crowd":0.4},"hp":0,"dmg":0,"chief":1.5}
   ],
   "tram": {"speed":22,"bell":3,"dmg":14,"elite":0.35,"boss":0.03},
-  "frost": {"melt":2.5,"heal":0.02,"from":0.4,"slow":0.2,"reach":4.5,"kindle":0.4,"burn":55,"rest":12,"eatR":2.4,"eaters":8,"eat":0.15,"heatR":8,"heat":1,"elite":0.2,"boss":0.02,"push":12,"snuff":9,"snuffR":45,"dark":1.4},
+  "frost": {"melt":2.5,"heal":0.03,"from":0.4,"slow":0.2,"reach":4.5,"kindle":0.4,"burn":55,"rest":12,"eatR":2.4,"eaters":8,"eat":0.15,"heatR":8,"heat":1,"elite":0.2,"boss":0.02,"push":12,"snuff":9,"snuffR":45,"dark":1.4},
   "park": {"walls":2,"wallWarn":0.6,"wallTime":3.5,"wallPause":5,"wallHalf":2,"stickSlow":0.55},
   "moth": { "dmg": 20, "speed": 15, "reach": 11, "rest": 1.5, "jump": 6, "burst": 2.2, "time": 2, "dash": 0.62, "dustR": 2.1, "sleep": 1.6 },
   "heroes": [
