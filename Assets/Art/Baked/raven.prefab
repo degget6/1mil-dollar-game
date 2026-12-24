@@ -1523,15 +1523,15 @@ Animation:
   serializedVersion: 4
   m_Animation: {fileID: 2165050724081255768, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
   m_Animations:
-  - {fileID: -5490030177039627044, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
-  - {fileID: 5853113653780947187, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
-  - {fileID: 4961972506497627124, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
-  - {fileID: -649529412200768797, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
-  - {fileID: -429512112410174799, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
-  - {fileID: -8790922266539588141, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
-  - {fileID: -2035753986947281839, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
-  - {fileID: -5181486892397411127, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
-  - {fileID: 3321860232212104767, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
+  - {fileID: -5490030177039627044, guid: 4d39dd62b51cf4ad789371a6e8f1ca69, type: 3}
+  - {fileID: 5853113653780947187, guid: 4d39dd62b51cf4ad789371a6e8f1ca69, type: 3}
+  - {fileID: 4961972506497627124, guid: 4d39dd62b51cf4ad789371a6e8f1ca69, type: 3}
+  - {fileID: -649529412200768797, guid: 4d39dd62b51cf4ad789371a6e8f1ca69, type: 3}
+  - {fileID: -429512112410174799, guid: 4d39dd62b51cf4ad789371a6e8f1ca69, type: 3}
+  - {fileID: -8790922266539588141, guid: 4d39dd62b51cf4ad789371a6e8f1ca69, type: 3}
+  - {fileID: -2035753986947281839, guid: 4d39dd62b51cf4ad789371a6e8f1ca69, type: 3}
+  - {fileID: -5181486892397411127, guid: 4d39dd62b51cf4ad789371a6e8f1ca69, type: 3}
+  - {fileID: 3321860232212104767, guid: 4d39dd62b51cf4ad789371a6e8f1ca69, type: 3}
   - {fileID: -449236036134294958, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
   - {fileID: 8279441740011899634, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
   - {fileID: -4472655644749307090, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
@@ -1540,6 +1540,7 @@ Animation:
   - {fileID: -7535895332099443203, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
   - {fileID: -7615526688592846483, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
   - {fileID: 2165050724081255768, guid: 5b65e6ef1dd284672aa694164581bdd3, type: 3}
+  - {fileID: 1611652366505915027, guid: 4d39dd62b51cf4ad789371a6e8f1ca69, type: 3}
   m_WrapMode: 0
   m_PlayAutomatically: 1
   m_AnimatePhysics: 0

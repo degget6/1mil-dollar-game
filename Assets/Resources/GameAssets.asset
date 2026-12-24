@@ -31,115 +31,321 @@ MonoBehaviour:
       clips:
       - name: Move
         start: 0
-        frames: 23
-        length: 1.2
+        frames: 31
+        length: 1.6333334
         loop: 1
+        pace: 0.5477609
+        hand: []
       - name: Attack
-        start: 23
+        start: 31
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 37
+        start: 45
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.6828187
+        pace: 0
+        hand: []
+      - name: Run
+        start: 61
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 2.3421354
+        hand: []
+      height: 1.5907478
     - id: runner
       mesh: {fileID: 4300000, guid: a1a2bdf19ec3a48f5b4f1297753b1f37, type: 2}
       mat: {fileID: 2100000, guid: 3ffa268314b874c488ccadc5294bcf84, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 10
-        length: 0.5
+        frames: 20
+        length: 1.0333334
         loop: 1
+        pace: 0.82784766
+        hand: []
       - name: Attack
-        start: 10
+        start: 20
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 24
+        start: 34
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.5495191
+        pace: 0
+        hand: []
+      - name: Run
+        start: 50
+        frames: 11
+        length: 0.53333336
+        loop: 1
+        pace: 4.1443634
+        hand: []
+      height: 1.7135019
     - id: brute
       mesh: {fileID: 4300000, guid: 2db441e6c86984f59a3eab4d13f97201, type: 2}
       mat: {fileID: 2100000, guid: b5cd8e72598b84aa48e2887b8d482248, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 25
-        length: 1.3000001
+        frames: 34
+        length: 1.8000001
         loop: 1
+        pace: 0.7115317
+        hand: []
       - name: Attack
-        start: 25
+        start: 34
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 39
+        start: 48
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 2.4427712
+        pace: 0
+        hand: []
+      - name: Run
+        start: 64
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 2.345246
+        hand: []
+      height: 2.3515146
     - id: spitter
       mesh: {fileID: 4300000, guid: 31edf0b02f3ab433cb5ddd83bd76d2fa, type: 2}
       mat: {fileID: 2100000, guid: a7decd0b6a60b45eab45a00c8ff8f9f8, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 21
-        length: 1.1
+        frames: 28
+        length: 1.4666667
         loop: 1
+        pace: 0.44429913
+        hand: []
       - name: Attack
-        start: 21
+        start: 28
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 35
+        start: 42
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.7444838
+        pace: 0
+        hand: []
+      - name: Run
+        start: 58
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 1.7541559
+        hand: []
+      height: 1.7409574
     - id: boss
       mesh: {fileID: 4300000, guid: 506df25e5e22b4a18a4dcbc3a3023c27, type: 2}
       mat: {fileID: 2100000, guid: 46bdbc447807348a4bc3a75247a86410, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 30
-        length: 1.6000001
+        frames: 33
+        length: 1.7333335
         loop: 1
+        pace: 1.1854217
+        hand: []
       - name: Attack
-        start: 30
+        start: 33
         frames: 27
         length: 1.4000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Charge
-        start: 57
+        start: 60
         frames: 12
         length: 0.6
         loop: 1
+        pace: 0
+        hand: []
       - name: Death
-        start: 69
+        start: 72
         frames: 16
         length: 0.8000001
         loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 88
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 3.7245069
+        hand: []
       - name: Sweep
-        start: 85
+        start: 104
         frames: 25
         length: 1.3000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Throw
-        start: 110
+        start: 129
         frames: 23
         length: 1.2
         loop: 0
-      height: 5.1032114
+        pace: 0
+        hand:
+        - {x: -1.4009047, y: 2.1375446, z: -0.055538177}
+        - {x: -1.2087848, y: 2.0957334, z: 0.27725998}
+        - {x: -1.0459244, y: 1.844171, z: 0.6629356}
+        - {x: -0.94913906, y: 1.5800567, z: 0.9867456}
+        - {x: -0.95854795, y: 1.6637342, z: 1.2116214}
+        - {x: -1.1010189, y: 2.174041, z: 1.2200978}
+        - {x: -1.2533071, y: 2.8561745, z: 0.87611395}
+        - {x: -1.269443, y: 3.4430652, z: 0.2597614}
+        - {x: -1.1732625, y: 3.737187, z: -0.29861313}
+        - {x: -1.1508696, y: 3.7941265, z: -0.45315826}
+        - {x: -1.2021844, y: 3.7979274, z: -0.3887868}
+        - {x: -1.2082255, y: 3.6778479, z: 0.44623613}
+        - {x: -0.6578207, y: 3.339076, z: 1.574008}
+        - {x: -0.415324, y: 2.9062147, z: 1.6843555}
+        - {x: -0.2395351, y: 2.2394853, z: 1.5262051}
+        - {x: -0.16395414, y: 1.930665, z: 1.3884566}
+        - {x: -0.16426562, y: 1.9162874, z: 1.3882949}
+        - {x: -0.16132729, y: 1.9387724, z: 1.3773756}
+        - {x: -0.26361167, y: 2.0217993, z: 1.3334241}
+        - {x: -0.5715055, y: 2.1699278, z: 1.1700963}
+        - {x: -0.9479557, y: 2.278971, z: 0.8311063}
+        - {x: -1.2470281, y: 2.2629383, z: 0.37431735}
+        - {x: -1.4009039, y: 2.1375446, z: -0.055538803}
+      height: 4.8641033
+    twins:
+    - of: 0
+      share: 0.5
+      champ: 0
+      body:
+        id: zombie_office
+        mesh: {fileID: 4300000, guid: 34611945161d14fbc8255f719abd71f2, type: 2}
+        mat: {fileID: 2100000, guid: 31ac9efd4f24c4ac79dab3a00256425e, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 30
+          length: 1.5666667
+          loop: 1
+          pace: 0.5580631
+          hand: []
+        - name: Attack
+          start: 30
+          frames: 12
+          length: 0.6
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 42
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 58
+          frames: 13
+          length: 0.6666667
+          loop: 1
+          pace: 3.511167
+          hand: []
+        height: 1.6792251
+    - of: 1
+      share: 0.5
+      champ: 0
+      body:
+        id: zombie_racer
+        mesh: {fileID: 4300000, guid: 7f5fcea59141847b6a31196e8473b894, type: 2}
+        mat: {fileID: 2100000, guid: a176a9a92055a40138bf2fec311cb8b5, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 21
+          length: 1.1
+          loop: 1
+          pace: 0.8053578
+          hand: []
+        - name: Attack
+          start: 21
+          frames: 12
+          length: 0.6
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 33
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 49
+          frames: 11
+          length: 0.53333336
+          loop: 1
+          pace: 4.3807387
+          hand: []
+        height: 1.6188221
+    - of: 2
+      share: 0.5
+      champ: 0
+      body:
+        id: zombie_butcher
+        mesh: {fileID: 4300000, guid: f079209300a894c12b2694c3718b22fa, type: 2}
+        mat: {fileID: 2100000, guid: 06f0bf014b9624a0f9df7da6161daa63, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 36
+          length: 1.9000001
+          loop: 1
+          pace: 0.33484516
+          hand: []
+        - name: Attack
+          start: 36
+          frames: 19
+          length: 0.9666667
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 55
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 71
+          frames: 16
+          length: 0.8000001
+          loop: 1
+          pace: 3.1073596
+          hand: []
+        height: 2.3932881
   - kinds:
     - id: old_walker
       mesh: {fileID: 4300000, guid: 00e13ebbccc974fc7a384fe2ab0fbc67, type: 2}
@@ -147,80 +353,132 @@ MonoBehaviour:
       clips:
       - name: Move
         start: 0
-        frames: 23
-        length: 1.2
+        frames: 25
+        length: 1.3000001
         loop: 1
+        pace: 0.72963357
+        hand: []
       - name: Attack
-        start: 23
+        start: 25
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 37
+        start: 39
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.9174957
+        pace: 0
+        hand: []
+      - name: Run
+        start: 55
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 2.5406477
+        hand: []
+      height: 1.9268012
     - id: old_runner
       mesh: {fileID: 4300000, guid: 3153ebefb84384cc3ac8d5e3e58ec200, type: 2}
       mat: {fileID: 2100000, guid: 125f7a4436a184b4290d5066d7dea0f4, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 10
-        length: 0.5
+        frames: 17
+        length: 0.8333334
         loop: 1
+        pace: 2.1020935
+        hand: []
       - name: Attack
-        start: 10
+        start: 17
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 24
+        start: 31
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.6172609
+        pace: 0
+        hand: []
+      - name: Run
+        start: 47
+        frames: 11
+        length: 0.53333336
+        loop: 1
+        pace: 4.3771844
+        hand: []
+      height: 1.4127852
     - id: old_brute
       mesh: {fileID: 4300000, guid: 9eb935fc44dee4ddd86d06976d7923ce, type: 2}
       mat: {fileID: 2100000, guid: 036353668379e4a9085944dcf0b6b867, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 25
-        length: 1.3000001
+        frames: 29
+        length: 1.5000001
         loop: 1
+        pace: 0.80496067
+        hand: []
       - name: Attack
-        start: 25
+        start: 29
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 39
+        start: 43
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 2.7932544
+        pace: 0
+        hand: []
+      - name: Run
+        start: 59
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 2.1929
+        hand: []
+      height: 2.7903318
     - id: old_spitter
       mesh: {fileID: 4300000, guid: acccb171e8aae45a9a576adde518e63a, type: 2}
       mat: {fileID: 2100000, guid: a74a49ca0468b4fa89b09f51f053209e, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 21
-        length: 1.1
+        frames: 22
+        length: 1.1333334
         loop: 1
+        pace: 0.54258406
+        hand: []
       - name: Attack
-        start: 21
+        start: 22
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 35
+        start: 36
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.8292841
+        pace: 0
+        hand: []
+      - name: Run
+        start: 52
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 1.7259196
+        hand: []
+      height: 1.8222036
     - id: old_boss
       mesh: {fileID: 4300000, guid: cf8699ee8508b41eebae4fb50fe7fa0c, type: 2}
       mat: {fileID: 2100000, guid: 3da8edaa441ec4ffb8a4ea09d4e6b63d, type: 2}
@@ -230,32 +488,75 @@ MonoBehaviour:
         frames: 30
         length: 1.6000001
         loop: 1
+        pace: 1.1849972
+        hand: []
       - name: Attack
         start: 30
         frames: 27
         length: 1.4000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Charge
         start: 57
         frames: 12
         length: 0.6
         loop: 1
+        pace: 0
+        hand: []
       - name: Death
         start: 69
         frames: 16
         length: 0.8000001
         loop: 0
-      - name: Sweep
+        pace: 0
+        hand: []
+      - name: Run
         start: 85
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 3.2550457
+        hand: []
+      - name: Sweep
+        start: 101
         frames: 25
         length: 1.3000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Throw
-        start: 110
+        start: 126
         frames: 23
         length: 1.2
         loop: 0
-      height: 5.0387306
+        pace: 0
+        hand:
+        - {x: -1.2689819, y: 2.3297396, z: 0.31726342}
+        - {x: -1.1493351, y: 2.1897867, z: 0.57440275}
+        - {x: -1.0274256, y: 1.9573929, z: 0.89453524}
+        - {x: -0.894072, y: 1.7296977, z: 1.2023337}
+        - {x: -0.7836745, y: 1.6950715, z: 1.4345769}
+        - {x: -0.7849562, y: 2.0638342, z: 1.60782}
+        - {x: -0.8884543, y: 2.8521066, z: 1.5308436}
+        - {x: -0.98503673, y: 3.701032, z: 1.0236547}
+        - {x: -1.0083196, y: 4.141216, z: 0.28369123}
+        - {x: -1.0945789, y: 4.1956525, z: -0.050983682}
+        - {x: -1.2184147, y: 4.141368, z: -0.18551381}
+        - {x: -1.2696688, y: 3.9669297, z: 0.5555086}
+        - {x: -0.7283038, y: 3.596846, z: 1.6790689}
+        - {x: -0.56496656, y: 3.1628718, z: 1.776715}
+        - {x: -0.43843937, y: 2.4942908, z: 1.6219758}
+        - {x: -0.39800367, y: 2.1889782, z: 1.5174426}
+        - {x: -0.42904377, y: 2.1928024, z: 1.5153784}
+        - {x: -0.40380517, y: 2.2034225, z: 1.5046765}
+        - {x: -0.41891333, y: 2.233523, z: 1.4418977}
+        - {x: -0.5878804, y: 2.2967281, z: 1.274305}
+        - {x: -0.8485874, y: 2.3580189, z: 1.012031}
+        - {x: -1.1054229, y: 2.3723545, z: 0.6668074}
+        - {x: -1.2689819, y: 2.3297396, z: 0.31726342}
+      height: 5.191391
+    twins: []
   - kinds:
     - id: robot_walker
       mesh: {fileID: 4300000, guid: 60d40f4003f684e6ebab5d53a5824110, type: 2}
@@ -263,80 +564,132 @@ MonoBehaviour:
       clips:
       - name: Move
         start: 0
-        frames: 23
-        length: 1.2
+        frames: 25
+        length: 1.3333334
         loop: 1
+        pace: 0.86811554
+        hand: []
       - name: Attack
-        start: 23
+        start: 25
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 37
+        start: 39
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.8593554
+        pace: 0
+        hand: []
+      - name: Run
+        start: 55
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 2.4022279
+        hand: []
+      height: 1.8688866
     - id: robot_runner
       mesh: {fileID: 4300000, guid: 8178cced26c0c4665a0899cb04eb0821, type: 2}
       mat: {fileID: 2100000, guid: 6a7e8c5c1746440e28b2e0d07f7a82da, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 10
-        length: 0.5
+        frames: 16
+        length: 0.8000001
         loop: 1
+        pace: 0.9779688
+        hand: []
       - name: Attack
-        start: 10
+        start: 16
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 24
+        start: 30
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.5595016
+        pace: 0
+        hand: []
+      - name: Run
+        start: 46
+        frames: 11
+        length: 0.53333336
+        loop: 1
+        pace: 2.8209388
+        hand: []
+      height: 1.6648562
     - id: robot_brute
       mesh: {fileID: 4300000, guid: f68e7e24833a04147b6f893b7de3a04a, type: 2}
       mat: {fileID: 2100000, guid: 2ece6863468664b84bb60ed4b091be4c, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 25
-        length: 1.3000001
+        frames: 29
+        length: 1.5333334
         loop: 1
+        pace: 0.93284273
+        hand: []
       - name: Attack
-        start: 25
+        start: 29
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 39
+        start: 43
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 2.4149027
+        pace: 0
+        hand: []
+      - name: Run
+        start: 59
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 1.8908384
+        hand: []
+      height: 2.4287093
     - id: robot_spitter
       mesh: {fileID: 4300000, guid: 9d1ff58f2030040f2b5bb2b0177adac3, type: 2}
       mat: {fileID: 2100000, guid: 76c625e66386140dfaae75ba17ec0ee7, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 21
-        length: 1.1
+        frames: 23
+        length: 1.1666667
         loop: 1
+        pace: 0.5536837
+        hand: []
       - name: Attack
-        start: 21
+        start: 23
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 35
+        start: 37
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.7108026
+        pace: 0
+        hand: []
+      - name: Run
+        start: 53
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 1.4755392
+        hand: []
+      height: 1.7253327
     - id: robot_boss
       mesh: {fileID: 4300000, guid: 6b7e7d5422a874cb6bffb2d998206e3e, type: 2}
       mat: {fileID: 2100000, guid: 2a632b116f3fd449cbd7510a0ec3c690, type: 2}
@@ -346,32 +699,75 @@ MonoBehaviour:
         frames: 30
         length: 1.6000001
         loop: 1
+        pace: 1.3488256
+        hand: []
       - name: Attack
         start: 30
         frames: 27
         length: 1.4000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Charge
         start: 57
         frames: 12
         length: 0.6
         loop: 1
+        pace: 0
+        hand: []
       - name: Death
         start: 69
         frames: 16
         length: 0.8000001
         loop: 0
-      - name: Sweep
+        pace: 0
+        hand: []
+      - name: Run
         start: 85
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 3.8045218
+        hand: []
+      - name: Sweep
+        start: 101
         frames: 25
         length: 1.3000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Throw
-        start: 110
+        start: 126
         frames: 23
         length: 1.2
         loop: 0
-      height: 5.162281
+        pace: 0
+        hand:
+        - {x: -1.2889773, y: 2.5717533, z: -0.09484829}
+        - {x: -1.1528443, y: 2.5328352, z: 0.32754585}
+        - {x: -1.0587611, y: 2.2854078, z: 0.8334219}
+        - {x: -1.000757, y: 1.96051, z: 1.2293684}
+        - {x: -1.00876, y: 1.9833122, z: 1.4169496}
+        - {x: -1.178273, y: 2.4811313, z: 1.4811392}
+        - {x: -1.3768374, y: 3.3508215, z: 1.1164958}
+        - {x: -1.3926692, y: 4.0794163, z: 0.38164526}
+        - {x: -1.2937269, y: 4.4551773, z: -0.30131316}
+        - {x: -1.3064561, y: 4.54507, z: -0.4824214}
+        - {x: -1.389446, y: 4.5421515, z: -0.43350822}
+        - {x: -1.4011363, y: 4.3443775, z: 0.5003136}
+        - {x: -0.7340562, y: 3.9163656, z: 1.8254273}
+        - {x: -0.45663777, y: 3.3871675, z: 1.9472516}
+        - {x: -0.24503888, y: 2.6301801, z: 1.7330687}
+        - {x: -0.162101, y: 2.2615151, z: 1.5593799}
+        - {x: -0.16269997, y: 2.2505488, z: 1.5482781}
+        - {x: -0.15772232, y: 2.273893, z: 1.540933}
+        - {x: -0.26367098, y: 2.3864913, z: 1.499208}
+        - {x: -0.58450836, y: 2.6054688, z: 1.3026713}
+        - {x: -0.95291674, y: 2.7648993, z: 0.8886668}
+        - {x: -1.2037997, y: 2.7424023, z: 0.35954708}
+        - {x: -1.2889773, y: 2.5717533, z: -0.09484829}
+      height: 5.1117144
+    twins: []
   - kinds:
     - id: park_walker
       mesh: {fileID: 4300000, guid: 465a533fa7bf84ba0942d001e74247e8, type: 2}
@@ -379,210 +775,636 @@ MonoBehaviour:
       clips:
       - name: Move
         start: 0
-        frames: 23
-        length: 1.2
+        frames: 22
+        length: 1.1333334
         loop: 1
+        pace: 0.7166535
+        hand: []
       - name: Attack
-        start: 23
+        start: 22
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 37
+        start: 36
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.8117464
+        pace: 0
+        hand: []
+      - name: Run
+        start: 52
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 2.1772795
+        hand: []
+      height: 1.8013281
     - id: park_runner
       mesh: {fileID: 4300000, guid: 40816519f60ad4cc4bcdd83e1febd8f5, type: 2}
       mat: {fileID: 2100000, guid: 714424f8d5dc7431dbc7159c192aaf3f, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 10
-        length: 0.5
+        frames: 15
+        length: 0.73333335
         loop: 1
+        pace: 2.2417758
+        hand: []
       - name: Attack
-        start: 10
+        start: 15
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 24
+        start: 29
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.4491198
+        pace: 0
+        hand: []
+      - name: Run
+        start: 45
+        frames: 11
+        length: 0.53333336
+        loop: 1
+        pace: 3.6541905
+        hand: []
+      height: 1.3710986
     - id: park_brute
       mesh: {fileID: 4300000, guid: 99f5073b5efbb4da091c06b3c9a47c61, type: 2}
       mat: {fileID: 2100000, guid: de38bb0e58603463fa119ce7f2854812, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 25
-        length: 1.3000001
+        frames: 28
+        length: 1.4666667
         loop: 1
+        pace: 0.80054814
+        hand: []
       - name: Attack
-        start: 25
+        start: 28
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 39
+        start: 42
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 2.8595161
+        pace: 0
+        hand: []
+      - name: Run
+        start: 58
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 2.1142588
+        hand: []
+      height: 2.8026626
     - id: park_spitter
       mesh: {fileID: 4300000, guid: 40520430da7a04b9388183759fa4d873, type: 2}
       mat: {fileID: 2100000, guid: df5d6a3f12ba441639d5cdf1b8c2ea84, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 21
-        length: 1.1
+        frames: 24
+        length: 1.2666668
         loop: 1
+        pace: 0.56406105
+        hand: []
       - name: Attack
-        start: 21
+        start: 24
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 35
+        start: 38
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.8889722
+        pace: 0
+        hand: []
+      - name: Run
+        start: 54
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 1.910099
+        hand: []
+      height: 1.8533902
     - id: park_boss
       mesh: {fileID: 4300000, guid: 0edd4d7eb69ab46fcbf213163afbafbe, type: 2}
       mat: {fileID: 2100000, guid: bf362a9cddc0849f4ae7bf8bf18f1ddf, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 30
-        length: 1.6000001
+        frames: 27
+        length: 1.4333334
         loop: 1
+        pace: 1.1403948
+        hand: []
       - name: Attack
-        start: 30
+        start: 27
         frames: 27
         length: 1.4000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Charge
-        start: 57
+        start: 54
         frames: 12
         length: 0.6
         loop: 1
+        pace: 0
+        hand: []
       - name: Death
-        start: 69
+        start: 66
         frames: 16
         length: 0.8000001
         loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 82
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 3.444181
+        hand: []
       - name: Summon
-        start: 85
+        start: 98
         frames: 23
         length: 1.2
         loop: 0
+        pace: 0
+        hand: []
       - name: Sweep
-        start: 108
+        start: 121
         frames: 25
         length: 1.3000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Throw
-        start: 133
+        start: 146
         frames: 23
         length: 1.2
         loop: 0
-      height: 4.148873
+        pace: 0
+        hand:
+        - {x: -0.98941725, y: 2.3744416, z: 0.8234732}
+        - {x: -0.94379723, y: 2.144504, z: 0.9282762}
+        - {x: -0.8388879, y: 1.8398141, z: 1.056018}
+        - {x: -0.69137037, y: 1.5777894, z: 1.1840003}
+        - {x: -0.5861711, y: 1.4903101, z: 1.2954495}
+        - {x: -0.699939, y: 1.6856602, z: 1.3911991}
+        - {x: -1.0677161, y: 2.1597228, z: 1.3212482}
+        - {x: -1.4615669, y: 2.7715297, z: 0.9104179}
+        - {x: -1.565059, y: 3.2381, z: 0.22363542}
+        - {x: -1.4629576, y: 3.4536643, z: -0.14768916}
+        - {x: -1.3167024, y: 3.57382, z: -0.28310543}
+        - {x: -1.2185404, y: 3.592403, z: 0.47175682}
+        - {x: -0.61621416, y: 3.2884922, z: 1.5290378}
+        - {x: -0.42116424, y: 2.8995552, z: 1.6050715}
+        - {x: -0.30593273, y: 2.2933178, z: 1.4682419}
+        - {x: -0.29015845, y: 2.000415, z: 1.3809721}
+        - {x: -0.31544203, y: 2.0054035, z: 1.3791012}
+        - {x: -0.2954782, y: 2.0132933, z: 1.3675052}
+        - {x: -0.29655027, y: 2.0418525, z: 1.3340825}
+        - {x: -0.39716163, y: 2.1124368, z: 1.2623119}
+        - {x: -0.5733296, y: 2.2049675, z: 1.1539465}
+        - {x: -0.79278374, y: 2.2992773, z: 1.0015506}
+        - {x: -0.9894173, y: 2.3744416, z: 0.82347345}
+      height: 4.1698494
     - id: park_stilt
       mesh: {fileID: 4300000, guid: 2a5b1fb784264430a9c3446f8fded94b, type: 2}
       mat: {fileID: 2100000, guid: 3330c51035c604c08b004ec52bef695e, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 27
-        length: 1.4000001
+        frames: 32
+        length: 1.6666667
         loop: 1
+        pace: 1.0927815
+        hand: []
       - name: Attack
-        start: 27
+        start: 32
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 41
+        start: 46
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 3.0205863
+        pace: 0
+        hand: []
+      - name: Run
+        start: 62
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 5.151269
+        hand: []
+      height: 3.0535126
     - id: park_mime
       mesh: {fileID: 4300000, guid: 11b14c77fbada483db0f57bcc9bbac26, type: 2}
       mat: {fileID: 2100000, guid: 1eeff525bb7b04db584c4f3d9b7dd6f3, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 21
-        length: 1.1
+        frames: 26
+        length: 1.3666668
         loop: 1
+        pace: 0.64848655
+        hand: []
       - name: Attack
-        start: 21
+        start: 26
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 35
+        start: 40
         frames: 16
         length: 0.8000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Hold
-        start: 51
+        start: 56
         frames: 16
         length: 0.8000001
         loop: 1
-      height: 1.7171662
+        pace: 0
+        hand: []
+      - name: Run
+        start: 72
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 2.1779482
+        hand: []
+      height: 1.7200279
     - id: park_doll
       mesh: {fileID: 4300000, guid: 059d8a4e44dcf418f9fd27ba4fc1e761, type: 2}
       mat: {fileID: 2100000, guid: 5ff457b1e33824abca02173b06d25ff0, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 10
-        length: 0.5
+        frames: 19
+        length: 0.9666667
         loop: 1
+        pace: 1.7457764
+        hand: []
       - name: Attack
-        start: 10
+        start: 19
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 24
+        start: 33
         frames: 16
         length: 0.8000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Freeze
-        start: 40
+        start: 49
         frames: 19
         length: 1
         loop: 1
-      height: 1.5631891
+        pace: 0
+        hand: []
+      - name: Run
+        start: 68
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 2.1002786
+        hand: []
+      height: 1.527215
     - id: park_balloon
       mesh: {fileID: 4300000, guid: 24196dca5d877461ca44b0848d058d9a, type: 2}
       mat: {fileID: 2100000, guid: 418818c8a1e0b4e2a9ec2665c28fa8f9, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 19
-        length: 1
+        frames: 23
+        length: 1.2
         loop: 1
+        pace: 0.49661633
+        hand: []
       - name: Attack
-        start: 19
+        start: 23
         frames: 37
         length: 2
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 56
+        start: 60
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 2.5955749
+        pace: 0
+        hand: []
+      - name: Run
+        start: 76
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 1.5070827
+        hand: []
+      height: 2.5341759
+    twins:
+    - of: 1
+      share: 0.5
+      champ: 0
+      body:
+        id: circus_harlequin
+        mesh: {fileID: 4300000, guid: 8a5d2ee539b56472fa0cad90c3c4da5a, type: 2}
+        mat: {fileID: 2100000, guid: feff0cabf736c4960a63689faca8be8d, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 18
+          length: 0.90000004
+          loop: 1
+          pace: 0.7556576
+          hand: []
+        - name: Attack
+          start: 18
+          frames: 12
+          length: 0.6
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 30
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 46
+          frames: 11
+          length: 0.53333336
+          loop: 1
+          pace: 2.9162512
+          hand: []
+        height: 1.5993319
+    - of: 2
+      share: 1
+      champ: 1
+      body:
+        id: circus_titan
+        mesh: {fileID: 4300000, guid: 780f4778c033848cb933c45d07b9f515, type: 2}
+        mat: {fileID: 2100000, guid: eff71acc2340540e19ebd0fc0dd33de3, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 33
+          length: 1.7666668
+          loop: 1
+          pace: 0.40530142
+          hand: []
+        - name: Attack
+          start: 33
+          frames: 19
+          length: 0.9666667
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 52
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 68
+          frames: 16
+          length: 0.8000001
+          loop: 1
+          pace: 2.3898525
+          hand: []
+        - name: Throw
+          start: 84
+          frames: 23
+          length: 1.2
+          loop: 0
+          pace: 0
+          hand:
+          - {x: -1.1342677, y: 1.2860471, z: 0.30429912}
+          - {x: -1.1342677, y: 1.292285, z: 0.32726836}
+          - {x: -1.1342674, y: 1.4113663, z: 0.57736516}
+          - {x: -1.1342676, y: 1.829673, z: 0.8905755}
+          - {x: -1.1342674, y: 2.4258702, z: 0.8599647}
+          - {x: -1.1342679, y: 2.7908185, z: 0.52046955}
+          - {x: -1.1342679, y: 2.8751457, z: 0.26856482}
+          - {x: -1.1342678, y: 2.8686907, z: 0.30565012}
+          - {x: -1.1342679, y: 2.7357824, z: 0.6074976}
+          - {x: -1.1342677, y: 2.321156, z: 0.9010557}
+          - {x: -1.1342676, y: 2.1341116, z: 0.94999325}
+          - {x: -1.1342678, y: 2.2811701, z: 0.9499017}
+          - {x: -1.1342676, y: 2.4436853, z: 0.9088522}
+          - {x: -1.1342679, y: 2.3388817, z: 0.94387066}
+          - {x: -1.1342672, y: 1.8968635, z: 0.9383496}
+          - {x: -1.1342677, y: 1.5779396, z: 0.77143824}
+          - {x: -1.1342671, y: 1.560875, z: 0.757213}
+          - {x: -1.1342677, y: 1.526183, z: 0.7247001}
+          - {x: -1.1342673, y: 1.4357775, z: 0.6205131}
+          - {x: -1.1342676, y: 1.3472445, z: 0.47366095}
+          - {x: -1.1342674, y: 1.297992, z: 0.34726524}
+          - {x: -1.1342674, y: 1.2856644, z: 0.30277085}
+          - {x: -1.1342677, y: 1.2860471, z: 0.30429912}
+        height: 3.0788968
+    - of: 2
+      share: 0.5
+      champ: 0
+      body:
+        id: circus_boxer
+        mesh: {fileID: 4300000, guid: c7ef9d4a4a97f414e928c596435482ee, type: 2}
+        mat: {fileID: 2100000, guid: 59a93bac88d194129ab46ee06b497f95, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 24
+          length: 1.2333333
+          loop: 1
+          pace: 0.534769
+          hand: []
+        - name: Attack
+          start: 24
+          frames: 19
+          length: 0.9666667
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 43
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 59
+          frames: 16
+          length: 0.8000001
+          loop: 1
+          pace: 2.1929097
+          hand: []
+        height: 2.4690828
+    - of: 6
+      share: 0.5
+      champ: 0
+      body:
+        id: circus_mime
+        mesh: {fileID: 4300000, guid: 5a3ddf5c0eb0d4553a5e94261251702f, type: 2}
+        mat: {fileID: 2100000, guid: 221623c337a53400697d318577fdd6d6, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 27
+          length: 1.4000001
+          loop: 1
+          pace: 0.8593797
+          hand: []
+        - name: Attack
+          start: 27
+          frames: 12
+          length: 0.6
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 39
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Hold
+          start: 55
+          frames: 16
+          length: 0.8000001
+          loop: 1
+          pace: 0
+          hand: []
+        - name: Run
+          start: 71
+          frames: 13
+          length: 0.6666667
+          loop: 1
+          pace: 3.0648065
+          hand: []
+        height: 1.6801299
+    - of: 4
+      share: 1
+      champ: 0
+      body:
+        id: circus_director
+        mesh: {fileID: 4300000, guid: 1165ed8a22e62405588e9f83d1ee691e, type: 2}
+        mat: {fileID: 2100000, guid: bb60c2eee45d541f18da465649804267, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 29
+          length: 1.5333334
+          loop: 1
+          pace: 0.99893683
+          hand: []
+        - name: Attack
+          start: 29
+          frames: 19
+          length: 0.9666667
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Charge
+          start: 48
+          frames: 12
+          length: 0.6
+          loop: 1
+          pace: 0
+          hand: []
+        - name: Death
+          start: 60
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 76
+          frames: 16
+          length: 0.8000001
+          loop: 1
+          pace: 4.6186633
+          hand: []
+        - name: Summon
+          start: 92
+          frames: 23
+          length: 1.2
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Sweep
+          start: 115
+          frames: 25
+          length: 1.3000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Throw
+          start: 140
+          frames: 23
+          length: 1.2
+          loop: 0
+          pace: 0
+          hand:
+          - {x: 1.045751, y: 2.372258, z: 0.41143718}
+          - {x: 1.0487196, y: 2.3815804, z: 0.4240493}
+          - {x: 1.0899675, y: 2.5217223, z: 0.5534841}
+          - {x: 1.1683239, y: 2.9179776, z: 0.672573}
+          - {x: 1.1617122, y: 3.460608, z: 0.551767}
+          - {x: 1.0142566, y: 3.8453984, z: 0.26611057}
+          - {x: 0.88252676, y: 3.984602, z: 0.07363835}
+          - {x: 0.9030621, y: 3.9683394, z: 0.10176578}
+          - {x: 1.0556169, y: 3.7780893, z: 0.3344082}
+          - {x: 1.1734673, y: 3.361849, z: 0.6037406}
+          - {x: 1.1392109, y: 3.1835237, z: 0.78115356}
+          - {x: 1.0725774, y: 3.3091516, z: 0.89848983}
+          - {x: 1.0323265, y: 3.4579027, z: 0.91352713}
+          - {x: 0.97337353, y: 3.3883576, z: 1.0130893}
+          - {x: 0.88072205, y: 3.021987, z: 1.1385363}
+          - {x: 0.8234719, y: 2.7383497, z: 1.1141468}
+          - {x: 0.79180366, y: 2.7309809, z: 1.1372741}
+          - {x: 0.825297, y: 2.6865559, z: 1.0890344}
+          - {x: 0.91269046, y: 2.5696518, z: 0.92950356}
+          - {x: 0.9968114, y: 2.4532676, z: 0.6930624}
+          - {x: 1.0378736, y: 2.3880398, z: 0.48339453}
+          - {x: 1.0459763, y: 2.3717537, z: 0.40887418}
+          - {x: 1.045751, y: 2.372258, z: 0.41143718}
+        height: 3.9997158
   - kinds:
     - id: moon_walker
       mesh: {fileID: 4300000, guid: 4d25ad633467943f4b628d55a19b945b, type: 2}
@@ -590,140 +1412,1165 @@ MonoBehaviour:
       clips:
       - name: Move
         start: 0
-        frames: 25
-        length: 1.3000001
+        frames: 30
+        length: 1.6000001
         loop: 1
+        pace: 0.94523746
+        hand: []
       - name: Attack
-        start: 25
+        start: 30
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 39
+        start: 44
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.9064896
+        pace: 0
+        hand: []
+      - name: Run
+        start: 60
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 3.1878536
+        hand: []
+      height: 1.8978021
     - id: moon_runner
       mesh: {fileID: 4300000, guid: 101a4bfd2ed2d4c73bcb65fe67de0304, type: 2}
       mat: {fileID: 2100000, guid: eb91bedeb43e04de2aa7170f09834899, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 10
-        length: 0.5
+        frames: 19
+        length: 0.9666667
         loop: 1
+        pace: 2.3191295
+        hand: []
       - name: Attack
-        start: 10
+        start: 19
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 24
+        start: 33
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.4857829
+        pace: 0
+        hand: []
+      - name: Run
+        start: 49
+        frames: 11
+        length: 0.53333336
+        loop: 1
+        pace: 4.6891418
+        hand: []
+      height: 1.3994269
     - id: moon_brute
       mesh: {fileID: 4300000, guid: 1930108d90cc245858c99dfd2ba835a4, type: 2}
       mat: {fileID: 2100000, guid: 6b45c7ec5bbfc465a84913df2116c80f, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 25
-        length: 1.3000001
+        frames: 32
+        length: 1.7
         loop: 1
+        pace: 0.66975516
+        hand: []
       - name: Attack
-        start: 25
+        start: 32
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 39
+        start: 46
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 2.5130212
+        pace: 0
+        hand: []
+      - name: Run
+        start: 62
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 2.0201163
+        hand: []
+      height: 2.5682926
     - id: moon_spitter
       mesh: {fileID: 4300000, guid: 1e5263c28269547af8b969061dc4366a, type: 2}
       mat: {fileID: 2100000, guid: dfb9604b51d9143c08dc17679e0efb74, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 21
-        length: 1.1
+        frames: 27
+        length: 1.4333334
         loop: 1
+        pace: 0.557571
+        hand: []
       - name: Attack
-        start: 21
+        start: 27
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 35
+        start: 41
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.924436
+        pace: 0
+        hand: []
+      - name: Run
+        start: 57
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 2.2271767
+        hand: []
+      height: 1.9217618
     - id: moon_boss
       mesh: {fileID: 4300000, guid: 44373238481624de5801e77db74ab83e, type: 2}
       mat: {fileID: 2100000, guid: 7660ab5bbf43c41ab89d8223b156f95a, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 30
-        length: 1.6000001
+        frames: 36
+        length: 1.9333334
         loop: 1
+        pace: 0.9115116
+        hand: []
       - name: Attack
-        start: 30
+        start: 36
         frames: 27
         length: 1.4000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Charge
-        start: 57
+        start: 63
         frames: 12
         length: 0.6
         loop: 1
+        pace: 0
+        hand: []
       - name: Death
-        start: 69
+        start: 75
         frames: 16
         length: 0.8000001
         loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 91
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 3.370392
+        hand: []
       - name: Summon
-        start: 85
+        start: 107
         frames: 23
         length: 1.2
         loop: 0
+        pace: 0
+        hand: []
       - name: Sweep
-        start: 108
+        start: 130
         frames: 25
         length: 1.3000001
         loop: 0
+        pace: 0
+        hand: []
       - name: Throw
-        start: 133
+        start: 155
         frames: 23
         length: 1.2
         loop: 0
-      height: 4.644307
+        pace: 0
+        hand:
+        - {x: -1.4839438, y: 2.2374163, z: 0.013841823}
+        - {x: -1.2814587, y: 2.176476, z: 0.3335797}
+        - {x: -1.1060059, y: 2.010346, z: 0.77411634}
+        - {x: -1.0521723, y: 1.9566787, z: 1.2500571}
+        - {x: -1.1809571, y: 2.2380285, z: 1.5375347}
+        - {x: -1.408077, y: 2.9445786, z: 1.3251759}
+        - {x: -1.4658543, y: 3.7120657, z: 0.4413275}
+        - {x: -1.2430915, y: 4.0289726, z: -0.62672025}
+        - {x: -0.98073065, y: 3.983385, z: -1.2209224}
+        - {x: -0.9929383, y: 4.037766, z: -1.1169972}
+        - {x: -1.1207308, y: 4.0589333, z: -0.7656456}
+        - {x: -1.271593, y: 3.9799423, z: 0.4078041}
+        - {x: -0.6776732, y: 3.596743, z: 1.6817331}
+        - {x: -0.42268777, y: 3.1403332, z: 1.8109068}
+        - {x: -0.22056249, y: 2.4322906, z: 1.6339779}
+        - {x: -0.1465045, y: 2.0994964, z: 1.5213298}
+        - {x: -0.14247547, y: 2.0931091, z: 1.5002526}
+        - {x: -0.13982342, y: 2.1151204, z: 1.486601}
+        - {x: -0.24791326, y: 2.183816, z: 1.4327625}
+        - {x: -0.5716139, y: 2.296906, z: 1.2576934}
+        - {x: -0.97114646, y: 2.3753123, z: 0.91488886}
+        - {x: -1.2999247, y: 2.3514347, z: 0.4555995}
+        - {x: -1.4839444, y: 2.2374177, z: 0.013841942}
+      height: 4.8600435
     - id: moon_leaper
       mesh: {fileID: 4300000, guid: 492138f43ce2a42abb2cb3e2c3b1e0c8, type: 2}
       mat: {fileID: 2100000, guid: efe77cd71e28c44d0967ef4d5ffb63eb, type: 2}
       clips:
       - name: Move
         start: 0
-        frames: 18
-        length: 0.90000004
+        frames: 21
+        length: 1.0666667
         loop: 1
+        pace: 1.037013
+        hand: []
       - name: Attack
-        start: 18
+        start: 21
         frames: 14
         length: 0.70000005
         loop: 0
+        pace: 0
+        hand: []
       - name: Death
-        start: 32
+        start: 35
         frames: 16
         length: 0.8000001
         loop: 0
-      height: 1.733591
+        pace: 0
+        hand: []
+      - name: Run
+        start: 51
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 1.4699801
+        hand: []
+      height: 1.6275157
+    twins: []
+  - kinds:
+    - id: zombie_office
+      mesh: {fileID: 4300000, guid: 34611945161d14fbc8255f719abd71f2, type: 2}
+      mat: {fileID: 2100000, guid: 31ac9efd4f24c4ac79dab3a00256425e, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 30
+        length: 1.5666667
+        loop: 1
+        pace: 0.5580631
+        hand: []
+      - name: Attack
+        start: 30
+        frames: 12
+        length: 0.6
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 42
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 58
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 3.511167
+        hand: []
+      height: 1.6792251
+    - id: zombie_racer
+      mesh: {fileID: 4300000, guid: 7f5fcea59141847b6a31196e8473b894, type: 2}
+      mat: {fileID: 2100000, guid: a176a9a92055a40138bf2fec311cb8b5, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 21
+        length: 1.1
+        loop: 1
+        pace: 0.8053578
+        hand: []
+      - name: Attack
+        start: 21
+        frames: 12
+        length: 0.6
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 33
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 49
+        frames: 11
+        length: 0.53333336
+        loop: 1
+        pace: 4.3807387
+        hand: []
+      height: 1.6188221
+    - id: zombie_butcher
+      mesh: {fileID: 4300000, guid: f079209300a894c12b2694c3718b22fa, type: 2}
+      mat: {fileID: 2100000, guid: 06f0bf014b9624a0f9df7da6161daa63, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 36
+        length: 1.9000001
+        loop: 1
+        pace: 0.33484516
+        hand: []
+      - name: Attack
+        start: 36
+        frames: 19
+        length: 0.9666667
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 55
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 71
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 3.1073596
+        hand: []
+      height: 2.3932881
+    - id: spitter
+      mesh: {fileID: 4300000, guid: 31edf0b02f3ab433cb5ddd83bd76d2fa, type: 2}
+      mat: {fileID: 2100000, guid: a7decd0b6a60b45eab45a00c8ff8f9f8, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 28
+        length: 1.4666667
+        loop: 1
+        pace: 0.44429913
+        hand: []
+      - name: Attack
+        start: 28
+        frames: 14
+        length: 0.70000005
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 42
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 58
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 1.7541559
+        hand: []
+      height: 1.7409574
+    - id: mall_boss
+      mesh: {fileID: 4300000, guid: a83efede2c50e46b49a5c43a4513849e, type: 2}
+      mat: {fileID: 2100000, guid: f5d639f443a18458f8c833d33ec40d3a, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 30
+        length: 1.5666667
+        loop: 1
+        pace: 1.5675472
+        hand: []
+      - name: Attack
+        start: 30
+        frames: 27
+        length: 1.4000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Charge
+        start: 57
+        frames: 12
+        length: 0.6
+        loop: 1
+        pace: 0
+        hand: []
+      - name: Death
+        start: 69
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 85
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 3.17156
+        hand: []
+      - name: Sweep
+        start: 101
+        frames: 25
+        length: 1.3000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Throw
+        start: 126
+        frames: 23
+        length: 1.2
+        loop: 0
+        pace: 0
+        hand:
+        - {x: -0.703561, y: 2.0693283, z: -0.11495437}
+        - {x: -0.6019369, y: 2.0203412, z: 0.21909283}
+        - {x: -0.5298495, y: 1.8500732, z: 0.6335677}
+        - {x: -0.49170473, y: 1.6699407, z: 0.93987083}
+        - {x: -0.49899808, y: 1.6800014, z: 1.1073347}
+        - {x: -0.6386315, y: 2.006509, z: 1.244132}
+        - {x: -0.8441502, y: 2.6840112, z: 1.097369}
+        - {x: -0.92495215, y: 3.3311036, z: 0.6135199}
+        - {x: -0.8887366, y: 3.691933, z: 0.09860824}
+        - {x: -0.9053246, y: 3.7638674, z: -0.050434843}
+        - {x: -0.96923506, y: 3.7444718, z: -0.020372644}
+        - {x: -0.8899621, y: 3.5559118, z: 0.64629793}
+        - {x: -0.4037151, y: 3.2734656, z: 1.4876721}
+        - {x: -0.15983765, y: 2.8186162, z: 1.5754688}
+        - {x: 0.054840326, y: 2.1641135, z: 1.1976715}
+        - {x: 0.09264034, y: 1.9217103, z: 1.0162139}
+        - {x: 0.09104544, y: 1.9183129, z: 1.0058397}
+        - {x: 0.09553039, y: 1.9349601, z: 1.0009317}
+        - {x: 0.02055636, y: 1.9947133, z: 0.9731405}
+        - {x: -0.21859914, y: 2.104197, z: 0.83343387}
+        - {x: -0.49685663, y: 2.1847718, z: 0.5360594}
+        - {x: -0.6669373, y: 2.1643486, z: 0.1722828}
+        - {x: -0.703561, y: 2.0693283, z: -0.11495437}
+      height: 3.8586526
+    twins:
+    - of: 0
+      share: 0.5
+      champ: 0
+      body:
+        id: walker
+        mesh: {fileID: 4300000, guid: 2aae8b7f5fae14b9497e8b060fcffb1c, type: 2}
+        mat: {fileID: 2100000, guid: 0f96e39f598a3432c959641885df0f1a, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 31
+          length: 1.6333334
+          loop: 1
+          pace: 0.5477609
+          hand: []
+        - name: Attack
+          start: 31
+          frames: 14
+          length: 0.70000005
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 45
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 61
+          frames: 13
+          length: 0.6666667
+          loop: 1
+          pace: 2.3421354
+          hand: []
+        height: 1.5907478
+  - kinds:
+    - id: old_walker
+      mesh: {fileID: 4300000, guid: 00e13ebbccc974fc7a384fe2ab0fbc67, type: 2}
+      mat: {fileID: 2100000, guid: ce6b9cfe6000c4584a7042f818cf9673, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 25
+        length: 1.3000001
+        loop: 1
+        pace: 0.72963357
+        hand: []
+      - name: Attack
+        start: 25
+        frames: 14
+        length: 0.70000005
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 39
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 55
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 2.5406477
+        hand: []
+      height: 1.9268012
+    - id: zombie_racer
+      mesh: {fileID: 4300000, guid: 7f5fcea59141847b6a31196e8473b894, type: 2}
+      mat: {fileID: 2100000, guid: a176a9a92055a40138bf2fec311cb8b5, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 21
+        length: 1.1
+        loop: 1
+        pace: 0.8053578
+        hand: []
+      - name: Attack
+        start: 21
+        frames: 12
+        length: 0.6
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 33
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 49
+        frames: 11
+        length: 0.53333336
+        loop: 1
+        pace: 4.3807387
+        hand: []
+      height: 1.6188221
+    - id: brute
+      mesh: {fileID: 4300000, guid: 2db441e6c86984f59a3eab4d13f97201, type: 2}
+      mat: {fileID: 2100000, guid: b5cd8e72598b84aa48e2887b8d482248, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 34
+        length: 1.8000001
+        loop: 1
+        pace: 0.7115317
+        hand: []
+      - name: Attack
+        start: 34
+        frames: 14
+        length: 0.70000005
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 48
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 64
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 2.345246
+        hand: []
+      height: 2.3515146
+    - id: old_spitter
+      mesh: {fileID: 4300000, guid: acccb171e8aae45a9a576adde518e63a, type: 2}
+      mat: {fileID: 2100000, guid: a74a49ca0468b4fa89b09f51f053209e, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 22
+        length: 1.1333334
+        loop: 1
+        pace: 0.54258406
+        hand: []
+      - name: Attack
+        start: 22
+        frames: 14
+        length: 0.70000005
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 36
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 52
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 1.7259196
+        hand: []
+      height: 1.8222036
+    - id: depot_boss
+      mesh: {fileID: 4300000, guid: f71ac3a9d2dff45848e88af7dd3b880b, type: 2}
+      mat: {fileID: 2100000, guid: d27aa6b8cb1c84f9c944e4c7025a5521, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 33
+        length: 1.7666668
+        loop: 1
+        pace: 0.55390656
+        hand: []
+      - name: Attack
+        start: 33
+        frames: 27
+        length: 1.4000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Charge
+        start: 60
+        frames: 12
+        length: 0.6
+        loop: 1
+        pace: 0
+        hand: []
+      - name: Death
+        start: 72
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 88
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 3.713343
+        hand: []
+      - name: Summon
+        start: 104
+        frames: 23
+        length: 1.2
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Sweep
+        start: 127
+        frames: 25
+        length: 1.3000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Throw
+        start: 152
+        frames: 23
+        length: 1.2
+        loop: 0
+        pace: 0
+        hand:
+        - {x: -1.275134, y: 1.886046, z: -0.19808896}
+        - {x: -1.181735, y: 1.8662057, z: 0.023680255}
+        - {x: -1.0755509, y: 1.68957, z: 0.34924585}
+        - {x: -0.9584273, y: 1.481121, z: 0.6117299}
+        - {x: -0.9443984, y: 1.4916043, z: 0.74500483}
+        - {x: -1.101826, y: 1.7834471, z: 0.8735859}
+        - {x: -1.3355864, y: 2.3978858, z: 0.75343174}
+        - {x: -1.4337958, y: 3.0339687, z: 0.31064695}
+        - {x: -1.3967937, y: 3.4291055, z: -0.19229944}
+        - {x: -1.4115016, y: 3.5260456, z: -0.34225613}
+        - {x: -1.4743448, y: 3.5178583, z: -0.31842834}
+        - {x: -1.5177745, y: 3.356008, z: 0.48734707}
+        - {x: -1.0545594, y: 3.0712996, z: 1.7754947}
+        - {x: -0.8373281, y: 2.578476, z: 1.8390018}
+        - {x: -0.5896434, y: 2.0219214, z: 1.3364172}
+        - {x: -0.4956017, y: 1.819127, z: 1.1677195}
+        - {x: -0.49814013, y: 1.814983, z: 1.1541058}
+        - {x: -0.49198014, y: 1.8262378, z: 1.154169}
+        - {x: -0.5783167, y: 1.8858962, z: 1.1203821}
+        - {x: -0.84668314, y: 2.008967, z: 0.9385844}
+        - {x: -1.1341892, y: 2.093733, z: 0.5718222}
+        - {x: -1.282131, y: 2.041175, z: 0.13393359}
+        - {x: -1.275134, y: 1.886046, z: -0.19808896}
+      height: 4.207826
+    twins:
+    - of: 0
+      share: 0.5
+      champ: 0
+      body:
+        id: zombie_office
+        mesh: {fileID: 4300000, guid: 34611945161d14fbc8255f719abd71f2, type: 2}
+        mat: {fileID: 2100000, guid: 31ac9efd4f24c4ac79dab3a00256425e, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 30
+          length: 1.5666667
+          loop: 1
+          pace: 0.5580631
+          hand: []
+        - name: Attack
+          start: 30
+          frames: 12
+          length: 0.6
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 42
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 58
+          frames: 13
+          length: 0.6666667
+          loop: 1
+          pace: 3.511167
+          hand: []
+        height: 1.6792251
+    - of: 1
+      share: 0.4
+      champ: 0
+      body:
+        id: old_runner
+        mesh: {fileID: 4300000, guid: 3153ebefb84384cc3ac8d5e3e58ec200, type: 2}
+        mat: {fileID: 2100000, guid: 125f7a4436a184b4290d5066d7dea0f4, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 17
+          length: 0.8333334
+          loop: 1
+          pace: 2.1020935
+          hand: []
+        - name: Attack
+          start: 17
+          frames: 14
+          length: 0.70000005
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 31
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 47
+          frames: 11
+          length: 0.53333336
+          loop: 1
+          pace: 4.3771844
+          hand: []
+        height: 1.4127852
+    - of: 2
+      share: 0.5
+      champ: 0
+      body:
+        id: zombie_butcher
+        mesh: {fileID: 4300000, guid: f079209300a894c12b2694c3718b22fa, type: 2}
+        mat: {fileID: 2100000, guid: 06f0bf014b9624a0f9df7da6161daa63, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 36
+          length: 1.9000001
+          loop: 1
+          pace: 0.33484516
+          hand: []
+        - name: Attack
+          start: 36
+          frames: 19
+          length: 0.9666667
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 55
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 71
+          frames: 16
+          length: 0.8000001
+          loop: 1
+          pace: 3.1073596
+          hand: []
+        height: 2.3932881
+  - kinds:
+    - id: old_walker
+      mesh: {fileID: 4300000, guid: 00e13ebbccc974fc7a384fe2ab0fbc67, type: 2}
+      mat: {fileID: 2100000, guid: ce6b9cfe6000c4584a7042f818cf9673, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 25
+        length: 1.3000001
+        loop: 1
+        pace: 0.72963357
+        hand: []
+      - name: Attack
+        start: 25
+        frames: 14
+        length: 0.70000005
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 39
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 55
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 2.5406477
+        hand: []
+      height: 1.9268012
+    - id: old_runner
+      mesh: {fileID: 4300000, guid: 3153ebefb84384cc3ac8d5e3e58ec200, type: 2}
+      mat: {fileID: 2100000, guid: 125f7a4436a184b4290d5066d7dea0f4, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 17
+        length: 0.8333334
+        loop: 1
+        pace: 2.1020935
+        hand: []
+      - name: Attack
+        start: 17
+        frames: 14
+        length: 0.70000005
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 31
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 47
+        frames: 11
+        length: 0.53333336
+        loop: 1
+        pace: 4.3771844
+        hand: []
+      height: 1.4127852
+    - id: brute
+      mesh: {fileID: 4300000, guid: 2db441e6c86984f59a3eab4d13f97201, type: 2}
+      mat: {fileID: 2100000, guid: b5cd8e72598b84aa48e2887b8d482248, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 34
+        length: 1.8000001
+        loop: 1
+        pace: 0.7115317
+        hand: []
+      - name: Attack
+        start: 34
+        frames: 14
+        length: 0.70000005
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 48
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 64
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 2.345246
+        hand: []
+      height: 2.3515146
+    - id: old_spitter
+      mesh: {fileID: 4300000, guid: acccb171e8aae45a9a576adde518e63a, type: 2}
+      mat: {fileID: 2100000, guid: a74a49ca0468b4fa89b09f51f053209e, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 22
+        length: 1.1333334
+        loop: 1
+        pace: 0.54258406
+        hand: []
+      - name: Attack
+        start: 22
+        frames: 14
+        length: 0.70000005
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Death
+        start: 36
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 52
+        frames: 13
+        length: 0.6666667
+        loop: 1
+        pace: 1.7259196
+        hand: []
+      height: 1.8222036
+    - id: winter_boss
+      mesh: {fileID: 4300000, guid: e06a6d326191a4270aa134a4278c9b07, type: 2}
+      mat: {fileID: 2100000, guid: 1081075a2eb6f4b69b5d269d47f49539, type: 2}
+      clips:
+      - name: Move
+        start: 0
+        frames: 27
+        length: 1.4000001
+        loop: 1
+        pace: 2.0290651
+        hand: []
+      - name: Attack
+        start: 27
+        frames: 27
+        length: 1.4000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Charge
+        start: 54
+        frames: 12
+        length: 0.6
+        loop: 1
+        pace: 0
+        hand: []
+      - name: Death
+        start: 66
+        frames: 16
+        length: 0.8000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Run
+        start: 82
+        frames: 16
+        length: 0.8000001
+        loop: 1
+        pace: 2.6493912
+        hand: []
+      - name: Summon
+        start: 98
+        frames: 23
+        length: 1.2
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Sweep
+        start: 121
+        frames: 25
+        length: 1.3000001
+        loop: 0
+        pace: 0
+        hand: []
+      - name: Throw
+        start: 146
+        frames: 23
+        length: 1.2
+        loop: 0
+        pace: 0
+        hand:
+        - {x: -0.9019753, y: 1.8249118, z: -0.1597533}
+        - {x: -0.82770824, y: 1.7683996, z: 0.10441819}
+        - {x: -0.77546036, y: 1.6105535, z: 0.44964173}
+        - {x: -0.7345383, y: 1.4623607, z: 0.710135}
+        - {x: -0.73844886, y: 1.4734969, z: 0.8452978}
+        - {x: -0.86186934, y: 1.7382667, z: 0.9487436}
+        - {x: -1.030972, y: 2.288225, z: 0.8105973}
+        - {x: -1.0936352, y: 2.8013208, z: 0.39438286}
+        - {x: -1.0617574, y: 3.0795674, z: -0.038556904}
+        - {x: -1.0714614, y: 3.1308663, z: -0.16742262}
+        - {x: -1.1168548, y: 3.109571, z: -0.15183887}
+        - {x: -1.0696484, y: 2.9616895, z: 0.47685996}
+        - {x: -0.630371, y: 2.7777972, z: 1.258962}
+        - {x: -0.4055637, y: 2.4243128, z: 1.3695141}
+        - {x: -0.2224659, y: 1.7819588, z: 1.049799}
+        - {x: -0.2123976, y: 1.5833219, z: 0.8632417}
+        - {x: -0.21475026, y: 1.5807433, z: 0.852687}
+        - {x: -0.210168, y: 1.5921652, z: 0.8503846}
+        - {x: -0.27493024, y: 1.6495005, z: 0.83020854}
+        - {x: -0.48465478, y: 1.774175, z: 0.7078868}
+        - {x: -0.72698593, y: 1.8867898, z: 0.44060293}
+        - {x: -0.8749176, y: 1.8993338, z: 0.107997805}
+        - {x: -0.9019753, y: 1.8249118, z: -0.1597533}
+      height: 4.019177
+    twins:
+    - of: 0
+      share: 0.5
+      champ: 0
+      body:
+        id: walker
+        mesh: {fileID: 4300000, guid: 2aae8b7f5fae14b9497e8b060fcffb1c, type: 2}
+        mat: {fileID: 2100000, guid: 0f96e39f598a3432c959641885df0f1a, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 31
+          length: 1.6333334
+          loop: 1
+          pace: 0.5477609
+          hand: []
+        - name: Attack
+          start: 31
+          frames: 14
+          length: 0.70000005
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 45
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 61
+          frames: 13
+          length: 0.6666667
+          loop: 1
+          pace: 2.3421354
+          hand: []
+        height: 1.5907478
+    - of: 1
+      share: 0.5
+      champ: 0
+      body:
+        id: zombie_racer
+        mesh: {fileID: 4300000, guid: 7f5fcea59141847b6a31196e8473b894, type: 2}
+        mat: {fileID: 2100000, guid: a176a9a92055a40138bf2fec311cb8b5, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 21
+          length: 1.1
+          loop: 1
+          pace: 0.8053578
+          hand: []
+        - name: Attack
+          start: 21
+          frames: 12
+          length: 0.6
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 33
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 49
+          frames: 11
+          length: 0.53333336
+          loop: 1
+          pace: 4.3807387
+          hand: []
+        height: 1.6188221
+    - of: 2
+      share: 0.5
+      champ: 0
+      body:
+        id: zombie_butcher
+        mesh: {fileID: 4300000, guid: f079209300a894c12b2694c3718b22fa, type: 2}
+        mat: {fileID: 2100000, guid: 06f0bf014b9624a0f9df7da6161daa63, type: 2}
+        clips:
+        - name: Move
+          start: 0
+          frames: 36
+          length: 1.9000001
+          loop: 1
+          pace: 0.33484516
+          hand: []
+        - name: Attack
+          start: 36
+          frames: 19
+          length: 0.9666667
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Death
+          start: 55
+          frames: 16
+          length: 0.8000001
+          loop: 0
+          pace: 0
+          hand: []
+        - name: Run
+          start: 71
+          frames: 16
+          length: 0.8000001
+          loop: 1
+          pace: 3.1073596
+          hand: []
+        height: 2.3932881
+  hurled:
+  - {fileID: 4300000, guid: a60d509008130456ea52d24b345e4fa7, type: 2}
+  - {fileID: 4300000, guid: 75ca1a14357bb443d96711666887cbc7, type: 2}
+  - {fileID: 4300000, guid: 60cbe0c1f71fe4c83ad2514ba4af4e40, type: 2}
+  - {fileID: 4300000, guid: 1f4b6cd1efb914a6b99bd8c66c657c6e, type: 2}
+  - {fileID: 4300000, guid: 2066c2fa38d4a409781a54c8d9177d6d, type: 2}
+  - {fileID: 4300000, guid: 96e3a211bc9f543c9857756c7a6d7dc4, type: 2}
+  - {fileID: 4300000, guid: 7b69978ee67294bfa8c4ff10a17dab2d, type: 2}
+  - {fileID: 4300000, guid: 61a561138334c47a09d6d1f6876341b3, type: 2}
   toon: {fileID: 2100000, guid: e5f79d6f9d0c64ff1a81ca5e07e45043, type: 2}
   toonBold: {fileID: 2100000, guid: 522c8e723a16f4dcfb9c3a82ee105b31, type: 2}
   toonGlow: {fileID: 2100000, guid: 0f8ff141f769b44079c6b5911809a9eb, type: 2}
@@ -741,4 +2588,5 @@ MonoBehaviour:
   - {fileID: 2100000, guid: c094bf1303be04fdaac44b84e7e1a21a, type: 2}
   - {fileID: 2100000, guid: d7f7ea10522b94116837ca45fd063810, type: 2}
   - {fileID: 2100000, guid: eefac8c7864e0438ba8255a360e409eb, type: 2}
+  - {fileID: 2100000, guid: 6f7c06c53cacb4d9a975c9607db247e6, type: 2}
   font: {fileID: 11400000, guid: abb460b89ab394389a9294b9cea10fc4, type: 2}
