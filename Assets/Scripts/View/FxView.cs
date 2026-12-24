@@ -101,7 +101,7 @@ namespace Night
 
         public void Consume()
         {
-            hitsThisFrame = 0; ignites = 0; leaps = 0; int falls = 0, bolts = 0; blows.Clear(); stopWait -= Time.unscaledDeltaTime; load = Mathf.Lerp(load, fx.Count, .2f); float calm = 1 / (1 + .07f * Mathf.Max(0, load - 4)); bool struck = false, chief = false;
+            hitsThisFrame = 0; ignites = 0; leaps = 0; int falls = 0, bolts = 0; blows.Clear(); stopWait -= Game.Step; load = Mathf.Lerp(load, fx.Count, .2f); float calm = 1 / (1 + .07f * Mathf.Max(0, load - 4)); bool struck = false, chief = false;
             foreach (var e in s.Events)
             {
                 hero.On(e); Vector3 at = W(e.A, 1);

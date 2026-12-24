@@ -136,7 +136,7 @@ namespace Night
             if (State == St.Title) { Sim.Yaw = MoonYaw + 182; Sim.Pos = MenuSpot; } else if (over && EndAge > .5f) Rig.Yaw += real * 14;
             bool free = State != St.Play || (Sim.Phase != Phase.Running && !(over && EndAge < 1.9f)); if (probe == null) { Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free; }
         }
-        static float Real => Mathf.Min(Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime, .1f); // a series of test pictures steps evenly, however long one takes to write
+        internal static float Step => Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime; static float Real => Mathf.Min(Step, .1f); // a series of test pictures steps evenly, however long one takes to write
         void LateUpdate() { hero.Late(); float real = Real; Shader.SetGlobalFloat("_TitleLight", State == St.Title ? 1 : 0); hero.Near(State == St.Title || Probe.Whole); if (State == St.Title) { Rig.Portrait(Time.unscaledTime, MoonYaw); MenuHero.Frame(hero.Root, Cam); } else Rig.Update(State == St.Play ? real : 0); probe?.Aim(Cam); menuHero.Update(State == St.Title && Sim.B.heroes[Sim.Hero].model == "hero", hero.Root, Cam, real); float dt = real * Time.timeScale; crowd.Draw(dt, Cam); fx.Draw(dt); if (State != St.Title) lair.Draw(Cam); Hud.Update(real); if (probe == null || !probe.Measuring) Resolution(Time.unscaledDeltaTime); probe?.Frame(this, crowd.Drawn); }
 
         // Keeps the picture smooth on a Retina screen: at most 1200 lines inside, fewer while frames are slow. The interface stays sharp.
@@ -149,7 +149,7 @@ namespace Night
             else if (slow > 17.5f && slowWas > 0) { bool won = slow < slowWas * .95f; slowWas = 0; if (won) return; scale = 1; scaleAge = -60; SetScale(); return; } // judged once at the softest: it won nothing (Low Power Mode holds the screen at 30), so sharp again, next try in a minute
             else if (slow < 11 && scale < 1) scale += .1f; else return; scaleAge = 0; SetScale();
         }
-        void SetScale() { var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (rp) rp.renderScale = Mathf.Min(1, 1200f / Cam.pixelHeight) * scale; }
+        internal void SetScale() { var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; if (rp) rp.renderScale = Mathf.Min(1, 1200f / Cam.pixelHeight) * scale; }
 
         bool dash, jump, sprint, skip, calm, ran; // ran: the street was already moving a frame ago, so the press that closed a card, a shop or the Mayor's entrance is not a jump
         void Keys()
@@ -186,7 +186,7 @@ namespace Night
     public class Probe
     {
         // Tests are always silent, from before the first scene. Only a normal launch has sound.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Mute() { if (Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), "-probe") >= 0) { AudioListener.volume = 0; AudioListener.pause = true; } }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)] static void Mute() { if (Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), "-probe") >= 0) { AudioListener.volume = 0; AudioListener.pause = true; if (Array.IndexOf(Environment.GetCommandLineArgs(), "-even") >= 0) { Time.captureDeltaTime = 1 / 30f; UnityEngine.Random.InitState(1); } /* -even: the same steps and the same chance every time, so pictures of two builds can be compared dot by dot */ } }
         public bool Keys => Array.IndexOf(Environment.GetCommandLineArgs(), "-keys") >= 0; public int Seed; public bool StayOnTitle; public bool Measuring => pc >= 0 || crowd > 0; bool win; int kl, stageSeen; float bossT; static int lap; static bool second => lap >= Mathf.Max(1, Num("-laps", 1)); string hitches = ""; readonly float[] left = new float[5]; string dir; int skill, shot; float every, speed, quit, from, next, wait, real; bool god; Bot bot; Game g; readonly List<float> frames = new List<float>(); readonly HashSet<string> seen = new HashSet<string>(); int peak; float quitReal = -1; string best = "";
         static string Arg(string n, string d) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : d; }
         static float Num(string n, float d) => float.Parse(Arg(n, d.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.Globalization.CultureInfo.InvariantCulture);
@@ -291,12 +291,13 @@ namespace Night
         }
         string Gauged() { float Q(List<float> l, float q) { l.Sort(); return l.Count == 0 ? -1 : l[(int)(q * (l.Count - 1))]; } return $"foot slides, m/s: median {Q(slips, .5f):0.00} p90 {Q(slips, .9f):0.00} of {slips.Count} moments\nlight starts beyond the tip, m: median {Q(gaps, .5f):0.00} p10 {Q(gaps, .1f):0.00} p90 {Q(gaps, .9f):0.00} of {gaps.Count}\nblade jumps when a cut ends, m: median {Q(jumps, .5f):0.00} worst {Q(jumps, 1):0.00} of {jumps.Count}\n" + gauge; }
         // -perf: fill the street, freeze it, then switch one feature off at a time and write what each costs
-        static readonly string[] Cases = { "all", "no msaa", "no shadows", "no crowd", "no city", "half resolution", "no silhouette", "no heroine", "no her outline", "no her shadow", "whole body" }; int pc = -1; float pt; readonly List<List<float>> cpu = new List<List<float>>(), gpu = new List<List<float>>(), all = new List<List<float>>(); readonly FrameTiming[] ft = new FrameTiming[1]; GameObject[] city;
+        static readonly string[] Cases = { "all", "no msaa", "no shadows", "no crowd", "no city", "half resolution", "no silhouette", "no heroine", "no her outline", "no her shadow", "whole body", "posed once", "no her body", "no post", "no hud", "one cascade" }; int pc = -1; float pt; readonly List<List<float>> cpu = new List<List<float>>(), gpu = new List<List<float>>(), all = new List<List<float>>(); readonly FrameTiming[] ft = new FrameTiming[1]; GameObject[] city;
         public static bool NoCrowd, Whole = Array.IndexOf(Environment.GetCommandLineArgs(), "-whole") >= 0;
+        int[] only; GameObject still3; // -cases 0,7,11: only these
         bool Perf(float real)
         {
-            int first = (int)Num("-first", 0); if (pc < 0) { if (g.Sim.EN < 140 && this.real < 60) return false; pc = 0; pt = 0; for (int i = 0; i < Cases.Length; i++) { cpu.Add(new List<float>()); gpu.Add(new List<float>()); all.Add(new List<float>()); } }
-            var rp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; int k = pc % Cases.Length; if (k > 0 && k < first) { pc++; return true; } if (pt == 0) Apply(rp, k); pt += real; FrameTimingManager.CaptureFrameTimings();
+            int first = (int)Num("-first", 0); only ??= Array.ConvertAll(Arg("-cases", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse); if (pc < 0) { if (g.Sim.EN < 140 && this.real < 60) return false; pc = 0; pt = 0; for (int i = 0; i < Cases.Length; i++) { cpu.Add(new List<float>()); gpu.Add(new List<float>()); all.Add(new List<float>()); } }
+            var rp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; int k = pc % Cases.Length; if (k > 0 && k < first || only.Length > 0 && Array.IndexOf(only, k) < 0) { pc++; if (pc < Cases.Length * 6) return true; } if (pt == 0) Apply(rp, k); pt += real; FrameTimingManager.CaptureFrameTimings();
             if (pt > .35f) { all[k].Add(real * 1000); if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { cpu[k].Add((float)ft[0].cpuMainThreadFrameTime); gpu[k].Add((float)ft[0].gpuFrameTime); } }
             if (pt < 1) return true; pt = 0; if (++pc < Cases.Length * 6) return true; // six short rounds, so a busy moment on the Mac hits every case alike
             string t = $"zombies {g.Sim.EN}\n"; float Q(List<float> l, float q) { if (l.Count == 0) return 0; l.Sort(); return l[(int)(q * (l.Count - 1))]; }
@@ -305,12 +306,14 @@ namespace Night
         }
         string Split()
         {
-            if (crowd == 0 || frames.Count == 0) return ""; string t = $"crowd {crowd} alive {aliveSum / frames.Count:0} drawn {drawnSum / frames.Count:0}\n"; string[] names = { "sim", "crowd view", "render cpu", "gpu wait" };
+            if (crowd == 0 || frames.Count == 0) return ""; string t = Hz > 0 ? $"late {late} of {beats}, over 20 ms {frames.Count(x => x > 20)}\n" : ""; t += $"crowd {crowd} alive {aliveSum / frames.Count:0} drawn {drawnSum / frames.Count:0}\n"; string[] names = { "sim", "crowd view", "render cpu", "gpu wait" };
             for (int i = 0; i < 4; i++) { var l = part[i]; l.Sort(); t += $"{names[i],-11} median {l[l.Count / 2]:0.00} p95 {l[(int)(l.Count * .95f)]:0.00}\n"; } return t; // gpu wait: how long the processor stood after handing the picture over
         }
         void Apply(UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset rp, int k)
         {
-            rp.msaaSampleCount = k == 1 ? 1 : 4; rp.shadowDistance = k == 2 ? 0 : 52; NoCrowd = k == 3; Whole = k == 10; foreach (var r in g.Hero.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true)) { bool copy = r.name == "See through"; r.enabled = k != 7 && (k != 6 || !copy); if (copy) continue; r.sharedMaterial.SetShaderPassEnabled("SRPDefaultUnlit", k != 8); r.shadowCastingMode = k == 9 ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; } rp.renderScale = k == 5 ? .5f : 1;
+            rp.msaaSampleCount = k == 1 ? 1 : 4; rp.shadowDistance = k == 2 ? 0 : 52; NoCrowd = k == 3; Whole = k == 10; rp.shadowCascadeCount = k == 15 ? 1 : 2; g.Cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().renderPostProcessing = k != 13; foreach (var c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include)) c.enabled = k != 14;
+            if (still3) UnityEngine.Object.Destroy(still3); if (k == 11) { still3 = new GameObject("still"); foreach (var r in g.Hero.Root.GetComponentsInChildren<SkinnedMeshRenderer>()) { var m = new Mesh(); r.BakeMesh(m, true); var o = new GameObject("p"); o.transform.SetParent(still3.transform); o.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); o.transform.localScale = r.transform.lossyScale; o.AddComponent<MeshFilter>().sharedMesh = m; var q = o.AddComponent<MeshRenderer>(); q.sharedMaterials = r.sharedMaterials; q.shadowCastingMode = r.shadowCastingMode; } }
+            foreach (var r in g.Hero.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true)) { bool copy = r.name == "See through"; r.enabled = k != 7 && k != 11 && (k != 6 || !copy); if (copy) continue; r.sharedMaterial.SetShaderPassEnabled("SRPDefaultUnlit", k != 8); r.sharedMaterial.SetShaderPassEnabled("UniversalForward", k != 12); r.shadowCastingMode = k == 9 ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; } g.SetScale(); if (k == 5) rp.renderScale *= .5f;
             city ??= Array.ConvertAll(Array.FindAll(UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude), r => r.sharedMaterial && r.sharedMaterial.name.StartsWith("City")), r => r.gameObject); foreach (var c in city) c.SetActive(k != 4);
         }
         public void Choices(float dt) { if (g.Sim.Phase != Phase.Cards && g.Sim.Phase != Phase.Shop) return; string lay = Arg("-card", null); if (lay != null && g.Sim.Phase == Phase.Cards && g.Sim.Cards.Count > 1 && seen.Add("lay")) { int buff = Array.FindIndex(g.Sim.B.buffs, b => b.id == lay); g.Sim.Cards[1] = buff >= 0 ? new Card { Kind = 5, Index = buff, Value = g.Sim.B.buffs[buff].add } : new Card { Kind = 4, Index = Array.FindIndex(g.Sim.B.weapons, w => w.id == lay), Rarity = 3, U1 = (int)Num("-up", 2), U2 = 1 }; g.Hud.Fresh(); } wait += dt; if (wait < (seen.Contains(g.Sim.Phase + "x") ? .15f : 1.4f)) { if (wait > 1.1f && Begin == 0 && seen.Add(g.Sim.Phase.ToString())) Snap(g.Sim.Phase.ToString()); return; } seen.Add(g.Sim.Phase + "x"); wait = 0; if (crowd > 0) { if (g.Sim.Phase == Phase.Cards) g.Sim.Pick(0); else g.Sim.LeaveShop(); } else bot.Step(0); }
@@ -381,6 +384,9 @@ namespace Night
             sweeps = GC.CollectionCount(0); wasRender = renderMs; wasWait = waitMs; if (begun < 0 && real > Begin) { begun = real; g.Begin(); }
         }
         string Slowest() { if (slow.Count == 0) return ""; slow.Sort((x, y) => y.ms.CompareTo(x.ms)); return "\nslowest after the button: " + string.Join("; ", slow.GetRange(0, Mathf.Min(5, slow.Count)).ConvertAll(x => $"{x.ms:0} ms at {x.at:0.00} s ({x.why})")); }
+        // -flow: two pictures on their way, as in a window. Without it the graphics chip stands idle while the processor works, may slow its clock, and the times jump between 12 and 24 ms.
+        static readonly bool Flow = Array.IndexOf(Environment.GetCommandLineArgs(), "-flow") >= 0; readonly Queue<UnityEngine.Rendering.AsyncGPUReadbackRequest> onway = new Queue<UnityEngine.Rendering.AsyncGPUReadbackRequest>();
+        static readonly double Hz = Num("-hz", 0); double beat; int late, beats; // -hz 60, with -flow: a new picture only on the beat of a 60 Hz screen; late = how many beats were missed
         static RenderTexture rt; Texture2D page, pixel;
         void Photo(string name)
         {
@@ -389,12 +395,13 @@ namespace Night
         }
         public void Windowless(Camera cam)
         {
-            if (!Application.isBatchMode) return; if (!rt) rt = new RenderTexture((int)Num("-screen-width", 1920), (int)Num("-screen-height", 1080), 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 }; cam.targetTexture = rt; g.Hud.DrawInto(cam);
+            if (!Application.isBatchMode) return; if (!rt) rt = new RenderTexture((int)Num("-screen-width", 1920), (int)Num("-screen-height", 1080), 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 }; cam.targetTexture = rt; g.SetScale(); if (Array.IndexOf(Environment.GetCommandLineArgs(), "-even") < 0) g.Hud.DrawInto(cam); /* the interface lives by the real clock */
         }
         public void Frame(Game game, int drawn)
         {
-            if (rt) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Canvas.ForceUpdateCanvases(); g.Cam.Render(); renderMs = CrowdView.Since(t0); t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var old = RenderTexture.active; RenderTexture.active = rt; if (!pixel) pixel = new Texture2D(1, 1, TextureFormat.RGB24, false); pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = old; waitMs = CrowdView.Since(t0); } // without a window nothing is drawn by itself; reading a pixel waits for the graphics chip, so times stay honest
-            real += Time.unscaledDeltaTime; var s = g.Sim; peak = Mathf.Max(peak, s.EN); left[s.Stage] = s.Total; if (real > 4 && s.Phase == Phase.Running) { frames.Add(Time.unscaledDeltaTime * 1000); if (crowd > 0) { part[0].Add((float)simMs); part[1].Add((float)CrowdView.Ms); part[2].Add((float)renderMs); part[3].Add((float)waitMs); aliveSum += s.EN; drawnSum += drawn; } } if (real > .5f && s.Phase == Phase.Running && (burst < 0 || bn == 0)) { if (Time.unscaledDeltaTime > .06f) hitches += $" {real:0.0}s:{Time.unscaledDeltaTime * 1000:0}ms"; }
+            if (rt) { long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Canvas.ForceUpdateCanvases(); g.Cam.Render(); renderMs = CrowdView.Since(t0); t0 = System.Diagnostics.Stopwatch.GetTimestamp(); if (Flow) { onway.Enqueue(UnityEngine.Rendering.AsyncGPUReadback.Request(rt, 0, 0, 1, 0, 1, 0, 1)); if (onway.Count > 2) onway.Dequeue().WaitForCompletion(); } else { var old = RenderTexture.active; RenderTexture.active = rt; if (!pixel) pixel = new Texture2D(1, 1, TextureFormat.RGB24, false); pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = old; } waitMs = CrowdView.Since(t0); } // without a window nothing is drawn by itself; reading a pixel waits for the graphics chip, so times stay honest
+            if (Hz > 0) { double now = Time.realtimeSinceStartupAsDouble; if (now > beat + .0005) { late++; beat += Math.Ceiling((now - beat) * Hz) / Hz; } double left = beat - now; if (left > .002) System.Threading.Thread.Sleep((int)(left * 1000) - 1); while (Time.realtimeSinceStartupAsDouble < beat) { } beat += 1 / Hz; beats++; }
+            real += Game.Step; var s = g.Sim; peak = Mathf.Max(peak, s.EN); left[s.Stage] = s.Total; if (real > 4 && s.Phase == Phase.Running) { frames.Add(Time.unscaledDeltaTime * 1000); if (crowd > 0) { part[0].Add((float)simMs); part[1].Add((float)CrowdView.Ms); part[2].Add((float)renderMs); part[3].Add((float)waitMs); aliveSum += s.EN; drawnSum += drawn; } } if (real > .5f && s.Phase == Phase.Running && (burst < 0 || bn == 0)) { if (Time.unscaledDeltaTime > .06f) hitches += $" {real:0.0}s:{Time.unscaledDeltaTime * 1000:0}ms"; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-gauge") >= 0) Gauge(Time.deltaTime);
             if (burst > real && s.BossIndex >= 0 && s.E[s.BossIndex].Mode == (int)Num("-mode", -9)) burst = 0;
             if (burst > real && real > 6 && s.Parcels.Exists(p => p.By > 0) && Array.IndexOf(Environment.GetCommandLineArgs(), "-raid") >= 0) burst = 0;

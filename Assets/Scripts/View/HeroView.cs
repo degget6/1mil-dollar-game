@@ -130,7 +130,7 @@ namespace Night
         public void Update(float dt)
         {
             Vector3 p = new Vector3(s.Pos.x, 0, s.Pos.y); float h = s.Map.Height(p.x, p.z); if ((new Vector2(root.position.x, root.position.z) - s.Pos).sqrMagnitude > 25) street = h;
-            street = Mathf.Lerp(street, h, 1 - Mathf.Exp(-18 * Time.unscaledDeltaTime)); high = s.Phase == Phase.Lost || s.Phase == Phase.Won ? Mathf.MoveTowards(high, 0, dt * 7) : s.Air; p.y = street + high; bool air = !s.Grounded; // kerbs are smoothed, the jump itself is not
+            street = Mathf.Lerp(street, h, 1 - Mathf.Exp(-18 * Game.Step)); high = s.Phase == Phase.Lost || s.Phase == Phase.Won ? Mathf.MoveTowards(high, 0, dt * 7) : s.Air; p.y = street + high; bool air = !s.Grounded; // kerbs are smoothed, the jump itself is not
             float turn = Mathf.DeltaAngle(facing, s.Yaw); facing = s.Yaw; lean = Mathf.Lerp(lean, Mathf.Clamp(-turn * .6f, -14, 14), 1 - Mathf.Exp(-10 * dt));
             for (float left = Mathf.Min(dt, .1f); left > 0; left -= .01f) { float k = Mathf.Min(left, .01f); springV += (-420 * spring - 24 * springV) * k; spring += springV * k; } spring = Mathf.Clamp(spring, -.24f, .18f); rush = Mathf.Lerp(rush, s.DashT > 0 ? 1 : 0, 1 - Mathf.Exp(-22 * dt)); root.localScale = new Vector3(size.x * (1 - spring * .6f - .07f * rush), size.y * (1 + spring - .05f * rush), size.z * (1 - spring * .6f + .2f * rush)); // long and narrow in a dash
             tilt = Mathf.Lerp(tilt, s.DashT > 0 ? 17 : brake > 0 ? -9 : air ? Mathf.Clamp(-s.AirV * .8f, -7, 8) * Mathf.Clamp01(s.Vel.magnitude / 5) : 0, 1 - Mathf.Exp(-14 * dt)); spinT = Mathf.MoveTowards(spinT, 0, dt / .34f); landT -= dt; if (s.DashT > 0) brake = .12f; else brake -= dt; // leans into the dash, then digs her heels in
