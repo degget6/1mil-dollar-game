@@ -19,8 +19,8 @@ namespace Night
         void Awake()
         {
             Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; CameraRig.Sens = PlayerPrefs.GetFloat("sens", 1); CameraRig.Tremor = Mathf.Clamp(PlayerPrefs.GetInt("shake", 2), 0, 2); AudioHub.Boot();
-            probe = Probe.Make(); Meta = Meta.Load(probe != null ? probe.MetaPath : Path.Combine(Home, "night.meta")); var bal = Balance.Load(); bool back = Revive(bal); int stage = back ? Sim.Stage : probe != null ? probe.Stage : 0; var map = LoadCity(stage, back ? Sim.Map : null);
-            if (Sim == null) { Sim = new Sim(bal, map, probe != null ? probe.Seed : Environment.TickCount, null, stage); Sim.Hero = probe?.Hero ?? Meta.HeroIn(bal); } if (!Cam) Cam = Camera.main; Rig = new CameraRig(Cam, Sim); hero = new HeroView(Sim); crowd = new CrowdView(Sim); fx = new FxView(Sim, Rig, hero, crowd, transform); MapTexture = DrawMap(map);
+            probe = Probe.Make(); Meta = Meta.Load(probe != null ? probe.MetaPath : Path.Combine(Home, "night.meta")); var bal = Balance.Load(); bool back = Revive(bal); int stage = back ? Sim.Stage : probe != null ? probe.Stage : 0; int seed = probe != null ? probe.Seed : Environment.TickCount; var way = back ? Sim.Route : probe != null ? probe.Route(bal, seed) : Sim.Draw(bal, seed); var map = LoadCity(way[stage], back ? Sim.Map : null);
+            if (Sim == null) { Sim = new Sim(bal, map, seed, null, stage, way); Sim.Hero = probe?.Hero ?? Meta.HeroIn(bal); } if (!Cam) Cam = Camera.main; Rig = new CameraRig(Cam, Sim); hero = new HeroView(Sim); crowd = new CrowdView(Sim); fx = new FxView(Sim, Rig, hero, crowd, transform); MapTexture = DrawMap(map);
             if (!UnityEngine.EventSystems.EventSystem.current) new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
             keepers = new Keepers(Sim); lair = new Lair(Sim); Hud = new Hud(this, Cam); Debug.Log($"NIGHT {Application.productName}, {Application.identifier}, data in {Home}, saved night: {SavedText ?? "none"}, stars {Meta.Stars}, best night {PlayerPrefs.GetFloat("best", 0)}"); fx.Say = Hud.Say; fx.Entrance = () => { Rig.StartIntro(); Hud.Entrance(); }; Rig.Yaw = Sim.Yaw; State = St.Title; spawn = Sim.Pos; fx.Mix = id => { Meta.Found(id); }; if (back) { State = St.Play; Dress(); Arrive(); } else if (skipTitle || (probe != null && !probe.StayOnTitle)) Begin(); else { AudioHub.Song("music_menu"); AudioHub.Air(Airs[0]); } SetScale(); probe?.Start(this); probe?.Place(); if (again) StartCoroutine(Sweep()); again = true;
         }
@@ -34,28 +34,28 @@ namespace Night
         public Meta Meta;
         void Dress() { var p = Array.Find(Sim.B.prizes, x => x.id == Meta.Look); FxView.Paint = p == null ? Pal.Moon : Pal.Hex(p.color); hero.Wear(); hero.Hold(Sim.Kit.id); }
         public void Choose(string id) { Meta.Choose(Array.Find(Sim.B.prizes, p => p.id == id)); if (State != St.Title) return; Sim.Hero = Meta.HeroIn(Sim.B); hero.Wear(); } // seen at once on the title
-        public void Begin() { if (State != St.Title || Leaving) return; SaveFile.Delete(SavePath); if (!Sim.B.shops) Meta.Dress(Sim); probe?.Dress(Sim); Dress(); State = St.Play; Sim.Pos = spawn; Rig.Yaw = MoonYaw; Sim.Yaw = MoonYaw; Sim.Face = new Vector2(Mathf.Sin(MoonYaw * Mathf.Deg2Rad), Mathf.Cos(MoonYaw * Mathf.Deg2Rad)); Arrive(); Hud.Tell(Story.I.Of(Sim.Stage).arrive); }
-        static readonly string[] Songs = { "music_run", "music_old", "music_cyber", "music_old", "music_cyber" };
-        static readonly string[] Airs = { "ambience_night", "ambience_night", "ambience_night", "ambience_park", "ambience_moon" };
-        void Arrive() { AudioHub.Air(Airs[Mathf.Min(Sim.Stage, Airs.Length - 1)]); AudioHub.Song(Sim.BossIndex >= 0 ? "music_boss" : Songs[Mathf.Min(Sim.Stage, Songs.Length - 1)]); Hud.Say(Sim.Lv.name, Pal.Yellow); }
+        public void Begin() { if (State != St.Title || Leaving) return; SaveFile.Delete(SavePath); if (!Sim.B.shops) Meta.Dress(Sim); probe?.Dress(Sim); Dress(); State = St.Play; Sim.Pos = spawn; Rig.Yaw = MoonYaw; Sim.Yaw = MoonYaw; Sim.Face = new Vector2(Mathf.Sin(MoonYaw * Mathf.Deg2Rad), Mathf.Cos(MoonYaw * Mathf.Deg2Rad)); Arrive(); Hud.Tell(Story.I.Of(Sim.Place).arrive); }
+        static readonly string[] Songs = { "music_run", "music_old", "music_cyber", "music_old", "music_cyber", "music_old" }; // by place, see Balance.Place
+        static readonly string[] Airs = { "ambience_night", "ambience_night", "ambience_night", "ambience_park", "ambience_moon", "ambience_park" };
+        void Arrive() { AudioHub.Air(Airs[Mathf.Min(Sim.Place, Airs.Length - 1)]); AudioHub.Song(Sim.BossIndex >= 0 ? "music_boss" : Songs[Mathf.Min(Sim.Place, Songs.Length - 1)]); Hud.Say(Sim.Lv.name, Pal.Yellow); }
         // Cities are separate scenes laid over the main one. A level without its own city yet borrows the first.
         string city; Keepers keepers; LevelDoor door; Lair lair; public bool Traveling;
-        CityMap LoadCity(int stage, CityMap map)
+        CityMap LoadCity(int place, CityMap map)
         {
-            string id = "City" + stage; if (!Application.CanStreamedLevelBeLoaded(id)) { id = "City0"; stage = 0; } city = id; SceneManager.LoadScene(id, LoadSceneMode.Additive); return map ?? MapOf(stage);
+            string id = "City" + place; if (!Application.CanStreamedLevelBeLoaded(id)) { id = "City0"; place = 0; } city = id; SceneManager.LoadScene(id, LoadSceneMode.Additive); return map ?? MapOf(place);
         }
         // Shops wait behind a switch: without them their houses go too, on the map and in the scene.
         CityMap Bare(CityMap m) { if (!(bal ??= Balance.Load()).shops) m.DropShops(); return m; }
         void Strip(Scene s, LoadSceneMode m) { if (!Sim.B.shops) ShopHouses.Hide(); }
         void OnEnable() => SceneManager.sceneLoaded += Strip; void OnDisable() => SceneManager.sceneLoaded -= Strip;
         Balance bal;
-        CityMap MapOf(int stage) => Bare(RawMap(stage));
-        static CityMap RawMap(int stage) { var bytes = Resources.Load<TextAsset>("citymap" + (stage == 0 ? "" : (stage + 1).ToString())); return bytes ? CityMap.Load(bytes.bytes) : TestMap.Make(); }
+        CityMap MapOf(int place) => Bare(RawMap(place));
+        static CityMap RawMap(int place) { var bytes = Resources.Load<TextAsset>("citymap" + (place == 0 ? "" : (place + 1).ToString())); return bytes ? CityMap.Load(bytes.bytes) : TestMap.Make(); }
         System.Collections.IEnumerator Travel()
         {
-            Traveling = true; yield return new WaitForSecondsRealtime(.45f); int next = Sim.Stage + 1; string id = "City" + next; bool own = Application.CanStreamedLevelBeLoaded(id); if (!own) id = "City0";
+            Traveling = true; yield return new WaitForSecondsRealtime(.45f); int next = Sim.Next; string id = "City" + next; bool own = Application.CanStreamedLevelBeLoaded(id); if (!own) id = "City0";
             yield return SceneManager.UnloadSceneAsync(city); yield return Resources.UnloadUnusedAssets(); yield return SceneManager.LoadSceneAsync(id, LoadSceneMode.Additive); city = id;
-            Sim.NextStage(MapOf(own ? next : 0)); door = null; crowd.Stage(); keepers.Stage(); Destroy(MapTexture); MapTexture = DrawMap(Sim.Map); Hud.NewMap(); Sim.Yaw = Rig.Yaw = MoonYaw; Sim.Face = Vector2.up; yield return null; Arrive(); Hud.Tell(Story.I.Of(Sim.Stage).arrive); Traveling = false; Keep();
+            Sim.NextStage(MapOf(own ? next : 0)); door = null; crowd.Stage(); keepers.Stage(); Destroy(MapTexture); MapTexture = DrawMap(Sim.Map); Hud.NewMap(); Sim.Yaw = Rig.Yaw = MoonYaw; Sim.Face = Vector2.up; yield return null; Arrive(); Hud.Tell(Story.I.Of(Sim.Place).arrive); Traveling = false; Keep();
         }
         public void Greet() => keepers.Greet();
         public void Pause(bool on) { if (State == St.Title || EndAge > 0 || Traveling) return; State = on ? St.Paused : St.Play; if (!on) ease = 1; else Keep(); }
@@ -70,8 +70,8 @@ namespace Night
             Saved = SaveFile.Read(SavePath); bool go = Saved != null && (resume || probe != null && probe.Resume); resume = false; if (Saved == null) return false;
             try
             {
-                var inv = System.Globalization.CultureInfo.InvariantCulture; int st = int.Parse(Saved["stage"]); SavedText = bal.levels[st].name + ", " + Mathf.FloorToInt(float.Parse(Saved["Total"], inv) / 60) + " хв, рівень " + int.Parse(Saved["Level"]); if (!go) return false;
-                run = Saved["run"]; part = int.Parse(Saved["part"]) + 1; MaxDanger = float.Parse(Saved["hot"], inv); endless = int.Parse(Saved["endless"]); var s = new Sim(bal, MapOf(st), 1, null, st); s.Restore(Saved); Sim = s; return true;
+                var inv = System.Globalization.CultureInfo.InvariantCulture; int st = int.Parse(Saved["stage"]); var way = Sim.RouteOf(bal, Saved); SavedText = bal.Place(way[st]).name + ", " + Mathf.FloorToInt(float.Parse(Saved["Total"], inv) / 60) + " хв, рівень " + int.Parse(Saved["Level"]); if (!go) return false;
+                run = Saved["run"]; part = int.Parse(Saved["part"]) + 1; MaxDanger = float.Parse(Saved["hot"], inv); endless = int.Parse(Saved["endless"]); var s = new Sim(bal, MapOf(way[st]), 1, null, st, way); s.Restore(Saved); Sim = s; return true;
             }
             catch (Exception e) { Debug.LogWarning("the saved run does not fit: " + e.Message); Saved = null; skipTitle = false; SaveFile.Delete(SavePath); return false; }
         }
@@ -122,7 +122,7 @@ namespace Night
             float real = Real; if (Leaving) { leaveT -= real; if (leaveT <= 0) { skipTitle = leaveSkip; Time.timeScale = 1; SceneManager.LoadScene(0); return; } }
             if (probe != null && probe.Keys) probe.Press(real); Keys(); if (Rig.IntroT > 0 && Rig.IntroT < CameraRig.IntroLength - .4f && skip) Rig.IntroT = .001f; bool cine = Rig.IntroT > 0, run = State == St.Play && Sim.Phase == Phase.Running && !cine, over = Sim.Phase == Phase.Won || Sim.Phase == Phase.Lost; float speed = over ? (EndAge < 1.2f ? .35f : 1) : (fx.Frozen(real) ? .12f : 1) * (1 - .85f * ease); Time.timeScale = run || ((over || cine) && State == St.Play) || State == St.Title ? speed : 0; crowd.Entrance = cine ? Mathf.Max(.001f, Rig.IntroT / CameraRig.IntroLength) : 0; crowd.EntranceYaw = Rig.IntroYaw; float dt = real * Time.timeScale;
             if (!Application.isFocused) Away(); /* the window was left while the next city was loading */ ease = Mathf.MoveTowards(ease, 0, real / .9f); if (Sim.Phase == Phase.Travel && !Traveling) StartCoroutine(Travel());
-            if (!door && !Sim.LastStage) door = FindFirstObjectByType<LevelDoor>(); if (door) door.Opened = Sim.DoorOpen; if (Sim.BossDead && !calm) { calm = true; AudioHub.Song(Songs[Mathf.Min(Sim.Stage, Songs.Length - 1)]); } else if (!Sim.BossDead) calm = false; MaxDanger = Mathf.Max(MaxDanger, Sim.Danger); if (endless < 0 && Sim.LastStage && Sim.BossDead) endless = Sim.Kills;
+            if (!door && !Sim.LastStage) door = FindFirstObjectByType<LevelDoor>(); if (door) door.Opened = Sim.DoorOpen; if (Sim.BossDead && !calm) { calm = true; AudioHub.Song(Songs[Mathf.Min(Sim.Place, Songs.Length - 1)]); } else if (!Sim.BossDead) calm = false; MaxDanger = Mathf.Max(MaxDanger, Sim.Danger); if (endless < 0 && Sim.LastStage && Sim.BossDead) endless = Sim.Kills;
             keepers.Update(real); AudioHub.Duck = run || over ? 1 : .45f;
             if (run) { float ms = Time.unscaledDeltaTime * 1000; played += ms; ticks++; worst = Mathf.Max(worst, ms); if (ms > 50) bumps++; frames[Mathf.Min(200, Mathf.RoundToInt(ms * 2))]++; if ((saveT += real) > 20) Keep(); }
             if (run)
@@ -192,6 +192,7 @@ namespace Night
         static float Num(string n, float d) => float.Parse(Arg(n, d.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.Globalization.CultureInfo.InvariantCulture);
         public string Journal => Path.Combine(dir, "runs.txt"); public string Save => Path.Combine(dir, "night.save"); public string MetaPath => Path.Combine(dir, "night.meta"); public void Dress(Sim s) { string b = Arg("-blade", null); if (b != null) s.Outfit(b); s.SetHero(Hero); } public int Hero => (int)Num("-hero", 1); static bool booted; public bool Resume; // the player's own run and journal are never touched by a test
         public int Stage => lap > 0 ? 0 : (int)Num("-stage", 0);
+        public int[] Route(Balance b, int seed) { int d = (int)Num("-detour", 0); if (d < 0) return Sim.Draw(b, seed); var r = Sim.Straight(b); if (d > 0) r[b.detours[d - 1].stage] = b.levels.Length + d - 1; return r; } // -detour 0: the usual cities, 1: through the first detour, -1: drawn as for a player
         public static Probe Make()
         {
             string d = Arg("-probe", null); if (d == null) return null; Directory.CreateDirectory(d); var a = Environment.GetCommandLineArgs(); bool old = Array.IndexOf(a, "-resume") >= 0, title = Array.IndexOf(a, "-title") >= 0, now = !booted && old && !title; if (!booted && !old) SaveFile.Delete(Path.Combine(d, "night.save")); booted = true;

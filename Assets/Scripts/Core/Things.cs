@@ -72,7 +72,7 @@ namespace Night
         }
 
         // ---------- chests ----------
-        public int ChestPrice => Mathf.RoundToInt(B.deck.chest * Mathf.Pow(B.deck.chestStep, Opened));
+        public int ChestPrice => Mathf.RoundToInt(B.deck.chest * Mathf.Pow(B.deck.chestStep, Opened) * (Sale ? 0.5f : 1));
         void Boxes(float dt)
         {
             if (B.shops || Map.Places.Count < 8) return; chestT -= dt;

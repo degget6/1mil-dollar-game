@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace Night
@@ -41,22 +42,25 @@ namespace Night
         [Serializable] public class Reward { public string id, name, text, icon, stat, stat2; public float add, add2; public int coins, city, rarity, max; } // city: offered from this city on; icon: a sprite in UI/, empty = reward_<id>
         [Serializable] public class Moth { public float dmg, speed, reach, rest, jump, burst, time, dash, dustR, sleep; } // dmg of one touch; reach: from her; rest: seconds between flights; jump: how far the next target may be; time, dash: how much longer and slower her Shift is; dustR, sleep: the dust
         [Serializable] public class Heroine { public string id, model, name, text; public float hp, speed, staminaRegen, rush, gait; public bool slow, bare; public int moths; public string tint, kit; } // shares of the usual numbers; rush: seconds of quick blows after a dash; slow: a dash through a blow slows time; moths: her own moths, and then Shift is a flutter that leaves sleep dust; gait: speed at which the clip Run does not slide, 6.2 if not said; bare: no blade in the model, nothing to swap or to light up; tint: colour of a stand-in model; kit: the only weapon this hero fights with, empty = the one chosen in the menu
-        [Serializable] public class Level { public string id, name, goal; public float rise, hp, dmg, chief, waveFrom, waveTo, horde, champion, sticky, leap, hang; public Enemy[] enemies, extra; public Boss boss; } // rise: minutes until the city is overrun; hp, dmg: what this city adds to the strength of a blow and of a body, in shares of the first minute; chief: the same for its boss, times; extra: enemies of their own kind, each with its role (Sim.Stilt and on); sticky: seconds in the candy; leap, hang: a jump is so many times higher and longer here, 0 = as everywhere
+        [Serializable] public class Level { public string id, name, goal; public float rise, hp, dmg, chief, waveFrom, waveTo, horde, champion, sticky, leap, hang, sale, saleTime, saleCrowd; public int stage; public Enemy[] enemies, extra; public Boss boss; } // rise: minutes until the city is overrun; hp, dmg: what this city adds to the strength of a blow and of a body, in shares of the first minute; chief: the same for its boss, times; extra: enemies of their own kind, each with its role (Sim.Stilt and on); sticky: seconds in the candy; leap, hang: a jump is so many times higher and longer here, 0 = as everywhere; stage: of a detour, which city it stands in for; sale: every so many seconds the chests cost half for saleTime, and saleCrowd times as many come running, 0 = never
         [Serializable] public class Park { public int walls; public float wallWarn, wallTime, wallPause, wallHalf, stickSlow; }
         // After the last boss: kills are counted, and strength doubles faster and faster, so every night ends. The numbers are minutes.
         [Serializable] public class Hunt { public float hpDouble, dmgDouble, pow, grip, speed, ringFrom, ringTime, ringR, ringDmg; } // ring: minutes, minutes, metres, share of full health per second
 
         [Serializable] public class Happenings { public float first, everyMin, everyMax, darkTime, darkXp, trainTime, trainSpeed, trainDrop, goldTime, goldSpeed; }
 
-        public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels; public Park park; public Hunt hunt; public Moth moth; public Heroine[] heroes;
+        public Happenings events; public Magic magic; public Reward[] rewards; public Level[] levels, detours; public Park park; public Hunt hunt; public Moth moth; public Heroine[] heroes;
         public Hero hero; public Sword sword; public Run run; public Wave[] waves; public Roles roles; public Enemy[] enemies; public Boss boss;
         // shops: true brings back the shops that sell the sword for coins; false: weapons and buffs in slots, all by level cards, see Arms.cs
         public Rarity[] rarities; public float skillChance; public Deck deck; public Growth growth; public DroneKit drone; public Reward[] items; public Blade[] blades; public Prize[] prizes; public Weapon[] weapons; public Buff[] buffs; public bool shops; public StatCard[] stats; public Skill[] skills; public Node[] nodes;
 
+        // Places: the cities of the usual way, then the detours. A night draws its own way through them, see Sim.Draw.
+        public int Places => levels.Length + detours.Length; public Level Place(int i) => i < levels.Length ? levels[i] : detours[i - levels.Length];
+
         public static Balance Parse(string json)
         {
             var b = JsonUtility.FromJson<Balance>(json);
-            if (!b.shops) b.rewards = b.items;
+            if (!b.shops) b.rewards = b.items; b.detours ??= new Level[0];
             foreach (var s in b.stats) { s.S = (Stat)Enum.Parse(typeof(Stat), s.stat); if (!string.IsNullOrEmpty(s.stat2)) s.S2 = (Stat)Enum.Parse(typeof(Stat), s.stat2); }
             foreach (var r in b.rewards) { if (!string.IsNullOrEmpty(r.stat)) Enum.Parse(typeof(Stat), r.stat); if (!string.IsNullOrEmpty(r.stat2)) Enum.Parse(typeof(Stat), r.stat2); }
             foreach (var n in b.nodes)
@@ -65,7 +69,7 @@ namespace Night
                 if (!string.IsNullOrEmpty(n.stat2)) Enum.Parse(typeof(Stat), n.stat2);
                 foreach (var q in n.need) if (Array.FindIndex(b.nodes, m => m.id == q) < 0) throw new Exception("balance.json: node " + n.id + " needs unknown " + q);
             }
-            if (b.shops) return b; var r2 = b.run; var k = b.deck; r2.xpMul = k.xpMul; b.rarities = k.rarities; foreach (var e in b.enemies) e.dmg *= k.foeDmg; foreach (var l in b.levels) { if (l.enemies != null) foreach (var e in l.enemies) e.dmg *= k.foeDmg; if (l.extra != null) foreach (var e in l.extra) e.dmg *= k.foeDmg; }
+            if (b.shops) return b; var r2 = b.run; var k = b.deck; r2.xpMul = k.xpMul; b.rarities = k.rarities; foreach (var e in b.enemies) e.dmg *= k.foeDmg; foreach (var l in b.levels.Concat(b.detours)) { if (l.enemies != null) foreach (var e in l.enemies) e.dmg *= k.foeDmg; if (l.extra != null) foreach (var e in l.extra) e.dmg *= k.foeDmg; }
             for (int i = 0; i < b.weapons.Length; i++)
             {   // a helper keeps its name, picture and first level where it always was, an element its first node
                 var w = b.weapons[i]; if (i > Sim.Wind) { var s = b.skills[i - Sim.First]; if (s.id != w.id) throw new Exception("balance.json: weapon " + w.id + " stands where " + s.id + " should"); w.name = s.name; w.text = s.text; w.icon = "icon_" + s.icon; w.dmg = s.damage[0]; w.count = s.count[0]; }

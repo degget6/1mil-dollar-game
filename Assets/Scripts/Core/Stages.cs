@@ -20,10 +20,21 @@ namespace Night
         public float Heat => 1.6f * Mathf.Log(Mathf.Max(1, HpMul), 2);
         public float Loot => 1 + B.run.lootDanger * Danger + B.run.lootStage * Stage; // coins and experience for one kill
         public bool LastStage => Stage >= B.levels.Length - 1;
+        // The way of this night: which place waits at every stage. As long as nobody draws one it is the usual row of cities.
+        public int[] Route; public int Place => Route[Stage]; public int Next => Route[Mathf.Min(Stage + 1, Route.Length - 1)];
+        public static int[] Straight(Balance b) { var r = new int[b.levels.Length]; for (int i = 0; i < r.Length; i++) r[i] = i; return r; }
+        public static int[] Draw(Balance b, int seed) { var r = Straight(b); var dice = new Rng(seed ^ 0x5bd1e995); for (int i = 0; i < r.Length; i++) { int n = 0; for (int k = 0; k < b.detours.Length; k++) if (b.detours[k].stage == i && dice.Int(++n + 1) == 0) r[i] = b.levels.Length + k; } return r; } // every place of a stage comes equally often
+        // A sale: chests for half the price, and everyone wants one.
+        public float SaleT; float saleAt; public bool Sale => SaleT > 0;
+        void Sales(float dt)
+        {
+            if (Lv.sale <= 0) return; if (SaleT > 0) { SaleT -= dt; if (SaleT <= 0) Emit(Ev.SaleOff, Pos); return; }
+            if (BossIndex < 0 && !BossDead && Due(ref saleAt, Lv.sale)) { SaleT = Lv.saleTime; chestT = 0; Emit(Ev.SaleOn, Pos); }
+        }
 
         void Enter(CityMap m, int stage, Flow flow)
         {
-            Lv = B.levels[stage]; fought = 0; Map = m; Flow = flow ?? new Flow(m); Stage = stage;
+            Stage = stage; Lv = B.Place(Place); fought = 0; Map = m; Flow = flow ?? new Flow(m); SaleT = 0; saleAt = Lv.sale;
             Foes = Lv.enemies != null && Lv.enemies.Length == 5 ? Lv.enemies : B.enemies; Chief = Lv.boss != null && Lv.boss.slamRadius > 0 ? Lv.boss : B.boss; Array.Fill(rowOf, -1); if (Lv.extra != null) for (int i = 0; i < Lv.extra.Length; i++) rowOf[Lv.extra[i].role] = i;
             hw = Mathf.CeilToInt(m.W * CityMap.Cell / HC); hh = Mathf.CeilToInt(m.H * CityMap.Cell / HC); head = new int[hw * hh]; Array.Fill(head, -1);
             Time = 0; EN = 0; Shots.Clear(); Gems.Clear(); Parcels.Clear(); Warns.Clear(); Walls.Clear(); Fires.Clear(); fallen.Clear(); Lamps.Clear(); Puddles.Clear(); Moths.Clear(); Chests.Clear(); chestT = 8; raidAt = 0;

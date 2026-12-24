@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Night
 {
     public enum Phase { Running, Cards, Shop, Travel, Won, Lost }
-    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, SawOut, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust, Storm, Throw, Sweep, RocketOut, Raid, Zap, Gun }
+    public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, SawOut, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust, Storm, Throw, Sweep, RocketOut, Raid, Zap, Gun, SaleOn, SaleOff }
     public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N, K, Id; } // K and Id of Kill: which picture of the crowd, see Sim.LookOf, and who it was
     public struct Input2 { public Vector2 Move; public bool Dash, Sprint, Jump; public Vector2 Look; } // Look: where the camera looks, zero = where she runs
 
@@ -48,9 +48,9 @@ namespace Night
         public float HordeT; int champN; float spawnAcc, flowT; int nextId = 1; Vector2 flowAt = new Vector2(1e6f, 0);
         int[] head; readonly int[] next = new int[MaxE]; const float HC = 2f; int hw, hh; struct Disc { public float X, Y, R; } readonly Disc[] body = new Disc[MaxE]; int ticks; // body: place and radius of everyone, close together in memory for the push-apart
 
-        public Sim(Balance b, CityMap m, int seed, Flow flow = null, int stage = 0)
+        public Sim(Balance b, CityMap m, int seed, Flow flow = null, int stage = 0, int[] route = null)
         {
-            B = b; Rng = new Rng(seed);
+            B = b; Rng = new Rng(seed); Route = route ?? Straight(b);
             var h = b.hero;
             S[(int)Stat.MaxHp] = h.hp; S[(int)Stat.Regen] = h.regen; S[(int)Stat.Armor] = h.armor; S[(int)Stat.Crit] = h.crit; S[(int)Stat.CritDmg] = h.critDmg;
             S[(int)Stat.Stamina] = h.stamina; S[(int)Stat.Arc] = b.sword.arc;
@@ -90,7 +90,7 @@ namespace Night
             MoveHero(dt, input);
             flowT -= dt;
             if (flowT <= 0 || (Pos - flowAt).sqrMagnitude > 9) { Flow.Build(Pos); flowT = 0.3f; flowAt = Pos; }
-            Spawn(dt);
+            Sales(dt); Spawn(dt);
             Rehash();
             MoveEnemies(dt);
             Rehash();
@@ -169,7 +169,7 @@ namespace Night
             WaveNow(out float alive, out float rate, mix);
             var r = B.run;
             if (Due(ref hordeAt, r.hordeEvery)) { HordeT = r.hordeTime; Emit(Ev.Horde, Pos); }
-            HordeT -= dt; if (HordeT > 0) { alive *= r.hordeCrowd; rate *= 2.5f; }
+            HordeT -= dt; if (HordeT > 0) { alive *= r.hordeCrowd; rate *= 2.5f; } else if (Sale) { alive *= Lv.saleCrowd; rate *= 2.5f; }
             if (Due(ref champAt, r.championEvery)) { champN++; int kind = champN % 3; if (SpawnAt(kind == 1 ? 2 : kind == 2 ? 0 : 1, 14, 30, true)) { SetRole(EN - 1, kind == 1 ? 0 : kind == 0 ? Flanker : Lv.sticky > 0 ? 0 : Bearer); Emit(Ev.Champion, E[EN - 1].Pos); } } // a brute, a shield bearer, a flanker in turn
             if (BossIndex >= 0) alive *= Chief.crowd; if (QuestStage > 0 && (Pos - QuestFrom).sqrMagnitude < 900) { alive *= B.run.carryCrowd; rate *= B.run.carryRate; } // the dead guard the altar
             alive *= 1 + this[Stat.Curse] * 0.6f; rate *= 1 + this[Stat.Curse] * 0.6f; alive = Mathf.Min(alive, HordeT > 0 ? r.hordeMax : r.maxAlive); spawnAcc = Mathf.Min(spawnAcc + rate * dt, 12);

@@ -33,7 +33,7 @@ namespace Night
         }
         void DrawPark(float dt, float tm)
         {
-            if (pane == null) MakePark(); if (crowd.Held > 0 && Thing != null) { Thing.Add(Matrix4x4.TRS(crowd.Hand, crowd.HandTurn, Vector3.one * InHand * crowd.Held)); if (s.Stage == 2) b[2].Add(Matrix4x4.TRS(crowd.Hand, Q, Vector3.one * 2.4f * crowd.Held), Glow(Pal.Bolt, .5f)); }
+            if (pane == null) MakePark(); if (crowd.Held > 0 && Thing != null) { Thing.Add(Matrix4x4.TRS(crowd.Hand, crowd.HandTurn, Vector3.one * InHand * crowd.Held)); if (s.Place == 2) b[2].Add(Matrix4x4.TRS(crowd.Hand, Q, Vector3.one * 2.4f * crowd.Held), Glow(Pal.Bolt, .5f)); }
             foreach (var w in s.Walls)
             {
                 bool solidNow = w.T > s.WallWarn; float k = Mathf.Clamp01(w.T / s.WallWarn), near = Mathf.InverseLerp(9, 2, (w.Pos - s.Pos).magnitude); var turn = Quaternion.LookRotation(new Vector3(w.Dir.x, 0, w.Dir.y));
@@ -66,14 +66,14 @@ namespace Night
             }
         }
         // at: seconds to (minus) or after the blow.
-        // What the boss threw: a taxi in the city, a gear of the tower clock in the old town, plasma in the city of robots, a juggler's ball in the park, a meteor on the Moon. It grows in his hand and flies on from there.
-        const float InHand = 1.35f; Batch Thing => hurled != null && s.Stage < hurled.Length ? hurled[s.Stage] : null;
+        // What the boss threw: a taxi in the city, a gear of the tower clock in the old town, plasma in the city of robots, a juggler's ball in the park, a meteor on the Moon, a trolley in the shopping centre. It grows in his hand and flies on from there.
+        const float InHand = 1.35f; Batch Thing => hurled != null && s.Place < hurled.Length ? hurled[s.Place] : null;
         void Thrown(in Projectile q, float tm)
         {
             float k = Mathf.Clamp01(q.T / (q.T + Mathf.Max(0, q.Life))); Vector3 from = W(q.To, 3.2f); if ((crowd.Hand - from).sqrMagnitude < 6) from = crowd.Hand; Vector3 p = Vector3.Lerp(from, W(q.Pos, .3f), k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 3.2f; var turn = Quaternion.Euler(tm * 420 + q.Id * 40, q.Id * 67, tm * 150); float size = q.Radius * Mathf.Lerp(.35f, 1, k * 4); // small in his hand, whole a moment later
             if (Thing != null) Thing.Add(Matrix4x4.TRS(p, crowd.HandTurn * Quaternion.Euler(q.T * 400, q.T * 90, q.T * 170), Vector3.one * Mathf.Lerp(InHand, q.Radius * .95f, k * 4)));
-            else if (s.Stage == 0) scooter.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .62f)); else if (s.Stage == 2) ball.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .5f)); else if (s.Stage == 3) juggle.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .5f)); else stone.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .7f));
-            b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * size * 1.5f), Glow(s.Stage == 2 ? Pal.Bolt : s.Stage == 3 ? Pal.Pink : Pal.Danger, .5f));
+            else if (s.Place == 0) scooter.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .62f)); else if (s.Place == 2) ball.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .5f)); else if (s.Place == 3) juggle.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .5f)); else stone.Add(Matrix4x4.TRS(p, turn, Vector3.one * size * .7f));
+            b[2].Add(Matrix4x4.TRS(p, Q, Vector3.one * size * 1.5f), Glow(s.Place == 2 ? Pal.Bolt : s.Place is 3 or 5 ? Pal.Pink : Pal.Danger, .5f));
         }
         void Ride(Vector2 pos, Vector2 dir, float r, float at, int kind, float tm)
         {

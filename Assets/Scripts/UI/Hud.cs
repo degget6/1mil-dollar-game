@@ -89,7 +89,7 @@ namespace Night
         void Meter(float dt, bool live)
         {
             var s = S; int k = s.DangerStep; if (k < stepShown) stepShown = k; if (!s.DoorOpen) doorLeft = false; else doorLeft |= (s.Pos - s.DoorPos).sqrMagnitude > 16;
-            if (!s.BossDead) bossLeft = true; else if (live && bossLeft) { bossLeft = false; Say(s.Foes[4].name + (s.LastStage ? " впав! Тепер на рекорд" : " впав! Двері відчинено"), Pal.Yellow); tale.Clear(); /* what was still to say about the arrival is late now */ Tell(Story.I.Of(s.Stage).fall); }
+            if (!s.BossDead) bossLeft = true; else if (live && bossLeft) { bossLeft = false; Say(s.Foes[4].name + (s.LastStage ? " впав! Тепер на рекорд" : " впав! Двері відчинено"), Pal.Yellow); tale.Clear(); /* what was still to say about the arrival is late now */ Tell(Story.I.Of(s.Place).fall); }
             if (live && k > stepShown && s.BossIndex < 0 && Time.unscaledTime - bannerAt > Mathf.Max(2, bannerFor)) { stepShown = k; meterPop = 1; Say(k == 5 && s.LastStage ? s.BossDead ? "Тут уже не втримати. Тримайся заради рекорду!" : "Тут уже не втримати. Час будити боса!" : DangerNews[k], Danger[k]); AudioHub.Play("boss_warn", .45f, .8f); }
             meterPop = Mathf.MoveTowards(meterPop, 0, dt * 1.4f); meter.localScale = Vector3.one * (1 + .3f * meterPop * meterPop + (k == 5 ? .025f * Mathf.Sin(Time.unscaledTime * 4) : 0)); dangerT.text = DangerNames[k]; dangerT.color = Danger[k]; lootT.text = "Здобич x" + s.Loot.ToString("0.0", Uk);
             for (int i = 0; i < 5; i++) { dangerBar[i].fillAmount = s.Danger * 5 - i; dangerBar[i].color = k == 5 ? Danger[5] : Danger[i + 1]; }
@@ -132,7 +132,7 @@ namespace Night
             var r = Screen("intro"); RectTransform Bar(float y) { var b = Ui.Box(r, "bar", new Vector2(.5f, y), Vector2.zero, new Vector2(4000, 120)); Ui.Img(b, null, Pal.Ink); return b; } bars1 = Bar(0); bars2 = Bar(1);
             nameBox = Ui.Box(r, "name", new Vector2(0, 0), new Vector2(110, 175), new Vector2(760, 190)); Ui.Img(Ui.Fill(nameBox, "line"), "brush_line", Pal.Hex("#14121f", .85f)); introName = Ui.Text(nameBox, "", 80, Pal.Danger, C, new Vector2(0, 26), new Vector2(740, 110), bold: true); introLine = Ui.Text(nameBox, "", 28, Pal.Cream, C, new Vector2(0, -48), new Vector2(700, 40));
         }
-        float introAt; TextMeshProUGUI introName, introLine; public void Entrance() { introAt = Time.unscaledTime; introName.text = S.Foes[4].name; introName.fontSize = introName.text.Length > 12 ? 54 : 88; introLine.text = Story.I.Of(S.Stage).wake; }
+        float introAt; TextMeshProUGUI introName, introLine; public void Entrance() { introAt = Time.unscaledTime; introName.text = S.Foes[4].name; introName.fontSize = introName.text.Length > 12 ? 54 : 88; introLine.text = Story.I.Of(S.Place).wake; }
         static readonly string[] Shakes = { "Вимкнено", "Слабке", "Увімкнено" }; readonly List<TextMeshProUGUI> shakeT = new List<TextMeshProUGUI>();
         void Settings(Transform p, float y)
         {
@@ -149,7 +149,7 @@ namespace Night
         void BuildTitle()
         {
             var r = Screen("title"); var logo = Ui.Icon(r, "logo", new Vector2(.29f, .7f), Vector2.zero, 10); logo.rectTransform.sizeDelta = new Vector2(930, 410);
-            Ui.Img(Ui.Box(r, "tagline", new Vector2(.29f, .4905f), Vector2.zero, new Vector2(800, 112), C), "brush_line", Pal.Hex("#14121f", .85f)); Ui.Text(r, Story.I.menu, 28, Pal.Moon, new Vector2(.29f, .5095f), Vector2.zero, new Vector2(800, 40)); tagline = Ui.Text(r, "", 32, Pal.Cream, new Vector2(.29f, .47f), Vector2.zero, new Vector2(800, 44));
+            Ui.Img(Ui.Box(r, "tagline", new Vector2(.29f, .4905f), Vector2.zero, new Vector2(900, 168), C), "brush_line", Pal.Hex("#14121f", .92f)); Ui.Text(r, Story.I.menu, 28, Pal.Moon, new Vector2(.29f, .5095f), Vector2.zero, new Vector2(800, 40)); tagline = Ui.Text(r, "", 32, Pal.Cream, new Vector2(.29f, .47f), Vector2.zero, new Vector2(800, 44));
             bool saved = g.Saved != null; Vector2 At(float y, float low) => new Vector2(.29f, saved ? low : y); // a run put away: one more button, the rest moves down and gets a little smaller
             if (saved) { Ui.Button(r, "Продовжити ніч\n<size=23>" + g.SavedText + "</size>", At(0, .383f), Vector2.zero, new Vector2(540, 108), g.Continue, 38); Twice(r, "Почати ніч", At(0, .292f), 0, 70, g.Begin); } else Ui.Button(r, "Почати ніч", At(.375f, 0), Vector2.zero, new Vector2(420, 96), g.Begin, 40);
             Ui.Button(r, "Налаштування", At(.285f, .224f), new Vector2(-158, 0), new Vector2(300, saved ? 62 : 68), () => setup.gameObject.SetActive(true), 26); Ui.Button(r, "Нагороди: " + g.Meta.Stars, At(.285f, .224f), new Vector2(158, 0), new Vector2(300, saved ? 62 : 68), ShowPrizes, 26); HeroPick(r); Ui.Button(r, "Вийти", At(.21f, .163f), Vector2.zero, new Vector2(240, saved ? 56 : 60), g.Quit, 26); float best = PlayerPrefs.GetFloat("best", 0);

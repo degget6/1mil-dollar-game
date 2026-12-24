@@ -40,7 +40,7 @@ namespace Night
         {
             for (int i = 0; i < n; i++) { var v = Random.insideUnitSphere; v.y = Mathf.Abs(v.y) + up; p.Emit(new ParticleSystem.EmitParams { position = at + v * .15f, velocity = (v + dir) * speed * Random.Range(.5f, 1.2f), startColor = Color.Lerp(c, Color.white, Random.value * .25f), startSize = size * Random.Range(.6f, 1.3f), startLifetime = life * Random.Range(.6f, 1.2f), rotation = Random.value * 360 }, 1); }
         }
-        static readonly string[] DustHex = { "#8a84b8", "#8a84b8", "#8a84b8", "#b79a8c", "#c4c2d2" }; Color Dust(float a) => Pal.Hex(DustHex[Mathf.Min(s.Stage, DustHex.Length - 1)], a);
+        static readonly string[] DustHex = { "#8a84b8", "#8a84b8", "#8a84b8", "#b79a8c", "#c4c2d2", "#a89c9c" }; Color Dust(float a) => Pal.Hex(DustHex[Mathf.Min(s.Place, DustHex.Length - 1)], a);
         Color Hue => s.Flutters ? Pal.Lunar : s.Hero == 1 ? Pal.Moon : Pal.Xp; // the trail behind each heroine
         // Dust along a dash, a puff where she stops, a thin tail under a jump.
         float puffT; bool rushed; void Trail(float dt)
@@ -129,7 +129,7 @@ namespace Night
                         Snd(cr ? "crit" : "hit", e.A, cr ? .6f : .45f, e.N == 4 ? .8f : 1, .035f); break;
                     }
                     case Ev.Kill:
-                        blows.TryGetValue(e.A, out var blow); crowd.Died(e, blow); if (falls++ > 7 && e.N != 2 && e.B.y == 0) break; Burst(solid, at, load > 8 ? 2 : 4, Pal.Hex(SkinHex[Look], .7f), 1.6f, .45f, .45f); Burst(add, at, load > 8 ? 3 : 6, Goo[Look], 4, .1f, .35f, new Vector3(blow.x, 0, blow.y) * .12f); if (Random.value < .35f || e.N == 2) Snd((s.Stage == 2 ? "robot_death" : "zombie_death"), e.A, .5f, e.N == 2 ? .7f : 1, .09f);
+                        blows.TryGetValue(e.A, out var blow); crowd.Died(e, blow); if (falls++ > 7 && e.N != 2 && e.B.y == 0) break; Burst(solid, at, load > 8 ? 2 : 4, Pal.Hex(SkinHex[Look], .7f), 1.6f, .45f, .45f); Burst(add, at, load > 8 ? 3 : 6, Goo[Look], 4, .1f, .35f, new Vector3(blow.x, 0, blow.y) * .12f); if (Random.value < .35f || e.N == 2) Snd((s.Place == 2 ? "robot_death" : "zombie_death"), e.A, .5f, e.N == 2 ? .7f : 1, .09f);
                         if (e.N == 2 || e.N == 4 || e.B.y > 0) { Jolt(e.N == 4 ? .8f : .42f, e.A); Stop(.07f, e.A, e.N == 4 ? .55f : .65f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .1f), Size = 3, Life = .45f, Col = Pal.Warm }); } break;
                     case Ev.PlayerHurt: rig.Hit(.5f); Stop(.045f, s.Pos); AudioHub.Play("player_hurt", .9f); Burst(add, W(s.Pos, 1.2f), 10, Pal.Danger, 5, .18f, .35f); if (Numbers) Number(s.Pos, "-" + Mathf.CeilToInt(e.V), Pal.Danger, s.EN > 150 ? 3.6f : 6, s.EN > 150 ? 2.7f : 1.9f); break;
                     case Ev.Dash: rig.Kick = 1; AudioHub.Play("dash", .8f); Burst(solid, W(s.Pos, .2f), 12, Dust(.5f), 2.2f, .55f, .5f, -new Vector3(e.B.x, 0, e.B.y), .1f); fx.Add(new T { Mode = M.Ring, Pos = W(s.Pos, .08f), Size = 1.8f, Life = .3f, Col = Pal.Blue }); { var d = new Vector3(e.B.x, 0, e.B.y); var sd = new Vector3(e.B.y, 0, -e.B.x); for (int k = -1; k < 2; k++) { var from = W(s.Pos, 1.05f + k * .45f) + sd * k * .22f; fx.Add(new T { Mode = M.Beam, Pos = from + d * (s.B.hero.dashSpeed * s.B.hero.dashTime), To = from, Size = .13f, Life = .34f, P1 = 2, P2 = 1, P3 = 3, Col = Hue * .8f }); } } break;
@@ -154,7 +154,7 @@ namespace Night
                         AudioHub.Play("hurricane", .9f, 1, .02f); Say?.Invoke("Ураган!", Pal.Gale); rig.Hit(.4f); Flash(at, 18, Pal.Gale, .9f, .8f); storm = 1.35f; stormAt = e.A; stormR = e.V;
                         for (int k = 0; k < 2; k++) fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .15f), Size = e.V * (1 - k * .3f), Life = .5f, Age = -2.4f - k * .15f, Col = Pal.Gale * 1.2f }); break; // the rings are for the moment when everyone hits the ground
                     case Ev.GuardHit: crowd.GuardHit(e.A); Snd("guard_hit", e.A, .45f, 1, .09f); { Vector3 d = new Vector3(s.Pos.x - e.A.x, 0, s.Pos.y - e.A.y).normalized; Burst(add, at + d * .6f, load > 8 ? 3 : 7, Pal.Warm, 5, .1f, .25f, d * .5f, .2f); if (load < 9) fx.Add(new T { Mode = M.Glow, Pos = at + d * .65f, Size = .55f, Life = .1f, Col = Pal.Moon * calm }); } break;
-                    case Ev.GuardBreak: crowd.GuardBreak(e.A); Snd("guard_break", e.A, .7f); Jolt(.3f, e.A); Stop(.05f, e.A, .8f); Burst(add, at, 14, Pal.Warm, 6, .12f, .35f); Burst(solid, at, 8, Pal.Hex(s.Stage == 1 ? "#a8683a" : "#aeb6cc", .8f), 4, .28f, .5f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = 2, Life = .3f, Col = Pal.Moon * calm }); break;
+                    case Ev.GuardBreak: crowd.GuardBreak(e.A); Snd("guard_break", e.A, .7f); Jolt(.3f, e.A); Stop(.05f, e.A, .8f); Burst(add, at, 14, Pal.Warm, 6, .12f, .35f); Burst(solid, at, 8, Pal.Hex(s.Place == 1 ? "#a8683a" : "#aeb6cc", .8f), 4, .28f, .5f); fx.Add(new T { Mode = M.Ring, Pos = W(e.A, .12f), Size = 2, Life = .3f, Col = Pal.Moon * calm }); break;
                     case Ev.NoStamina: AudioHub.Play("stamina_empty", .6f, 1, .02f, .3f); break;
                     case Ev.Gem: if (gemT < Time.time) gemPitch = 0; gemT = Time.time + .5f; gemPitch = Mathf.Min(gemPitch + 1, 10); AudioHub.Play("xp", .32f, 1 + gemPitch * .045f, .01f, .035f); if (Random.value < .5f) Burst(add, W(s.Pos, 1), 2, Pal.Xp, 2, .1f, .3f); break;
                     case Ev.Heal: AudioHub.Play("heal", .8f); Burst(add, W(s.Pos, .6f), 16, Pal.Good, 2.4f, .16f, .7f, Vector3.up); Number(s.Pos, "+" + (int)e.V, Pal.Good, 6); break;
@@ -214,6 +214,8 @@ namespace Night
                     case Ev.Ring: AudioHub.Play("explosion", .5f, .7f); break;
                     case Ev.Roar: Snd("boss_roar", e.A, .9f); rig.Hit(.5f); break;
                     case Ev.Horde: AudioHub.Play("boss_warn", .8f, .8f); AudioHub.Play("brute_roar", .5f); Say?.Invoke("Орда йде!", Pal.Danger); break;
+                    case Ev.SaleOn: AudioHub.Play("disco", .8f); AudioHub.Play("buy", .7f); Say?.Invoke("Розпродаж! Скрині за пів ціни, і всі біжать сюди", Pal.Yellow); break;
+                    case Ev.SaleOff: AudioHub.Play("ui_back", .6f); Say?.Invoke("Розпродаж закінчено", Pal.Dim); break;
                     case Ev.Champion: AudioHub.Play("brute_roar", .9f); Say?.Invoke("Велетень! У нього повні кишені монет", Pal.Yellow); break;
                     case Ev.BossIn: AudioHub.Play("boss_roar", 1); AudioHub.Song("music_boss"); rig.Hit(.7f); Entrance?.Invoke(); break;
                     case Ev.QuestStart: AudioHub.Play("quest_start", .7f); break;
@@ -233,7 +235,7 @@ namespace Night
 
         void Fire(Vector3 p, float w, float h, float seed, float k) => flame.Add(Matrix4x4.TRS(p, Q, new Vector3(w, h, w)), Pal.Fire.linear * 1.3f, new Vector4(0, 0, seed, k));
         // Zombies are green inside, old-town waiters are full of cocoa, robots of glowing coolant.
-        static readonly string[] GooHex = { "#c6ff5a", "#ffa53a", "#5affd8", "#ff7ad0", "#bfe4ff" }, SkinHex = { "#7fa06a", "#8a5a3a", "#8d93a8", "#d8586a", "#c8cede" }; static readonly Color[] Goo = System.Array.ConvertAll(GooHex, h => Pal.Hex(h)); Batch[] spits; int Look => Mathf.Min(s.Stage, GooHex.Length - 1);
+        static readonly string[] GooHex = { "#c6ff5a", "#ffa53a", "#5affd8", "#ff7ad0", "#bfe4ff", "#ffb0dc" }, SkinHex = { "#7fa06a", "#8a5a3a", "#8d93a8", "#d8586a", "#c8cede", "#a08a9a" }; static readonly Color[] Goo = System.Array.ConvertAll(GooHex, h => Pal.Hex(h)); Batch[] spits; int Look => Mathf.Min(s.Place, GooHex.Length - 1);
         int ignites; Vector3 ballPos; float bladeT;
         // Each element cuts in its own way: sparks jump off lightning, fire leaves tongues, the moon leaves a second pale crescent.
         void ElementSwing(int el, Event e)
@@ -404,8 +406,8 @@ namespace Night
                 if (numSum[i] >= 0) { Vector2 off = cam.InverseTransformPoint(n.transform.position) - cam.InverseTransformPoint(hero.Root.position + Vector3.up); float clear = Mathf.InverseLerp(1, 2.4f, off.magnitude); n.alpha *= clear; n.transform.localScale *= Mathf.Lerp(.5f, s.EN > 150 ? .72f : 1, clear); } // damage never covers her, and in a crowd it is smaller
             }
             for (int i = 0; i < 4; i++) { fl[i] -= dt; if (fl[i] <= 0) fp[i].w = 0; else fc[i] *= Mathf.Exp(-6 * dt); } Shader.SetGlobalVectorArray("_FlashPos", fp); Shader.SetGlobalVectorArray("_FlashCol", fc); Shader.SetGlobalVector("_HeroPos", hero.Root.position);
-            Trail(dt); stepT -= dt * s.Vel.magnitude / 6; if (stepT < 0 && s.DashT <= 0 && s.Grounded && s.Vel.magnitude > 1) { stepT = .3f; AudioHub.Play(s.Stage == 4 ? "moonstep" : "step", .3f); Burst(solid, W(s.Pos, .05f), 2, Dust(.25f), .8f, .3f, .35f); }
-            if (s.EN > 0 && Random.value < dt * .9f) { var e = s.E[Random.Range(0, s.EN)]; Snd(s.Stage switch { 2 => "robot_talk", 3 => "clown_laugh", 4 => "radio", _ => "zombie_groan" }, e.Pos, .55f, e.Type == 2 ? .7f : e.Type == 1 ? 1.25f : 1, .5f); }
+            Trail(dt); stepT -= dt * s.Vel.magnitude / 6; if (stepT < 0 && s.DashT <= 0 && s.Grounded && s.Vel.magnitude > 1) { stepT = .3f; AudioHub.Play(s.Place == 4 ? "moonstep" : "step", .3f); Burst(solid, W(s.Pos, .05f), 2, Dust(.25f), .8f, .3f, .35f); }
+            if (s.EN > 0 && Random.value < dt * .9f) { var e = s.E[Random.Range(0, s.EN)]; Snd(s.Place switch { 2 => "robot_talk", 3 => "clown_laugh", 4 => "radio", _ => "zombie_groan" }, e.Pos, .55f, e.Type == 2 ? .7f : e.Type == 1 ? 1.25f : 1, .5f); }
         }
         // Draw one speck of everything behind the opening fade, so the first real use does not wait for the graphics driver.
         void Warm(Transform cam)

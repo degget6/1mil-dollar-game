@@ -21,8 +21,8 @@ namespace Night.EditorTools
                 Need2(Mathf.Abs(c.height - c.mesh.vertices.Max(v => v.y)) < .001f, c.id + " is as tall as it stands"); if (chief) { tall += $" {c.id} {c.height:0.00}"; var h = c.clips.First(x => x.name == "Throw").hand; Need2(h != null && h.Length > 10 && h[(int)(h.Length * .55f)].y > c.height * .5f, c.id + " holds what he throws"); }
                 float pace = c.clips.First(x => x.name == "Run").pace; Need2(pace > .5f && pace < 8, $"{c.id} runs {pace:0.0} m/s"); Need2(!c.mat.IsKeywordEnabled("_SKIN") || c.mat.GetTexture("_BaseMap") && c.mesh.uv.Length == c.mesh.vertexCount, c.id + " has its picture");
             }
-            for (int i = 0; i < a.crowds.Length; i++) for (int j = 0; j < a.crowds[i].kinds.Length; j++) Look(a.crowds[i].kinds[j], j != 4 ? common : i < 3 ? boss : boss.Append("Summon").ToArray(), j == 4);
-            foreach (var set in a.crowds) foreach (var t in set.twins) { Look(t.body, t.of != 4 ? common : boss.Append("Summon").ToArray(), t.of == 4); second += $" {t.body.id} for {set.kinds[t.of].id}"; } Need(a.crowds.Sum(x => x.twins.Length) == 8 && a.hurled.Length == 5 && a.hurled.All(m => m && Mathf.Abs(m.bounds.size.x + m.bounds.size.y + m.bounds.size.z - 2.4f) < .8f), "eight new people have their places and five things to throw:" + second);
+            for (int i = 0; i < a.crowds.Length; i++) for (int j = 0; j < a.crowds[i].kinds.Length; j++) Look(a.crowds[i].kinds[j], j != 4 ? common : i < 3 || i == 5 ? boss : boss.Append("Summon").ToArray(), j == 4);
+            foreach (var set in a.crowds) foreach (var t in set.twins) { Look(t.body, t.of != 4 ? common : boss.Append("Summon").ToArray(), t.of == 4); second += $" {t.body.id} for {set.kinds[t.of].id}"; } Need(a.crowds.Length == 6 && a.crowds.Sum(x => x.twins.Length) == 9 && a.hurled.Length == 6 && a.hurled.All(m => m && Mathf.Abs(m.bounds.size.x + m.bounds.size.y + m.bounds.size.z - 2.4f) < .8f), "the new people have their places and there are six things to throw:" + second);
             Debug.Log("NIGHT boss heights:" + tall); Need(true, "every enemy and boss has its own clips in a fixed order and the height of the standing pose");
         }
         // Every section plays its own nights, so four of them go at once, each with its own numbers and map; those that touch Unity's own things stay on the main thread. All failures are shown together. "-only Growth,Arrival": just these.
@@ -30,7 +30,7 @@ namespace Night.EditorTools
         {
             string json = File.ReadAllText("Assets/Resources/balance.json"); var args = Environment.GetCommandLineArgs(); int at = Array.IndexOf(args, "-only"); var only = at < 0 ? null : args[at + 1].Split(','); var failed = new System.Collections.Concurrent.ConcurrentQueue<string>();
             var here = new (string name, Action<Balance, CityMap, Flow> run)[] { ("Stars", Stars), ("Words", Words), ("Shooters", Shooters) };
-            var apart = new (string name, Action<Balance, CityMap, Flow> run)[] { ("Deck", Deck), ("Jumps", Jumps), ("Bosses", Bosses), ("Grown", Grown), ("Crowd", Crowd), ("Swords", Swords), ("Guard", Guard), ("Arrival", Arrival), ("Harder", Harder), ("Altars", Altars), ("Growth", Growth), ("Events", Events), ("Saves", Saves), ("Helpers", Helpers) };
+            var apart = new (string name, Action<Balance, CityMap, Flow> run)[] { ("Deck", Deck), ("Jumps", Jumps), ("Bosses", Bosses), ("Grown", Grown), ("Crowd", Crowd), ("Swords", Swords), ("Guard", Guard), ("Arrival", Arrival), ("Harder", Harder), ("Altars", Altars), ("Growth", Growth), ("Events", Events), ("Saves", Saves), ("Helpers", Helpers), ("Detours", Detours) };
             bool Asked(string n) => (only == null || Array.IndexOf(only, n) >= 0) && (n != "Deck" || !b.shops); if (only != null) foreach (var n in only) Need2(here.Concat(apart).Any(x => x.name == n), "no section " + n);
             void Do(string name, Action run) { var clock = System.Diagnostics.Stopwatch.StartNew(); try { run(); } catch (Exception e) { failed.Enqueue(name + ": " + e.Message); Debug.LogException(e); } Debug.Log($"NIGHT section {name} {clock.Elapsed.TotalSeconds:0.0} s"); }
             var own = apart.Where(x => Asked(x.name)).Select(x => (x.name, x.run, b: Balance.Parse(json))).ToArray(); // parsed here: JsonUtility belongs to the main thread
@@ -90,6 +90,17 @@ namespace Night.EditorTools
             var g = Empty(new Sim(b, map, 34, flow)); Need2(g.StartHappening(Sim.Golden), "the golden one starts"); g.EvPos = g.Pos; g.Tick(.02f, default); Need(g.Happening == 0 && g.GoldCaught == 1 && g.Phase == Phase.Cards && g.Hp == g[Stat.MaxHp], "a caught golden zombie gives a chest thing and does no harm");
             while (g.Phase == Phase.Cards) g.Pick(0); g.StartHappening(Sim.Golden); float hp = g.Hp = 50, far = 0; for (int i = 0; i < 1100; i++) { g.EN = 0; g.Tick(.02f, default); far = Mathf.Max(far, (g.EvPos - g.Pos).magnitude); } Need(g.Happening == 0 && g.Hp >= hp && far > 10, $"left alone it runs {far:0} m off and is gone");
             var q = Empty(new Sim(b, map, 35, flow)); q.StartHappening(Sim.Blackout); var p = new Sim(b, map, 35, flow); p.Restore(SaveFile.Parse(q.Save())); Need(p.Happening == Sim.Blackout && p.HappeningT == q.HappeningT && p.HappeningIn == q.HappeningIn, "an event goes on after a saved run");
+        }
+        // Another place in the way of a night: every one comes as often, the save remembers it, and in the shopping centre there are sales.
+        static void Detours(Balance b, CityMap map, Flow flow)
+        {
+            var straight = Sim.Straight(b); Need(b.detours.Length > 0 && b.detours.All(d => d.stage > 0 && d.stage < b.levels.Length - 1 && d.enemies.Length == 5 && Mathf.Abs(d.hp / b.levels[d.stage].hp - 1) < .2f && Mathf.Abs(d.dmg / b.levels[d.stage].dmg - 1) < .2f), "a detour is as strong as the city it stands in for, and never the first or the last");
+            int off = 0; for (int seed = 0; seed < 2000; seed++) { var r = Sim.Draw(b, seed * 7919); Need2(r.Length == b.levels.Length && r.Select((p, i) => p == i || p >= b.levels.Length && b.Place(p).stage == i).All(x => x), "a way through known places"); if (r[2] != 2) off++; } Need(off > 900 && off < 1100, $"{off} of 2000 nights go through the shopping centre");
+            int mall = Array.FindIndex(b.detours, d => d.sale > 0) + b.levels.Length; var way = Sim.Straight(b); way[b.Place(mall).stage] = mall; var s = new Sim(b, map, 71, flow, b.Place(mall).stage, way) { God = true }; Need(s.Place == mall && s.Lv == b.Place(mall) && s.Foes[4].name == b.Place(mall).enemies[4].name && s.Next == straight[s.Stage + 1], "she comes to the shopping centre and goes on to the next city");
+            int price = s.ChestPrice, on = 0, offs = 0; float at = 0, end = 0; int before = 0, most = 0; for (int i = 0; i < 6500; i++) { s.Tick(.02f, default); foreach (var e in s.Events) { if (e.Kind == Ev.SaleOn) { if (on++ == 0) { at = s.Time; before = s.EN; Need2(s.Sale && s.ChestPrice == Mathf.RoundToInt(b.deck.chest * .5f), "half the price"); } } if (e.Kind == Ev.SaleOff && offs++ == 0) end = s.Time; } if (s.Sale) most = Mathf.Max(most, s.EN); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); }
+            Need(on >= 1 && offs >= 1 && Mathf.Abs(at - s.Lv.sale) < .1f && Mathf.Abs(end - at - s.Lv.saleTime) < .1f && !s.Sale && s.ChestPrice >= price && most > before, $"the first sale from {at:0} to {end:0} s: chests for half of {price}, {before} foes before and up to {most} during it");
+            var z = new Sim(b, map, 9, flow, s.Stage, Sim.RouteOf(b, SaveFile.Parse(s.Save()))); z.Restore(SaveFile.Parse(s.Save())); Need(z.Place == mall && z.Route.SequenceEqual(way) && z.Time == s.Time, "a saved night remembers its way"); bool wrong = false; try { new Sim(b, map, 9, flow, s.Stage).Restore(SaveFile.Parse(s.Save())); } catch (FormatException) { wrong = true; } Need(wrong, "the save of one place does not fit another");
+            string old = string.Join("\n", new Sim(b, map, 9, flow, 2).Save().Split('\n').Where(l => !l.StartsWith("Route="))); Need(Sim.RouteOf(b, SaveFile.Parse(old)).SequenceEqual(straight), "a night saved before the detours keeps the usual way"); new Sim(b, map, 9, flow, 2).Restore(SaveFile.Parse(old));
         }
         // A run put away and taken up again: the same numbers, the crowd is back at a distance, nothing is won by it. Whatever is broken is refused.
         static void Saves(Balance b, CityMap map, Flow flow)
@@ -157,13 +168,13 @@ namespace Night.EditorTools
         // The story: every city has its four lines and every line fits its place on the screen.
         static void Words(Balance b, CityMap map, Flow flow)
         {
-            var t = Story.I; Need(t.cities.Length == b.levels.Length, "the story knows every city"); void Fit(string line, int most) => Need2(!string.IsNullOrEmpty(line) && line.Length > 5 && line.Length <= most, $"{line?.Length} letters in \"{line}\"");
+            var t = Story.I; Need(t.cities.Length == b.Places, "the story knows every city"); void Fit(string line, int most) => Need2(!string.IsNullOrEmpty(line) && line.Length > 5 && line.Length <= most, $"{line?.Length} letters in \"{line}\"");
             Fit(t.menu, 46); Fit(t.won, 56); foreach (var c in t.cities) { Fit(c.arrive, 46); Fit(c.wake, 46); Fit(c.fall, 46); Fit(c.lost, 56); }
             // the same in the real letters: a wider line would break in two and leave its place (sizes as in Hud.cs)
             var letters = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameAssets>("Assets/Resources/GameAssets.asset").font); letters.material = new Material(letters.material); letters.atlasPopulationMode = TMPro.AtlasPopulationMode.Static; // a copy: measuring writes into the font
             var pen = new GameObject("pen").AddComponent<TMPro.TextMeshProUGUI>(); try { pen.font = letters; pen.textWrappingMode = TMPro.TextWrappingModes.NoWrap; string worst = "";
             void Wide(System.Collections.Generic.IEnumerable<string> lines, float size, bool bold, float most, string what) { pen.fontSize = size; pen.fontStyle = bold ? TMPro.FontStyles.Bold : TMPro.FontStyles.Normal; float top = 0; string which = ""; foreach (var line in lines) { float w = pen.GetPreferredValues(line).x; if (w > top) { top = w; which = line; } } worst += $" {what} {top:0}/{most}"; Need2(top > 100 && top <= most, $"{what}: {top:0} of {most} wide: {which}"); }
-            Wide(t.cities.SelectMany(c => new[] { c.arrive, c.fall }).Concat(b.levels.Select(l => (l.enemies != null && l.enemies.Length == 5 ? l.enemies : b.enemies)[4].name + " впав! Двері відчинено")), 30, true, 800, "banner"); Wide(t.cities.Select(c => c.wake), 28, false, 700, "boss"); Wide(t.cities.Select(c => c.lost).Append(t.won), 28, false, 880, "end"); Wide(new[] { t.menu }, 28, false, 800, "menu"); Need(true, "every line of the story fits its place:" + worst); } finally { UnityEngine.Object.DestroyImmediate(pen.gameObject); UnityEngine.Object.DestroyImmediate(letters.material); UnityEngine.Object.DestroyImmediate(letters); }
+            Wide(t.cities.SelectMany(c => new[] { c.arrive, c.fall }).Concat(b.levels.Concat(b.detours).Select(l => (l.enemies != null && l.enemies.Length == 5 ? l.enemies : b.enemies)[4].name + " впав! Двері відчинено")), 30, true, 800, "banner"); Wide(t.cities.Select(c => c.wake), 28, false, 700, "boss"); Wide(t.cities.Select(c => c.lost).Append(t.won), 28, false, 880, "end"); Wide(new[] { t.menu }, 28, false, 800, "menu"); Need(true, "every line of the story fits its place:" + worst); } finally { UnityEngine.Object.DestroyImmediate(pen.gameObject); UnityEngine.Object.DestroyImmediate(letters.material); UnityEngine.Object.DestroyImmediate(letters); }
             var s = new Sim(b, map, 3, flow, 4); Need(t.End(s) == t.cities[4].lost, "a lost night has its words"); s.BossDead = true; Need(t.End(s) == t.won, "the child is saved when the last boss falls");
         }
         // What stays after a night: its file is whole, tolerant and never thrown away; nothing in it touches the save of a run.
@@ -212,15 +223,15 @@ namespace Night.EditorTools
         // A long fight, near and far by turns: the boss uses all he has and never the same blow twice in a row.
         static void Bosses(Balance b, CityMap map, Flow flow)
         {
-            for (int city = 0; city < b.levels.Length; city++)
+            for (int city = 0; city < b.Places; city++)
             {
-                var s = new Sim(b, map, 50 + city, flow, city) { God = true }; s.Pos = s.DoorPos; s.Tick(.02f, default); Need2(s.BossIndex >= 0, "the boss wakes"); var used = new System.Collections.Generic.SortedSet<int>(); int last = 0, mode = 0, blows = 0, twice = 0;
+                var lv = b.Place(city); var way = Sim.Straight(b); if (city >= way.Length) way[lv.stage] = city; var s = new Sim(b, map, 50 + city, flow, city < way.Length ? city : lv.stage, way) { God = true }; s.Pos = s.DoorPos; s.Tick(.02f, default); Need2(s.BossIndex >= 0, "the boss wakes"); var used = new System.Collections.Generic.SortedSet<int>(); int last = 0, mode = 0, blows = 0, twice = 0;
                 for (int k = 0; k < 15000 && s.BossIndex >= 0; k++)
                 {
                     ref var e = ref s.E[s.BossIndex]; e.Hp = e.MaxHp * (k < 7500 ? 1 : .4f); if (k % 200 == 0) { var p = e.Pos + (Vector2)(Quaternion.Euler(0, 0, k) * Vector2.up) * (k % 400 == 0 ? 4 : 11); map.Resolve(ref p, b.hero.radius); s.Pos = p; }
                     s.Tick(.02f, default); s.Events.Clear(); while (s.Phase == Phase.Cards) s.Pick(0); if (s.BossIndex < 0) break; int now = s.E[s.BossIndex].Mode; if (mode == 0 && now > 0) { blows++; used.Add(now); if (now == last) twice++; last = now; } mode = now;
                 }
-                Need(blows > 30 && twice == 0 && (b.levels[city].boss != null && b.levels[city].boss.rides > 0 ? new[] { 1, 4, 5, 6, 7 } : new[] { 1, 2, 6, 7 }).All(used.Contains), $"boss {city + 1}: {blows} blows of kinds {string.Join(" ", used)}, the same twice in a row {twice}");
+                Need(blows > 30 && twice == 0 && (lv.boss != null && lv.boss.rides > 0 ? new[] { 1, 4, 5, 6, 7 } : new[] { 1, 2, 6, 7 }).All(used.Contains), $"boss {city + 1}: {blows} blows of kinds {string.Join(" ", used)}, the same twice in a row {twice}");
             }
         }
         // What cards of build 3.2 promise: the drone learns rockets and parcels, the blade has an end, a free dash is free.

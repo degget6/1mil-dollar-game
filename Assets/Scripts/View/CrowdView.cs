@@ -31,7 +31,7 @@ namespace Night
         {
             s = sim; for (int i = 0; i < 3; i++) guards[i] = new Batch(Shapes.Guard(i), GameAssets.I.toon, null, null, true); cone = new Batch(Shapes.Cone(), GameAssets.I.toon, null, null, true); flag = new Batch(Shapes.Flag(), GameAssets.I.toonGlow); sets = System.Array.ConvertAll(GameAssets.I.crowds, k => System.Array.ConvertAll(All(k), x => new Kind(x))); Stage();
         }
-        public void Stage() { int i = Mathf.Min(s.Stage, sets.Length - 1); draw = sets[i]; twins = GameAssets.I.crowds[i].twins ?? new GameAssets.Twin[0]; c = All(GameAssets.I.crowds[i]); dead.Clear(); Hand = default; Held = 0; thrown.Clear(); tracks = System.Array.ConvertAll(c, Track.Of); } // every level has its own people
+        public void Stage() { int i = Mathf.Min(s.Place, sets.Length - 1); draw = sets[i]; twins = GameAssets.I.crowds[i].twins ?? new GameAssets.Twin[0]; c = All(GameAssets.I.crowds[i]); dead.Clear(); Hand = default; Held = 0; thrown.Clear(); tracks = System.Array.ConvertAll(c, Track.Of); } // every level has its own people
         // Some have a second body: half of the walkers of the city, say. Always the same one for the same enemy.
         GameAssets.Twin[] twins; static GameAssets.Crowd[] All(GameAssets.Set s) { var l = new List<GameAssets.Crowd>(s.kinds); if (s.twins != null) foreach (var t in s.twins) l.Add(t.body); return l.ToArray(); }
         int Body(int kind, int id, bool champ)
@@ -46,7 +46,7 @@ namespace Night
         CrowdClip Legs(ref Gait g, Kind k, in Enemy e, float dt, ref float t)
         {
             float speed = Mathf.Max(.1f, s.Foe(e).speed); g.Fast = Mathf.Lerp(g.Fast, Mathf.Min(1.5f, e.Vel.magnitude / speed), 1 - Mathf.Exp(-5 * dt)); g.Runs = g.Fast > (g.Runs ? .3f : .5f);
-            var m = g.Runs ? k.Run : k.Move; if (m.pace > 0) t *= Mathf.Clamp(speed / (m.pace * e.Scale), .75f, 1.9f); return m;
+            var m = g.Runs ? k.Run : k.Move; if (m.pace > 0) t *= Mathf.Clamp(speed / (m.pace * e.Scale), .75f, 2.3f); return m;
         }
         // The thing in his hand, until it flies: FxView draws it.
         public Vector3 Hand; public Quaternion HandTurn; public float Held;
@@ -67,7 +67,7 @@ namespace Night
             public Vector3 At(Vector4 row) => Head.Length == 1 ? Head[0] : Vector3.Lerp(Head[(int)row.x], Head[(int)row.y], row.z);
         }
         struct Thrown { public Vector3 Pos, Vel, Axis; public Quaternion Rot; public float T, Size; }
-        Track[] tracks; readonly Batch[] guards = new Batch[3]; readonly Batch cone, flag; readonly List<Thrown> thrown = new List<Thrown>(); readonly Dictionary<int, float> bumped = new Dictionary<int, float>(); int City => Mathf.Min(s.Stage, 2);
+        Track[] tracks; readonly Batch[] guards = new Batch[3]; readonly Batch cone, flag; readonly List<Thrown> thrown = new List<Thrown>(); readonly Dictionary<int, float> bumped = new Dictionary<int, float>(); int City => s.Place < 5 ? Mathf.Min(s.Place, 2) : 0;
         int Bearer(Vector2 at) { int best = -1; float bd = 2; for (int i = 0; i < s.EN; i++) if (s.E[i].Role == 3) { float d = (s.E[i].Pos - at).sqrMagnitude; if (d < bd) { bd = d; best = i; } } return best; }
         public void GuardHit(Vector2 at) { if (bumped.Count > 200) bumped.Clear(); /* those who fell before their shield stopped shaking */ int i = Bearer(at); if (i >= 0) bumped[s.E[i].Id] = 1; }
         public void GuardBreak(Vector2 at) { if (thrown.Count > 12) return; int i = Bearer(at); float size = i < 0 ? 1 : s.E[i].Scale; Vector2 d = (at - s.Pos).normalized; thrown.Add(new Thrown { Pos = new Vector3(at.x, s.Map.Height(at.x, at.y) + 1.1f * size, at.y), Vel = new Vector3(d.x * 5, 5.5f, d.y * 5), Axis = Random.onUnitSphere, Rot = Quaternion.LookRotation(new Vector3(-d.x, 0, -d.y)), Size = size }); }

@@ -80,7 +80,7 @@ namespace Night
             float d = (s.Pos - s.DoorPos).magnitude; bool on = s.BossAsleep && d < 90; foreach (var t in z) if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on); if (!on) return;
             float near = Mathf.InverseLerp(s.WakeR + 5, s.WakeR, d), y = s.Map.Height(s.DoorPos.x, s.DoorPos.y); Color c = Color.Lerp(Pal.Lunar, Pal.Danger, near).linear * (1 + .25f * Mathf.Sin(Time.time * (2 + 5 * near))); c.a = .3f;
             circle.Add(Matrix4x4.TRS(new Vector3(s.DoorPos.x, y + .17f, s.DoorPos.y), Quaternion.identity, Vector3.one * s.WakeR), c); circle.Flush();
-            var kinds = GameAssets.I.crowds[Mathf.Min(s.Stage, GameAssets.I.crowds.Length - 1)].kinds; Vector3 head = new Vector3(s.DoorPos.x, y + kinds[4].height - .5f, s.DoorPos.y); float far = Mathf.Clamp((head - cam.transform.position).magnitude / 14, 1, 3);
+            var kinds = GameAssets.I.crowds[Mathf.Min(s.Place, GameAssets.I.crowds.Length - 1)].kinds; Vector3 head = new Vector3(s.DoorPos.x, y + kinds[4].height - .5f, s.DoorPos.y); float far = Mathf.Clamp((head - cam.transform.position).magnitude / 14, 1, 3);
             for (int i = 0; i < 3; i++) { float k = Mathf.Repeat(Time.time * .3f + i / 3f, 1); z[i].transform.SetPositionAndRotation(head + (cam.transform.right * (.8f + k * 2.1f) + Vector3.up * (k * 1.2f + .15f * Mathf.Sin(k * 9))) * far, cam.transform.rotation * Quaternion.Euler(0, 0, -12 + 20 * k)); z[i].transform.localScale = Vector3.one * (.5f + .7f * k) * far; z[i].color = Color.Lerp(Pal.Moon, Pal.Danger, near); z[i].alpha = Mathf.Clamp01(k * 6) * Mathf.Clamp01((1 - k) * 3); }
         }
     }

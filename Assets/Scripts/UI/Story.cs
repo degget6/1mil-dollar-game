@@ -10,7 +10,7 @@ namespace Night
         public string menu, won; public City[] cities;
 
         static Story it; public static Story I => it ??= JsonUtility.FromJson<Story>(Resources.Load<TextAsset>("story").text);
-        public City Of(int stage) => cities[Mathf.Clamp(stage, 0, cities.Length - 1)];
-        public string End(Sim s) => s.LastStage && s.BossDead ? won : Of(s.Stage).lost;
+        public City Of(int place) => cities[Mathf.Clamp(place, 0, cities.Length - 1)]; // by place: the five cities, then the detours
+        public string End(Sim s) => s.LastStage && s.BossDead ? won : Of(s.Place).lost;
     }
 }

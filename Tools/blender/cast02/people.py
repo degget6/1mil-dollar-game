@@ -15,9 +15,13 @@ PEOPLE = {
     'circus_boxer':     ('Boxer',     3400, 2.45, 'park_brute',  ['Death']),
     'circus_mime':      ('Mime',      2800, 1.70, 'park_mime',   ['Death', 'Hold']),
     'circus_director':  ('Director',  7600, 4.00, 'park_boss',   ['Death', 'Charge', 'Summon', 'Sweep']),
-    'circus_titan':     ('Titan',     7600, 3.00, 'park_brute',  ['Death'])}
+    'circus_titan':     ('Titan',     7600, 3.00, 'park_brute',  ['Death']),
+    # stands in for the manageress of the shopping centre until she has a body of her own
+    'mall_boss':        ('Office',    5200, 3.90, 'robot_boss',  ['Death', 'Charge', 'Sweep', 'Throw', 'Attack'])}
+# Moves that win over those of the pack: the Harlequin's own run is made for 2 m a second, he needs 6
+BETTER = {'circus_harlequin': ('zombie_racer', ['Run']), 'mall_boss': ('robot_boss', ['Attack', 'Throw'])}
 # Meshy painted them four on a picture
-SHEET = {id: 'cast_city' if id.startswith('zombie') or id == 'circus_titan' else 'cast_circus' for id in PEOPLE}
+SHEET = {id: 'cast_city' if id.startswith(('zombie', 'mall')) or id == 'circus_titan' else 'cast_circus' for id in PEOPLE}
 
 
 def world_turns(a, act):
@@ -59,6 +63,11 @@ def make(pack, id):
     for x in dacts:
         n = x.name.split('|')[-1]
         if n in more and n not in clips: clips[n] = dress(a, world_turns(d, x))
+    if id in BETTER:
+        other, names = BETTER[id]; f = os.path.join(M.ART, 'Moves', other + '.fbx'); d, _, dacts = M.bring(f if os.path.exists(f) else os.path.join(M.ART, other + '.fbx')); more = more + names
+        for x in dacts:
+            n = x.name.split('|')[-1].split('.')[0]
+            if n in names: clips[n] = dress(a, world_turns(d, x))
     for x in list(bpy.data.actions): bpy.data.actions.remove(x)
     for o in list(bpy.data.objects):
         if o not in (a, body): bpy.data.objects.remove(o)
