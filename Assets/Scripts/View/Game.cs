@@ -13,7 +13,7 @@ namespace Night
     {
         public enum St { Title, Play, Paused, Grid }
         public Camera Cam; public St State; public Sim Sim; public CameraRig Rig; public Hud Hud; public Texture2D MapTexture; public float EndAge; public bool Leaving; public bool Testing => probe != null;
-        public HeroView Hero => hero; public FxView Fx => fx; HeroView hero; readonly MenuHero menuHero = new MenuHero(); CrowdView crowd; FxView fx; static bool skipTitle; float leaveT; bool leaveSkip; Probe probe;
+        public HeroView Hero => hero; public FxView Fx => fx; HeroView hero; readonly MenuHero menuHero = new MenuHero(); internal CrowdView crowd; FxView fx; static bool skipTitle; float leaveT; bool leaveSkip; Probe probe;
 
         Vector2 spawn; static readonly Vector2 MenuSpot = new Vector2(-2.85f, 52.5f); const float MoonYaw = 0; // the city generator puts the moon at the end of the north avenue
         void Awake()
@@ -34,7 +34,7 @@ namespace Night
         public Meta Meta;
         void Dress() { var p = Array.Find(Sim.B.prizes, x => x.id == Meta.Look); FxView.Paint = p == null ? Pal.Moon : Pal.Hex(p.color); hero.Wear(); hero.Hold(Sim.Kit.id); }
         public void Choose(string id) { Meta.Choose(Array.Find(Sim.B.prizes, p => p.id == id)); if (State != St.Title) return; Sim.Hero = Meta.HeroIn(Sim.B); hero.Wear(); } // seen at once on the title
-        public void Begin() { if (State != St.Title || Leaving) return; SaveFile.Delete(SavePath); if (!Sim.B.shops) Meta.Dress(Sim); probe?.Dress(Sim); Dress(); State = St.Play; Sim.Pos = spawn; Rig.Yaw = MoonYaw; Sim.Yaw = MoonYaw; Sim.Face = new Vector2(Mathf.Sin(MoonYaw * Mathf.Deg2Rad), Mathf.Cos(MoonYaw * Mathf.Deg2Rad)); Arrive(); Hud.Tell(Story.I.Arrive(Sim.Stage, Meta)); }
+        public void Begin() { if (State != St.Title || Leaving) return; SaveFile.Delete(SavePath); if (!Sim.B.shops) Meta.Dress(Sim); probe?.Dress(Sim); Dress(); State = St.Play; Sim.Pos = spawn; Rig.Yaw = MoonYaw; Sim.Yaw = MoonYaw; Sim.Face = new Vector2(Mathf.Sin(MoonYaw * Mathf.Deg2Rad), Mathf.Cos(MoonYaw * Mathf.Deg2Rad)); Arrive(); Hud.Tell(Story.I.Of(Sim.Stage).arrive); }
         static readonly string[] Songs = { "music_run", "music_old", "music_cyber", "music_old", "music_cyber" };
         static readonly string[] Airs = { "ambience_night", "ambience_night", "ambience_night", "ambience_park", "ambience_moon" };
         void Arrive() { AudioHub.Air(Airs[Mathf.Min(Sim.Stage, Airs.Length - 1)]); AudioHub.Song(Sim.BossIndex >= 0 ? "music_boss" : Songs[Mathf.Min(Sim.Stage, Songs.Length - 1)]); Hud.Say(Sim.Lv.name, Pal.Yellow); }
@@ -55,7 +55,7 @@ namespace Night
         {
             Traveling = true; yield return new WaitForSecondsRealtime(.45f); int next = Sim.Stage + 1; string id = "City" + next; bool own = Application.CanStreamedLevelBeLoaded(id); if (!own) id = "City0";
             yield return SceneManager.UnloadSceneAsync(city); yield return Resources.UnloadUnusedAssets(); yield return SceneManager.LoadSceneAsync(id, LoadSceneMode.Additive); city = id;
-            Sim.NextStage(MapOf(own ? next : 0)); door = null; crowd.Stage(); keepers.Stage(); Destroy(MapTexture); MapTexture = DrawMap(Sim.Map); Hud.NewMap(); Sim.Yaw = Rig.Yaw = MoonYaw; Sim.Face = Vector2.up; yield return null; Arrive(); Hud.Tell(Story.I.Arrive(Sim.Stage, Meta)); Traveling = false; Keep();
+            Sim.NextStage(MapOf(own ? next : 0)); door = null; crowd.Stage(); keepers.Stage(); Destroy(MapTexture); MapTexture = DrawMap(Sim.Map); Hud.NewMap(); Sim.Yaw = Rig.Yaw = MoonYaw; Sim.Face = Vector2.up; yield return null; Arrive(); Hud.Tell(Story.I.Of(Sim.Stage).arrive); Traveling = false; Keep();
         }
         public void Greet() => keepers.Greet();
         public void Pause(bool on) { if (State == St.Title || EndAge > 0 || Traveling) return; State = on ? St.Paused : St.Play; if (!on) ease = 1; else Keep(); }
@@ -237,7 +237,7 @@ namespace Night
         // -close d: the lens d metres from her, -view a: degrees from her face. For pictures only.
         public void Aim(Camera cam)
         {
-            var s = g.Sim; if (lens >= 0 && lens < s.EN) { var e = s.E[lens]; float tall = GameAssets.I.crowds[s.Stage].kinds[s.LookOf(e)].height; var m = new Vector3(e.Pos.x, s.Map.Height(e.Pos.x, e.Pos.y) + tall * .52f, e.Pos.y); cam.transform.position = m + Quaternion.Euler(0, e.Yaw + 25, 0) * new Vector3(0, tall * .15f, tall * 1.6f); cam.transform.rotation = Quaternion.LookRotation(m - cam.transform.position); cam.fieldOfView = 45; return; }
+            var s = g.Sim; if (lens >= 0 && lens < s.EN) { var e = s.E[lens]; float tall = g.crowd.Tall(e); var m = new Vector3(e.Pos.x, s.Map.Height(e.Pos.x, e.Pos.y) + tall * .52f, e.Pos.y); cam.transform.position = m + Quaternion.Euler(0, e.Yaw + 25, 0) * new Vector3(0, tall * .15f, tall * 1.6f); cam.transform.rotation = Quaternion.LookRotation(m - cam.transform.position); cam.fieldOfView = 45; return; }
             float d = Num("-close", 0); if (d <= 0) return; var c = new Vector3(s.Pos.x, s.Map.Height(s.Pos.x, s.Pos.y) + s.Air + Num("-at", 1), s.Pos.y); cam.transform.position = c + Quaternion.Euler(0, s.Yaw + Num("-view", 30), 0) * new Vector3(0, .3f + d * .08f, d); cam.transform.rotation = Quaternion.LookRotation(c - cam.transform.position); cam.fieldOfView = 45;
         }
         // -parade: everybody of this city stands in a row before her and plays walk, blow and tricks; a picture of each. The rules stand still.

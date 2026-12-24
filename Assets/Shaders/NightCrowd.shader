@@ -11,6 +11,7 @@ Shader "Night/Crowd"
         _Flash("Hit flash", Range(0,1)) = 0
         _FlashColor("Flash colour", Color) = (1,0.95,0.8,1)
         [HideInInspector] _A2C("Soft edges", Float) = 1
+        [NoScaleOffset] _BaseMap("Picture (with _SKIN)", 2D) = "white" {}
         [NoScaleOffset] _PosTex("Poses", 2D) = "black" {}
         [NoScaleOffset] _NrmTex("Normals", 2D) = "black" {}
     }
@@ -20,13 +21,13 @@ Shader "Night/Crowd"
         float4 _BaseColor, _OutlineColor, _FlashColor;
         float _Glow, _Rim, _OutlineWidth, _Flash, _A2C;
     CBUFFER_END
-    TEXTURE2D(_PosTex); TEXTURE2D(_NrmTex);
+    TEXTURE2D(_PosTex); TEXTURE2D(_NrmTex); TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
     // _Anim: row a, row b, blend, hit flash. _Look: rgb tint, a = dissolve 0..1, below 0 = see-through amount
     UNITY_INSTANCING_BUFFER_START(Props)
         UNITY_DEFINE_INSTANCED_PROP(float4, _Anim)
         UNITY_DEFINE_INSTANCED_PROP(float4, _Look)
     UNITY_INSTANCING_BUFFER_END(Props)
-    struct A { float4 pos : POSITION; float3 n : NORMAL; float4 col : COLOR; uint id : SV_VertexID; UNITY_VERTEX_INPUT_INSTANCE_ID };
+    struct A { float4 pos : POSITION; float3 n : NORMAL; float4 col : COLOR; float2 uv : TEXCOORD0; uint id : SV_VertexID; UNITY_VERTEX_INPUT_INSTANCE_ID };
     void Pose(inout A a)
     {
         float4 k = UNITY_ACCESS_INSTANCED_PROP(Props, _Anim);
@@ -48,18 +49,22 @@ Shader "Night/Crowd"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_local_fragment _ _SOLID // whole bodies: no holes, so the chip skips everything hidden behind others
+            #pragma shader_feature_local_fragment _ _SKIN // painted by a picture, not by the colours of the vertices
             #pragma multi_compile_fog
-            struct I { float4 pos : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 col : COLOR; float fog : TEXCOORD2; float4 look : TEXCOORD3; float flash : TEXCOORD4; };
+            struct I { float4 pos : SV_POSITION; float3 ws : TEXCOORD0; float3 n : TEXCOORD1; float4 col : COLOR; float fog : TEXCOORD2; float4 look : TEXCOORD3; float flash : TEXCOORD4; float2 uv : TEXCOORD5; };
             I V(A a)
             {
                 UNITY_SETUP_INSTANCE_ID(a); Pose(a);
                 I o; o.ws = TransformObjectToWorld(a.pos.xyz); o.pos = TransformWorldToHClip(o.ws);
-                o.n = TransformObjectToWorldNormal(a.n); o.col = a.col; o.fog = ComputeFogFactor(o.pos.z); o.look = UNITY_ACCESS_INSTANCED_PROP(Props, _Look); o.flash = UNITY_ACCESS_INSTANCED_PROP(Props, _Anim).w; return o;
+                o.n = TransformObjectToWorldNormal(a.n); o.col = a.col; o.fog = ComputeFogFactor(o.pos.z); o.look = UNITY_ACCESS_INSTANCED_PROP(Props, _Look); o.flash = UNITY_ACCESS_INSTANCED_PROP(Props, _Anim).w; o.uv = a.uv; return o;
             }
             half4 F(I i) : SV_Target
             {
                 float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.ws);
                 float3 alb = SRGBToLin(i.col.rgb) * _BaseColor.rgb * i.look.rgb;
+            #ifdef _SKIN
+                alb *= SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
+            #endif
             #ifdef _SOLID
                 float gone = 0, see = 1, dis = 1;
             #else

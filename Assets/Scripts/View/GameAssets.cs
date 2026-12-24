@@ -4,14 +4,16 @@ using UnityEngine;
 
 namespace Night
 {
-    [Serializable] public class CrowdClip { public string name; public int start, frames; public float length; public bool loop; }
+    [Serializable] public class CrowdClip { public string name; public int start, frames; public float length; public bool loop; public float pace; public Vector3[] hand; } // pace: metres a second at which the feet do not slide; hand: where the thing he throws lies, for every baked row
 
     // Everything the running game needs, wired by the editor builder (Night > Build everything).
     public class GameAssets : ScriptableObject
     {
         [Serializable] public class Crowd { public string id; public Mesh mesh; public Material mat; public CrowdClip[] clips; public float height; }
-        [Serializable] public class Set { public Crowd[] kinds; }
-        public GameObject[] heroes; public GameObject menuHero; /* heroes: in the order of balance.json */ public GameObject[] keepers; public Set[] crowds; public Material toon, toonBold, toonGlow, fontPlain, seeThrough, partAdd, partSolid; public Material[] fx; public TMP_FontAsset font;
+        [Serializable] public class Set { public Crowd[] kinds; public Twin[] twins; }
+        // A second body for the same work: share of those who get it, or only the champions (and elites).
+        [Serializable] public class Twin { public int of; public float share; public bool champ; public Crowd body; }
+        public GameObject[] heroes; public GameObject menuHero; /* heroes: in the order of balance.json */ public GameObject[] keepers; public Set[] crowds; public Mesh[] hurled; /* what the boss of each city throws */ public Material toon, toonBold, toonGlow, fontPlain, seeThrough, partAdd, partSolid; public Material[] fx; public TMP_FontAsset font;
         static GameAssets it; public static GameAssets I => it ? it : it = Resources.Load<GameAssets>("GameAssets");
     }
 

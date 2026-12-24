@@ -6,7 +6,7 @@ namespace Night
 {
     public enum Phase { Running, Cards, Shop, Travel, Won, Lost }
     public enum Ev { Swing, Hit, Crit, Kill, PlayerHurt, Dash, Gem, Heal, Level, ParcelDrop, Explosion, Bolt, Wave, MoonSlash, Shot, Scooter, OrbitHit, Spit, Splash, Slam, Thud, SlamWarn, ChargeWarn, Ring, Roar, Horde, Champion, BossIn, QuestStart, QuestDone, QuestFail, Magnet, NoStamina, Death, Win, Node, Ignite, Pull, FireBurst, BallOut, FireWave, Shadow, TimeSlow, ShieldOn, ShieldOff, Phoenix, Sky, Eclipse, ShopIn, ShopOut, Coin, Disco, Siren, Snack, Airmail, Turbo, Thermos, DoorOpen, Travel, Jump, Land, Gust, Tornado, Hurricane, WindBlade, GuardHit, GuardBreak, Evade, LampOn, SawOut, Spikes, Bell, ChestOpen, ChestDear, MixFound, Hole, Wall, WallHit, WallBreak, Burst, Whip, Ride, LightsOut, Leap, Stomp, HuntOn, Dust, Storm, Throw, Sweep, RocketOut, Raid, Zap, Gun }
-    public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N, K; } // K of Kill: which picture of the crowd, see Sim.LookOf
+    public struct Event { public Ev Kind; public Vector2 A, B; public float V; public int N, K, Id; } // K and Id of Kill: which picture of the crowd, see Sim.LookOf, and who it was
     public struct Input2 { public Vector2 Move; public bool Dash, Sprint, Jump; public Vector2 Look; } // Look: where the camera looks, zero = where she runs
 
     public struct Enemy
@@ -384,7 +384,7 @@ namespace Night
         {
             var e = E[i]; bool lost = e.Hp < -900; E[i] = E[--EN]; if (BossIndex == EN) BossIndex = i;
             if (lost) return;
-            Kills++; leechAcc = Mathf.Min(leechAcc + this[Stat.Leech], LeechMost()); Events.Add(new Event { Kind = Ev.Kill, A = e.Pos, V = e.Yaw, N = e.Type, K = LookOf(e), B = new Vector2(e.Scale, e.Champion ? 1 : 0) });
+            Kills++; leechAcc = Mathf.Min(leechAcc + this[Stat.Leech], LeechMost()); Events.Add(new Event { Kind = Ev.Kill, A = e.Pos, V = e.Yaw, N = e.Type, K = LookOf(e), Id = e.Id, B = new Vector2(e.Scale, e.Champion ? 1 : 0) });
             if (e.Burn > 0 || e.Stun > 0) fallen.Add(e);
             if (e.Type == 4) { BossIndex = -1; BossHp = 0; BossDead = true; DarkT = 0; Pay(B.magic.bossCoins); if (!B.shops) ChestPoints++; Emit(Ev.Win, Pos); if (!LastStage) OpenDoor(); else { HuntFrom = Kills; Emit(Ev.HuntOn, Pos); } return; }
             int xp = Share((e.Champion ? B.run.championXp : Foe(e).xp * (e.Elite ? B.growth.eliteXp : 1)) * Loot * DarkLoot);

@@ -14,7 +14,7 @@ namespace Night.EditorTools
     // Import rules for our own generated art.
     public class NightImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 11;
+        public override uint GetVersion() => 12;
         static bool Trio(string path, string end) => new[] { "vesper", "volt", "raven" }.Any(x => path.EndsWith("/" + x + end)); // the owner's own three: rich and fine models
         void OnPreprocessModel()
         {
@@ -84,7 +84,12 @@ namespace Night.EditorTools
             // Five bodies of a city, then its own extras in the order of Lv.extra. A model that is not there yet is played by a body from "from".
             var baked = new Dictionary<string, GameAssets.Crowd>(); bool Has(string id) => File.Exists($"Assets/Art/Characters/{id}.fbx"); GameAssets.Crowd One(string id, int i) { if (!baked.TryGetValue(id, out var c)) baked[id] = c = Bake(id, tint[i], scale[i]); return c; }
             GameAssets.Set People(string pre, string from = "", string more = "") => new GameAssets.Set { kinds = ids.Select((id, i) => One(Has(pre + id) ? pre + id : from + id, i)).Concat(more.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split(':')).Select(x => One(Has(pre + x[0]) ? pre + x[0] : from + ids[int.Parse(x[1])], int.Parse(x[1])))).ToArray() };
-            a.crowds = new[] { People(""), People("old_"), People("robot_"), People("park_", "", "stilt:0 mime:0 doll:1 balloon:1"), People("moon_", "robot_", "leaper:1") }; a.keepers = new[] { "shop_grim", "shop_zhar", "shop_misyats" }.Select(x => Person(x, a.toonBold)).ToArray();
+            a.crowds = new[] { People(""), People("old_"), People("robot_"), People("park_", "", "stilt:0 mime:0 doll:1 balloon:1"), People("moon_", "robot_", "leaper:1") };
+            // The people of the pack Cast02: half of the crowd wears the second body, the champions and the boss of the park get theirs whole.
+            GameAssets.Twin Second(int of, float share, string id, bool champ = false) => new GameAssets.Twin { of = of, share = share, champ = champ, body = One(id, Mathf.Min(of, 4)) }; foreach (var set in a.crowds) set.twins = new GameAssets.Twin[0];
+            a.crowds[0].twins = new[] { Second(0, .5f, "zombie_office"), Second(1, .5f, "zombie_racer"), Second(2, .5f, "zombie_butcher") }; a.crowds[3].twins = new[] { Second(1, .5f, "circus_harlequin"), Second(2, 1, "circus_titan", true), Second(2, .5f, "circus_boxer"), Second(6, .5f, "circus_mime"), Second(4, 1, "circus_director") };
+            a.hurled = new[] { "night", "old", "cyber", "park", "moon" }.Select(x => Thing("throw_" + x)).ToArray();
+            a.keepers = new[] { "shop_grim", "shop_zhar", "shop_misyats" }.Select(x => Person(x, a.toonBold)).ToArray();
             Material Ink(string n, string tex, bool relief) => Mat(n, "Night/HeroToon", m => { m.enableInstancing = false; m.renderQueue = 2450; m.SetFloat("_Matte", tex.StartsWith("vesper") || tex.StartsWith("volt") || tex.StartsWith("raven") ? 1 : 0); /* cotton and skin, only what is glossy shines */ m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex}.png")); if (relief) { m.SetTexture("_NormalMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex}_n.png")); var lit = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Art/Characters/{tex.Replace("_col", "_glow")}.png"); if (lit) m.SetTexture("_GlowMap", lit); } });
             a.heroes = Balance.Parse(File.ReadAllText("Assets/Resources/balance.json")).heroes.Select(h => Person(h.model, Ink(h.model == "hero" ? "HeroBody" : h.model + "Body", h.model + "_col", true), Ink(h.model == "hero" ? "HeroHair" : h.model + "Hair", h.model + "_locks", false))).ToArray(); a.menuHero = MenuHero();
             EditorUtility.SetDirty(a); AssetDatabase.SaveAssets();
@@ -107,7 +112,21 @@ namespace Night.EditorTools
             var an = g.GetComponentInChildren<Animation>(); if (!an) an = g.AddComponent<Animation>(); foreach (var c in AssetDatabase.LoadAllAssetsAtPath(dir + "hero_menu.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__"))) an.AddClip(c, c.name); Debug.Log("NIGHT menu heroine tris " + tris); var p = PrefabUtility.SaveAsPrefabAsset(g, Out + "MenuHero.prefab"); UnityEngine.Object.DestroyImmediate(g); return p;
         }
         // Unity gives the clips of a file in another order after every import. Fixed order: the resting pose first (the crowd has no Idle, it stands in the first frame of Move), then by name. Row 0 of a bake gives the height, the hats and the simpler bodies.
-        static List<AnimationClip> Clips(string id) => AssetDatabase.LoadAllAssetsAtPath($"Assets/Art/Characters/{id}.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).OrderBy(c => c.name == "Idle" ? 0 : c.name == "Move" ? 1 : 2).ThenBy(c => c.name, StringComparer.Ordinal).ToList();
+        // The moves of the pack Cast02 lie in Moves/<id>.fbx, on the same bones (Tools/blender/cast02); whoever has none keeps those of his model.
+        static List<AnimationClip> Clips(string id) => AssetDatabase.LoadAllAssetsAtPath(File.Exists($"Assets/Art/Characters/Moves/{id}.fbx") ? $"Assets/Art/Characters/Moves/{id}.fbx" : $"Assets/Art/Characters/{id}.fbx").OfType<AnimationClip>().Where(c => !c.name.StartsWith("__")).OrderBy(c => c.name == "Idle" ? 0 : c.name == "Move" ? 1 : 2).ThenBy(c => c.name, StringComparer.Ordinal).ToList();
+
+        // Something to throw: one mesh, 1 m across, painted by the colours of its vertices.
+        static Mesh Thing(string id)
+        {
+            var g = (GameObject)UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Art/Characters/{id}.fbx")); var f = g.GetComponentInChildren<MeshFilter>(); var m = UnityEngine.Object.Instantiate(f.sharedMesh); var t = f.transform.localToWorldMatrix; m.vertices = m.vertices.Select(t.MultiplyPoint3x4).ToArray(); m.normals = m.normals.Select(n => t.MultiplyVector(n).normalized).ToArray(); m.RecalculateBounds(); m.name = id; UnityEngine.Object.DestroyImmediate(g); return Save(m, Out + id + ".asset");
+        }
+
+        // How fast the feet that stand on the street go back under him: at this speed a clip does not slide.
+        static float Pace(List<Vector3[]> feet, float step)
+        {
+            var v = new List<float>(); for (int k = 0; k < 2; k++) { float lo = feet.Min(f => f[k].y), hi = feet.Max(f => f[k].y); for (int i = 1; i < feet.Count; i++) if (Mathf.Max(feet[i][k].y, feet[i - 1][k].y) < lo + .3f * (hi - lo) + .004f && feet[i][k].z < feet[i - 1][k].z) v.Add((feet[i - 1][k].z - feet[i][k].z) / step); }
+            v.Sort(); return v.Count > 0 ? v[v.Count / 2] : 0;
+        }
 
         static GameAssets.Crowd Bake(string id, string tint, float scale)
         {
@@ -119,20 +138,25 @@ namespace Night.EditorTools
             else
             {
                 var g = UnityEngine.Object.Instantiate(src); g.transform.position = Vector3.zero; g.transform.rotation = src.transform.rotation; var r = g.GetComponentInChildren<SkinnedMeshRenderer>(); var t = new Mesh(); var sm = r.sharedMesh; mesh = new Mesh { indexFormat = sm.vertexCount > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-                foreach (var clip in Clips(id))
+                var bone = g.GetComponentsInChildren<Transform>().GroupBy(x => x.name).ToDictionary(x => x.Key, x => x.First()); bool right = id == "circus_director"; float big = 0;
+                foreach (var clip in Clips(id).Where(x => x.name is not ("Dash" or "Jump"))) // nobody in the crowd jumps or dashes
                 {
-                    bool loop = clip.name is "Move" or "Charge" or "Hold" or "Freeze"; int n = Mathf.Max(2, Mathf.CeilToInt(clip.length * 18) + 1); clips.Add(new CrowdClip { name = clip.name, start = pos.Count, frames = n, length = clip.length, loop = loop });
-                    for (int f = 0; f < n; f++) { clip.SampleAnimation(g, Mathf.Min(clip.length, clip.length * f / (n - 1f))); r.BakeMesh(t, true); var m = r.transform.localToWorldMatrix; pos.Add(t.vertices.Select(m.MultiplyPoint3x4).ToArray()); nrm.Add(t.normals.Select(q => m.MultiplyVector(q).normalized).ToArray()); }
+                    bool loop = clip.name is "Move" or "Run" or "Charge" or "Hold" or "Freeze"; int n = Mathf.Max(2, Mathf.CeilToInt(clip.length * 18) + 1); var said = new CrowdClip { name = clip.name, start = pos.Count, frames = n, length = clip.length, loop = loop }; clips.Add(said);
+                    if (clip.name is "Move" or "Run") { var feet = new List<Vector3[]>(); int many = Mathf.RoundToInt(clip.length * 30); for (int f = 0; f <= many; f++) { clip.SampleAnimation(g, clip.length * f / many); feet.Add(new[] { bone["Foot_L"].position, bone["Foot_R"].position }); } said.pace = Pace(feet, clip.length / many); }
+                    if (clip.name == "Throw") { said.hand = new Vector3[n]; big = pos[0].Max(v => v.y); } // where the pack holds the thing: a little beside the left hand, the Director's over his right one
+                    for (int f = 0; f < n; f++) { clip.SampleAnimation(g, Mathf.Min(clip.length, clip.length * f / (n - 1f))); if (said.hand != null) said.hand[f] = bone[right ? "Hand_R" : "Hand_L"].position + (right ? new Vector3(0, .25f, .15f) : new Vector3(-.079f, .043f, .044f) * big); r.BakeMesh(t, true); var m = r.transform.localToWorldMatrix; pos.Add(t.vertices.Select(m.MultiplyPoint3x4).ToArray()); nrm.Add(t.normals.Select(q => m.MultiplyVector(q).normalized).ToArray()); }
                 }
-                mesh.vertices = pos[0]; mesh.normals = nrm[0]; mesh.colors32 = sm.colors32; if (sm.colors32.Length == 0) throw new Exception(id + " has no vertex colours"); mesh.triangles = sm.triangles; UnityEngine.Object.DestroyImmediate(g);
+                mesh.vertices = pos[0]; mesh.normals = nrm[0]; mesh.colors32 = sm.colors32; if (sm.colors32.Length == 0) throw new Exception(id + " has no vertex colours"); if (Sheet(id) != null) mesh.uv = sm.uv; mesh.triangles = sm.triangles; UnityEngine.Object.DestroyImmediate(g);
             }
             int w = pos[0].Length, h = pos.Count; Texture2D Tex(List<Vector3[]> d, string n)
             {
                 var x = new Texture2D(w, h, TextureFormat.RGBAHalf, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color[w * h]; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { var v = d[j][i]; px[j * w + i] = new Color(v.x, v.y, v.z, 1); } x.SetPixels(px); x.Apply(false, true); AssetDatabase.DeleteAsset(Out + n + ".asset"); AssetDatabase.CreateAsset(x, Out + n + ".asset"); return x;
             }
             var pt = Tex(pos, id + "_pos"); var nt = Tex(nrm, id + "_nrm"); c.height = pos[0].Max(v => v.y); mesh.bounds = new Bounds(Vector3.up * c.height / 2, Vector3.one * c.height * 3); mesh.name = id; int full = mesh.triangles.Length / 3; Simplify(mesh); c.mesh = Save(mesh, Out + id + ".asset"); c.clips = clips.ToArray();
-            c.mat = Mat(id, "Night/Crowd", m => { m.SetTexture("_PosTex", pt); m.SetTexture("_NrmTex", nt); m.SetFloat("_OutlineWidth", 1.7f); m.SetFloat("_Rim", .8f); m.SetColor("_FlashColor", new Color(1, .95f, .8f)); }); Debug.Log($"NIGHT crowd {id}: verts {w} tris {full} / {mesh.GetIndexCount(1) / 3} / {mesh.GetIndexCount(2) / 3} rows {h} height {c.height:0.00} clips " + string.Join(", ", clips.Select(x => x.name + " " + x.length.ToString("0.00")))); return c;
+            c.mat = Mat(id, "Night/Crowd", m => { m.SetTexture("_PosTex", pt); m.SetTexture("_NrmTex", nt); m.SetFloat("_OutlineWidth", 1.7f); m.SetFloat("_Rim", .8f); m.SetColor("_FlashColor", new Color(1, .95f, .8f)); if (Sheet(id) != null) { m.EnableKeyword("_SKIN"); m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Sheet(id))); } }); Debug.Log($"NIGHT crowd {id}: verts {w} tris {full} / {mesh.GetIndexCount(1) / 3} / {mesh.GetIndexCount(2) / 3} rows {h} height {c.height:0.00} clips " + string.Join(", ", clips.Select(x => x.name + " " + x.length.ToString("0.00") + (x.pace > 0 ? $" at {x.pace:0.0} m/s" : "")))); return c;
         }
+        // Four of the pack share one picture. The others are painted by the colours of their vertices.
+        static string Sheet(string id) => id.StartsWith("zombie_") || id == "circus_titan" ? "Assets/Art/Characters/cast_city_col.png" : id.StartsWith("circus_") ? "Assets/Art/Characters/cast_circus_col.png" : null;
 
         // Parts 1 and 2 of the mesh: the same body with about a half and a quarter (when it still looks whole) of the triangles. They use the same vertices, so the baked poses fit them too.
         static void Simplify(Mesh mesh)

@@ -7,7 +7,7 @@ namespace Night
     {
         readonly Sim s; Transform root; Animation anim; Renderer[] rends; readonly MaterialPropertyBlock block = new MaterialPropertyBlock(); SkinnedMeshRenderer[] skins;
         readonly List<(Mesh m, Matrix4x4 t, float life)> ghosts = new List<(Mesh, Matrix4x4, float)>(); readonly Stack<Mesh> spare = new Stack<Mesh>(); float ghostT, lean, dieT, hurt; bool ended; string current; int slash;
-        Vector3 size; float street, spring, springV, spinT, tilt, landT, high, facing, rush; // the jump: her size at rest, the smoothed street under her, a spring that stretches and squashes her
+        Vector3 size; float stroll, street, spring, springV, spinT, tilt, landT, high, facing, rush; // the jump: her size at rest, the smoothed street under her, a spring that stretches and squashes her
         public Transform Root => root; public Vector3 Ground => new Vector3(root.position.x, street, root.position.z); float brake; Transform hand; Vector3 tip, guard; // the blade, for its element
         public bool HasBlade => hand; public Vector3 Tip => hand.TransformPoint(tip); public Vector3 Guard => hand.TransformPoint(guard);
         public HeroView(Sim sim) { s = sim; Wear(); }
@@ -30,7 +30,7 @@ namespace Night
             Transform spine = null; foreach (var t in root.GetComponentsInChildren<Transform>()) switch (t.name) { case "Spine": spine = twist[0] = t; break; case "Chest": twist[1] = t; break; case "Muzzle": muzzle = t; break; case "Hand_R": fists[0] = t; break; case "Hand_L": fists[1] = t; break; }
             foreach (AnimationState st in anim)
             {
-                st.wrapMode = st.name == "Idle" || st.name == "Run" || st.name == "Fall" ? WrapMode.Loop : WrapMode.ClampForever;
+                st.wrapMode = st.name == "Idle" || st.name == "Run" || st.name == "Move" || st.name == "Fall" ? WrapMode.Loop : WrapMode.ClampForever;
                 if (st.name.StartsWith("Slash") || st.name.StartsWith("Cast") || st.name == "Shoot") { st.layer = 2; st.wrapMode = st.name == "Shoot" ? WrapMode.ClampForever : WrapMode.Once; if (spine) st.AddMixingTransform(spine, true); }
                 if (st.name == "Hurt") { st.layer = 3; st.wrapMode = WrapMode.Once; st.weight = .6f; if (spine) st.AddMixingTransform(spine, true); }
             }
@@ -139,6 +139,7 @@ namespace Night
             else if (s.DashT > 0) Play("Dash", .04f);
             else if (air) Fly();
             else if (landT > 0 && s.Vel.magnitude < 2 && anim && anim["Land"]) Play("Land", .04f);
+            else if (s.Vel.magnitude > .5f && (stroll = s.Vel.magnitude < 2.6f ? stroll + dt : 0) > .25f && anim && anim["Move"]) { Play("Move", .2f); anim["Move"].speed = Mathf.Clamp(s.Vel.magnitude / 1.7f, .6f, 1.6f) * (back ? -1 : 1); }
             else if (s.Vel.magnitude > .8f) { Play("Run", .1f); if (anim && anim["Run"]) anim["Run"].speed = Mathf.Clamp(s.Vel.magnitude / gait, .6f, 1.7f) * (back ? -1 : 1); }
             else Play("Idle", .2f);
             if (extra && folds) { open = Mathf.MoveTowards(open, Cutting ? 1 : 0, dt * (Cutting ? 14 : 5)); float w = Mathf.Lerp(.6f, 1, open); extra.transform.localScale = new Vector3(full.x * w, full.y, full.z * w); }

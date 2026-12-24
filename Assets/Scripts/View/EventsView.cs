@@ -13,7 +13,7 @@ namespace Night
             body = new Batch(Shapes.Loco(), a.toonGlow); wagon = new Batch(Shapes.Wagon(), a.toonGlow); coin = new Batch(Shapes.Coin(), a.toonGlow);
             glow = new Batch(Shapes.Quad(false), a.fx[2], "_Col", "_Par"); ring = new Batch(Shapes.Quad(true), a.fx[1], "_Col", "_Par"); beam = new Batch(Shapes.Lane(true), a.fx[3], "_Col", "_Par");
             // the golden one is a runner of this city, painted
-            var c = a.crowds[Mathf.Min(s.Stage, a.crowds.Length - 1)].kinds[1]; var m = new Material(c.mat); m.EnableKeyword("_SOLID"); m.SetFloat("_A2C", 0); gold = new Batch(c.mesh, m, "_Anim", "_Look"); run = Array.Find(c.clips, x => x.name == "Move") ?? c.clips[0]; stage = s.Stage;
+            var c = a.crowds[Mathf.Min(s.Stage, a.crowds.Length - 1)].kinds[1]; var m = new Material(c.mat); m.EnableKeyword("_SOLID"); m.SetFloat("_A2C", 0); gold = new Batch(c.mesh, m, "_Anim", "_Look"); run = Array.Find(c.clips, x => x.name == "Run") ?? c.clips[0]; stage = s.Stage;
         }
         static Vector4 Light(Color c, float p) { c = c.linear * p; c.a = 0; return c; }
         Vector3 At(Vector2 p, float y = 0) => new Vector3(p.x, s.Map.Height(p.x, p.y) + y, p.y);
