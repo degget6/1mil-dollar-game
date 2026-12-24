@@ -44,7 +44,7 @@ namespace Night
         public int FreeWeapons => Free(Arm, 1, WeaponSlots); public int FreeBuffs { get { int n = BuffSlots; for (int i = 0; i < B.buffs.Length; i++) if (BuffLv[i] > 0 && !Hers(B.buffs[i])) n--; return n; } }
         bool CanBuff(int i)
         {
-            var b = B.buffs[i]; if (banBuff[i] > 0 || b.max > 0 && BuffLv[i] >= b.max || BuffLv[i] == 0 && FreeBuffs <= 0 && !Hers(b) || Hers(b) && b.hero != B.heroes[Hero].id || (b.S == Stat.Area || b.S == Stat.Range) && Widens(b.S, b.add) < B.run.least) return false; if (b.S != Stat.Extra && b.S != Stat.Time || b.S == Stat.Extra && Ranged) return true;
+            var b = B.buffs[i]; if (banBuff[i] > 0 || b.max > 0 && BuffLv[i] >= b.max || BuffLv[i] == 0 && FreeBuffs <= 0 && !Hers(b) || Hers(b) && b.hero != B.heroes[Hero].id || (b.S == Stat.Area || b.S == Stat.Range) && Widens(b.S, b.add) < B.run.least || b.S == Stat.Evade && Mathf.RoundToInt(Truly(b.S, b.add) * 100) == 0) return false; if (b.S != Stat.Extra && b.S != Stat.Time || b.S == Stat.Extra && Ranged) return true;
             for (int w = 1; w < B.weapons.Length; w++) if (Arm[w] > 0) foreach (var u in B.weapons[w].ups) if (u.W == (b.S == Stat.Extra ? WS.Count : WS.Time)) return true; return false; // one more of nothing is a dead card
         }
         bool CanArm(int w) => banArm[w] == 0 && Arm[w] < B.deck.maxLevel && (Arm[w] > 0 || FreeWeapons > 0);

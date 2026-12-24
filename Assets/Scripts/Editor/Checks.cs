@@ -109,7 +109,7 @@ namespace Night.EditorTools
         // The deck: an element is within reach from the first level, no card is dead or doubled, slots hold, bans last, a run of an older build is refused.
         static void Deck(Balance b, CityMap map, Flow flow)
         {
-            var met = new System.Collections.Generic.HashSet<string>(); bool spark = true, dead = false, twins = false, felt = true, slots = true, wider = true; int cards = 0;
+            var met = new System.Collections.Generic.HashSet<string>(); bool spark = true, dead = false, twins = false, felt = true, slots = true; string empty = ""; int cards = 0;
             for (int k = 0; k < 200; k++)
             {
                 var s = new Sim(b, map, k, flow) { God = true }; var r = new Rng(k + 1);
@@ -121,14 +121,14 @@ namespace Night.EditorTools
                     {
                         cards++; bool arm = c.Kind == 4; met.Add(arm ? b.weapons[c.Index].id : b.buffs[c.Index].id); if (c.Trick > 0) { met.Add(b.nodes[c.Trick].id); dead |= !s.CanTake(b.nodes[c.Trick]) || b.nodes[c.Trick].branch != c.Index; }
                         bool owned = (arm ? s.Arm : s.BuffLv)[c.Index] > 0; dead |= c.Kind < 4 || s.CardText(c) == ""; slots &= owned || (arm ? s.FreeWeapons : s.FreeBuffs) > 0; felt &= !arm || !owned || s.UpgradeOf(c, c.U1) > 0 && c.U1 != c.U2; felt &= arm || c.Value > 0;
-                        if (arm && owned) foreach (int u in new[] { c.U1, c.U2 }) if (u > 0 && b.weapons[c.Index].ups[u - 1].W == WS.Size) wider &= s.SizeOf(c.Index, s.UpgradeOf(c, u)) > s.SizeOf(c.Index, 0) * (1 + b.run.least * .9f); // a card about size really widens the weapon
-                        if (!arm) wider &= !System.Text.RegularExpressions.Regex.IsMatch(s.CardText(c), @"(^|[^\d,])0%"); // nor does a buff say plus nothing
+                        if (arm && owned) foreach (int u in new[] { c.U1, c.U2 }) if (u > 0 && b.weapons[c.Index].ups[u - 1].W == WS.Size && s.SizeOf(c.Index, s.UpgradeOf(c, u)) <= s.SizeOf(c.Index, 0) * (1 + b.run.least * .9f)) empty = b.weapons[c.Index].id + " on level " + n; // a card about size really widens the weapon
+                        if (!arm && System.Text.RegularExpressions.Regex.IsMatch(s.CardText(c), @"(^|[^\d,])0%")) empty = b.buffs[c.Index].id + " " + s.BuffLv[c.Index] + ": " + s.CardText(c); // nor does a buff say plus nothing
                     }
                     s.Pick(r.Int(s.Cards.Count));
                 }
                 slots &= s.FreeWeapons >= 0 && s.FreeBuffs >= 0;
             }
-            Need(spark, "the first level always offers an element"); Need(!dead && !twins, "no card is dead or doubled"); Need(slots, "slots are never overfilled, full ones bring only what she has"); Need(felt, "every card raises something"); Need(wider, "no card promises a size the weapon can no longer reach"); Need(met.Count > b.weapons.Length + b.buffs.Count(u => string.IsNullOrEmpty(u.hero)) + 35, $"nearly everything comes up, {met.Count} kinds in {cards} cards");
+            Need(spark, "the first level always offers an element"); Need(!dead && !twins, "no card is dead or doubled"); Need(slots, "slots are never overfilled, full ones bring only what she has"); Need(felt, "every card raises something"); Need(empty == "", "no card promises what she can no longer get " + empty); Need(met.Count > b.weapons.Length + b.buffs.Count(u => string.IsNullOrEmpty(u.hero)) + 35, $"nearly everything comes up, {met.Count} kinds in {cards} cards");
             var q = new Sim(b, map, 4, flow) { LevelPoints = 1, SafeT = 9 }; q.Tick(.001f, default); var gone = q.Cards.Find(c => c.Index > 0); int bans = q.Bans; Need(q.Ban(q.Cards.IndexOf(gone)) && q.Bans == bans - 1 && q.Cards.Count == 3, "a banned card is replaced"); bool back = false; for (int n = 0; n < 400; n++) { q.LevelPoints = 1; while (q.Phase == Phase.Cards) { back |= q.Cards.Exists(c => c.Kind == gone.Kind && c.Index == gone.Index); q.Phase = Phase.Running; } q.SafeT = 9; q.Tick(.001f, default); } Need(!back, "and never comes back"); int coins = q.Coins, skips = q.Skips; Need(q.Skip() && q.Skips == skips - 1 && q.Coins > coins, "a skipped level pays a few coins");
             var m = new Sim(b, map, 1, flow); foreach (var id in new[] { "l1", "l3", "f1" }) m.Give(id); bool before = m.Has("x1"); m.Give("f3"); Need(!before && m.Has("x1"), "lightning and fire wake their mix");
             foreach (var w in b.weapons) { var s = new Sim(b, map, 5, flow); int i = Array.IndexOf(b.weapons, w); s.GiveArm(w.id, 9); Need2(s.Arm[i] == (i == 0 ? 10 : 9) && w.ups.All(u => s.W(i, u.W) >= new Sim(b, map, 5, flow).W(i, u.W)), "levels of " + w.id); } Need(true, "every weapon grows");
