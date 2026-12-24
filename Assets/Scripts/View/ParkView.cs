@@ -79,7 +79,7 @@ namespace Night
         {
             if (kind == 0)
             {
-                if (at < -Rush || at > Rush) return; var turn = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y)); float go = at / Rush * Sim.RideLen / 2, size = r * 1.15f, end = Mathf.Clamp01((Rush - Mathf.Abs(at)) * 14); if (tram != null && s.Lv.tram > 0) { tram.Add(Matrix4x4.TRS(W(pos + dir * go, .05f), turn, Vector3.one * 1.3f * end)); b[2].Add(Matrix4x4.TRS(W(pos + dir * (go + 7.6f), 1.5f), Q, Vector3.one * 5), Glow(Pal.Yellow, .6f)); return; }
+                if (at < -Rush || at > Rush) return; var turn = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y)); float go = at / Rush * Sim.RideLen / 2, size = r * 1.15f, end = Mathf.Clamp01((Rush - Mathf.Abs(at)) * 14); if (tram != null && s.Lv.tram > 0) { tram.Add(Matrix4x4.TRS(W(pos + dir * go, .05f), turn, Vector3.one * 1.3f * end)); Lamps(pos + dir * (go + 7.6f), dir, 1.3f * end); return; }
                 for (int k = 0; k < 4; k++) { float z = go - k * size * 1.25f; if (z < -Sim.RideLen / 2) break; Vector3 p = W(pos + dir * z, .05f); (k == 0 ? car : wagon).Add(Matrix4x4.TRS(p, turn, Vector3.one * size * end)); }
                 b[2].Add(Matrix4x4.TRS(W(pos + dir * go, 1), Q, Vector3.one * 3), Glow(Pal.Yellow, .5f));
             }

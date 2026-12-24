@@ -18,15 +18,17 @@ namespace Night
             if (s.Lv.tram <= 0) return; if (tram == null) tram = new Batch(Shapes.Tram(), GameAssets.I.toonGlow, null, null, true); float speed = s.TramSpeed;
             if (!s.TramOut)
             {   // the bell has rung: the rails at the gate blink
-                tramHeard = false; tramAt = 0; if (s.TramIn < s.B.tram.bell) { float k = .4f + .6f * Mathf.Abs(Mathf.Sin(s.TramIn * 5)); RailGlow(TramWay.Mouth, 30, k); b[2].Add(Matrix4x4.TRS(W(TramWay.At(TramWay.Mouth + .5f, out _), 1.4f), Q, Vector3.one * 5), Glow(Pal.Yellow, .5f * k)); } return;
+                tramHeard = false; tramAt = 0; if (s.TramIn < s.B.tram.bell) { float k = .4f + .6f * Mathf.Abs(Mathf.Sin(s.TramIn * 5)); RailGlow(TramWay.Mouth, 30, k); b[2].Add(Matrix4x4.TRS(W(TramWay.At(TramWay.Mouth + .5f, out _), 1.4f), Q, Vector3.one * 1.3f), Glow(Pal.Yellow, k)); } return;
             }
             if (s.Phase == Phase.Running) tramAt += speed * dt; tramAt = Mathf.Abs(tramAt - s.TramAt) > 5 ? s.TramAt : Mathf.Lerp(tramAt, s.TramAt, 1 - Mathf.Exp(-dt * 9)); var c = Sim.Car(tramAt, out var d); var turn = Quaternion.LookRotation(new Vector3(d.x, 0, d.y)); float shake = Mathf.Sin(tramAt * 1.7f) * .02f, far = (c - s.Pos).magnitude;
             tram.Add(Matrix4x4.TRS(W(c, .02f + Mathf.Abs(shake)), turn * Quaternion.Euler(0, 0, shake * 40), Vector3.one)); Vector2 nose = c + d * (TramWay.Half + .4f); RailGlow(tramAt, Ahead, 1);
-            b[2].Add(Matrix4x4.TRS(W(nose, 1.1f), Q, Vector3.one * 4.5f), Glow(Pal.Yellow, .75f)); b[1].Add(Matrix4x4.TRS(W(nose + d * 4, .1f), Q, Vector3.one * 3.4f), Glow(Pal.Yellow, .5f), new Vector4(.9f, 0, 0, 0));
+            Lamps(nose, d, 1);
             if (far < 40) { if (Random.value < dt * 30) Burst(add, W(c - d * TramWay.Half * Random.value + new Vector2(d.y, -d.x) * (Random.value < .5f ? .8f : -.8f), .1f), 2, Pal.Warm, 3, .08f, .3f); if (Random.value < dt * 14) Burst(solid, W(c - d * TramWay.Half, .2f), 1, Dust(.35f), 1.5f, .9f, .7f); }
             if (far < 9 && s.Phase == Phase.Running) Jolt(dt * 2.2f * (1 - far / 9), s.Pos);
             float due = s.TramDue(s.Pos, 12); if (!tramHeard && due < 1.1f) { tramHeard = true; Snd("tram_pass", nose, 1); }
         }
+        // A halo round each headlight, small enough not to reach the street: that would cut it in a straight line.
+        void Lamps(Vector2 nose, Vector2 d, float size) { foreach (float x in new[] { -.66f, .66f }) b[2].Add(Matrix4x4.TRS(W(nose + new Vector2(d.y, -d.x) * (x * size), 1.15f * size), Q, Vector3.one * (1.05f * size)), Glow(Pal.Yellow, .8f)); }
         // Two red lines along the rails from s0 on, fading with the distance; only near her.
         void RailGlow(float s0, float length, float k)
         {
