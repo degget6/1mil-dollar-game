@@ -64,7 +64,7 @@ namespace Night
         public float DashCost => B.hero.dashCost * this[Stat.DashCost];
         public float MagnetR => B.hero.magnet * this[Stat.Magnet];
         // Long blades are fun, but one swing must not clear the street: past reachSoft every next metre is harder to get, past reachMost there is none.
-        public float Range { get { float r = Blade, a = B.sword.reachSoft, b = B.sword.reachMost - a; return B.shops || b <= 0 || r <= a ? r : a + b * (1 - Mathf.Exp((a - r) / b)); } }
+        public float Range => Soft(Blade); float Soft(float r) { float a = B.sword.reachSoft, b = B.sword.reachMost - a; return B.shops || b <= 0 || r <= a ? r : a + b * (1 - Mathf.Exp((a - r) / b)); }
         float Blade => B.sword.range * Kit.range * this[Stat.Range] * (B.shops ? Mathf.Sqrt(this[Stat.Area]) : Mathf.Pow(this[Stat.Area], 0.7f) * W(0, WS.Size)) * (1 + B.sword.fury * Fury);
         public float Fury; float furyWait; // 0..1: grows with every kill of the blade, melts when the killing stops
         public int Charges; float chargeT; int dashN; // dashes for free: they are spent first and come back by themselves
@@ -384,7 +384,7 @@ namespace Night
         {
             var e = E[i]; bool lost = e.Hp < -900; E[i] = E[--EN]; if (BossIndex == EN) BossIndex = i;
             if (lost) return;
-            Kills++; leechAcc = Mathf.Min(leechAcc + this[Stat.Leech], B.run.leechMax); Events.Add(new Event { Kind = Ev.Kill, A = e.Pos, V = e.Yaw, N = e.Type, K = LookOf(e), B = new Vector2(e.Scale, e.Champion ? 1 : 0) });
+            Kills++; leechAcc = Mathf.Min(leechAcc + this[Stat.Leech], LeechMost()); Events.Add(new Event { Kind = Ev.Kill, A = e.Pos, V = e.Yaw, N = e.Type, K = LookOf(e), B = new Vector2(e.Scale, e.Champion ? 1 : 0) });
             if (e.Burn > 0 || e.Stun > 0) fallen.Add(e);
             if (e.Type == 4) { BossIndex = -1; BossHp = 0; BossDead = true; DarkT = 0; Pay(B.magic.bossCoins); if (!B.shops) ChestPoints++; Emit(Ev.Win, Pos); if (!LastStage) OpenDoor(); else { HuntFrom = Kills; Emit(Ev.HuntOn, Pos); } return; }
             int xp = Share((e.Champion ? B.run.championXp : Foe(e).xp * (e.Elite ? B.growth.eliteXp : 1)) * Loot * DarkLoot);

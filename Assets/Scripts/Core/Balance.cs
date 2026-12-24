@@ -13,8 +13,8 @@ namespace Night
         [Serializable] public class Sword { public float damage, cooldown, range, arc, knock, thirdMul, hitDelay, dash, dashMore, dashR, dashRest, fury, furyGain, furyFade, reachSoft, reachMost; } // dash: share of a blow that Shift deals to everyone on the way, dashMore: more of it for every extra dash, dashRest: seconds until one is back; fury: how much longer the blade gets in a row of kills
         [Serializable] public class Run
         {
-            public float xpBase, xpPow, xpMul, championDmg, speedPerMin, dmgPerLevel, hordeTime, hordeCrowd, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, foodPerMin, leechMax, magnetChance, carryCrowd, carryRate;
-            public float broad, wakeR, lootDanger, lootStage, hordeEvery, championEvery, bossSkin, bossGuard, bossSoft, arrive, arriveFrom, magnetEvery, steady, speedLate; public int maxAlive, hordeMax, championXp;
+            public float xpBase, xpPow, xpMul, championDmg, speedPerMin, dmgPerLevel, hordeTime, hordeCrowd, championHp, championSpeed, questFirst, questPause, questTime, healChance, healLuck, healEarly, healAmount, foodPerMin, leechMax, leechFrom, leechMore, magnetChance, carryCrowd, carryRate;
+            public float broad, least, wakeR, lootDanger, lootStage, hordeEvery, championEvery, bossSkin, bossGuard, bossSoft, arrive, arriveFrom, magnetEvery, steady, speedLate; public int maxAlive, hordeMax, championXp;
         }
         [Serializable] public class Wave { public float at, alive, rate; public float[] mix, roles; }
         [Serializable] public class Roles { public float chargerHp, bearerHp, guard, rushWarn, rushSpeed, rushLength, rushDmg, rushTired, ambush, lunge; }

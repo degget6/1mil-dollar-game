@@ -29,13 +29,22 @@ namespace Night
         // Size has a ceiling, like the length of the blade: every next card adds less, and nothing grows past 1 + run.broad times its first size.
         public float Broad(float x) => x <= 1 || B.shops ? x : 1 + B.run.broad * (1 - Mathf.Exp((1 - x) / B.run.broad));
         float Wide(int w) => Broad(this[Stat.Area] * W(w, WS.Size));
+        // The true size of a weapon with this much of its own share, of the length of the blade and of the size of all attacks, 1 = as it began. The blade has a ceiling of its own.
+        float Sized(int w, float own, float range, float area) => w == 0 ? Soft(B.sword.range * Kit.range * range * Mathf.Pow(area, 0.7f) * own) / (B.sword.range * Kit.range) : Broad(area * own);
+        public float SizeOf(int w, float more) => Sized(w, W(w, WS.Size) + more, this[Stat.Range], this[Stat.Area]);
+        // How much wider everything she has really becomes by one card of a buff, the weapon that gains most: 0.03 = three percent.
+        float Widens(Stat s, float add)
+        {
+            float best = 0; for (int w = 0; w < B.weapons.Length; w++) if (Arm[w] > 0 && (s == Stat.Range ? w == 0 : Array.Exists(B.weapons[w].ups, u => u.W == WS.Size)))
+                best = Mathf.Max(best, Sized(w, W(w, WS.Size), this[Stat.Range] + (s == Stat.Range ? add : 0), this[Stat.Area] + (s == Stat.Area ? add : 0)) / SizeOf(w, 0) - 1); return best;
+        }
         int More(int e) => B.shops ? 0 : (int)(W(e, WS.Count) + this[Stat.Extra]); // bolts, sickles and the like on top of what a trick gives
 
         int Free(int[] lv, int from, int slots) { for (int i = from; i < lv.Length; i++) if (lv[i] > 0) slots--; return slots; }
         public int FreeWeapons => Free(Arm, 1, WeaponSlots); public int FreeBuffs { get { int n = BuffSlots; for (int i = 0; i < B.buffs.Length; i++) if (BuffLv[i] > 0 && !Hers(B.buffs[i])) n--; return n; } }
         bool CanBuff(int i)
         {
-            var b = B.buffs[i]; if (banBuff[i] > 0 || b.max > 0 && BuffLv[i] >= b.max || BuffLv[i] == 0 && FreeBuffs <= 0 && !Hers(b) || Hers(b) && b.hero != B.heroes[Hero].id) return false; if (b.S != Stat.Extra && b.S != Stat.Time || b.S == Stat.Extra && Ranged) return true;
+            var b = B.buffs[i]; if (banBuff[i] > 0 || b.max > 0 && BuffLv[i] >= b.max || BuffLv[i] == 0 && FreeBuffs <= 0 && !Hers(b) || Hers(b) && b.hero != B.heroes[Hero].id || (b.S == Stat.Area || b.S == Stat.Range) && Widens(b.S, b.add) < B.run.least) return false; if (b.S != Stat.Extra && b.S != Stat.Time || b.S == Stat.Extra && Ranged) return true;
             for (int w = 1; w < B.weapons.Length; w++) if (Arm[w] > 0) foreach (var u in B.weapons[w].ups) if (u.W == (b.S == Stat.Extra ? WS.Count : WS.Time)) return true; return false; // one more of nothing is a dead card
         }
         bool CanArm(int w) => banArm[w] == 0 && Arm[w] < B.deck.maxLevel && (Arm[w] > 0 || FreeWeapons > 0);
@@ -64,7 +73,12 @@ namespace Night
             if (c.Trick == 0 && ups.Count > 1 && (c.Rarity > 0 || Rng.F() < B.deck.two)) { b = Rng.Int(ups.Count - 1); if (b >= a) b++; }
             c.U1 = ups[a]; c.U2 = b < 0 ? 0 : ups[b];
         }
-        bool Full(int w, int up) => w == Lightning && B.weapons[w].ups[up].W == WS.Count && 3 + More(w) + (Has("l2") ? 1 + Rank("l2") : 0) >= B.magic.leaps; // the bolt out of the blade already leaps as often as it may: such a card would give nothing
+        // Such a card would give nothing: the bolt out of the blade already leaps as often as it may, or the weapon is as wide as it gets.
+        bool Full(int w, int up)
+        {
+            var u = B.weapons[w].ups[up]; if (u.W == WS.Size) return SizeOf(w, u.add) < SizeOf(w, 0) * (1 + B.run.least);
+            return w == Lightning && u.W == WS.Count && 3 + More(w) + (Has("l2") ? 1 + Rank("l2") : 0) >= B.magic.leaps;
+        }
         int Trick(int e) { int n = 0, pick = 0; for (int i = 1; i < B.nodes.Length; i++) if (B.nodes[i].branch == e && Rank(B.nodes[i].id) == 0 && CanTake(B.nodes[i])) { n++; if (Rng.Int(n) == 0) pick = i; } return pick; }
         public float UpgradeOf(in Card c, int u) { var up = B.weapons[c.Index].ups[u - 1]; return up.W == WS.Count ? up.add : up.add * B.rarities[c.Rarity].mul; }
 
@@ -77,7 +91,11 @@ namespace Night
         }
         // The two great steps of the drone, said on its card on the level that brings them and once before.
         public string DroneNews(int w) { var d = B.drone; if (d == null || w != First + 2) return ""; int l = Arm[w] + 1; return l == d.rocketLevel ? "Дрон отримує РАКЕТИ!" : l == d.raidLevel ? "Дрон скидає БОМБИ рядком!" : l < d.rocketLevel ? "Ракети з рівня " + d.rocketLevel : l < d.raidLevel ? "Бомби з рівня " + d.raidLevel : ""; }
-        string ArmText(Card c) => c.Kind == 5 ? string.Format(TextOf(B.buffs[c.Index].id, B.buffs[c.Index].text), Number(B.buffs[c.Index].S, B.buffs[c.Index].S == Stat.Evade ? DodgeAt(this[Stat.Evade] + c.Value) - Dodge : c.Value)) : c.Trick > 0 ? TextOf(B.nodes[c.Trick].id, B.nodes[c.Trick].text) : TextOf(B.weapons[c.Index].id, B.weapons[c.Index].text);
+        // What a buff says about this much of it. more: what it is about to add, for the ceiling of the healing.
+        public string BuffText(int i, float much, float more) => string.Format(TextOf(B.buffs[i].id, B.buffs[i].text), Number(B.buffs[i].S, much), Number(Stat.Regen, LeechMost(B.buffs[i].S == Stat.Leech ? more : 0)));
+        float Truly(Stat s, float add) => s == Stat.Evade ? DodgeAt(this[Stat.Evade] + add) - Dodge : s == Stat.Area || s == Stat.Range ? Widens(s, add) : add; // what has a ceiling says what is left of it
+        public float Summed(Stat s, float sum) => s == Stat.Evade ? Dodge : s == Stat.Area ? Broad(this[s]) - 1 : s == Stat.Range ? Sized(0, 1, this[s], 1) - 1 : sum; // and the same for all cards of a buff together
+        string ArmText(Card c) => c.Kind == 5 ? BuffText(c.Index, Truly(B.buffs[c.Index].S, c.Value), c.Value) : c.Trick > 0 ? TextOf(B.nodes[c.Trick].id, B.nodes[c.Trick].text) : TextOf(B.weapons[c.Index].id, B.weapons[c.Index].text);
 
         // Nothing here is worth it: a few coins instead. Or never show this one again in this run.
         public bool Skip() { if (Phase != Phase.Cards || Skips <= 0 || B.shops) return false; Skips--; Pay(10); Phase = Phase.Running; NextChoice(); return true; }

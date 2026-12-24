@@ -177,11 +177,12 @@ namespace Night
             if (e.Stun > 0 && Has("l10")) { int c = Nearest(e.Pos, 5, -1); if (c >= 0) Chain(c, 2, Power(Lightning) * 0.6f * More("l10", 0.4f), e.Pos, false); }
         }
         int burstBudget; float leechAcc;
+        float LeechMost(float more = 0) => B.shops ? B.run.leechMax : B.run.leechFrom + B.run.leechMore * (this[Stat.Leech] + more); // health a second at most, however many fall: with one ceiling for all the second card gave nothing in a big crowd
         float Weak(in Enemy e) => e.Burn > 0 && Has("f8") ? 0.68f - 0.08f * Rank("f8") : 1;
 
         void Elements(float dt)
         {
-            Hole(dt); burstBudget = 3; foodBudget = Mathf.Min(foodBudget + B.run.foodPerMin * (Has("f10") ? 1.3f + 0.5f * Rank("f10") : 1) * (1 + this[Stat.Luck] * 0.5f) * dt / 60, 4); float drink = Mathf.Min(leechAcc, B.run.leechMax * dt); leechAcc -= drink; Heal(drink); coinBudget = Mathf.Min(coinBudget + B.magic.coinsPerMin * dt / 60, 8); SlowT -= dt; EclipseOn -= dt; TimeCool -= dt; RodT -= dt; ShadowT -= dt; burning = 0;
+            Hole(dt); burstBudget = 3; foodBudget = Mathf.Min(foodBudget + B.run.foodPerMin * (Has("f10") ? 1.3f + 0.5f * Rank("f10") : 1) * (1 + this[Stat.Luck] * 0.5f) * dt / 60, 4); float drink = Mathf.Min(leechAcc, LeechMost() * dt); leechAcc -= drink; Heal(drink); coinBudget = Mathf.Min(coinBudget + B.magic.coinsPerMin * dt / 60, 8); SlowT -= dt; EclipseOn -= dt; TimeCool -= dt; RodT -= dt; ShadowT -= dt; burning = 0;
             for (int i = 0, n = fallen.Count; i < n; i++) ElementKill(fallen[i]); fallen.Clear();
             // burning
             burnClock += dt * W(Flame, WS.Rate); bool tick = burnClock >= 0.5f; if (tick) burnClock = 0; float scorch = Power(Flame) * B.magic.burn * More("f1", 0.3f) * (Has("f2") ? 1.2f + 0.3f * Rank("f2") : 1);

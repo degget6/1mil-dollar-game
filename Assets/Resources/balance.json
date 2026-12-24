@@ -98,7 +98,7 @@
     { "id": "b_dash", "stat": "Dashes", "add": 1, "max": 5, "name": "Ще один Shift", "text": "+{0} безкоштовний ривок, і всі ривки ріжуть на 40% сильніше", "icon": "icon_bolt" },
     { "id": "b_speed", "stat": "Speed", "add": 0.05, "max": 12, "name": "Зручні підбори", "text": "+{0}% швидкості бігу", "icon": "icon_shoe" },
     { "id": "b_stamina", "stat": "StaminaRegen", "add": 0.15, "max": 12, "name": "Енергетик", "text": "+{0}% швидше повертається витривалість", "icon": "icon_can" },
-    { "id": "b_leech", "stat": "Leech", "add": 0.05, "max": 12, "name": "Вампірська помада", "text": "Кожен убитий зомбі лікує на {0}", "icon": "icon_leech" },
+    { "id": "b_leech", "stat": "Leech", "add": 0.05, "max": 12, "name": "Вампірська помада", "text": "Кожен убитий зомбі лікує на {0}, разом до {1} за секунду", "icon": "icon_leech" },
     { "id": "b_luck", "stat": "Luck", "add": 0.08, "name": "Щасливий білет", "text": "+{0}% удачі: рідкісні картки, речі і їжа", "icon": "icon_clover" },
     { "id": "b_magnet", "stat": "Magnet", "add": 0.35, "max": 8, "name": "Магніт у кишені", "text": "+{0}% радіуса збирання", "icon": "icon_magnet" },
     { "id": "b_xp", "stat": "XpGain", "add": 0.07, "name": "Чайові", "text": "+{0}% досвіду", "icon": "icon_gem" },
@@ -118,7 +118,7 @@
             "jumpHeight":1.75, "jumpTime":0.7, "jumpCost":16, "jumpBuffer":0.12, "jumpClear":0.8, "chargeClear":2.2, "landPause":0.12, "airTurn":45 },
   "sword": { "damage":15, "cooldown":0.82, "range":2.7, "arc":150, "knock":3.2, "thirdMul":1.5, "hitDelay":0.10, "dash":0.8, "dashMore":0.4, "dashR":1.7, "dashRest":5, "reachSoft":4.5, "reachMost":7.5, "fury":0.3, "furyGain":0.04, "furyFade":0.4 },
   "run": { "xpBase":1.5, "xpPow":2.0, "xpMul":1, "speedPerMin":0.033, "dmgPerLevel":0.02, "maxAlive":800, "hordeMax":1000, "wakeR":8, "speedLate":0.8, "lootDanger":1.2, "lootStage":1, "hordeEvery":125, "championEvery":85, "bossSkin": 0.08, "hordeTime":14, "hordeCrowd":1.3, "carryCrowd":1.35, "carryRate":1.5, "championHp":4, "championSpeed":1.1, "championDmg":1.1, "championXp":25,
-           "questFirst":45, "questPause":150, "questTime":75, "healChance":0.012, "healLuck":2.5, "healEarly":1.5, "healAmount":20, "foodPerMin":3.5, "leechMax":2, "magnetChance":0.004, "bossGuard": 0.006, "bossSoft": 0.25, "arrive": 120, "arriveFrom": 0.2, "magnetEvery": 35, "steady": 0.1, "broad": 1.2 },
+           "questFirst":45, "questPause":150, "questTime":75, "healChance":0.012, "healLuck":2.5, "healEarly":1.5, "healAmount":20, "foodPerMin":3.5, "leechMax":2, "leechFrom":0.5, "leechMore":6, "magnetChance":0.004, "bossGuard": 0.006, "bossSoft": 0.25, "arrive": 120, "arriveFrom": 0.2, "magnetEvery": 35, "steady": 0.1, "broad": 1.2, "least": 0.02 },
   "waves": [
     {"at": 0, "alive": 14, "rate": 2.5, "mix": [1.0, 0.0, 0.0, 0.0], "roles": [0.0, 0.0, 0.0]},
     {"at": 0.1, "alive": 30, "rate": 4, "mix": [0.82, 0.167, 0.0, 0.013], "roles": [0.267, 0.02, 0.007]},
