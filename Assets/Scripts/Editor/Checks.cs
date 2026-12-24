@@ -27,7 +27,7 @@ namespace Night.EditorTools
         {
             string json = File.ReadAllText("Assets/Resources/balance.json"); var args = Environment.GetCommandLineArgs(); int at = Array.IndexOf(args, "-only"); var only = at < 0 ? null : args[at + 1].Split(','); var failed = new System.Collections.Concurrent.ConcurrentQueue<string>();
             var here = new (string name, Action<Balance, CityMap, Flow> run)[] { ("Stars", Stars), ("Words", Words), ("Shooters", Shooters) };
-            var apart = new (string name, Action<Balance, CityMap, Flow> run)[] { ("Deck", Deck), ("Jumps", Jumps), ("Bosses", Bosses), ("Grown", Grown), ("Crowd", Crowd), ("Swords", Swords), ("Guard", Guard), ("Arrival", Arrival), ("Harder", Harder), ("Altars", Altars), ("Growth", Growth), ("Events", Events), ("Saves", Saves) };
+            var apart = new (string name, Action<Balance, CityMap, Flow> run)[] { ("Deck", Deck), ("Jumps", Jumps), ("Bosses", Bosses), ("Grown", Grown), ("Crowd", Crowd), ("Swords", Swords), ("Guard", Guard), ("Arrival", Arrival), ("Harder", Harder), ("Altars", Altars), ("Growth", Growth), ("Events", Events), ("Saves", Saves), ("Helpers", Helpers) };
             bool Asked(string n) => (only == null || Array.IndexOf(only, n) >= 0) && (n != "Deck" || !b.shops); if (only != null) foreach (var n in only) Need2(here.Concat(apart).Any(x => x.name == n), "no section " + n);
             void Do(string name, Action run) { var clock = System.Diagnostics.Stopwatch.StartNew(); try { run(); } catch (Exception e) { failed.Enqueue(name + ": " + e.Message); Debug.LogException(e); } Debug.Log($"NIGHT section {name} {clock.Elapsed.TotalSeconds:0.0} s"); }
             var own = apart.Where(x => Asked(x.name)).Select(x => (x.name, x.run, b: Balance.Parse(json))).ToArray(); // parsed here: JsonUtility belongs to the main thread
@@ -345,6 +345,24 @@ namespace Night.EditorTools
             }
             { var s = new Sim(b, map, 5, flow); s.Outfit("umbrella", volt); string a = s.Kit.id; s.Outfit("umbrella", raven); string c = s.Kit.id; var again = new Sim(b, map, 2, flow); again.Restore(SaveFile.Parse(s.Save().Replace("BladeKind=" + s.BladeKind, "BladeKind=0"))); string d = again.Kit.id; s.Outfit("umbrella", 1); string e = s.Kit.id; s.SetHero(volt); s.SetHero(1); Need(a == "bolt" && c == "rifle" && d == "rifle" && e == "umbrella" && s.Kit.id == "sword", "the bolt and the rifle stay with their heroes, also in a night saved by an older version"); }
             { var s = new Sim(b, map, 5, flow); int i = Array.FindIndex(b.buffs, x => x.id == "b_reach"); var card = new Card { Kind = 5, Index = i, Value = .1f }; string sword = s.CardText(card); s.SetHero(raven); string rifle = s.CardText(card); Need(sword != rifle && rifle.Contains("10") && s.NameOf("sword", "") == "Гвинтівка", "cards speak of the weapon in his hands"); foreach (var kit in b.blades) if (kit.words != null) foreach (var w in kit.words) Need2((string.IsNullOrEmpty(w.icon) || Resources.Load<Sprite>("UI/" + w.icon)) && (w.id.StartsWith("sword") || b.weapons.Any(x => x.id == w.id) || b.buffs.Any(x => x.id == w.id) || b.items.Any(x => x.id == w.id) || b.nodes.Any(x => x.id == w.id)), "a word for " + w.id); }
+        }
+        // Build 3.11: a parcel falls without a dash, the siren stuns, a bolt strikes a lone boss magic.leaps times at most.
+        static void Helpers(Balance b, CityMap map, Flow flow)
+        {
+            // n enemies held around her at two metres, nobody else on the street
+            Sim Ring(int n, string card) { var s = Empty(new Sim(b, map, 91, flow) { God = true, SafeT = 99 }); s.GiveCard(card); for (int k = 0; k < n; k++) { s.Add(0, s.Pos, false); s.E[k].Hp = s.E[k].MaxHp = 1e6f; } return s; }
+            void Step(Sim s, int n) { s.EN = n; for (int k = 0; k < n; k++) s.E[k].Pos = s.Pos + (Vector2)(Quaternion.Euler(0, 0, k * 90) * Vector2.up) * 2; s.Events.Clear(); s.Tick(.02f, default); while (s.Phase == Phase.Cards) s.Pick(0); }
+            float Parcel(int n) { var s = Ring(n, "parcel"); for (int k = 1; k <= 1000; k++) { Step(s, n); if (s.Events.Exists(e => e.Kind == Ev.ParcelDrop)) return k * .02f; } return -1; }
+            float close = Parcel(3), alone = Parcel(0); Need(close >= b.magic.mail && close < b.magic.mail + .1f && alone < 0, $"without a dash a parcel falls among three enemies after {close:0.0} s, on an empty street never in 20 s");
+            var w = Ring(3, "siren"); bool woke = true, wail = false; for (int k = 0; k < 500 && !wail; k++) { Step(w, 3); wail = w.Events.Exists(e => e.Kind == Ev.Siren); if (!wail) for (int i = 0; i < 3; i++) woke &= w.E[i].Stun <= 0; }
+            float nap = Enumerable.Range(0, 3).Min(i => w.E[i].Stun); Need(wail && woke && nap > 0, $"the siren stuns everyone near for {nap:0.0} s, nothing else did");
+            int Leaps(int cards)
+            {
+                var s = Empty(new Sim(b, map, 92, flow) { God = true, SafeT = 99 }); s.GiveCard("lightning"); int up = Array.FindIndex(b.weapons[Sim.Lightning].ups, u => u.stat == "Count") + 1; Need2(up > 0, "lightning has a card for leaps");
+                for (int k = 0; k < cards; k++) { s.Cards.Clear(); s.Cards.Add(new Card { Kind = 4, Index = Sim.Lightning, U1 = up }); s.Phase = Phase.Cards; s.Pick(0); }
+                s.Add(4, s.Pos + Vector2.up * 2, false); s.E[0].Hp = s.E[0].MaxHp = 1e9f; for (int k = 0; k < 300; k++) { s.Events.Clear(); s.Tick(.02f, default); if (s.Events.Exists(e => e.Kind == Ev.Bolt)) return s.Events.Count(e => (e.Kind == Ev.Hit || e.Kind == Ev.Crit) && e.N == 4) - 1; } return -1; // less the blade itself
+            }
+            int few = Leaps(2), many = Leaps(30); Need(few == 5 && many == b.magic.leaps && many <= 12, $"a bolt strikes a lone boss {few} times with 2 cards of leaps and {many} times with 30");
         }
         // Every node by itself, every element whole and everything together: no exceptions, no broken numbers.
         static void Swords(Balance b, CityMap map, Flow flow)
